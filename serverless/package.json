@@ -1,0 +1,19 @@
+{
+  "name": "finance-psu-serverless",
+  "private": true,
+  "type": "module",
+  "description": "Finance PSU Phase 9 serverless slice: Cloudflare Pages + Pages Functions + Neon (DECISIONS.md D18, D31)",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/build-config.mjs",
+    "dev": "npm run build && wrangler pages dev public --port 8788",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "1.1.0"
+  },
+  "devDependencies": {
+    "vitest": "5.0.2",
+    "wrangler": "4.141.0"
+  }
+}

@@ -1,0 +1,181 @@
+"""Operator tool for the Phase 9B slice on Neon branch `phase9-development` ONLY.
+
+Every command first proves, through the Neon API, that the connection string's
+endpoint belongs to exactly `phase9-development`, and that this branch is neither
+the project default nor protected. Otherwise it prints UNSAFE and exits before
+any query. This is the same rule set as spikes/neon_feasibility/neon_check.py.
+Secrets are read from the git-ignored `serverless/.env.neon.development` and
+are never printed.
+
+    python serverless/scripts/neon_dev.py verify
+    python serverless/scripts/neon_dev.py migrate --dry-run
+    python serverless/scripts/neon_dev.py migrate
+    python serverless/scripts/neon_dev.py worker-login   # (re)sets psu_worker's password, writes .dev.vars
+
+Required in serverless/.env.neon.development:
+    NEON_API_KEY, NEON_PROJECT_ID, NEON_MIGRATION_DATABASE_URL (owner, DIRECT string),
+    NEON_AUTH_BASE_URL
+"""
+import argparse
+import hashlib
+import json
+import re
+import secrets
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+import psycopg
+from psycopg import sql
+from psycopg.conninfo import conninfo_to_dict
+
+ROOT = Path(__file__).resolve().parents[1]
+ENV_FILE = ROOT / ".env.neon.development"
+DEV_VARS = ROOT / ".dev.vars"
+MIGRATIONS = ROOT / "db" / "migrations"
+EXPECTED_BRANCH = "phase9-development"
+PRODUCTION_LIKE = {"main", "production", "prod", "master"}
+NEON_API = "https://console.neon.tech/api/v2"
+
+
+class Unsafe(SystemExit):
+    def __init__(self, why):
+        super().__init__(f"UNSAFE: {why}")
+
+
+def load_env():
+    if not ENV_FILE.exists():
+        raise SystemExit(f"missing {ENV_FILE.name} (git-ignored); see serverless/README.md")
+    env = {}
+    for line in ENV_FILE.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*)$", line)
+        if m and not line.lstrip().startswith("#"):
+            env[m[1]] = m[2].strip().strip('"').strip("'")
+    missing = [k for k in ("NEON_API_KEY", "NEON_PROJECT_ID", "NEON_MIGRATION_DATABASE_URL", "NEON_AUTH_BASE_URL")
+               if not env.get(k)]
+    if missing:
+        raise SystemExit(f"{ENV_FILE.name} is missing: {', '.join(missing)}")
+    return env
+
+
+def neon_api(env, path):
+    req = urllib.request.Request(f"{NEON_API}{path}", headers={
+        "Authorization": f"Bearer {env['NEON_API_KEY']}", "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as exc:
+        raise SystemExit(f"Neon API {path} -> HTTP {exc.code}") from None
+
+
+def endpoint_id(host):
+    label = host.split(".")[0].removesuffix("-pooler")
+    if not label.startswith("ep-") or not host.endswith(".neon.tech"):
+        raise Unsafe(f"host is not a Neon endpoint host")
+    return label
+
+
+def verify_branch(env):
+    host = conninfo_to_dict(env["NEON_MIGRATION_DATABASE_URL"]).get("host", "")
+    ep = endpoint_id(host)
+    if host.split(".")[0].endswith("-pooler"):
+        raise Unsafe("NEON_MIGRATION_DATABASE_URL must be the DIRECT (non-pooler) string")
+    auth_host = urllib.parse.urlsplit(env["NEON_AUTH_BASE_URL"]).hostname or ""
+    if auth_host.split(".")[0] != ep or auth_host.split(".")[1:2] != ["neonauth"]:
+        raise Unsafe("NEON_AUTH_BASE_URL belongs to a different endpoint than the database")
+    endpoint = neon_api(env, f"/projects/{env['NEON_PROJECT_ID']}/endpoints/{ep}")["endpoint"]
+    branch = neon_api(env, f"/projects/{env['NEON_PROJECT_ID']}/branches/{endpoint['branch_id']}")["branch"]
+    name = branch.get("name", "")
+    problems = []
+    if name != EXPECTED_BRANCH:
+        problems.append(f"branch is {name!r}, not {EXPECTED_BRANCH!r}")
+    if branch.get("default") or branch.get("primary"):
+        problems.append("it is the project's default branch")
+    if branch.get("protected"):
+        problems.append("it is protected")
+    if name.lower() in PRODUCTION_LIKE:
+        problems.append("its name is production-like")
+    if problems:
+        raise Unsafe("; ".join(problems))
+    return ep, branch
+
+
+def connect(env):
+    return psycopg.connect(env["NEON_MIGRATION_DATABASE_URL"], connect_timeout=30, autocommit=True)
+
+
+def cmd_verify(env):
+    ep, branch = verify_branch(env)
+    with connect(env) as c:
+        who = c.execute("SELECT current_user, current_database(), split_part(version(), ' ', 2)").fetchone()
+        data_api = c.execute("SELECT to_regprocedure('auth.user_id()') IS NOT NULL").fetchone()[0]
+    print(f"OK branch={branch['name']} ({branch['id']}) endpoint={ep} user={who[0]} db={who[1]} pg={who[2]}")
+    print(f"Data API enabled (auth.user_id present): {data_api}")
+
+
+def cmd_migrate(env, dry_run):
+    verify_branch(env)
+    files = sorted(MIGRATIONS.glob("*.sql"))
+    with connect(env) as c:
+        c.execute("CREATE SCHEMA IF NOT EXISTS psu_meta")
+        c.execute("REVOKE ALL ON SCHEMA psu_meta FROM PUBLIC")
+        c.execute("CREATE TABLE IF NOT EXISTS psu_meta.applied_migrations ("
+                  "name text PRIMARY KEY, sha256 text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())")
+        applied = dict(c.execute("SELECT name, sha256 FROM psu_meta.applied_migrations").fetchall())
+        for f in files:
+            digest = hashlib.sha256(f.read_bytes()).hexdigest()
+            if f.name in applied:
+                if applied[f.name] != digest:
+                    raise SystemExit(f"{f.name} changed after it was applied; write a new migration instead")
+                print(f"= {f.name} (already applied)")
+                continue
+            if dry_run:
+                print(f"+ {f.name} (pending)")
+                continue
+            c.execute(f.read_text(encoding="utf-8"))  # the file wraps itself in BEGIN/COMMIT
+            c.execute("INSERT INTO psu_meta.applied_migrations (name, sha256) VALUES (%s, %s)", (f.name, digest))
+            print(f"+ {f.name} applied")
+
+
+def cmd_worker_login(env):
+    verify_branch(env)
+    password = secrets.token_urlsafe(32)
+    with connect(env) as c:
+        if not c.execute("SELECT 1 FROM pg_roles WHERE rolname = 'psu_worker'").fetchone():
+            raise SystemExit("role psu_worker does not exist yet: run `migrate` first")
+        c.execute(sql.SQL("ALTER ROLE psu_worker LOGIN PASSWORD {}").format(sql.Literal(password)))
+    params = conninfo_to_dict(env["NEON_MIGRATION_DATABASE_URL"])
+    first, _, rest = params["host"].partition(".")
+    worker_url = "postgresql://{u}:{p}@{h}/{d}?sslmode=require".format(
+        u="psu_worker", p=urllib.parse.quote(password, safe=""), h=f"{first}-pooler.{rest}", d=params["dbname"])
+    # Verify the new login works and is least-privilege before writing it anywhere.
+    with psycopg.connect(worker_url, connect_timeout=30) as w:
+        w.execute("SELECT 1")
+        try:
+            w.execute("SELECT 1 FROM public.profiles LIMIT 1")
+            raise SystemExit("psu_worker can read public.profiles directly: grants are wrong, refusing")
+        except psycopg.errors.InsufficientPrivilege:
+            pass
+    lines = [l for l in (DEV_VARS.read_text(encoding="utf-8").splitlines() if DEV_VARS.exists() else [])
+             if not l.startswith(("NEON_WORKER_DATABASE_URL=", "NEON_AUTH_BASE_URL="))]
+    lines += [f"NEON_WORKER_DATABASE_URL={worker_url}", f"NEON_AUTH_BASE_URL={env['NEON_AUTH_BASE_URL']}"]
+    DEV_VARS.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"psu_worker login set; connection string written to {DEV_VARS.name} (git-ignored, not printed)")
+    print("For the Pages preview: add it as a *Preview* secret in the Cloudflare dashboard (see serverless/README.md)")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("command", choices=["verify", "migrate", "worker-login"])
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args()
+    env = load_env()
+    {"verify": lambda: cmd_verify(env),
+     "migrate": lambda: cmd_migrate(env, args.dry_run),
+     "worker-login": lambda: cmd_worker_login(env)}[args.command]()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

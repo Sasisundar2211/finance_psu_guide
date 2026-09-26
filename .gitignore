@@ -43,3 +43,10 @@ Thumbs.db
 
 # Node/local tooling artifacts
 node_modules/
+
+# Serverless slice (Phase 9B): local Wrangler secrets and generated build output
+.dev.vars
+.dev.vars.*
+.wrangler/
+serverless/public/static/js/config.js
+serverless/public/_headers

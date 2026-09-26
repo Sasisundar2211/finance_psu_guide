@@ -1,0 +1,134 @@
+// Per-page behavior for the static account pages. Selected by <body data-page="…">;
+// no inline scripts, so the CSP can stay `script-src 'self'` + the Bootstrap CDN.
+(function () {
+  "use strict";
+  const $ = (sel) => document.querySelector(sel);
+
+  function show(kind, text) {
+    const box = $("#message");
+    box.className = `alert alert-${kind}`;
+    box.textContent = text;
+    box.hidden = false;
+  }
+
+  function busy(form, on) {
+    for (const el of form.querySelectorAll("button, input")) el.disabled = on;
+  }
+
+  const MESSAGES = {
+    session_conflict: "You were signed out because your account was signed in on another device.",
+    google: "Google sign-in was cancelled or failed. You can try again or use your email and password.",
+    EMAIL_NOT_VERIFIED: "Please verify your email first. Check your inbox for the verification link.",
+    email_not_verified: "Please verify your email first. Check your inbox for the verification link.",
+    INVALID_EMAIL_OR_PASSWORD: "The email address or password is incorrect.",
+    USER_ALREADY_EXISTS: "An account with this email already exists. Try logging in.",
+    PASSWORD_TOO_SHORT: "Password is too short (at least 8 characters).",
+    session_unavailable: "Login succeeded but your session could not be started. Please try again.",
+  };
+  const message = (code) => MESSAGES[code] || "Something went wrong. Please try again.";
+  const params = new URLSearchParams(window.location.search);
+
+  const pages = {
+    signup() {
+      const form = $("#signup-form");
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const f = new FormData(form);
+        if (!/^[A-Za-z0-9@.+_-]{1,150}$/.test(f.get("username"))) {
+          return show("warning", "Username may contain letters, digits and @ . + - _ only (max 150).");
+        }
+        if (f.get("password1") !== f.get("password2")) return show("warning", "The two passwords do not match.");
+        busy(form, true);
+        const r = await PSU.signUp({ username: f.get("username"), email: f.get("email"), password: f.get("password1") });
+        busy(form, false);
+        if (!r.ok) return show("danger", message(r.data && r.data.code));
+        form.hidden = true;
+        show("success", "Account created. We sent a verification link to your email — open it, then log in.");
+      });
+    },
+
+    login() {
+      if (params.get("error")) show("warning", message(params.get("error")));
+      const form = $("#login-form");
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const f = new FormData(form);
+        busy(form, true);
+        const r = await PSU.signIn({ email: f.get("email"), password: f.get("password") });
+        busy(form, false);
+        if (r.ok) return window.location.assign("/dashboard/");
+        show("danger", message(r.error));
+        if (/not_verified/i.test(r.error)) $("#resend").hidden = false;
+      });
+      $("#resend").addEventListener("click", async () => {
+        await PSU.resendVerification(new FormData(form).get("email"));
+        show("info", "If that account exists and is unverified, a new verification link has been sent.");
+      });
+      $("#google").addEventListener("click", async () => {
+        const r = await PSU.signInWithGoogle();
+        if (!r.ok) show("danger", message("google"));
+      });
+    },
+
+    "verify-email"() {
+      if (params.get("error")) show("danger", "This verification link is invalid or has expired. Log in to request a new one.");
+      else show("success", "Your email address is verified. You can now log in.");
+    },
+
+    async "google-done"() {
+      const r = await PSU.completeGoogle();
+      if (r.ok) return window.location.replace("/dashboard/");
+      window.location.replace(`/accounts/login/?error=${r.error === "session_conflict" ? "session_conflict" : "google"}`);
+    },
+
+    "password-reset"() {
+      const form = $("#reset-form");
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        busy(form, true);
+        await PSU.requestPasswordReset(new FormData(form).get("email"));
+        busy(form, false);
+        form.hidden = true;
+        // Same message whether or not the account exists (no account enumeration).
+        show("success", "If an account exists for that email, a password reset link has been sent.");
+      });
+    },
+
+    "password-reset-key"() {
+      const token = params.get("token");
+      history.replaceState(null, "", window.location.pathname); // keep the token out of history
+      const form = $("#set-password-form");
+      if (!token || params.get("error")) {
+        form.hidden = true;
+        return show("danger", "This password reset link is invalid or has expired. Please request a new one.");
+      }
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const f = new FormData(form);
+        if (f.get("password1") !== f.get("password2")) return show("warning", "The two passwords do not match.");
+        busy(form, true);
+        const r = await PSU.resetPassword(token, f.get("password1"));
+        busy(form, false);
+        if (!r.ok) return show("danger", message(r.data && r.data.code));
+        form.hidden = true;
+        show("success", "Your password has been changed. You can now log in.");
+      });
+    },
+
+    async dashboard() {
+      const rows = await PSU.rpc("my_profile");
+      if (!rows) return;
+      const p = rows[0] || {};
+      $("#who").textContent = p.username || "(choose a username)";
+      $("#email").textContent = p.email || "";
+      $("#content").hidden = false;
+      $("#signout").addEventListener("click", async () => {
+        await PSU.signOut();
+        window.location.assign("/accounts/login/");
+      });
+    },
+  };
+
+  const page = document.body.dataset.page;
+  if (pages[page]) pages[page]();
+})();

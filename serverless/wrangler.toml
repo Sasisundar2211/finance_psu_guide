@@ -1,0 +1,10 @@
+# Cloudflare Pages project for the Phase 9 serverless slice (DECISIONS.md D18, D31).
+# Secrets are NEVER in this file: set them with `wrangler pages secret put` per
+# environment (see serverless/README.md). Only non-secret config lives in [vars].
+name = "finance-psu-guide"
+pages_build_output_dir = "public"
+compatibility_date = "2026-09-01"
+
+[env.preview.vars]
+# Comma-separated extra origins allowed to POST to /api/* (the site's own origin is always allowed).
+ALLOWED_ORIGINS = ""
