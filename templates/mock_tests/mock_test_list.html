@@ -3,14 +3,21 @@
 {% block title %}Mock Tests — Finance PSU Guide{% endblock %}
 
 {% block content %}
-<main class="container py-4">
-    <h1 class="h3 mb-4">Mock Tests</h1>
+<main>
+    <header class="page-header">
+        <div class="container">
+            <h1>Mock Tests</h1>
+            <p class="lead-sm">Timed tests with answers saved as you go and a score as soon as you submit.</p>
+        </div>
+    </header>
+    <div class="container page-body">
     {% if mock_tests %}
-    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+    <div class="card-grid">
         {% for mock_test in mock_tests %}{% include "mock_tests/_mock_test_card.html" %}{% endfor %}
     </div>
     {% else %}
-    <p class="text-body-secondary" id="mock-tests-empty">No mock tests are available right now. Please check back soon.</p>
+    <p class="empty-state" id="mock-tests-empty">No mock tests are available right now. Please check back soon.</p>
     {% endif %}
+    </div>
 </main>
 {% endblock %}

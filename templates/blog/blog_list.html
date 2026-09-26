@@ -3,12 +3,18 @@
 {% block title %}Blog — Finance PSU Guide{% endblock %}
 
 {% block content %}
-<main class="container py-4">
-    <h1 class="h3 mb-4">Blog</h1>
+<main>
+    <header class="page-header">
+        <div class="container">
+            <h1>Blog</h1>
+            <p class="lead-sm">Preparation guidance and study tips.</p>
+        </div>
+    </header>
+    <div class="container page-body" style="max-width: 52rem;">
     {% if posts %}
-    <div class="list-group list-group-flush">
+    <div class="d-grid gap-3">
         {% for post in posts %}
-        <article class="list-group-item px-0">
+        <article class="panel">
             <h2 class="h5 mb-1"><a href="{% url 'blog_detail' post.slug %}">{{ post.title }}</a></h2>
             <p class="small text-body-secondary mb-1">
                 <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"j F Y" }}</time>
@@ -18,7 +24,8 @@
         {% endfor %}
     </div>
     {% else %}
-    <p class="text-body-secondary" id="blog-empty">No posts have been published yet.</p>
+    <p class="empty-state" id="blog-empty">No posts have been published yet.</p>
     {% endif %}
+    </div>
 </main>
 {% endblock %}

@@ -4,8 +4,11 @@
 {% block title %}Sign in — Finance PSU{% endblock %}
 
 {% block content %}
-<main class="container my-5" style="max-width: 28rem;">
-    <h1 class="h3 mb-4">Sign in</h1>
+<main class="auth-wrap">
+<div class="container">
+<div class="auth-card">
+    <h1>Sign in</h1>
+    <p class="auth-sub">Welcome back. Sign in to continue your preparation.</p>
 
     {% if request.GET.error == "session_conflict" %}
     <div class="alert alert-warning" role="alert" id="session-conflict-notice">
@@ -22,24 +25,34 @@
         {% endif %}
         {% for field in form.hidden_fields %}{{ field }}{% endfor %}
         {% for field in form.visible_fields %}
+        {% if field.widget_type == "checkbox" %}
+        <div class="mb-3 field-check">
+            {{ field }} {{ field.label_tag }}
+        </div>
+        {% else %}
         <div class="mb-3">
             {{ field.label_tag }}
             {{ field }}
-            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
         </div>
+        {% endif %}
         {% endfor %}
         <button type="submit" class="btn btn-primary w-100">Sign in</button>
     </form>
+
+    <div class="divider">or</div>
 
     <form method="post" action="{% provider_login_url 'google' process='login' %}" class="mb-3">
         {% csrf_token %}
         <button type="submit" class="btn btn-outline-secondary w-100">Continue with Google</button>
     </form>
 
-    <p class="small">
+    <p class="small text-center mb-0">
         <a href="{% url 'account_reset_password' %}">Forgot password?</a>
         &middot;
         <a href="{% url 'account_signup' %}">Create an account</a>
     </p>
+</div>
+</div>
 </main>
 {% endblock %}

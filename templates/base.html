@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -8,22 +8,23 @@
           href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
           crossorigin="anonymous">
+    <link rel="stylesheet" href="{% static 'css/site.css' %}">
 </head>
 <body class="d-flex flex-column min-vh-100">
     <a class="visually-hidden-focusable" href="#content">Skip to main content</a>
 
     {% with current=request.resolver_match.url_name %}
     <header>
-        <nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom" aria-label="Main navigation">
+        <nav class="navbar navbar-expand-lg site-nav sticky-top" aria-label="Main navigation">
             <div class="container">
-                <a class="navbar-brand fw-semibold" href="{% url 'home' %}">Finance PSU Guide</a>
+                <a class="navbar-brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true">FP</span>Finance PSU Guide</a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                         data-bs-target="#main-nav" aria-controls="main-nav"
                         aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="main-nav">
-                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <ul class="navbar-nav ms-lg-3 me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
                             <a class="nav-link{% if current == 'course_list' or current == 'course_detail' %} active{% endif %}"
                                href="{% url 'course_list' %}"
@@ -62,7 +63,7 @@
                         </li>
                         {% endif %}
                     </ul>
-                    <ul class="navbar-nav mb-2 mb-lg-0 align-items-lg-center">
+                    <ul class="navbar-nav nav-actions mb-2 mb-lg-0 align-items-lg-center gap-lg-1">
                         {% if user.is_authenticated %}
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle" href="#" role="button"
@@ -82,10 +83,10 @@
                         </li>
                         {% else %}
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'account_login' %}">Login</a>
+                            <a class="nav-link" href="{% url 'account_login' %}">Log in</a>
                         </li>
                         <li class="nav-item">
-                            <a class="btn btn-primary btn-sm ms-lg-2" href="{% url 'account_signup' %}">Sign up</a>
+                            <a class="btn btn-primary btn-sm ms-lg-1" href="{% url 'account_signup' %}">Create account</a>
                         </li>
                         {% endif %}
                     </ul>
@@ -96,20 +97,43 @@
     {% endwith %}
 
     <div id="content" tabindex="-1"></div>
-    <div class="flex-grow-1">
+    <div class="flex-grow-1 d-flex flex-column">
         {% block page %}{% block content %}{% endblock %}{% endblock page %}
     </div>
 
-    <footer class="border-top bg-body-tertiary py-3 mt-4">
-        <div class="container small text-body-secondary d-flex flex-wrap justify-content-between gap-2">
-            <span>Finance PSU Guide</span>
-            <span>
-                <a class="link-secondary" href="{% url 'course_list' %}">Courses</a> &middot;
-                <a class="link-secondary" href="{% url 'mock_test_list' %}">Mock Tests</a> &middot;
-                <a class="link-secondary" href="{% url 'blog_list' %}">Blog</a>
-                {% if support_url %}&middot;
-                <a class="link-secondary" href="{{ support_url }}" target="_blank" rel="noopener noreferrer">Support</a>{% endif %}
-            </span>
+    <footer class="site-footer">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-5">
+                    <p class="footer-brand mb-2">Finance PSU Guide</p>
+                    <p class="mb-0">Courses, chapter-wise practice questions and timed mock tests for PSU and government finance and accounting examinations.</p>
+                </div>
+                <nav class="col-6 col-md-3 offset-md-1" aria-label="Footer: explore">
+                    <h2>Explore</h2>
+                    <ul>
+                        <li><a href="{% url 'course_list' %}">Courses</a></li>
+                        <li><a href="{% url 'mock_test_list' %}">Mock Tests</a></li>
+                        <li><a href="{% url 'blog_list' %}">Blog</a></li>
+                        {% if support_url %}
+                        <li><a href="{{ support_url }}" target="_blank" rel="noopener noreferrer">Support</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                <nav class="col-6 col-md-3" aria-label="Footer: account">
+                    <h2>Account</h2>
+                    <ul>
+                        {% if user.is_authenticated %}
+                        <li><a href="{% url 'dashboard' %}">Dashboard</a></li>
+                        <li><a href="{% url 'my_courses' %}">My Courses</a></li>
+                        <li><a href="{% url 'profile' %}">Profile</a></li>
+                        {% else %}
+                        <li><a href="{% url 'account_login' %}">Log in</a></li>
+                        <li><a href="{% url 'account_signup' %}">Create account</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            <p class="footer-bottom mb-0">&copy; {% now "Y" %} Finance PSU Guide</p>
         </div>
     </footer>
 

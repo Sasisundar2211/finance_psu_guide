@@ -1,83 +1,109 @@
 {% extends "base.html" %}
 
-{% block title %}Finance PSU Guide{% endblock %}
+{% block title %}Finance PSU Guide — PSU finance and accounting exam preparation{% endblock %}
 
 {% block content %}
 <main>
-    <section class="bg-body-tertiary border-bottom py-5">
+    <section class="hero" aria-labelledby="hero-heading">
         <div class="container">
-            <h1 class="display-6 fw-semibold">Finance PSU Guide</h1>
-            <p class="lead mb-4">Courses and mock tests for PSU and government accounting exam preparation.</p>
+            <span class="hero-eyebrow">PSU &amp; government exam preparation</span>
+            <h1 id="hero-heading">Prepare for PSU finance and accounting exams with confidence</h1>
+            <p class="hero-lead">Structured courses, chapter-wise practice questions and timed mock tests, all in one place.</p>
             <div class="d-flex flex-wrap gap-2">
-                <a class="btn btn-primary" href="{% url 'course_list' %}">Browse courses</a>
-                <a class="btn btn-outline-primary" href="{% url 'mock_test_list' %}">Browse mock tests</a>
+                <a class="btn btn-on-dark btn-lg" href="{% url 'course_list' %}">Browse courses</a>
+                {% if user.is_authenticated %}
+                <a class="btn btn-light-on-dark btn-lg" href="{% url 'dashboard' %}">Go to your dashboard</a>
+                {% else %}
+                <a class="btn btn-light-on-dark btn-lg" href="{% url 'account_signup' %}">Create a free account</a>
+                {% endif %}
             </div>
+            {% if not user.is_authenticated %}
+            <p class="hero-note mb-0">Already registered? <a href="{% url 'account_login' %}">Log in</a></p>
+            {% endif %}
+            <ul class="hero-points">
+                <li>Study material organised by book and chapter</li>
+                <li>Practice MCQs with instant answers and explanations</li>
+                <li>Timed mock tests, scored when you submit</li>
+            </ul>
         </div>
     </section>
 
-    {% if not user.is_authenticated %}
-    <section class="container py-4" aria-labelledby="account-heading">
-        <h2 class="h5" id="account-heading">Get started</h2>
-        <div class="d-flex flex-wrap gap-2 align-items-center">
-            <a class="btn btn-primary" href="{% url 'account_signup' %}">Sign up</a>
-            <a class="btn btn-outline-secondary" href="{% url 'account_login' %}">Login</a>
+    <section class="section" aria-labelledby="courses-heading">
+        <div class="container">
+            <div class="section-head">
+                <div>
+                    <h2 id="courses-heading">Featured courses</h2>
+                    <p>Choose a validity period that suits your exam date.</p>
+                </div>
+                <a class="section-link" href="{% url 'course_list' %}">View all courses &rarr;</a>
+            </div>
+            {% if courses %}
+            <div class="card-grid">
+                {% for course in courses %}{% include "courses/_course_card.html" %}{% endfor %}
+            </div>
+            {% else %}
+            <p class="empty-state" id="courses-empty">No courses are available right now. Please check back soon.</p>
+            {% endif %}
         </div>
     </section>
-    {% endif %}
 
-    <section class="container py-4" aria-labelledby="courses-heading">
-        <div class="d-flex justify-content-between align-items-baseline mb-3">
-            <h2 class="h4 mb-0" id="courses-heading">Courses</h2>
-            <a href="{% url 'course_list' %}">All courses</a>
+    <section class="section section-alt" aria-labelledby="mock-tests-heading">
+        <div class="container">
+            <div class="section-head">
+                <div>
+                    <h2 id="mock-tests-heading">Mock tests</h2>
+                    <p>Timed practice under exam conditions.</p>
+                </div>
+                <a class="section-link" href="{% url 'mock_test_list' %}">View all mock tests &rarr;</a>
+            </div>
+            {% if mock_tests %}
+            <div class="card-grid">
+                {% for mock_test in mock_tests %}{% include "mock_tests/_mock_test_card.html" %}{% endfor %}
+            </div>
+            {% else %}
+            <p class="empty-state" id="mock-tests-empty">No mock tests are available right now. Please check back soon.</p>
+            {% endif %}
         </div>
-        {% if courses %}
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-            {% for course in courses %}{% include "courses/_course_card.html" %}{% endfor %}
-        </div>
-        {% else %}
-        <p class="text-body-secondary" id="courses-empty">No courses are available right now. Please check back soon.</p>
-        {% endif %}
     </section>
 
-    <section class="container py-4" aria-labelledby="mock-tests-heading">
-        <div class="d-flex justify-content-between align-items-baseline mb-3">
-            <h2 class="h4 mb-0" id="mock-tests-heading">Mock tests</h2>
-            <a href="{% url 'mock_test_list' %}">All mock tests</a>
+    <section class="section" aria-labelledby="blog-heading">
+        <div class="container">
+            <div class="section-head">
+                <div>
+                    <h2 id="blog-heading">Articles</h2>
+                    <p>Preparation guidance from the blog.</p>
+                </div>
+                <a class="section-link" href="{% url 'blog_list' %}">View all articles &rarr;</a>
+            </div>
+            {% if posts %}
+            <div class="card-grid">
+                {% for post in posts %}
+                <div class="col">
+                    <article class="card article-card h-100">
+                        <div class="card-body">
+                            <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"j F Y" }}</time>
+                            <h3><a class="stretched-link text-decoration-none" href="{% url 'blog_detail' post.slug %}">{{ post.title }}</a></h3>
+                            <p class="text-body-secondary small mb-0 clamp-3">{{ post.body|truncatewords:30 }}</p>
+                        </div>
+                    </article>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="empty-state" id="blog-empty">No posts have been published yet.</p>
+            {% endif %}
         </div>
-        {% if mock_tests %}
-        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-            {% for mock_test in mock_tests %}{% include "mock_tests/_mock_test_card.html" %}{% endfor %}
-        </div>
-        {% else %}
-        <p class="text-body-secondary" id="mock-tests-empty">No mock tests are available right now. Please check back soon.</p>
-        {% endif %}
-    </section>
-
-    <section class="container py-4" aria-labelledby="blog-heading">
-        <div class="d-flex justify-content-between align-items-baseline mb-3">
-            <h2 class="h4 mb-0" id="blog-heading">Latest from the blog</h2>
-            <a href="{% url 'blog_list' %}">All posts</a>
-        </div>
-        {% if posts %}
-        <div class="list-group list-group-flush">
-            {% for post in posts %}
-            <article class="list-group-item px-0">
-                <h3 class="h6 mb-1"><a href="{% url 'blog_detail' post.slug %}">{{ post.title }}</a></h3>
-                <p class="small text-body-secondary mb-0">
-                    <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"j F Y" }}</time>
-                </p>
-            </article>
-            {% endfor %}
-        </div>
-        {% else %}
-        <p class="text-body-secondary" id="blog-empty">No posts have been published yet.</p>
-        {% endif %}
     </section>
 
     {% if support_url %}
-    <section class="container py-4" aria-labelledby="support-heading">
-        <h2 class="h5" id="support-heading">Need help?</h2>
-        <a class="btn btn-outline-success" href="{{ support_url }}" target="_blank" rel="noopener noreferrer">Chat with support</a>
+    <section class="section section-alt py-4" aria-labelledby="support-heading">
+        <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <h2 class="h5 mb-1" id="support-heading">Need help?</h2>
+                <p class="text-body-secondary mb-0">Questions about a course or payment? Our team can help.</p>
+            </div>
+            <a class="btn btn-outline-primary" href="{{ support_url }}" target="_blank" rel="noopener noreferrer">Chat with support</a>
+        </div>
     </section>
     {% endif %}
 </main>

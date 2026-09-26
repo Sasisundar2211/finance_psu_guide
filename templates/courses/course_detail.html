@@ -4,48 +4,60 @@
 {% block title %}{{ course.title }} — Finance PSU Guide{% endblock %}
 
 {% block content %}
-<main class="container py-4">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{% url 'course_list' %}">Courses</a></li>
-            <li class="breadcrumb-item active" aria-current="page">{{ course.title }}</li>
-        </ol>
-    </nav>
+<main>
+    <header class="page-header">
+        <div class="container">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'course_list' %}">Courses</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ course.title }}</li>
+                </ol>
+            </nav>
+            <h1>{{ course.title }}</h1>
+            {% if course.short_description %}<p class="lead-sm">{{ course.short_description }}</p>{% endif %}
+        </div>
+    </header>
 
+    <div class="container page-body">
     <div class="row g-4">
         <div class="col-lg-8">
-            <h1 class="h3">{{ course.title }}</h1>
             {% if course.thumbnail %}
             <img src="{{ course.thumbnail }}" class="img-fluid rounded mb-3" alt="">
             {% endif %}
-            <div class="mb-4">{{ course.full_description|linebreaks }}</div>
+            <section class="panel" aria-labelledby="about-heading">
+                <h2 id="about-heading">About this course</h2>
+                <div class="mb-0">{{ course.full_description|linebreaks }}</div>
+            </section>
 
             {% if course.subjects_covered %}
-            <h2 class="h5">Subjects covered</h2>
-            <ul>
-                {% for subject in course.subjects_covered %}<li>{{ subject }}</li>{% endfor %}
-            </ul>
+            <section class="panel" aria-labelledby="subjects-heading">
+                <h2 id="subjects-heading">Subjects covered</h2>
+                <ul class="check-list">
+                    {% for subject in course.subjects_covered %}<li>{{ subject }}</li>{% endfor %}
+                </ul>
+            </section>
             {% endif %}
 
-            <h2 class="h5">What's included</h2>
-            <ul>
-                <li>{{ course.chapter_count }} chapter{{ course.chapter_count|pluralize }}</li>
-                <li>{{ course.mcq_count }} practice MCQ{{ course.mcq_count|pluralize }}</li>
-                <li>{{ course.mock_test_count }} mock test{{ course.mock_test_count|pluralize }}</li>
-            </ul>
+            <section class="panel" aria-labelledby="included-heading">
+                <h2 id="included-heading">What's included</h2>
+                <ul class="check-list">
+                    <li>{{ course.chapter_count }} chapter{{ course.chapter_count|pluralize }}</li>
+                    <li>{{ course.mcq_count }} practice MCQ{{ course.mcq_count|pluralize }}</li>
+                    <li>{{ course.mock_test_count }} mock test{{ course.mock_test_count|pluralize }}</li>
+                </ul>
+            </section>
         </div>
 
         <aside class="col-lg-4" aria-label="Pricing">
-            <div class="card">
-                <div class="card-body">
-                    <h2 class="h5 card-title">Validity &amp; pricing</h2>
+            <div class="panel panel-sticky">
+                    <h2 class="card-title">Validity &amp; pricing</h2>
                     {% with plans=course.pricing_plans.all %}
                     {% if plans %}
                     {# REQ-WEB-04: plans and prices are server-rendered from price_paise; the script below only swaps in the pre-formatted price of the selected plan. #}
                     <fieldset class="mb-3" id="plan-selector">
-                        <legend class="h6">Choose validity</legend>
+                        <legend class="h6 text-body-secondary">Choose validity</legend>
                         {% for plan in plans %}
-                        <div class="form-check">
+                        <div class="form-check plan-option">
                             <input class="form-check-input" type="radio" name="plan"
                                    id="plan-{{ plan.pk }}" value="{{ plan.pk }}"
                                    data-price-display="{{ plan.price_paise|inr }}"{% if forloop.first %} checked{% endif %}>
@@ -56,8 +68,8 @@
                         </div>
                         {% endfor %}
                     </fieldset>
-                    <p class="mb-3">Selected price:
-                        <strong class="fs-5" id="selected-price" aria-live="polite">{{ plans.0.price_paise|inr }}</strong>
+                    <p class="mb-3 d-flex justify-content-between align-items-baseline">Selected price:
+                        <strong class="fs-4 text-body" id="selected-price" aria-live="polite">{{ plans.0.price_paise|inr }}</strong>
                     </p>
                     {% else %}
                     <p class="text-body-secondary">Pricing is not available yet.</p>
@@ -69,9 +81,9 @@
                     <p class="small text-body-secondary mt-2 mb-2">You will be asked to log in or create an account first.</p>
                     <a class="btn btn-outline-secondary w-100" href="{% url 'account_signup' %}?next={{ request.path|urlencode }}">Create an account</a>
                     {% endif %}
-                </div>
             </div>
         </aside>
+    </div>
     </div>
 </main>
 

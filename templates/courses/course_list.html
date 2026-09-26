@@ -3,14 +3,21 @@
 {% block title %}Courses — Finance PSU Guide{% endblock %}
 
 {% block content %}
-<main class="container py-4">
-    <h1 class="h3 mb-4">Courses</h1>
+<main>
+    <header class="page-header">
+        <div class="container">
+            <h1>Courses</h1>
+            <p class="lead-sm">Complete study programmes with chapter-wise material, practice MCQs and included mock tests.</p>
+        </div>
+    </header>
+    <div class="container page-body">
     {% if courses %}
-    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+    <div class="card-grid">
         {% for course in courses %}{% include "courses/_course_card.html" %}{% endfor %}
     </div>
     {% else %}
-    <p class="text-body-secondary" id="courses-empty">No courses are available right now. Please check back soon.</p>
+    <p class="empty-state" id="courses-empty">No courses are available right now. Please check back soon.</p>
     {% endif %}
+    </div>
 </main>
 {% endblock %}

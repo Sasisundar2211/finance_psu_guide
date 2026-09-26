@@ -4,33 +4,44 @@
 {% block title %}{{ mock_test.title }} — Finance PSU Guide{% endblock %}
 
 {% block content %}
-<main class="container py-4">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{% url 'mock_test_list' %}">Mock Tests</a></li>
-            <li class="breadcrumb-item active" aria-current="page">{{ mock_test.title }}</li>
-        </ol>
-    </nav>
+<main>
+    <header class="page-header">
+        <div class="container">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'mock_test_list' %}">Mock Tests</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">{{ mock_test.title }}</li>
+                </ol>
+            </nav>
+            <h1>{{ mock_test.title }}</h1>
+            <p class="lead-sm">Duration: {{ mock_test.duration_minutes }} minute{{ mock_test.duration_minutes|pluralize }}</p>
+        </div>
+    </header>
 
+    <div class="container page-body">
     <div class="row g-4">
         <div class="col-lg-8">
-            <h1 class="h3">{{ mock_test.title }}</h1>
-            {% if mock_test.description %}
-            <div class="mb-4">{{ mock_test.description|linebreaks }}</div>
-            {% endif %}
-            <p>Duration: {{ mock_test.duration_minutes }} minute{{ mock_test.duration_minutes|pluralize }}</p>
+            <section class="panel" aria-labelledby="about-heading">
+                <h2 id="about-heading">About this mock test</h2>
+                {% if mock_test.description %}{{ mock_test.description|linebreaks }}{% endif %}
+                <ul class="check-list">
+                    <li>Countdown timer; the server decides when time is up</li>
+                    <li>Answers are saved to the server as you choose them</li>
+                    <li>Your score is shown as soon as you submit</li>
+                </ul>
+            </section>
         </div>
 
         <aside class="col-lg-4" aria-label="Pricing">
-            <div class="card">
-                <div class="card-body">
-                    <h2 class="h5 card-title">Pricing</h2>
+            <div class="panel panel-sticky">
+                <div>
+                    <h2 class="card-title">Pricing</h2>
                     {% if mock_test.pricing_plans.all and user.is_authenticated %}
                     {# Standalone purchase (REQ-MOCK-02): the plan row, not this page, sets the price. #}
                     <fieldset class="mb-3" id="plan-selector">
                         <legend class="h6">Choose a plan</legend>
                         {% for plan in mock_test.pricing_plans.all %}
-                        <div class="form-check">
+                        <div class="form-check plan-option">
                             <input class="form-check-input" type="radio" name="plan"
                                    id="plan-{{ plan.pk }}" value="{{ plan.pk }}"{% if forloop.first %} checked{% endif %}>
                             <label class="form-check-label fw-semibold" for="plan-{{ plan.pk }}">{{ plan.price_paise|inr }}</label>
@@ -54,6 +65,7 @@
                 </div>
             </div>
         </aside>
+    </div>
     </div>
 </main>
 
