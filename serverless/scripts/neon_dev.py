@@ -11,6 +11,7 @@ are never printed.
     python serverless/scripts/neon_dev.py migrate --dry-run
     python serverless/scripts/neon_dev.py migrate
     python serverless/scripts/neon_dev.py worker-login   # (re)sets psu_worker's password, writes .dev.vars
+    python serverless/scripts/neon_dev.py refresh-schema # refreshes the Data API schema cache (no settings change)
 
 Required in serverless/.env.neon.development:
     NEON_API_KEY, NEON_PROJECT_ID, NEON_MIGRATION_DATABASE_URL (owner, DIRECT string),
@@ -60,9 +61,11 @@ def load_env():
     return env
 
 
-def neon_api(env, path):
-    req = urllib.request.Request(f"{NEON_API}{path}", headers={
-        "Authorization": f"Bearer {env['NEON_API_KEY']}", "Accept": "application/json"})
+def neon_api(env, path, method="GET", body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(f"{NEON_API}{path}", data=data, method=method, headers={
+        "Authorization": f"Bearer {env['NEON_API_KEY']}", "Accept": "application/json",
+        **({"Content-Type": "application/json"} if data is not None else {})})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             return json.loads(r.read())
@@ -183,15 +186,26 @@ def cmd_worker_login(env):
     print("For the Pages preview: add it as a *Preview* secret in the Cloudflare dashboard (see serverless/README.md)")
 
 
+def cmd_refresh_schema(env):
+    """Refresh the Data API schema cache (Neon docs: PATCH .../data-api/{database} with an
+    empty body refreshes the cache without changing settings). The branch id comes from
+    the verified endpoint, so only phase9-development can be targeted."""
+    _, branch = verify_branch(env)
+    dbname = conninfo_to_dict(env["NEON_MIGRATION_DATABASE_URL"])["dbname"]
+    neon_api(env, f"/projects/{env['NEON_PROJECT_ID']}/branches/{branch['id']}/data-api/{dbname}", "PATCH", {})
+    print(f"Data API schema cache refresh requested for branch {branch['name']} database {dbname}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["verify", "migrate", "worker-login"])
+    ap.add_argument("command", choices=["verify", "migrate", "worker-login", "refresh-schema"])
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     env = load_env()
     {"verify": lambda: cmd_verify(env),
      "migrate": lambda: cmd_migrate(env, args.dry_run),
-     "worker-login": lambda: cmd_worker_login(env)}[args.command]()
+     "worker-login": lambda: cmd_worker_login(env),
+     "refresh-schema": lambda: cmd_refresh_schema(env)}[args.command]()
 
 
 if __name__ == "__main__":

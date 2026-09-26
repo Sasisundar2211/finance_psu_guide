@@ -146,9 +146,97 @@ def is_psu01(status, data):
 
 
 # ------------------------------------------------------------------ main
+def run_e8(db, data_base, signup_verified, user_row, rounds):
+    """E8: Data API authorization after migration 0002 (priority suite)."""
+    a, email_a = signup_verified("a", f"E8a_{RUN}")
+    b, email_b = signup_verified("b", f"E8b_{RUN}")
+    id_a, id_b = str(user_row(email_a)[0]), str(user_row(email_b)[0])
+
+    def rows_for(st, data):
+        return st == 200 and isinstance(data, list) and len(data) == 1
+
+    st, data, _ = data_api(data_base, "my_profile", a.jwt, a.nonce)
+    security("E8 legitimate: A's JWT + A's nonce → A's own row only",
+             rows_for(st, data) and data[0].get("email") == email_a, f"HTTP {st}")
+    st, data, _ = data_api(data_base, "my_profile", b.jwt, b.nonce)
+    security("E8 legitimate: B's JWT + B's nonce → B's own row only",
+             rows_for(st, data) and data[0].get("email") == email_b, f"HTTP {st}")
+    st, data, _ = data_api(data_base, "my_profile", a.jwt, a.nonce, header_name="X-PSU-Session")
+    functional("E8 header name is case-insensitive", rows_for(st, data), f"HTTP {st}")
+
+    # Missing / forged session keys
+    st, data, _ = data_api(data_base, "my_profile", a.jwt, None)
+    security("E8 JWT without session key → PSU01", is_psu01(st, data), f"HTTP {st}")
+    st, data, _ = data_api(data_base, "my_profile", a.jwt, str(uuid.uuid4()))
+    security("E8 forged random session key → PSU01", is_psu01(st, data), f"HTTP {st}")
+    st, data, _ = data_api(data_base, "my_profile", a.jwt, "not-a-uuid'; select 1; --")
+    security("E8 malformed session key → PSU01", is_psu01(st, data), f"HTTP {st}")
+
+    # Cross-user
+    st, data, _ = data_api(data_base, "my_profile", a.jwt, b.nonce)
+    security("E8 A's JWT + B's session key → PSU01", is_psu01(st, data), f"HTTP {st}")
+    st, data, _ = data_api(data_base, "my_profile", b.jwt, a.nonce)
+    security("E8 B's JWT + A's session key → PSU01", is_psu01(st, data), f"HTTP {st}")
+    st, data, _ = data_api(data_base, "set_username", a.jwt, b.nonce, {"p_username": f"Hijack_{RUN}"})
+    security("E8 cross-user set_username refused", is_psu01(st, data), f"HTTP {st}")
+
+    # Tampered / missing JWTs
+    for label, tok in (("sub → B, original signature", forge(a.jwt, sub=id_b)),
+                       ("exp extended, original signature", forge(a.jwt, exp=jwt_claims(a.jwt)["exp"] + 86400)),
+                       ("role → service_role, original signature", forge(a.jwt, role="service_role")),
+                       ("signature stripped", a.jwt.rsplit(".", 1)[0] + "."),
+                       ("garbage token", "a.b.c")):
+        nonce = b.nonce if "sub" in label else a.nonce
+        st, data, _ = data_api(data_base, "my_profile", tok, nonce)
+        security(f"E8 tampered JWT rejected ({label})", st in (400, 401, 403) and not isinstance(data, list),
+                 f"HTTP {st}")
+    st, data, _ = data_api(data_base, "my_profile", None, a.nonce)
+    security("E8 no JWT → refused", st in (400, 401, 403) and not isinstance(data, list), f"HTTP {st}")
+
+    # Direct access paths that must stay closed
+    h = {"Origin": APP, "Authorization": f"Bearer {a.jwt}", "x-psu-session": a.nonce}
+    st, data, _ = Browser("x").request("GET", f"{data_base}/profiles?select=*", None, h)
+    security("E8 direct profiles table read refused", st >= 400 and not isinstance(data, list), f"HTTP {st}")
+    for fn, body in (("request_uid", {}), ("session_ok", {}),
+                     ("claim_session", {"p_user_id": id_a, "p_session_id": id_a, "p_username": None})):
+        st, data, _ = data_api(data_base, fn, a.jwt, a.nonce, body)
+        security(f"E8 internal {fn} not callable via Data API", st >= 400, f"HTTP {st}")
+
+    # CORS preflight exactly as a browser sends it for these calls
+    req = urllib.request.Request(f"{data_base}/rpc/my_profile", method="OPTIONS", headers={
+        "Origin": APP, "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "authorization,content-type,x-psu-session"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        allow = (r.headers.get("Access-Control-Allow-Headers") or "").lower()
+        functional("E8 CORS preflight allows authorization + x-psu-session from the app origin",
+                   r.status in (200, 204) and "x-psu-session" in allow and "authorization" in allow
+                   and r.headers.get("Access-Control-Allow-Origin") in ("*", APP),
+                   f"HTTP {r.status}; allow-origin={r.headers.get('Access-Control-Allow-Origin')}")
+
+    # >= 20 legitimate requests across fresh and reused Data API connections (the E8 root cause)
+    ok = fresh = 0
+    for i in range(rounds):
+        if i % 3 == 0:
+            db.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                       "WHERE usename = 'authenticator' AND pid <> pg_backend_pid()")
+            time.sleep(1)
+            fresh += 1
+        who = (a, email_a) if i % 2 == 0 else (b, email_b)
+        st, data, _ = data_api(data_base, "my_profile", who[0].jwt, who[0].nonce)
+        if rows_for(st, data) and data[0].get("email") == who[1]:
+            ok += 1
+        else:
+            security(f"E8 connection round {i + 1} ({'fresh' if i % 3 == 0 else 'reused'}) → own row", False,
+                     f"HTTP {st} {data.get('code') if isinstance(data, dict) else ''}")
+    security(f"E8 {rounds} legitimate requests, {fresh} after resetting connections: all returned the caller's own row",
+             ok == rounds, f"{ok}/{rounds}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep", action="store_true")
+    ap.add_argument("--e8-only", action="store_true", help="run only the E8 authorization suite")
+    ap.add_argument("--connection-rounds", type=int, default=24)
     args = ap.parse_args()
 
     env = neon_dev.load_env()
@@ -186,6 +274,9 @@ def main():
 
     try:
         print(f"run {RUN}: app {APP}, branch phase9-development (verified), test accounts psu9b-e2e-{RUN}-*@example.com\n")
+        if args.e8_only:
+            run_e8(db, data_base, signup_verified, user_row, args.connection_rounds)
+            return
         # ---------------------------------------------------------------- E1 sign up
         a = Browser("A")
         email_a = new_email("a")
