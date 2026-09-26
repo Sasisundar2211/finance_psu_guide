@@ -1,0 +1,348 @@
+"""Live E2E for the Phase 9B auth slice: phase9-development ONLY, local app ONLY.
+
+Drives http://localhost:8788 (wrangler pages dev: the real proxy and claim
+Worker) against the real Neon Auth, Neon Postgres and Neon Data API of
+`phase9-development`, with throwaway `psu9b-e2e-*@example.com` accounts.
+
+Honesty rules:
+  * Anything this script cannot do like a real user is labelled SIMULATED:
+    email verification (Neon's link token is signed, not stored) is simulated by
+    setting emailVerified on TEST accounts only; the password-reset token is read
+    from neon_auth.verification instead of an inbox. The real inbox checks (E3, E6)
+    and Google consent (E7) are MANUAL.
+  * SECURITY checks abort the run at the first failure (exit 2).
+  * No credential, cookie, JWT, nonce or connection string is printed.
+
+    python serverless/scripts/e2e_live.py            # run, then delete the test accounts
+    python serverless/scripts/e2e_live.py --keep     # keep the test accounts for inspection
+"""
+import argparse
+import base64
+import json
+import re
+import secrets
+import sys
+import time
+import uuid
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+import psycopg
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import neon_dev  # noqa: E402
+
+APP = "http://localhost:8788"
+RUN = secrets.token_hex(3)
+PASSWORD = "E2e-" + secrets.token_urlsafe(12)
+NEW_PASSWORD = "E2e-new-" + secrets.token_urlsafe(12)
+
+
+class SecurityFailure(SystemExit):
+    pass
+
+
+RESULTS = []
+
+
+def record(check, status, detail=""):
+    RESULTS.append((check, status, detail))
+    print(f"[{status:^9}] {check}{' — ' + detail if detail else ''}", flush=True)
+
+
+def security(check, ok, detail=""):
+    record(check, "PASS" if ok else "SEC-FAIL", detail)
+    if not ok:
+        raise SecurityFailure(2)
+
+
+def functional(check, ok, detail=""):
+    record(check, "PASS" if ok else "FAIL", detail)
+    return ok
+
+
+# ------------------------------------------------------------------ minimal browser
+class Browser:
+    """Cookie jar at header level (like a browser on localhost, which accepts Secure cookies)."""
+
+    def __init__(self, name):
+        self.name, self.cookies, self.nonce, self.jwt = name, {}, None, None
+
+    def request(self, method, url, body=None, headers=None):
+        h = dict(headers or {})
+        if url.startswith(APP):
+            if self.cookies:
+                h["Cookie"] = "; ".join(f"{k}={v}" for k, v in self.cookies.items())
+            if method != "GET":
+                h["Origin"] = APP  # browsers send Origin on same-origin POST
+        data = None
+        if body is not None:
+            data = json.dumps(body).encode()
+            h["Content-Type"] = "application/json"
+        req = urllib.request.Request(url, data=data, method=method, headers=h)
+        opener = urllib.request.build_opener(NoRedirect)
+        try:
+            res = opener.open(req, timeout=30)
+            status, headers_, raw = res.status, res.headers, res.read()
+        except urllib.error.HTTPError as e:
+            status, headers_, raw = e.code, e.headers, e.read()
+        if url.startswith(APP):
+            for c in headers_.get_all("Set-Cookie") or []:
+                nv = c.split(";", 1)[0]
+                k, _, v = nv.partition("=")
+                if re.search(r"(?i)max-age=0|expires=thu, 01 jan 1970", c):
+                    self.cookies.pop(k, None)
+                else:
+                    self.cookies[k] = v
+        try:
+            payload = json.loads(raw) if raw else None
+        except ValueError:
+            payload = raw.decode(errors="replace")[:200]
+        return status, payload, headers_
+
+    def auth(self, path, body=None, method="POST"):
+        return self.request(method, f"{APP}/api/auth/{path}", body)
+
+    def claim(self):
+        status, data, _ = self.request("POST", f"{APP}/api/session/claim", {})
+        if status == 200:
+            self.nonce, self.jwt = data.get("nonce"), data.get("token")
+        return status, data
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def data_api(url_base, name, jwt=None, nonce=None, args=None, header_name="x-psu-session"):
+    h = {"Origin": APP}
+    if jwt:
+        h["Authorization"] = f"Bearer {jwt}"
+    if nonce:
+        h[header_name] = nonce
+    b = Browser("data-api")
+    return b.request("POST", f"{url_base}/rpc/{name}", args or {}, h)
+
+
+def jwt_claims(token):
+    part = token.split(".")[1]
+    return json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+
+
+def forge(token, **changes):
+    """Tamper with the JWT payload but keep the original signature."""
+    h, p, s = token.split(".")
+    claims = jwt_claims(token)
+    claims.update(changes)
+    p2 = base64.urlsafe_b64encode(json.dumps(claims).encode()).rstrip(b"=").decode()
+    return f"{h}.{p2}.{s}"
+
+
+def is_psu01(status, data):
+    return status >= 400 and isinstance(data, dict) and data.get("code") == "PSU01"
+
+
+# ------------------------------------------------------------------ main
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--keep", action="store_true")
+    args = ap.parse_args()
+
+    env = neon_dev.load_env()
+    neon_dev.verify_branch(env)  # UNSAFE-exits unless phase9-development
+    auth_base = env["NEON_AUTH_BASE_URL"].rstrip("/")
+    data_base = re.sub(r"/auth$", "/rest/v1", auth_base.replace(".neonauth.", ".apirest.", 1))
+    db = psycopg.connect(env["NEON_MIGRATION_DATABASE_URL"], autocommit=True, connect_timeout=30)
+
+    emails = []
+
+    def new_email(tag):
+        e = f"psu9b-e2e-{RUN}-{tag}@example.com"
+        emails.append(e)
+        return e
+
+    def user_row(email):
+        return db.execute('SELECT id, "emailVerified", name FROM neon_auth."user" WHERE email=%s', (email,)).fetchone()
+
+    def simulate_verification(email):
+        assert email.startswith("psu9b-e2e-") and email.endswith("@example.com")
+        db.execute('UPDATE neon_auth."user" SET "emailVerified"=true WHERE email=%s', (email,))
+
+    def signup_verified(tag, username):
+        b = Browser(tag)
+        email = new_email(tag)
+        st, _, _ = b.auth("sign-up/email", {"email": email, "password": PASSWORD, "name": username,
+                                             "callbackURL": f"{APP}/accounts/verify-email/"})
+        assert st == 200, f"signup {tag} -> {st}"
+        simulate_verification(email)
+        st, _, _ = b.auth("sign-in/email", {"email": email, "password": PASSWORD})
+        assert st == 200, f"login {tag} -> {st}"
+        st, _ = b.claim()
+        assert st == 200, f"claim {tag} -> {st}"
+        return b, email
+
+    try:
+        print(f"run {RUN}: app {APP}, branch phase9-development (verified), test accounts psu9b-e2e-{RUN}-*@example.com\n")
+        # ---------------------------------------------------------------- E1 sign up
+        a = Browser("A")
+        email_a = new_email("a")
+        user_a_name = f"E2e_{RUN}"
+        st, data, _ = a.auth("sign-up/email", {"email": email_a, "password": PASSWORD, "name": user_a_name,
+                                                "callbackURL": f"{APP}/accounts/verify-email/"})
+        row = user_row(email_a)
+        functional("E1 sign up with username/email/password", st == 200 and row is not None and row[1] is False,
+                   f"HTTP {st}; neon_auth.user row exists={row is not None}, emailVerified={row and row[1]}")
+
+        # ---------------------------------------------------------------- E2 unverified login
+        st, data, _ = a.auth("sign-in/email", {"email": email_a, "password": PASSWORD})
+        code = isinstance(data, dict) and data.get("code")
+        security("E2 login before verification is refused", st in (401, 403) and code == "EMAIL_NOT_VERIFIED",
+                 f"HTTP {st} {code}")
+        st, _ = a.claim()
+        security("E2 no session → claim refused, no nonce", st == 401 and a.nonce is None, f"HTTP {st}")
+
+        # ---------------------------------------------------------------- E3 (simulated) + E4
+        simulate_verification(email_a)
+        record("E3 verification link from a real inbox", "MANUAL", "SIMULATED here via emailVerified=true on the test account")
+        st, data, _ = a.auth("sign-in/email", {"email": email_a, "password": PASSWORD})
+        functional("E4 login after verification", st == 200 and any(k.endswith("session_token") for k in a.cookies),
+                   f"HTTP {st}; first-party session cookie set={any(k.endswith('session_token') for k in a.cookies)}")
+        st, data = a.claim()
+        functional("E4 claim issues nonce (+ Data API JWT)", st == 200 and bool(a.nonce),
+                   f"HTTP {st}; nonce={'yes' if a.nonce else 'no'}; JWT returned by claim={'yes' if a.jwt else 'no'}")
+        if not a.jwt:
+            st, data, _ = a.auth("token", method="GET")
+            a.jwt = isinstance(data, dict) and data.get("token")
+        claims = jwt_claims(a.jwt)
+        record("E4 JWT facts", "INFO", f"alg/claims present: {sorted(claims)}; lifetime {claims.get('exp', 0) - claims.get('iat', 0)} s")
+        row_a = user_row(email_a)
+        security("E4 JWT sub is the logged-in user", claims.get("sub") == str(row_a[0]), "sub matches neon_auth.user.id")
+
+        # ---------------------------------------------------------------- E8 priority: Data API + x-psu-session
+        st, data, _ = data_api(data_base, "my_profile", a.jwt, a.nonce)
+        ok = st == 200 and isinstance(data, list) and len(data) == 1 and data[0].get("email") == email_a
+        security("E8 Data API forwards x-psu-session into request.headers (correct JWT + nonce → own row)", ok,
+                 f"HTTP {st}; rows={len(data) if isinstance(data, list) else data}")
+        functional("E4 dashboard data shows username + email",
+                   ok and data[0].get("username") == user_a_name, f"username={'set' if ok and data[0].get('username') else 'missing'}")
+        st, data, _ = data_api(data_base, "my_profile", a.jwt, a.nonce, header_name="X-PSU-Session")
+        functional("E8 header name is case-insensitive", st == 200, f"HTTP {st}")
+        st, data, _ = data_api(data_base, "my_profile", None, a.nonce)
+        security("E8 no JWT → refused", st in (400, 401, 403) and not isinstance(data, list), f"HTTP {st}")
+        st, data, _ = data_api(data_base, "my_profile", a.jwt, None)
+        security("E8 JWT without nonce → PSU01", is_psu01(st, data), f"HTTP {st} {data.get('code') if isinstance(data, dict) else ''}")
+        st, data, _ = data_api(data_base, "my_profile", a.jwt, str(uuid.uuid4()))
+        security("E8 forged random nonce → PSU01", is_psu01(st, data), f"HTTP {st}")
+
+        b_browser, email_b = signup_verified("b", f"E2e_b_{RUN}")
+        st, data, _ = data_api(data_base, "my_profile", a.jwt, b_browser.nonce)
+        security("E8 A's JWT + B's nonce → PSU01 (identity bound)", is_psu01(st, data), f"HTTP {st}")
+        st, data, _ = data_api(data_base, "my_profile", b_browser.jwt, a.nonce)
+        security("E8 B's JWT + A's nonce → PSU01", is_psu01(st, data), f"HTTP {st}")
+        row_b = user_row(email_b)
+        st, data, _ = data_api(data_base, "my_profile", forge(a.jwt, sub=str(row_b[0])), b_browser.nonce)
+        security("E8 tampered JWT (sub → B, original signature) rejected", st in (400, 401, 403) and not isinstance(data, list),
+                 f"HTTP {st}")
+        h = {"Origin": APP, "Authorization": f"Bearer {a.jwt}", "x-psu-session": a.nonce}
+        st, data, _ = Browser("x").request("GET", f"{data_base}/profiles?select=*", None, h)
+        security("E8 direct table read of profiles refused", st >= 400 and not isinstance(data, list), f"HTTP {st}")
+        st, data, _ = data_api(data_base, "claim_session", a.jwt, a.nonce,
+                               {"p_user_id": str(row_a[0]), "p_session_id": str(row_a[0]), "p_username": None})
+        security("E8 internal claim_session not callable via Data API", st >= 400 and not isinstance(data, list), f"HTTP {st}")
+        forged = Browser("forged")
+        forged.cookies["__Secure-neon-auth.session_token"] = "forged.value"
+        st, _ = forged.claim()
+        security("E8 forged session cookie → claim refused", st == 401 and forged.nonce is None, f"HTTP {st}")
+
+        # CORS preflight exactly as a browser sends it for this call
+        req = urllib.request.Request(f"{data_base}/rpc/my_profile", method="OPTIONS", headers={
+            "Origin": APP, "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type,x-psu-session"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            allow = (r.headers.get("Access-Control-Allow-Headers") or "").lower()
+            functional("E8 CORS preflight allows x-psu-session from http://localhost:8788",
+                       r.status in (200, 204) and "x-psu-session" in allow and r.headers.get("Access-Control-Allow-Origin") in ("*", APP),
+                       f"HTTP {r.status}; allow-origin={r.headers.get('Access-Control-Allow-Origin')}")
+
+        # ---------------------------------------------------------------- E5 displacement
+        a2 = Browser("A-second-device")
+        st, _, _ = a2.auth("sign-in/email", {"email": email_a, "password": PASSWORD})
+        st2, _ = a2.claim()
+        functional("E5 second device logs in as A and claims", st == 200 and st2 == 200, f"login {st}, claim {st2}")
+        st, data, _ = data_api(data_base, "my_profile", a.jwt, a.nonce)
+        security("E5 first device's next protected request → PSU01 (session_conflict)", is_psu01(st, data), f"HTTP {st}")
+        st, _ = a.claim()
+        security("E5 displaced device cannot re-claim", st in (401, 409) and a.nonce is not None,
+                 f"HTTP {st} ({'session revoked by revoke-other-sessions' if st == 401 else 'session_conflict'})")
+        st, data, _ = data_api(data_base, "my_profile", a2.jwt, a2.nonce)
+        security("E5 newest device keeps access", st == 200 and isinstance(data, list) and len(data) == 1, f"HTTP {st}")
+
+        # ---------------------------------------------------------------- E6 password reset
+        st, _, _ = a2.auth("request-password-reset", {"email": email_a, "redirectTo": f"{APP}/accounts/password/reset/key/"})
+        functional("E6 reset request accepted", st == 200, f"HTTP {st}")
+        tok = None
+        for _ in range(10):
+            row = db.execute("""SELECT identifier FROM neon_auth.verification
+                                WHERE value = %s AND identifier LIKE 'reset-password:%%' ORDER BY "createdAt" DESC LIMIT 1""",
+                             (str(row_a[0]),)).fetchone()
+            if row:
+                tok = row[0].split(":", 1)[1]
+                break
+            time.sleep(1)
+        record("E6 reset email in a real inbox", "MANUAL", "SIMULATED here: token read from neon_auth.verification")
+        if functional("E6 reset token found for the test account", tok is not None):
+            r = Browser("reset")
+            st, _, _ = r.auth("reset-password", {"token": tok, "newPassword": NEW_PASSWORD})
+            functional("E6 new password set", st == 200, f"HTTP {st}")
+            st_old, _, _ = Browser("old").auth("sign-in/email", {"email": email_a, "password": PASSWORD})
+            security("E6 old password refused", st_old in (400, 401), f"HTTP {st_old}")
+            st_new, _, _ = Browser("new").auth("sign-in/email", {"email": email_a, "password": NEW_PASSWORD})
+            functional("E6 new password works", st_new == 200, f"HTTP {st_new}")
+            st, _, _ = r.auth("reset-password", {"token": tok, "newPassword": PASSWORD})
+            security("E6 reset token is single-use", st >= 400, f"HTTP {st}")
+
+        # ---------------------------------------------------------------- E7 Google (start only)
+        g = Browser("google")
+        st, data, _ = g.auth("sign-in/social", {"provider": "google", "callbackURL": f"{APP}/accounts/google/done/",
+                                                  "errorCallbackURL": f"{APP}/accounts/login/?error=google"})
+        url = isinstance(data, dict) and data.get("url") or ""
+        q = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
+        functional("E7 Google start → accounts.google.com with client_id, PKCE and Neon callback",
+                   st == 200 and url.startswith("https://accounts.google.com/") and "client_id" in q
+                   and q.get("redirect_uri", [""])[0] == f"{auth_base}/callback/google" and "code_challenge" in q,
+                   f"HTTP {st}; scope={q.get('scope', ['?'])[0]}; challenge cookie set={any('challenge' in k for k in g.cookies)}")
+        record("E7 complete Google consent → dashboard", "MANUAL", "needs a human at Google's consent screen")
+
+        # ---------------------------------------------------------------- E9 duplicate username
+        c, email_c = signup_verified("c", user_a_name.upper())
+        st, data, _ = data_api(data_base, "my_profile", c.jwt, c.nonce)
+        functional("E9 case-only duplicate username → account works, username empty",
+                   st == 200 and isinstance(data, list) and data[0].get("username") is None, f"HTTP {st}")
+        st, data, _ = data_api(data_base, "set_username", c.jwt, c.nonce, {"p_username": user_a_name.lower()})
+        functional("E9 choosing the taken name → 'taken'", st == 200 and data == "taken", f"HTTP {st} {data}")
+        st, data, _ = data_api(data_base, "set_username", c.jwt, c.nonce, {"p_username": f"E2e_c_{RUN}"})
+        functional("E9 choosing a free name → 'ok'", st == 200 and data == "ok", f"HTTP {st} {data}")
+        st, data, _ = data_api(data_base, "set_username", None, None, {"p_username": "x"})
+        security("E9 set_username without JWT refused", st >= 400, f"HTTP {st}")
+        st, data, _ = data_api(data_base, "set_username", c.jwt, None, {"p_username": "y"})
+        security("E9 set_username without current nonce → PSU01", is_psu01(st, data), f"HTTP {st}")
+    except SecurityFailure:
+        print("\nSECURITY FAILURE — run stopped. Nothing further was attempted.")
+        raise
+    finally:
+        if not args.keep and emails:
+            n = db.execute('DELETE FROM neon_auth."user" WHERE email = ANY(%s) AND email LIKE %s',
+                           (emails, "psu9b-e2e-%@example.com")).rowcount
+            print(f"\ncleanup: deleted {n} test account(s) (profiles removed by the FK cascade)")
+        db.close()
+        counts = {}
+        for _, s, _ in RESULTS:
+            counts[s] = counts.get(s, 0) + 1
+        print("summary:", counts)
+
+
+if __name__ == "__main__":
+    main()

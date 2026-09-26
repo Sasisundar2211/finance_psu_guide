@@ -23,7 +23,9 @@ import psycopg
 from psycopg import conninfo, sql
 
 HERE = Path(__file__).resolve().parent
-MIGRATION = HERE.parent / "migrations" / "0001_profiles_session.sql"
+MIGRATIONS = sorted((HERE.parent / "migrations").glob("*.sql"))
+MIGRATION = MIGRATIONS[0]  # 0001 (precondition tests)
+API_ROLE, API_PW = "authenticator", "authenticator-local-only"  # emulates the Data API login role
 STUBS = HERE / "local_stubs.sql"
 ADMIN_DSN = os.environ.get("PSU_TEST_PG_DSN", "postgresql://postgres:postgres@127.0.0.1:55432/postgres")
 OWNER, OWNER_PW = "psu_test_owner", "owner-local-only"
@@ -50,6 +52,9 @@ def _cluster_roles(c):
         c.execute(sql.SQL("CREATE ROLE {} LOGIN PASSWORD {} NOSUPERUSER CREATEROLE BYPASSRLS").format(
             sql.Identifier(OWNER), sql.Literal(OWNER_PW)))
     c.execute(sql.SQL("GRANT neon_auth, authenticated, anonymous TO {}").format(sql.Identifier(OWNER)))
+    if not exists(API_ROLE):
+        c.execute(sql.SQL("CREATE ROLE {} LOGIN NOINHERIT PASSWORD {}").format(sql.Identifier(API_ROLE), sql.Literal(API_PW)))
+    c.execute(sql.SQL("GRANT authenticated, anonymous TO {}").format(sql.Identifier(API_ROLE)))
 
 
 def _create_db(pre_migration_sql=None):
@@ -68,9 +73,20 @@ def _create_db(pre_migration_sql=None):
     return name
 
 
-def _apply_migration(name):
+def _apply_migration(name, files=None):
     with psycopg.connect(_dsn(name, OWNER, OWNER_PW), autocommit=True) as c:
-        c.execute(MIGRATION.read_text(encoding="utf-8"))
+        for f in files or [MIGRATION]:
+            c.execute(f.read_text(encoding="utf-8"))
+
+
+# After migrating, any call into pg_session_jwt's auth.* functions must fail the suite:
+# the E8 root cause was loading that extension inside SECURITY DEFINER code.
+HAZARD_SQL = """
+CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE plpgsql AS
+$$ BEGIN RAISE EXCEPTION 'auth.uid() must not be called (pg_session_jwt init hazard)'; END $$;
+CREATE OR REPLACE FUNCTION auth.user_id() RETURNS text LANGUAGE plpgsql AS
+$$ BEGIN RAISE EXCEPTION 'auth.user_id() must not be called (pg_session_jwt init hazard)'; END $$;
+"""
 
 
 def _drop_db(name):
@@ -84,8 +100,15 @@ class MigrationTestCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.dbname = _create_db(cls.PRE_MIGRATION_SQL)
-        _apply_migration(cls.dbname)
-        cls.dsn = _dsn(cls.dbname)
+        try:
+            _apply_migration(cls.dbname, MIGRATIONS)
+            cls.dsn = _dsn(cls.dbname)
+            cls.api_dsn = _dsn(cls.dbname, API_ROLE, API_PW)
+            with psycopg.connect(cls.dsn, autocommit=True) as c:
+                c.execute(HAZARD_SQL)
+        except Exception:
+            _drop_db(cls.dbname)  # tearDownClass does not run after a setUpClass failure
+            raise
 
     @classmethod
     def tearDownClass(cls):
@@ -135,11 +158,13 @@ class MigrationTestCase(unittest.TestCase):
             if own:
                 conn.close()
 
-    def as_api(self, user_id, nonce, query, params=None, role="authenticated"):
-        """Run a query the way the Data API would for this JWT subject and header."""
-        with self.connect() as c, c.transaction():
+    def as_api(self, user_id, nonce, query, params=None, role="authenticated", claims=None):
+        """Run a query the way the Data API does: login as authenticator, SET ROLE, verified claims."""
+        with psycopg.connect(self.api_dsn, autocommit=True) as c, c.transaction():
             c.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(role)))
-            claims = json.dumps({"sub": str(user_id), "role": role}) if user_id else ""
+            if claims is None:
+                exp = int(datetime.now(timezone.utc).timestamp()) + 900
+                claims = json.dumps({"sub": str(user_id), "role": role, "exp": exp}) if user_id else ""
             headers = json.dumps({"x-psu-session": str(nonce)} if nonce else {})
             c.execute("SELECT set_config('request.jwt.claims', %s, true)", (claims,))
             c.execute("SELECT set_config('request.headers', %s, true)", (headers,))
@@ -458,7 +483,133 @@ class HostileDefaultPrivilegesTests(MigrationTestCase):
                            "42501")
 
 
+class RequestUidTests(MigrationTestCase):
+    """Migration 0002: identity from the Data API's verified claims, trusted only on
+    the Data API's own login role, never loading pg_session_jwt (E8 root cause)."""
+
+    def setUp(self):
+        self.name = f"Uid_{uuid.uuid4().hex[:6]}"
+        self.u = self.make_user(name=self.name)
+        _, self.nonce = self.claim(self.u, self.make_session(self.u), self.name)
+        self.exp = int(datetime.now(timezone.utc).timestamp()) + 900
+
+    def uid_with(self, claims, role="authenticated"):
+        return self.as_api(self.u, self.nonce, "SELECT app_private.request_uid()", role=role, claims=claims)[0][0]
+
+    def test_valid_claims_identify_the_student(self):
+        self.assertEqual(self.uid_with(json.dumps({"sub": str(self.u), "role": "authenticated", "exp": self.exp})), self.u)
+        upper = json.dumps({"sub": str(self.u).upper(), "role": "authenticated", "exp": self.exp})
+        self.assertEqual(self.uid_with(upper), self.u, "UUID case must not matter")
+
+    def test_missing_malformed_or_expired_claims_fail_closed(self):
+        past = int(datetime.now(timezone.utc).timestamp()) - 1
+        good = {"sub": str(self.u), "role": "authenticated", "exp": self.exp}
+        bad = {
+            "missing": "", "not json": "not-json{", "json array": "[1,2]", "json string": '"x"', "json null": "null",
+            "no sub": json.dumps({k: v for k, v in good.items() if k != "sub"}),
+            "sub not uuid": json.dumps({**good, "sub": "not-a-uuid"}),
+            "sub sql text": json.dumps({**good, "sub": "x' OR '1'='1"}),
+            "sub number": json.dumps({**good, "sub": 12345}),
+            "sub uuid with junk": json.dumps({**good, "sub": str(self.u) + "x"}),
+            "no role": json.dumps({k: v for k, v in good.items() if k != "role"}),
+            "role anonymous": json.dumps({**good, "role": "anonymous"}),
+            "role service": json.dumps({**good, "role": "service_role"}),
+            "no exp": json.dumps({k: v for k, v in good.items() if k != "exp"}),
+            "exp past": json.dumps({**good, "exp": past}),
+            "exp string": json.dumps({**good, "exp": str(self.exp)}),
+        }
+        for label, claims in bad.items():
+            with self.subTest(claims=label):
+                self.assertIsNone(self.uid_with(claims))
+                self.assertRefused(lambda: self.as_api(self.u, self.nonce, "SELECT * FROM public.my_profile()",
+                                                       claims=claims), "28000")
+                self.assertRefused(lambda: self.as_api(self.u, self.nonce, "SELECT public.set_username('zz')",
+                                                       claims=claims), "28000")
+
+    def test_direct_connection_cannot_impersonate_a_student(self):
+        """The owner IS a member of `authenticated` and can set any claims plus the victim's
+        nonce header, yet must get no identity: claims are trusted only when session_user is
+        'authenticator' (the Data API's login role)."""
+        claims = json.dumps({"sub": str(self.u), "role": "authenticated", "exp": self.exp})
+        headers = json.dumps({"x-psu-session": str(self.nonce)})
+        for label, dsn in (("owner", _dsn(self.dbname, OWNER, OWNER_PW)), ("superuser", self.dsn)):
+            with self.subTest(connection=label):
+                with psycopg.connect(dsn, autocommit=True) as c, c.transaction():
+                    c.execute("SET LOCAL ROLE authenticated")
+                    c.execute("SELECT set_config('request.jwt.claims', %s, true)", (claims,))
+                    c.execute("SELECT set_config('request.headers', %s, true)", (headers,))
+                    self.assertIsNone(c.execute("SELECT app_private.request_uid()").fetchone()[0])
+                    with self.assertRaises(psycopg.Error) as ctx, c.transaction():
+                        c.execute("SELECT * FROM public.my_profile()")
+                    self.assertEqual(ctx.exception.sqlstate, "28000")
+                    with self.assertRaises(psycopg.Error) as ctx, c.transaction():
+                        c.execute("SELECT public.set_username('Hijack_1')")
+                    self.assertEqual(ctx.exception.sqlstate, "28000")
+        self.assertEqual(self.profile(self.u)[0], self.name, "victim's profile unchanged")
+
+    def test_worker_cannot_reach_identity_or_student_rpcs(self):
+        """Logged in AS psu_worker (as the Worker is live): SET ROLE is checked against the
+        session user, so this must be a real psu_worker login, not a superuser SET ROLE."""
+        with self.connect() as c:  # test-only password on the local cluster's psu_worker
+            c.execute("ALTER ROLE psu_worker LOGIN PASSWORD 'worker-local-only'")
+        claims = json.dumps({"sub": str(self.u), "role": "authenticated", "exp": self.exp})
+        with psycopg.connect(_dsn(self.dbname, "psu_worker", "worker-local-only"), autocommit=True) as c:
+            c.execute("SELECT set_config('request.jwt.claims', %s, false)", (claims,))
+            for q in ("SET ROLE authenticated", "SELECT app_private.request_uid()",
+                      "SELECT * FROM public.my_profile()", "SELECT app_private.session_ok()",
+                      "SELECT * FROM public.profiles"):
+                with self.subTest(q=q):
+                    with self.assertRaises(psycopg.Error) as ctx:
+                        c.execute(q)
+                    self.assertEqual(ctx.exception.sqlstate, "42501")
+
+    def test_api_login_role_itself_has_no_access_without_set_role(self):
+        with psycopg.connect(self.api_dsn, autocommit=True) as c:
+            with self.assertRaises(psycopg.Error) as ctx:
+                c.execute("SELECT * FROM public.my_profile()")
+            self.assertEqual(ctx.exception.sqlstate, "42501", "authenticator is NOINHERIT: no rights until SET ROLE")
+
+    def test_anonymous_role_gets_nothing_even_with_authenticated_claims(self):
+        claims = json.dumps({"sub": str(self.u), "role": "authenticated", "exp": self.exp})
+        self.assertRefused(lambda: self.as_api(self.u, self.nonce, "SELECT app_private.request_uid()",
+                                               role="anonymous", claims=claims), "42501")
+        self.assertRefused(lambda: self.as_api(self.u, self.nonce, "SELECT * FROM public.my_profile()",
+                                               role="anonymous", claims=claims), "42501")
+
+    def test_extension_init_hazard_is_never_triggered(self):
+        # Sanity: the hazard stub is live, so any auth.* call would raise ...
+        self.assertRefused(lambda: self.as_api(self.u, self.nonce, "SELECT auth.uid()"), "P0001")
+        # ... yet the full protected path works, so nothing on it calls pg_session_jwt.
+        self.assertEqual(self.as_api(self.u, self.nonce, "SELECT username FROM public.my_profile()"), [(self.name,)])
+        self.assertEqual(self.as_api(self.u, self.nonce, "SELECT public.set_username('Other_1')")[0][0], "already_set")
+
+    def test_structure_no_auth_calls_no_setting_writes(self):
+        with self.connect() as c:
+            fns = c.execute("""SELECT p.oid::regprocedure::text, p.prosrc FROM pg_proc p
+                               WHERE p.pronamespace IN ('public'::regnamespace, 'app_private'::regnamespace)""").fetchall()
+            for name, src in fns:
+                with self.subTest(fn=name):
+                    self.assertNotRegex(src, r"\bauth\.", "must not call pg_session_jwt")
+                    self.assertNotRegex(src.lower(), r"set_config|\bset\s+(local\s+)?request", "must not write settings")
+            qual = c.execute("SELECT qual FROM pg_policies WHERE policyname = 'profiles_self_current_session'").fetchone()[0]
+            self.assertIn("request_uid()", qual)
+            self.assertNotIn("auth.", qual)
+            secdef, config, acl = c.execute("""SELECT prosecdef, proconfig, proacl::text FROM pg_proc
+                                               WHERE oid = 'app_private.request_uid()'::regprocedure""").fetchone()
+            self.assertFalse(secdef, "request_uid must be SECURITY INVOKER")
+            self.assertIn("search_path=pg_catalog, pg_temp", config)
+            self.assertEqual(sorted(g.split("=")[0] for g in acl.strip("{}").split(",")), sorted([OWNER, "authenticated"]))
+
+
 class PreconditionTests(unittest.TestCase):
+    def test_0002_refuses_a_database_without_0001(self):
+        name = _create_db()
+        try:
+            with self.assertRaisesRegex(psycopg.Error, "apply 0001 first"):
+                _apply_migration(name, [MIGRATIONS[1]])
+        finally:
+            _drop_db(name)
+
     def test_migration_refuses_an_unsafe_preexisting_worker_role(self):
         name = _create_db()
         try:
