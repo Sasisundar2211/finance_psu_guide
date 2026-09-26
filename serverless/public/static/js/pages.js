@@ -17,6 +17,7 @@
 
   const MESSAGES = {
     session_conflict: "You were signed out because your account was signed in on another device.",
+    session_ended: "Your session has ended. Please log in again.",
     google: "Google sign-in was cancelled or failed. You can try again or use your email and password.",
     EMAIL_NOT_VERIFIED: "Please verify your email first. Check your inbox for the verification link.",
     email_not_verified: "Please verify your email first. Check your inbox for the verification link.",
@@ -26,6 +27,11 @@
     session_unavailable: "Login succeeded but your session could not be started. Please try again.",
   };
   const message = (code) => MESSAGES[code] || "Something went wrong. Please try again.";
+  // Failures of a protected data call (psu-auth.js serviceError). Never a displacement message:
+  // only the database's PSU01 means "signed in on another device".
+  const loadError = (err) => (err && err.kind === "network"
+    ? "We couldn't reach the server. Check your internet connection and reload the page."
+    : "Something went wrong while loading your data. Please reload the page to try again.");
   const params = new URLSearchParams(window.location.search);
 
   const pages = {
@@ -39,11 +45,19 @@
         }
         if (f.get("password1") !== f.get("password2")) return show("warning", "The two passwords do not match.");
         busy(form, true);
-        const r = await PSU.signUp({ username: f.get("username"), email: f.get("email"), password: f.get("password1") });
+        let r;
+        try {
+          r = await PSU.signUp({ username: f.get("username"), email: f.get("email"), password: f.get("password1") });
+        } catch {
+          r = { ok: false, data: null };
+        }
         busy(form, false);
         if (!r.ok) return show("danger", message(r.data && r.data.code));
         form.hidden = true;
-        show("success", "Account created. We sent a verification link to your email — open it, then log in.");
+        // Neon Auth answers an already-registered email with the same 200 (no account
+        // enumeration, no duplicate identity), so this message must be true in both cases.
+        show("success", "If this email is new, check your inbox for a verification link, then log in. " +
+                        "Already have an account? Log in or reset your password.");
       });
     },
 
@@ -85,11 +99,21 @@
       const form = $("#reset-form");
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
+        // Read before busy(): browsers drop disabled fields from FormData.
+        const email = String(new FormData(form).get("email") || "").trim();
+        if (!/^[^\s@]+@[^\s@]+$/.test(email)) return show("warning", "Please enter a valid email address.");
         busy(form, true);
-        await PSU.requestPasswordReset(new FormData(form).get("email"));
+        let r;
+        try {
+          r = await PSU.requestPasswordReset(email);
+        } catch {
+          r = { ok: false };
+        }
         busy(form, false);
+        // Neon answers 200 whether or not the account exists, so a failure here never
+        // reveals account existence; only a real 2xx earns the neutral confirmation.
+        if (!r.ok) return show("danger", "We couldn't send the reset email right now. Please try again in a moment.");
         form.hidden = true;
-        // Same message whether or not the account exists (no account enumeration).
         show("success", "If an account exists for that email, a password reset link has been sent.");
       });
     },
@@ -116,7 +140,12 @@
     },
 
     async dashboard() {
-      const rows = await PSU.rpc("my_profile");
+      let rows;
+      try {
+        rows = await PSU.rpc("my_profile");
+      } catch (err) {
+        return show("danger", loadError(err));
+      }
       if (!rows) return;
       const p = rows[0] || {};
       $("#who").textContent = p.username || "(no username yet)";
@@ -129,7 +158,13 @@
         e.preventDefault();
         const name = new FormData(form).get("username");
         busy(form, true);
-        const result = await PSU.rpc("set_username", { p_username: name });
+        let result;
+        try {
+          result = await PSU.rpc("set_username", { p_username: name });
+        } catch (err) {
+          busy(form, false);
+          return show("danger", loadError(err));
+        }
         busy(form, false);
         const text = {
           ok: "Username saved.",

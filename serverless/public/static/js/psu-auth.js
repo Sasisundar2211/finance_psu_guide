@@ -61,14 +61,27 @@
     sessionStorage.removeItem(JWT_KEY);
   }
 
+  // Errors the page shows as messages. kind: "network" (request never answered) or
+  // "server" (answered with a failure). Neither is ever treated as displacement.
+  function serviceError(kind, detail) {
+    return Object.assign(new Error(detail || kind), { kind });
+  }
+
   // A cached JWT is used only for the same nonce and while not about to expire.
+  // Returns null only when Neon Auth says this browser has no live login session (401/403).
   async function currentJwt(nonce) {
     try {
       const c = JSON.parse(sessionStorage.getItem(JWT_KEY) || "null");
       if (c && c.nonce === nonce && c.exp - JWT_SKEW_SECONDS > Date.now() / 1000) return c.token;
     } catch { /* corrupt cache: refetch */ }
-    const tok = await authApi("token", { method: "GET" });
-    if (!tok.ok || !tok.data || !tok.data.token) return null;
+    let tok;
+    try {
+      tok = await authApi("token", { method: "GET" });
+    } catch {
+      throw serviceError("network");
+    }
+    if (tok.status === 401 || tok.status === 403) return null;
+    if (!tok.ok || !tok.data || !tok.data.token) throw serviceError("server", `HTTP_${tok.status}`);
     cacheJwt(tok.data.token, nonce);
     return tok.data.token;
   }
@@ -132,34 +145,38 @@
     },
 
     // Protected read through the Neon Data API (ordinary read, never via a Worker: D18.2).
+    // Only the database's PSU01 confirms displacement (D20). A missing login session is
+    // "session ended"; network and server failures throw a typed error and keep local state.
     async rpc(name, args = {}) {
       const nonce = localStorage.getItem(NONCE_KEY);
-      if (!nonce) return toSessionConflictOrLogin();
-      const call = async (token) => fetch(`${window.PSU_CONFIG.dataApiUrl}/rpc/${name}`, {
+      if (!nonce) return toLogin(null);
+      const call = (token) => fetch(`${window.PSU_CONFIG.dataApiUrl}/rpc/${name}`, {
         method: "POST",
         headers: { authorization: `Bearer ${token}`, "x-psu-session": nonce, "content-type": "application/json" },
         body: JSON.stringify(args),
-      });
+      }).catch(() => { throw serviceError("network"); });
       let token = await currentJwt(nonce);
-      if (!token) return toSessionConflictOrLogin();
+      if (!token) return toLogin("session_ended");
       let res = await call(token);
       if (res.status === 401) { // cached JWT rejected (expired early, key rotation): refetch once
         clearJwt();
         token = await currentJwt(nonce);
-        if (!token) return toSessionConflictOrLogin();
+        if (!token) return toLogin("session_ended");
         res = await call(token);
       }
       const data = await res.json().catch(() => null);
-      if (!res.ok && data && data.code === "PSU01") return toSessionConflict();
-      if (!res.ok) throw new Error((data && data.message) || `HTTP_${res.status}`);
-      return data;
+      if (res.ok) return data;
+      if (data && data.code === "PSU01") return toSessionConflict();
+      if (data && data.code === "28000") return toLogin("session_ended");
+      throw serviceError("server", `HTTP_${res.status}`);
     },
   };
 
-  function toSessionConflictOrLogin() {
+  // Leave a page whose login is gone. `reason` is shown by the login page; null = plain login.
+  function toLogin(reason) {
     localStorage.removeItem(NONCE_KEY);
     clearJwt();
-    window.location.replace("/accounts/login/");
+    window.location.replace(reason ? `/accounts/login/?error=${reason}` : "/accounts/login/");
     return null;
   }
 
