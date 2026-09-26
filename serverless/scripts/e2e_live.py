@@ -400,11 +400,18 @@ def main():
         st, data, _ = g.auth("sign-in/social", {"provider": "google", "callbackURL": f"{APP}/accounts/google/done/",
                                                   "errorCallbackURL": f"{APP}/accounts/login/?error=google"})
         url = isinstance(data, dict) and data.get("url") or ""
-        q = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
-        functional("E7 Google start → accounts.google.com with client_id, PKCE and Neon callback",
-                   st == 200 and url.startswith("https://accounts.google.com/") and "client_id" in q
-                   and q.get("redirect_uri", [""])[0] == f"{auth_base}/callback/google" and "code_challenge" in q,
-                   f"HTTP {st}; scope={q.get('scope', ['?'])[0]}; challenge cookie set={any('challenge' in k for k in g.cookies)}")
+        # Neon Auth returns its own /sign-in/social/init step; the browser navigates there
+        # (top-level, Neon's domain) and is redirected to Google. Follow that one hop only.
+        functional("E7 Google start returns Neon's own init step", st == 200 and url.startswith(f"{auth_base}/sign-in/social/init"),
+                   f"HTTP {st}; challenge cookie set={any('challenge' in k for k in g.cookies)}")
+        st2, _, h2 = Browser("top-level").request("GET", url) if url.startswith(auth_base) else (0, None, {})
+        google = (h2.get("Location") if h2 else "") or ""
+        q = urllib.parse.parse_qs(urllib.parse.urlsplit(google).query)
+        functional("E7 init redirects to accounts.google.com with client_id, Neon callback, identity scopes and PKCE",
+                   st2 in (302, 303, 307) and google.startswith("https://accounts.google.com/") and "client_id" in q
+                   and q.get("redirect_uri", [""])[0] == f"{auth_base}/callback/google"
+                   and q.get("code_challenge_method", [""])[0] == "S256" and "state" in q,
+                   f"HTTP {st2}; scope={q.get('scope', ['?'])[0]}; code_challenge_method={q.get('code_challenge_method', ['?'])[0]}")
         record("E7 complete Google consent → dashboard", "MANUAL", "needs a human at Google's consent screen")
 
         # ---------------------------------------------------------------- E9 duplicate username
