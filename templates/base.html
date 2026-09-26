@@ -97,7 +97,7 @@
 
     <div id="content" tabindex="-1"></div>
     <div class="flex-grow-1">
-        {% block content %}{% endblock %}
+        {% block page %}{% block content %}{% endblock %}{% endblock page %}
     </div>
 
     <footer class="border-top bg-body-tertiary py-3 mt-4">

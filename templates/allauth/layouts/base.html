@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% comment %}
+Every allauth page (email verification, confirmation, password reset, account
+management) renders inside the site layout instead of allauth's bare default.
+Pages fill `content`; this wrapper adds the container and allauth's messages.
+Login and signup keep their own templates under templates/account/.
+{% endcomment %}
+
+{% block title %}{% block head_title %}{% endblock head_title %} — Finance PSU{% endblock title %}
+
+{% block page %}
+<main class="container my-5" style="max-width: 36rem;">
+    {% for message in messages %}
+    <div class="alert alert-info" role="status">{{ message }}</div>
+    {% endfor %}
+    {% block content %}{% endblock content %}
+</main>
+{% endblock page %}

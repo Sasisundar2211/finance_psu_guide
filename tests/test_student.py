@@ -350,7 +350,9 @@ class CourseLibraryTests(StudentTestCase):
         self.login(self.alice)
         response = self.get("course_library", self.course.pk)
         self.assertEqual(response.status_code, 403)
-        html = response.content.decode()
+        # Strip the random masked CSRF token (nav logout form) first: it can contain
+        # "B0"/"C0" by chance, which made this test fail intermittently.
+        html = re.sub(r'value="[^"]{64}"', "", response.content.decode())
         for leaked in ("Library Course", "B0", "C0"):
             self.assertNotIn(leaked, html)
 

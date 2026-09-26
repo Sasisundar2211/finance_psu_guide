@@ -259,6 +259,47 @@ class LocalAuthTests(AuthTestCase):
         self.assertEqual(self.client.get("/login/").status_code, 404)
 
 
+@FAST_HASHER
+class AllauthPagesUseSiteLayoutTests(AuthTestCase):
+    """Every allauth page must render inside the site layout, not allauth's bare default
+    (whose "Messages:"/"Menu:" lists appeared on verification and password-reset pages)."""
+
+    def assert_site_layout(self, response):
+        html = response.content.decode()
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('class="navbar', html)
+        self.assertNotIn("<strong>Menu:</strong>", html)
+        self.assertNotIn("<strong>Messages:</strong>", html)
+
+    def test_verification_sent_page_after_signup(self):
+        response = self.client.post(
+            reverse("account_signup"),
+            {"username": "layoutuser", "email": "layout@example.com",
+             "password1": PASSWORD, "password2": PASSWORD},
+            follow=True,
+        )
+        self.assert_site_layout(response)
+        # The allauth message is still shown, now as a site alert.
+        self.assertIn('class="alert', response.content.decode())
+        self.assertIn("layout@example.com", response.content.decode())
+
+    def test_email_confirmation_page(self):
+        self.client.post(
+            reverse("account_signup"),
+            {"username": "layoutuser", "email": "layout@example.com",
+             "password1": PASSWORD, "password2": PASSWORD},
+        )
+        link = re.search(r"https?://\S+/accounts/confirm-email/\S+/", mail.outbox[0].body).group(0)
+        self.assert_site_layout(self.client.get(urlparse(link).path))
+
+    def test_password_reset_pages(self):
+        self.assert_site_layout(self.client.get(reverse("account_reset_password")))
+        response = self.client.post(
+            reverse("account_reset_password"), {"email": "nobody@example.com"}, follow=True
+        )
+        self.assert_site_layout(response)
+
+
 class UserProfileLifecycleTests(AuthTestCase):
     def test_created_user_gets_exactly_one_profile(self):
         user = User.objects.create_user("plain", "plain@example.com", "pw-not-used-1")

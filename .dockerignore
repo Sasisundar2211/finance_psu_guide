@@ -44,4 +44,5 @@ Dockerfile
 .dockerignore
 deploy/nginx
 deploy/backup
+devtools
 CLAUDE.md
