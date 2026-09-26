@@ -2,7 +2,9 @@
 
 Source of truth for the stack: `technical_stack_specification.pdf` (client-approved). See DECISIONS.md for why two other stack drafts found in the same Drive were not used.
 
-## 1. System Diagram
+> **Phase 9 Architecture Amendment (DECISIONS.md D18–D30).** The production architecture is now **§6** below: Cloudflare Pages + Supabase (Auth/Postgres/RLS) + Cloudflare Workers (secret-bearing operations only) + Cloudflare R2, with no VPS, OCI or self-hosted runtime. **§1–§5 describe the superseded OCI/Django runtime.** They are kept as history and as the description of the functional reference implementation on `main`. Their behavior guarantees (entitlement, payment sequence, lock-first attempts, one-GET PDF loading, single session) carry forward into §6; their mechanisms do not.
+
+## 1. System Diagram — *[Superseded by D18; see §6.1]*
 
 ```
                               ┌───────────────────────────────┐
@@ -51,7 +53,7 @@ Source of truth for the stack: `technical_stack_specification.pdf` (client-appro
 **Backup path (not shown as a direct arrow above — it originates *inside* the OCI VM, not from an external service):** nightly at 00:00 UTC, GitHub Actions SSHes into the OCI VM and runs exactly `docker compose -f docker-compose.prod.yml run --rm backup backup`. That one command starts a dedicated `backup` Compose service — attached only to the VM's internal Docker network, publishing no ports of its own — which does the entire job itself: `pg_dump` over the internal network → AES-256/PBKDF2 encrypt → upload to R2 (using R2 credentials the container reads from the host's own `.env`, never from GitHub) → remove plaintext/intermediate files. GitHub Actions holds only SSH credentials; it never sees `DB_*`, `R2_*`, or `BACKUP_AES_PASSPHRASE`. Postgres's `5432` port is never exposed to the VM's public network interface or the internet — neither `db` nor `backup` publish it; the only way either is reached is from another container on the same internal Compose network. See DEPLOYMENT.md §5 for the full design and the restore procedure using the same container.
 `*` Nginx in front of Gunicorn is a resolved default, not left open — the approved stack doc doesn't name an origin web server, but the same Cloudflare-Full(Strict)+Nginx topology appears independently in a second architecture exploration for the same 10,000-user target (see DECISIONS.md D5).
 
-## 2. Component Responsibilities
+## 2. Component Responsibilities — *[Superseded by D18; see §6.2]*
 
 | Component | Responsibility | Source |
 |---|---|---|
@@ -67,7 +69,7 @@ Source of truth for the stack: `technical_stack_specification.pdf` (client-appro
 | `backup` (Compose service) | Dedicated container, internal-network-only, no published ports: `pg_dump` over the Compose network → AES-256/PBKDF2 encrypt → upload to R2 → cleanup. Invoked by `docker compose -f docker-compose.prod.yml run --rm backup backup` | Client-frozen backup mechanism, redesigned in D10/D11 |
 | GitHub Actions | Nightly cron: SSHes into the OCI VM and runs exactly `docker compose -f docker-compose.prod.yml run --rm backup backup` — holds only SSH credentials, never touches Postgres/R2/secrets directly itself | Tech stack doc (trigger schedule) + client-frozen backup mechanism, redesigned in D10/D11 |
 
-## 3. Key Flows
+## 3. Key Flows — *[Mechanisms superseded by D18–D24; behavior guarantees carried into §6.3]*
 
 ### 3.1 Public browsing (unauthenticated)
 Cloudflare edge cache serves homepage/blog/course-catalog HTML directly where possible; cache miss falls through to Nginx → Gunicorn → Django (reads from Postgres). No session state involved (REQ-WEB-01–05).
@@ -126,7 +128,7 @@ Additive to 3.2 above, not a replacement — the local credential flow is unchan
 3. **Every mutating call — autosave or submit — first locks the `Attempt` row** (`select_for_update()` inside `transaction.atomic()`, API.md §5) **before** checking `submitted_at`, computing the deadline, or writing anything. This is what makes the deadline/idempotency guarantees hold under two near-simultaneous requests, not just the common single-request case — corrected this pass, since the design previously described these checks without a shared lock. Before the deadline (and while holding the lock): the answer is saved normally. At or after the deadline: the answer is rejected and the attempt is auto-finalized right there (lazy, on whichever request first *acquires the lock* past the deadline — no background worker). A manipulated client clock has no effect, since the request never supplies a timestamp the deadline check relies on.
 4. On manual submit (or the lazy auto-finalize above), server scores the attempt — still holding the same row lock — against the question bank's correct answers, using only answers already persisted before the deadline, and stores the result. Submitting twice is idempotent: the second call, once it acquires the lock, finds `submitted_at` already set and returns the identical stored score rather than rescoring — this holds even for two genuinely simultaneous submit calls, since only one can hold the lock at a time.
 
-## 4. Deployment Topology & Data Persistence
+## 4. Deployment Topology & Data Persistence — *[Superseded by D18/D26; see §6.4]*
 
 Single OCI VM running Docker Compose with three application-layer services — `proxy` (Nginx), `web` (Django/Gunicorn), and `db` (Postgres).
 
@@ -136,9 +138,105 @@ This means the VM is not freely disposable in the way a stateless web server wou
 
 **Long-term maintainability (client-approved post-freeze principle, DECISIONS.md D16):** this topology is intentionally a conventional, portable Django/PostgreSQL/Docker Compose design with no vendor-specific application architecture. Finance PSU must not depend on an optional server-management panel (e.g. Dokploy/Coolify/1Panel) to function — such tooling, if ever adopted, is operational convenience layered on top of this topology, never a load-bearing part of it.
 
-## 5. Operational Verification & Go-Live Checks
+## 5. Operational Verification & Go-Live Checks — *[Superseded for the new architecture by §6.5 (D27/D26/D30)]*
 
 The architecture is defined and frozen (DECISIONS.md D1–D12) — nothing below is an open design question. These are operational verification tasks that remain to be *executed*, not decisions that remain to be *made*.
 
 - **A. Capacity** — the architecture (single 2 vCPU/12 GB free-tier VM running Django/Gunicorn, with Cloudflare absorbing cached catalog/browsing traffic at the edge) is defined; actual capacity at the 10,000-user target remains to be *measured* by the simulated load test REQ-OPS-04 requires (post-handover, per REQUIREMENTS.md §7 item 6) before scale launch. No numeric capacity target is asserted here — per the invoice, capacity is something the load test *verifies*, not something guaranteed up front (see DECISIONS.md D7 for a retracted earlier attempt at inventing specific numbers).
 - **B. Backup restore** — the procedure is fully defined and documented (`backup`/`restore` subcommands on the same container, DEPLOYMENT.md §5); what remains is a pre-handover *rehearsal* — actually running it once and confirming it produces a working database — per SECURITY.md §10 checklist. Documenting the steps isn't the same as having proven they work.
+
+## 6. Phase 9 Production Architecture (DECISIONS.md D18–D30) — authoritative
+
+This section is the authoritative production architecture. §1–§4 above describe the superseded OCI/Django runtime. They are kept as history and as the description of the **functional reference implementation** on `main`, which remains the parity oracle until the Phase 9J gate.
+
+### 6.1 System diagram
+
+```
+ Browser (static HTML + Bootstrap + vanilla JS; supabase-js; PDF.js; IndexedDB)
+   │
+   │ HTTPS
+   ▼
+ Cloudflare edge (DNS, CDN, WAF, TLS) ── domain registered at Spaceship, nameservers → Cloudflare
+   │
+   ├──► Cloudflare Pages (Free) ........ static public pages (built at deploy time), page shells, JS/CSS
+   │
+   ├──► Cloudflare Workers (Free) ...... /api/checkout/create-order   (holds RAZORPAY_KEY_SECRET)
+   │                                      /api/razorpay/webhook        (holds RAZORPAY_WEBHOOK_SECRET)
+   │                                      [R2 URL signing — only if the D24 spike selects the Worker]
+   │                    │ service-only database functions (HTTPS)       │ HTTPS
+   │                    ▼                                                ▼
+   ├──► Supabase (Free) ─ Auth (email+password, Google, "Confirm email") Razorpay
+   │     PostgREST/RPC under RLS · Postgres (system of record) · Vault (only if the D24 spike selects it)
+   │     Custom SMTP → Brevo (verification / password reset)
+   │
+   └──► Cloudflare R2 (private) ........ chapter PDFs · previous-papers/ · practice & mock payloads
+                                          (no answer keys for formal mocks) · archival attempt detail (D28)
+         ▲                                separate private backup bucket (D26)
+         │ one complete presigned GET (≈60 s), after authorization (D24)
+
+ GitHub Actions (client-owned, least-privilege): nightly encrypted pg_dump → R2 backup bucket; CI deploys
+```
+
+No VPS, no OCI, no Docker production stack, no SSH, no Redis/Celery/queues, and no Supabase Realtime dependency (D18.1).
+
+### 6.2 Component responsibilities
+
+| Component | Responsibility | Decision |
+|---|---|---|
+| Cloudflare DNS/CDN/WAF/TLS | Edge TLS, WAF, caching of static public output only | D18 |
+| Cloudflare Pages | Static public catalog/blog pages (built at deploy time from published rows), student page shells, assets. Never serves personalized HTML. | D18, D22 |
+| Supabase Auth | Email+password signup/login, mandatory email confirmation, password recovery, Google OAuth (Supabase callback), JWTs carrying `session_id` | D19, D20 |
+| Supabase Postgres + RLS | System of record: profiles, catalog metadata, entitlements, orders, attempts/scores, progress, previous-paper metadata. RLS on every user-sensitive table; `SECURITY DEFINER` functions for state changes | D18, D20 |
+| Cloudflare Workers | Only secret-bearing or security-sensitive operations: Razorpay order creation, Razorpay webhook, R2 signing if chosen. Never ordinary reads. | D18.2, D24 |
+| Cloudflare R2 | Private object storage for bytes only: PDFs, previous papers, practice/mock payloads, attempt archives, backups | D22, D26, D28, D29 |
+| Brevo | Supabase Auth custom SMTP: verification and password reset; optional plain purchase notice (never a receipt, SECURITY.md §7) | D19 |
+| Razorpay | Hosted checkout; signed webhooks; owns receipts | unchanged |
+| GitHub Actions | Nightly backup (read-only export role, R2 backup-bucket write token); CI deploys (Pages/Workers automatic; database migrations need manual approval) | D18.3, D26 |
+| Admin workflow | Operator-only local Django Admin during migration; final client-operable approach decided before handover | D25 |
+
+### 6.3 Key flows (same behavior guarantees as §3, new mechanism)
+
+- **Public browsing:** static pages from Pages/CDN. Zero Supabase calls.
+- **Signup/login (REQ-ACC-01/04, D19):** Supabase Auth with email as the identifier, mandatory confirmation and Google via Supabase's provider. Username is stored on `profiles` as display identity only.
+- **Single active session (REQ-ACC-02/03, D20):**
+  1. After login, `claim_session()` stores the JWT `session_id` as `profiles.active_session_id`. Only a session newer than the current one can claim.
+  2. `app.is_current_session()` is enforced in RLS and at the start of every protected function.
+  3. A stale session gets `PSU01`; the client clears its local session and goes to `/accounts/login/?error=session_conflict` (D17).
+  4. Refresh tokens of other sessions are revoked as defense in depth.
+- **Enrollment and payment (REQ-PAY-01…03):**
+  1. Browser → Worker `create-order`. The Worker verifies the JWT and current session, the price comes from the server-side plan, the Worker calls the Razorpay Orders API, and the local `orders` row is written with `status=created` before checkout opens.
+  2. Razorpay → Worker `webhook`, following the canonical sequence exactly (API.md §2, unchanged): raw-body HMAC → parse → `event == "payment.captured"` → `status == "captured"` → a server-only database function that, in one transaction, locks the order row (`FOR UPDATE`), validates amount and currency against the stored values, applies idempotency (duplicate → no-op; conflict → `payment_anomalies`) and creates exactly one entitlement. The `unique(order)` constraints stay as a backstop.
+  3. The browser only polls its own order status under RLS. Browser-reported success never grants access.
+- **Protected PDF / previous paper (REQ-COURSE-02…04, REQ-PAPERS-07, D24):**
+  1. An authorization function checks the current session and entitlement, and upserts `user_chapter_progress` for chapters.
+  2. A ≈60 s presigned GET is issued (signer chosen by the D24 spike; Worker is the fallback).
+  3. The browser does one complete GET directly from R2 and renders from memory with PDF.js (D11.4). No Download control; printing allowed (D15); text layer disabled.
+- **Mock test (REQ-MOCK-01/04/05, D21):**
+  1. `start_attempt` checks access, copies the time limit and returns the attempt id, server start time, deadline and server "now". Question text and options come from a private payload with no answer keys.
+  2. Answers go to IndexedDB immediately.
+  3. `checkpoint_attempt` sends full snapshots about every 120 s, on page-lifecycle events and about 15 s before the deadline. It locks first, keeps sequence ordering, and rejects writes at or after the deadline (auto-finalizing lazily).
+  4. `submit_attempt` locks first, is idempotent and scores in the database. Browser score, deadline and entitlement are never trusted.
+- **Practice MCQs (REQ-COURSE-05, D23):** an entitled private payload that may carry answers and explanations; feedback happens client-side. It creates no attempt row.
+- **Previous Papers (REQ-PAPERS, D29):** an operator-run importer copies Drive → R2 (`previous-papers/v1/<drive_file_id>/<sha256>.pdf`), then writes metadata to Supabase and produces a reconciliation report. The listing is keyset-paginated. **The access tier is Open and fails closed until the client decides.**
+
+### 6.4 Data persistence and recovery
+
+- **Live data:** Supabase Postgres is the system of record. R2 holds bytes (content and archives) and the encrypted backup copies.
+- **Backups (D26):**
+  - Nightly encrypted `pg_dump` to a dedicated backup bucket, via GitHub Actions using a read-only export role.
+  - A weekly copy of content objects.
+  - A monthly restore rehearsal into an isolated target.
+- **Retention (D28):** no destructive deletion of attempt detail without a client-confirmed retention policy.
+
+### 6.5 Operational verification (replaces §5 for the new architecture)
+
+- **A. Capacity (D27):**
+  - The target is 4,000–5,000 concurrently-online users, accepted only after production-like load testing (TESTING.md §6). There is no claim of 5,000 simultaneous dynamic writes and no invented latency threshold (D7 stands).
+  - Provider quota figures are indicative. They must be re-verified against current provider pricing at slices 9I and 9J.
+  - The Phase 9A estimate identified Supabase Free egress and the 500 MB database size as the binding limits; the load test must confirm or refute that.
+- **B. Backup restore (D26):** rehearsal before handover and monthly afterwards.
+- **C. Handover (D30):**
+  - a client-operable admin workflow (D25);
+  - usage/quota visibility the client can read unaided;
+  - exceptional-event runbooks;
+  - a passed restore rehearsal.

@@ -1,6 +1,6 @@
 # DECISIONS.md — Finance PSU Learning Platform
 
-## D1 — Which technology stack document is authoritative
+## D1 — Which technology stack document is authoritative — *[Runtime choice superseded by D18; document-authority ruling still in force]*
 
 **Context:** Three technical-stack documents exist in the client's Google Drive:
 1. `technical_stack_specification.pdf` — Python 3.12/Django 5.2 LTS, PostgreSQL 18, Oracle Cloud Always-Free VM, Docker, django-allauth, Cloudflare R2, PDF.js+boto3, Razorpay, Brevo, GitHub Actions backups. Located **inside** the "Finance psu guide" project folder, alongside the invoice and workflow doc. Modified 2026-09-12 (most recent of the three).
@@ -21,7 +21,7 @@
 
 **Decision:** The invoice (`Finance_PSU_Invoice_Vasu_With_Fee_Breakdown.pdf`) is the commercial source of truth — it's the actual billing document addressed to the client, itemized, and dated most recently among the fee-bearing documents. The ₹24,000 figure in the rejected Architecture Plan doc is disregarded.
 
-## D3 — Single active session enforced via PostgreSQL, not Redis/Valkey
+## D3 — Single active session enforced via PostgreSQL, not Redis/Valkey — *[Mechanism superseded by D20; PostgreSQL-only reasoning still in force]*
 
 **Context:** REQ-ACC-02 requires one active login session per account. The rejected Fastify stack draft used Valkey (Redis-compatible) for this; the approved Django stack has no in-memory store at all.
 
@@ -31,7 +31,7 @@
 
 **Update (REQUIREMENTS.md §7 item 3, client-frozen):** the client's own resolution puts the tracked session key directly on a `UserProfile` model (`active_session_key`) rather than the standalone `ActiveSession` table this decision originally proposed — same PostgreSQL-only mechanism, simpler shape. DATA_MODEL.md and ARCHITECTURE.md §3.2 now reflect `UserProfile`, not `ActiveSession`. The exact conflict-handling behavior (`session.flush()` + `logout()` + redirect to `/login/?error=session_conflict`) is also now frozen — see REQ-ACC-03. **[Route superseded by D17 below — the canonical redirect is `/accounts/login/?error=session_conflict`; the flush/logout/redirect behavior itself is unaffected and still stands.]**
 
-## D4 — Autosave is server-synced, not client-only
+## D4 — Autosave is server-synced, not client-only — *[Granularity superseded by D21]*
 
 **Context:** The invoice says "autosave" without specifying mechanism. The rejected Next.js stack draft assumed pure client-side `localStorage` autosave with only the final submission hitting the server.
 
@@ -43,7 +43,7 @@
 
 **Status:** Resolved as final default — no longer contingent on client confirmation. REQUIREMENTS.md updated to drop this from the open-questions list.
 
-## D5 — Origin web server: Nginx + Gunicorn, Cloudflare Full (Strict)
+## D5 — Origin web server: Nginx + Gunicorn, Cloudflare Full (Strict) — *[Superseded by D18]*
 
 **Context:** `technical_stack_specification.pdf` (approved, in-folder) jumps from "Cloudflare WAF/CDN" directly to the Django/Gunicorn container without naming an origin-side reverse proxy or describing the Cloudflare↔origin TLS mode.
 
@@ -53,7 +53,7 @@
 
 **Status:** Resolved and adopted as final. ARCHITECTURE.md and DEPLOYMENT.md updated accordingly; recorded in REQUIREMENTS.md §6 (Resolved Since First Draft), removed from the §7 open-questions list.
 
-## D6 — Django admin as the default admin/authoring interface
+## D6 — Django admin as the default admin/authoring interface — *[Superseded by D25]*
 
 **Context:** REQ-MOCK-03 requires admin controls for questions/tests/content/access; REQ-WEB-05 requires a blog. No custom admin UI or CMS was specified anywhere.
 
@@ -88,7 +88,7 @@
 1. **Dashboard progress tracking was unmodeled.** REQ-DASH-01 needed "course progress %" and "completed topic count" but no entity computed them. Added `UserChapterProgress` (`user`, `chapter`, `is_completed`) to DATA_MODEL.md; flips to `True` when a student's chapter signed-URL request succeeds (API.md).
 2. **`DATABASE_URL`/`dj_database_url` was inconsistent with the rest of the doc set** — `.env` already listed five discrete `DB_*` variables, but the Python snippet read a `DATABASE_URL` that was never actually defined anywhere. Fixed: `DATABASES` is now built directly from `DB_NAME`/`DB_USER`/`DB_PASSWORD`/`DB_HOST`/`DB_PORT`, keeping `CONN_MAX_AGE=0` and `OPTIONS.connect_timeout=15` (DEPLOYMENT.md §3).
 3. **PDF protection was incomplete.** REQ-COURSE-03 and SECURITY.md §5 covered download-blocking but not print or text-copy — both now explicit: a `beforeprint` handler blocks printing, and the PDF.js text layer's selection/copy is unbound. **[Print-blocking superseded by D15 below — printing is now intentionally permitted; this entry's text-copy and download-blocking content is unaffected and still stands.]**
-4. **Backup design implicitly required Postgres to be network-reachable from GitHub's runners**, which the client rejected. Redesigned: GitHub Actions SSHes into the OCI host and triggers a host-local `docker compose exec db pg_dump`, encrypted and uploaded to R2 entirely from inside the VM — port 5432 is never published. This also *shrinks* the GitHub Actions secrets surface (SSH creds only; R2/passphrase stay host-side) — see SECURITY.md §2.
+4. *[Superseded by D26]* **Backup design implicitly required Postgres to be network-reachable from GitHub's runners**, which the client rejected. Redesigned: GitHub Actions SSHes into the OCI host and triggers a host-local `docker compose exec db pg_dump`, encrypted and uploaded to R2 entirely from inside the VM — port 5432 is never published. This also *shrinks* the GitHub Actions secrets surface (SSH creds only; R2/passphrase stay host-side) — see SECURITY.md §2.
 5. **Nginx provisioning read as a host-level package install.** Corrected: Nginx is exclusively the `proxy` service inside `docker-compose.prod.yml`; the host installs nothing but Docker/Compose (DEPLOYMENT.md §1–2).
 6. **Webhook handling had no explicit duplicate-delivery guard**, even though `Order.razorpay_payment_id` already existed as a field. Made the uniqueness explicit (unique DB constraint) and specified idempotent handler behavior: an already-`verified` `razorpay_payment_id` short-circuits to a 200 with no further writes (API.md §2, DATA_MODEL.md `Order`, SECURITY.md §4).
 7. **ARCHITECTURE.md §4 previously implied all state lived on R2**, conflating object storage (PDFs) with the live database. Corrected: the Postgres volume on the OCI VM *is* the live data; R2 only holds off-host encrypted daily backup snapshots. The VM is therefore not freely disposable the way that phrasing suggested.
@@ -105,9 +105,9 @@
 3. **Course-included mock tests had no model.** The workflow doc says a purchased course unlocks "Notes / MCQs / Mock Tests," but only standalone `MockTestEnrollment` existed. Added `CourseMockTest` (course↔mock-test join) and one centralized `can_access_mock_test(user, mock_test)` helper — true via standalone enrollment *or* an active course enrollment reaching the test through this join — used by every mock-test route, never re-implemented per view. UX split (standalone → "My Mock Tests", course-included → inside the course) is flagged explicitly as an assumption, not assumed to be a client-frozen merge. New requirement REQ-MOCK-05.
 4. **"Recently accessed course" had no data source.** REQ-DASH-01 needed it; nothing tracked access time. Rather than a second tracking table, extended the existing `UserChapterProgress` with `last_accessed_at`, updated on every valid chapter access (not just the first, unlike `is_completed`). "Recently accessed course" = the course of whichever row has the latest `last_accessed_at`.
 5. **Mock-test autosave only checked "unsubmitted," not "before deadline."** After the timer visually expires, the old autosave rule would still have accepted answers. Fixed: `deadline = started_at + time_limit_minutes`, computed server-side at request time; every autosave/submit call checks the server's own clock against it first. Past deadline: the answer is rejected and the attempt is lazily auto-finalized on that same request — one documented path, no Celery/Redis/background worker. Submit is now explicitly idempotent (second call returns the stored score, never rescoring).
-6. **Backup design depended on an unversioned host script.** D9 already moved backups off a publicly-reachable Postgres and onto SSH+`docker compose exec`, but still relied on a hand-maintained `scripts/backup.sh` living on the host outside any container image. Replaced with a dedicated `backup` Compose service — the backup logic (pg_dump, OpenSSL AES-256/PBKDF2, boto3 upload, cleanup, non-zero exit on failure) lives inside that service's own image. GitHub Actions' entire job shrinks to one command: `docker compose -f docker-compose.prod.yml run --rm backup`. Postgres `5432` stays unpublished either way. See DEPLOYMENT.md §5.
+6. *[Superseded by D26]* **Backup design depended on an unversioned host script.** D9 already moved backups off a publicly-reachable Postgres and onto SSH+`docker compose exec`, but still relied on a hand-maintained `scripts/backup.sh` living on the host outside any container image. Replaced with a dedicated `backup` Compose service — the backup logic (pg_dump, OpenSSL AES-256/PBKDF2, boto3 upload, cleanup, non-zero exit on failure) lives inside that service's own image. GitHub Actions' entire job shrinks to one command: `docker compose -f docker-compose.prod.yml run --rm backup`. Postgres `5432` stays unpublished either way. See DEPLOYMENT.md §5.
 7. **Brevo vs. Razorpay receipt language conflicted.** ARCHITECTURE.md's component table said Brevo sends "payment receipts," while REQUIREMENTS.md §7 item 7 says Razorpay's own receipts are used and no custom GST/invoice system is built. Reconciled without deleting either source requirement: Razorpay sends the actual payment receipt; Brevo sends only signup verification, password reset, and an optional plain purchase-confirmation notice — never called or treated as a receipt/invoice. See SECURITY.md §7, ARCHITECTURE.md §2, API.md §8.
-8. **Admin PDF upload mechanism was undefined.** `Chapter.pdf_object_key` existed, but nothing said how an admin actually gets a PDF into R2. Defined: a non-model `FileField` on the Chapter `ModelAdmin` form (not a model-level `FileField`/storage-backed field), server-side upload via `boto3` to a deterministic private object key on save — no public URL ever stored or generated. See API.md §7.
+8. *[Django Admin placement superseded by D25; key-only, no-public-URL rule still in force]* **Admin PDF upload mechanism was undefined.** `Chapter.pdf_object_key` existed, but nothing said how an admin actually gets a PDF into R2. Defined: a non-model `FileField` on the Chapter `ModelAdmin` form (not a model-level `FileField`/storage-backed field), server-side upload via `boto3` to a deterministic private object key on save — no public URL ever stored or generated. See API.md §7.
 9. **R2 CORS and Cloudflare cache boundaries were never written down**, despite being load-bearing for both PDF.js (needs Range-request CORS) and student data privacy (an edge-cached dashboard/webhook response would leak across students). Documented explicitly: R2 CORS scoped to production origins, GET-only, Range-request headers allowed/exposed; a hard list of routes that must never be edge-cached, with Django sending `Cache-Control: private, no-store` on all of them. See SECURITY.md §9.
 10. **Some REQUIREMENTS.md entries overstated their source.** The workflow doc uses "can contain"/"can show" (illustrative) for some course-card and dashboard fields; REQ-WEB-03 and REQ-DASH-01 had tagged the full field lists as flatly `[Confirmed]`, implying the source mandated them. Fixed the *label*, not the *content* — every field the client is retaining stays in the build; the tag now reads "[Resolved implementation baseline — client-retained during planning]" with a provenance note, rather than misattributing a firm mandate to hedged source wording.
 11. **Chapter/Topic conflation was true in practice but never stated.** The invoice says "chapter/topic"; the model has only `Chapter`. No `Topic` table was added (nothing asked for a fourth level) — but the mapping is now stated explicitly in DATA_MODEL.md and REQ-COURSE-01, so no one later assumes a separate `Topic` model exists.
@@ -125,9 +125,9 @@
 
 **D11.2 — Mock test: every mutation locks the `Attempt` row first.** The deadline/`submitted_at` checks and the answer writes/scoring were described without a shared transaction + row lock, so two near-simultaneous requests on the same attempt weren't actually guaranteed to serialize. Fixed: `Attempt.objects.select_for_update()` inside `transaction.atomic()`, acquired before checking `submitted_at`, before computing/checking the deadline, before accepting an answer, before auto-finalizing, before scoring — for autosave *and* submit alike. No Celery/Redis/background worker; the lock is a plain Postgres row lock held for one short request. See API.md §5, ARCHITECTURE.md §3.5, DATA_MODEL.md `Attempt`, TESTING.md (three new concurrency tests).
 
-**D11.3 — Backup/restore made actually executable.** Three concrete bugs: the backup command hard-coded `-h db` while `.env` specifies `DB_HOST=psu_data_engine_db` — a mismatch that would simply fail to resolve; the command never exported `PGPASSWORD`, and libpq does not read `DB_PASSWORD` on its own; and the restore path was described as "e.g. `restore.py`" — an unspecified script name, not a real interface. Fixed: the `db` service carries the Compose-network alias `psu_data_engine_db` so `DB_HOST` resolves identically for `web` and `backup`; every command reads `-h "$DB_HOST"`, never a literal `db`; `PGPASSWORD` is exported inside the ephemeral container from `DB_PASSWORD`, never exposed outside it; the backup image owns one versioned entrypoint with exactly two subcommands, `backup` and `restore <r2-object-key>`; the dump format is `pg_dump --format=custom --no-owner --no-acl` consistently, restored with matching `pg_restore` flags into a fresh/empty target by default. See DEPLOYMENT.md §2/§5, SECURITY.md §8.
+**D11.3 — Backup/restore made actually executable.** *[SSH/Compose mechanism superseded by D26; dump-format, encryption and fail-loudly rules still in force]* Three concrete bugs: the backup command hard-coded `-h db` while `.env` specifies `DB_HOST=psu_data_engine_db` — a mismatch that would simply fail to resolve; the command never exported `PGPASSWORD`, and libpq does not read `DB_PASSWORD` on its own; and the restore path was described as "e.g. `restore.py`" — an unspecified script name, not a real interface. Fixed: the `db` service carries the Compose-network alias `psu_data_engine_db` so `DB_HOST` resolves identically for `web` and `backup`; every command reads `-h "$DB_HOST"`, never a literal `db`; `PGPASSWORD` is exported inside the ephemeral container from `DB_PASSWORD`, never exposed outside it; the backup image owns one versioned entrypoint with exactly two subcommands, `backup` and `restore <r2-object-key>`; the dump format is `pg_dump --format=custom --no-owner --no-acl` consistently, restored with matching `pg_restore` flags into a fresh/empty target by default. See DEPLOYMENT.md §2/§5, SECURITY.md §8.
 
-**D11.4 — PDF loading redesigned around the approved 60-second expiry, not against it.** The prior design implied `Range` requests continuing throughout a reading session — which could break mid-read once the 60-second URL lapsed. Fixed, without extending the expiry, proxying through Django, adding Cloudflare Workers, or building URL rotation: the browser performs **one** complete GET immediately after the signed URL is issued, loads the full response into PDF.js (`getDocument({ data })`), and all further page navigation works off those in-memory bytes — no further R2 requests, so expiry can't interrupt an already-loaded document. A failed initial fetch retries once with one fresh URL. Also corrected an inaccurate claim: the short expiry limits how long a *leaked* URL is usable, it doesn't mean "the URL stops working once viewing starts" — anyone holding it can use it until it expires, same as any presigned URL. R2 CORS simplified accordingly (plain GET, not Range-specific). See API.md §3, ARCHITECTURE.md §3.4, SECURITY.md §9, TESTING.md (Range-request test replaced).
+**D11.4 — PDF loading redesigned around the approved 60-second expiry, not against it.** *[Loading model still in force. The "no Cloudflare Workers" and "Django mints the URL" details are superseded by D24, which allows Worker signing as the fallback.]* The prior design implied `Range` requests continuing throughout a reading session — which could break mid-read once the 60-second URL lapsed. Fixed, without extending the expiry, proxying through Django, adding Cloudflare Workers, or building URL rotation: the browser performs **one** complete GET immediately after the signed URL is issued, loads the full response into PDF.js (`getDocument({ data })`), and all further page navigation works off those in-memory bytes — no further R2 requests, so expiry can't interrupt an already-loaded document. A failed initial fetch retries once with one fresh URL. Also corrected an inaccurate claim: the short expiry limits how long a *leaked* URL is usable, it doesn't mean "the URL stops working once viewing starts" — anyone holding it can use it until it expires, same as any presigned URL. R2 CORS simplified accordingly (plain GET, not Range-specific). See API.md §3, ARCHITECTURE.md §3.4, SECURITY.md §9, TESTING.md (Range-request test replaced).
 
 **D11.5 — "Recently accessed course" must come from currently-active access.** The derivation picked the newest `UserChapterProgress.last_accessed_at` without checking whether the underlying course `Enrollment` was still active — so an expired course could surface as "recently accessed" merely because its access history was newest. Fixed: the query now restricts to courses with a currently active (`expires_at__gt=now()`) `Enrollment`; if none qualify, the field is empty/null rather than showing stale expired access. See DATA_MODEL.md `UserChapterProgress`, API.md §3, ARCHITECTURE.md §3.4, REQUIREMENTS.md REQ-DASH-01, TESTING.md (two new tests).
 
@@ -143,7 +143,7 @@
 
 A second Codex pass on the D11 output found six documentation-only consistency defects (0 blocker, 0 high, 3 medium, 3 low) — no architecture change, no behavior change:
 
-1. Six operational statements gave the backup command without its required `backup` subcommand (`run --rm backup` instead of `run --rm backup backup`) — standardized everywhere against the canonical two-subcommand interface fixed in D11.3.
+1. *[Command superseded by D26]* Six operational statements gave the backup command without its required `backup` subcommand (`run --rm backup` instead of `run --rm backup backup`) — standardized everywhere against the canonical two-subcommand interface fixed in D11.3.
 2. Mandatory email verification was still worded in DATA_MODEL.md as if the approved stack doc specified it — corrected to match the accurate provenance already used in REQUIREMENTS.md/SECURITY.md (stack doc = allauth confirmations; *mandatory* mode = this project's own implementation baseline, D11.6).
 3. Three broken section pointers survived the D11.7 audit: API.md §3 cited "DATA_MODEL.md D11.5" (D-numbers only exist in DECISIONS.md); API.md §7 had a bare "§7 item 5" with no file name; DATA_MODEL.md's preamble cited "REQUIREMENTS.md §7 item 6" (Load-Testing Schedule) to justify the no-Redis/no-Celery monolith stance, which that item never discussed — replaced with the actual provenance (DECISIONS.md D9/D10/D11).
 4. The payment webhook's documented step order let `Step 2` read `status`, `amount`, and `order_id` together as "parse the payload," before the event check — behaviorally harmless, but not the same *sequence* as "read event, branch, only then read anything else." API.md, ARCHITECTURE.md, and SECURITY.md now all narrate the same explicit order: raw body → verify signature → parse JSON → read `event` only → branch → only for `payment.captured` read `status`/amount/order_id and continue. TESTING.md's tests already matched this order.
@@ -152,7 +152,7 @@ A second Codex pass on the D11 output found six documentation-only consistency d
 
 **Status:** All six applied across REQUIREMENTS.md, ARCHITECTURE.md, DATA_MODEL.md, API.md, SECURITY.md, DEPLOYMENT.md, and TESTING.md. D9/D10/D11 history is unchanged — this entry corrects only forward-facing wording, not the decisions themselves. No application code or migrations were created.
 
-## D13 — django-allauth account settings, against the stock User model
+## D13 — django-allauth account settings, against the stock User model — *[Superseded by D19]*
 
 **Context:** D11.6 froze `ACCOUNT_EMAIL_VERIFICATION = "mandatory"` but didn't specify the rest of allauth's account configuration — how a student actually logs in, which signup fields are required, or which allauth settings API (legacy vs. modern) applies to the pinned `django-allauth==65.1.0` in `requirements.txt`.
 
@@ -173,7 +173,7 @@ See SECURITY.md §3 for the full settings block and field-by-field rationale, DE
 
 **Status:** Applied to SECURITY.md, DEPLOYMENT.md, DATA_MODEL.md. Documentation only — no `settings.py` or other application code exists yet; this is the specification to implement against.
 
-## D14 — Google Login added by client after the v1 freeze
+## D14 — Google Login added by client after the v1 freeze — *[allauth settings, Case A and callback path superseded by D19; scope/additive/verified-email rules still in force]*
 
 **Context:** After `docs-baseline-v1` was tagged, the client explicitly approved adding Google as an additional login/signup method (REQ-ACC-04). This is a genuine post-freeze scope change, not a reinterpretation of anything already frozen — it does not touch, retract, or reopen D1–D13.
 
@@ -217,7 +217,7 @@ See SECURITY.md §3 for the full settings block and field-by-field rationale, DE
 
 **Status:** Documentation only, applied to REQUIREMENTS.md (REQ-COURSE-03, §2.1, §5 Out of Scope), SECURITY.md (§5, §10), TESTING.md (§1, §4, manual QA checklist), API.md (§3). DATA_MODEL.md is unchanged — no model/schema is affected. No application code, migrations, or tests were changed in this pass.
 
-## D16 — 5–10 year maintainability objective
+## D16 — 5–10 year maintainability objective — *[Django/Docker wording superseded by D18; intent restated in D30]*
 
 **Context:** The client explicitly confirmed a long-term operational expectation for Finance PSU that hadn't previously been written down as its own principle: the platform should remain maintainable and operable for roughly 5–10 years, not just through the 14-day build and initial handover.
 
@@ -246,3 +246,370 @@ See SECURITY.md §3 for the full settings block and field-by-field rationale, DE
 **Rationale:** The route was an unverified assumption carried forward from before the URLconf was frozen to allauth's single `accounts/` mount point; no code ever implemented a bare `/login/` path, and inventing one solely to match stale documentation would contradict API.md's own "no custom auth view or URL pattern is written by this project" statement. Correcting the documented route to match the frozen URLconf is the smaller, correct fix.
 
 **Status:** Documentation only, applied to REQUIREMENTS.md (REQ-ACC-03, §7 item 2), ARCHITECTURE.md (§3.2), TESTING.md (§2 unit-test note, Google Login integration item 7, manual QA checklist). API.md required no change — it already correctly described the `accounts/` mount with no separate login route. DATA_MODEL.md is unchanged. No application code, migrations, or tests were changed in this pass — no view/middleware implementing this redirect exists yet in Phase 2's scope.
+
+---
+
+# Phase 9 Architecture Amendment — D18–D30 (free serverless production target)
+
+**Context (applies to D18–D30):** OCI Always-Free capacity for the approved VM (D1, ARCHITECTURE.md §4) was unavailable. The client also changed the production requirement to *zero recurring infrastructure cost, with no routine server administration after handover*. A read-only Phase 9A assessment of `main` @ `3239d5f` returned NO-GO pending eleven client decisions (B1–B11). The client then authorized this documentation-only amendment and resolved those blockers as recorded below.
+
+**How to read this block:**
+- **D1–D17 remain as written.** They are the historical record of what the baseline *was* and why. Where a D18+ entry supersedes part of one, the superseded behavior is named explicitly here and marked in-place in the affected doc. Nothing earlier is deleted or rewritten.
+- **The Django implementation on `main` (Phases 1–9) remains the functional reference implementation.** Its behavior is the parity oracle for the replacement. It stays intact until the replacement passes the Phase 9J gate (D27, TESTING.md §6).
+- **Provenance.** The new production target is a direct client instruction in this session. It is **not** derived from the rejected Fastify/Node or Next.js/Vercel/Neon drafts (D1). Using a JavaScript runtime (Cloudflare Workers) or browser-side storage (IndexedDB) does not re-open either rejected draft, and nothing from them is carried in as a requirement.
+- **Tags** follow REQUIREMENTS.md's legend:
+  - **[Client decision]** is a direct client resolution of a Phase 9A blocker.
+  - **[Resolved implementation baseline]** is an engineering detail settled here so implementation is testable. A later decision can revise it without re-opening the client decision above it.
+  - **[Open]** is explicitly not decided, and fails closed until it is.
+
+## D18 — Production runtime architecture [Client decision]
+
+**Decision:** The approved production target is:
+
+| Layer | Service |
+|---|---|
+| Domain registrar | Spaceship (nameservers delegated to Cloudflare) |
+| Edge | Cloudflare DNS, CDN, WAF and TLS (Free) |
+| Frontend | Cloudflare Pages (Free): static HTML, Bootstrap and lightweight vanilla JS (REQ-WEB-06 unchanged: no heavy SPA framework) |
+| Identity and data | Supabase (Free): Supabase Auth, PostgreSQL, Row Level Security (RLS), PostgREST/RPC |
+| Trusted server boundary | Cloudflare Workers (Free), **only** for operations that must hold a secret or are security-sensitive (D18.2) |
+| Object storage | Cloudflare R2: private buckets for PDFs, previous papers, practice/static payloads, archival attempt detail where appropriate, and backups |
+| Transactional email | Brevo SMTP, configured as Supabase Auth's custom SMTP |
+| Payments | Razorpay (unchanged provider) |
+| Scheduled automation | GitHub Actions (backups, deploys), with least-privilege, client-owned secrets (D26) |
+
+**D18.1 — Excluded.**
+- No VPS, no OCI, no self-hosted production runtime.
+- No Docker Compose production stack, no Nginx/Gunicorn origin, no SSH-based operations.
+- Still excluded from D1/D10/D16: Redis/Valkey, Celery, queues/event buses, microservices, Kubernetes, and any server-management panel.
+- Supabase Realtime is **not** a dependency for any core function.
+
+**D18.2 — What runs where.**
+- **Cloudflare Pages (static):** public pages and page shells, pre-built at deploy time. Public catalog content is generated at build time from published rows and served statically: home, courses, course details and pricing, mock-test listing and details, blog. Browsing never calls Supabase.
+- **Supabase** (browser → PostgREST/RPC, under RLS):
+  - every ordinary authenticated read;
+  - every authoritative state change that needs no third-party secret (dashboard and library data, session claim, mock start/checkpoint/submit, progress).
+
+  Security-sensitive state changes run as `SECURITY DEFINER` functions in a non-exposed schema, called through narrow exposed wrappers.
+- **Cloudflare Workers:**
+  - Razorpay order creation (holds `RAZORPAY_KEY_SECRET`);
+  - the Razorpay webhook (holds `RAZORPAY_WEBHOOK_SECRET`);
+  - R2 URL signing, if D24's spike selects the Worker.
+
+  Ordinary page and data reads must **not** go through a Worker.
+- **R2:** bytes only (D22), delivered directly from R2 to the browser after authorization.
+
+**D18.3 — Deployment mechanism.** This supersedes REQUIREMENTS.md §7 item 1 and DEPLOYMENT.md §6's manual SSH + `git pull` + `docker compose` procedure. With no host to SSH into, deployment uses versioned CI workflows:
+- Pages and Workers deploy automatically from `main`.
+- Supabase SQL migrations are applied by a CI job that requires manual approval (a protected environment).
+- Database changes are still never push-to-deployed without human approval.
+
+This supersedes a client-frozen item. That is done under the client's explicit authorization of this amendment and D30's no-server-administration requirement.
+
+**D18.4 — Payment conflict audit persistence [Resolved implementation baseline].** Free-tier logs are short-lived. A conflicting-payment anomaly (API.md §2) is therefore recorded in a server-only `payment_anomalies` table, instead of an application log line. This serves existing REQ-PAY-02 behavior. It is not a new feature.
+
+**D18.5 — Stack guardrail wording.** CLAUDE.md's approved-stack list is updated to this target. The Django/Docker/OCI stack remains approved only as:
+- the functional reference implementation, until Phase 9J;
+- migration-time, operator-only tooling, where D25/D29 allow it.
+
+It is never a production runtime.
+
+**Supersedes:**
+- D1's *runtime* choice. D1's *document-authority* ruling stands: which requirements documents are authoritative, and that the rejected drafts stay rejected.
+- D5 (Nginx/Gunicorn origin), entirely.
+- D16's "Django/PostgreSQL/Docker Compose remain the standard" sentence. D16's maintainability intent is re-stated in D30.
+- ARCHITECTURE.md §1–§4, and DEPLOYMENT.md §1–§2 and §6.
+
+## D19 — Authentication [Client decision]
+
+**Decision:**
+- **Email is the login identifier.** Supabase Auth email + password replaces username login.
+  - The `username` value is kept as a **profile/display identity only**: unique, collected at signup, never used to authenticate.
+  - This supersedes D13's `ACCOUNT_LOGIN_METHODS = {"username"}`.
+- **Mandatory email verification stays** (REQ-ACC-01, D11.6).
+  - Supabase "Confirm email" is enabled; an unconfirmed account cannot obtain a session.
+  - Password reset uses Supabase's recovery flow.
+  - Local email/password login, signup and password reset remain fully available alongside Google. REQ-ACC-04's additive rule is unchanged.
+- **Google OAuth** uses Supabase's Google provider, with identity-only scopes (`openid`, `email`, `profile`) and PKCE.
+  - No Google access or refresh token is persisted by Finance PSU.
+  - Google remains the only social provider.
+- **Callback change.** This explicitly supersedes the callback contract in D14, API.md §1 and DEPLOYMENT.md §4.
+  - The Google Cloud Console authorized redirect URI becomes Supabase's callback: `https://<supabase-project-ref>.supabase.co/auth/v1/callback`.
+  - `https://financepsu.guide/accounts/google/login/callback/` is no longer used.
+  - The site's own post-login landing URL is configured in Supabase's redirect allow-list. Only production and staging origins are allowed.
+  - Google's consent screen shows the `supabase.co` domain. A custom Supabase auth domain is a paid add-on, excluded by D27's cost rule.
+- **Identity linking.**
+  - Automatic linking is allowed **only where Supabase itself treats a verified email as the same identity**.
+  - An unverified provider email must never authenticate into, or link to, an existing account. This account-takeover guarantee is carried over unchanged from D14.
+  - D14 Case A's "no permanent `SocialAccount` connection is left" cannot be reproduced on Supabase, which records a linked identity row. That difference is accepted and superseded.
+- **Stock identity model.** `auth.users` (Supabase-managed) replaces Django's stock `User`. There is no custom identity table other than the `profiles` row (DATA_MODEL.md §4).
+- **Credentials.** The Google client secret is configured only in the Supabase dashboard. It is never in the repo and never in browser code (SECURITY.md §2).
+
+**Supersedes:** D13 (login method), and D14's allauth-specific settings, its Case A connection rule and its callback path. D14's scope, additive-only, verified-email-only and single-session-universality rules are **not** superseded.
+
+## D20 — Single active session [Client decision; mechanism = Resolved implementation baseline]
+
+**Decision:** Newest login wins, with unchanged semantics (REQ-ACC-02/03, D17 route). This is enforced by the application, because Supabase's built-in single-session setting is a paid feature.
+
+**Mechanism:**
+1. `profiles.active_session_id` (uuid) holds the current authoritative session.
+2. After any successful login (email or Google), the client calls `claim_session()`, a `SECURITY DEFINER` function.
+   - It locks the caller's `profiles` row and sets `active_session_id` to the JWT's `session_id` claim.
+   - The claim succeeds **only if** the claiming session was created at or after the currently active session (checked against Supabase's session record).
+   - A displaced session can therefore never re-claim control. Only a genuinely newer login can.
+3. The client then revokes other sessions' refresh tokens (`signOut({ scope: 'others' })`) as defense in depth. Enforcement does **not** depend on this step.
+4. Every protected read and write is gated by `app.is_current_session()`.
+   - It compares `auth.jwt()->>'session_id'` with `profiles.active_session_id`.
+   - It is checked inside RLS policies on every protected table, and at the start of every protected RPC.
+   - Worker endpoints perform the same check through the database.
+5. A stale session therefore loses access to protected Finance PSU data **on its next protected request**, even while its access token has not yet expired.
+   - Page-level RPCs raise a dedicated error code (`PSU01`, "session_conflict").
+   - On that error, the client clears its local session and redirects to `/accounts/login/?error=session_conflict`. That is the D17 route, served as a static page.
+   - A client modified to skip the claim gains nothing, because RLS only admits the claimed session.
+6. The access-token lifetime is shortened (target: 15 minutes). This limits the exposure window of a token that has not been claimed. It is not the enforcement mechanism.
+
+**Verification requirement:** reading Supabase's session record from a `SECURITY DEFINER` function must be proven in the 9B schema slice. If it cannot be done safely, the fallback is a server-side trigger on session creation. Either way, the semantics above are the contract.
+
+**Supersedes:** D3's Django-session/middleware mechanism, and the `UserProfile.active_session_key` field shape (renamed `active_session_id`, uuid). D3's "no Redis, PostgreSQL-only" reasoning stands.
+
+## D21 — Mock-test autosave [Client decision]
+
+**Decision:**
+- Every answer change is persisted **immediately** to IndexedDB in the browser, keyed by user and attempt.
+- A **complete answer snapshot** is sent to the server by `checkpoint_attempt`:
+  - periodically, target every **120 seconds**;
+  - on page-lifecycle opportunities where reliable (visibility becomes hidden, `pagehide`), using `fetch` with `keepalive`;
+  - shortly before the deadline (target: 15 seconds before).
+- **Final submission is server-authoritative.** `submit_attempt` carries the final snapshot. The server then:
+  - locks the attempt row first (D11.2 discipline, unchanged);
+  - if the attempt is already submitted, returns the stored result and never re-scores;
+  - if the server clock is before the deadline, merges the snapshot and then scores in the database;
+  - if the server clock is at or after the deadline, ignores the snapshot and scores only answers persisted before the deadline.
+- **Checkpoints follow the same lock-first order.** They carry a monotonically increasing sequence number, and an older sequence can never overwrite a newer snapshot.
+- **Never trusted from the browser:** score, deadline, remaining time, question-to-test membership, entitlement.
+- **Accepted limitation (documented):** cross-device or crashed-device recovery may lag by up to one autosave interval. Answers are not scored if they were not yet checkpointed when a device was lost, or were still unsynced when an offline device reached the deadline.
+
+**Resolved implementation baseline:**
+- Server-side answers are stored as one compact snapshot per attempt, not one row per question.
+- Question membership is validated on every write inside the locked function. This preserves the `AttemptAnswer` invariant (DATA_MODEL.md).
+- The exact column layout is fixed by the 9B migration and its tests.
+
+**Supersedes:** D4's per-answer server autosave, and REQUIREMENTS.md REQ-MOCK-04's "periodic server persistence" granularity. D4's rationale (progress must survive a device switch) is honored up to one interval. REQ-MOCK-04's deadline and idempotency rules are not superseded.
+
+## D22 — Content delivery [Client decision]
+
+**Decision:** Bulk, read-heavy content avoids Supabase egress where practical.
+- **Private R2 holds:**
+  - chapter PDFs;
+  - previous papers (D29);
+  - practice payloads (D23);
+  - large immutable mock-test payloads, where safe: question text and options only, never answer keys;
+  - archival attempt-detail objects, only if database-size pressure requires them (D28);
+  - backups (D26).
+- **Supabase holds** compact relational metadata and all authoritative transactional state: accounts, profiles, catalog metadata, entitlements, orders, attempts and scores, progress.
+- **No file bytes are ever stored in Postgres.**
+- **Public catalog content** is served from static Pages output built at deploy time. Publishing a content change triggers a rebuild.
+
+## D23 — Practice security [Client decision]
+
+**Decision:** A chapter's practice payload (untimed Practice MCQs, REQ-COURSE-05) **may** include correct answers and explanations inside an entitled, private, short-lived R2 payload.
+
+This is allowed because it does not weaken the practical security model beyond current behavior. The existing `practice_check` endpoint already returns `correct_option` and `explanation` for any submitted option. Any entitled student can therefore already harvest the full key with one request per question.
+
+Immediate green/red feedback (REQ §7 item 8) then happens client-side.
+
+**Formal mock-test answer keys remain server-side only.** They must never appear in:
+- any downloadable client payload;
+- any R2 object readable by students;
+- any RPC response for an unfinished attempt;
+- any static asset.
+
+Scoring happens only in the database.
+
+**Supersedes:** API.md §6's "correct answers withheld", for **practice** payloads only.
+
+## D24 — PDF authorization [Client decision]
+
+**Decision:**
+- **The R2 buckets remain private.** There is no public bucket, no public custom domain on a content bucket, and no permanent or public premium-PDF URL anywhere.
+- **Every open of a chapter PDF or previous paper requires an authorization step.**
+  - The user must be authenticated, on the current session (D20), and entitled.
+  - That step issues a short-lived presigned GET (target: 60 seconds, the D11.4 value).
+  - The browser performs one complete GET and renders from memory. The D11.4 loading model is unchanged.
+- **The signing location is not frozen.** The candidates are:
+  - (a) signing inside Postgres, with a narrowly scoped, read-only R2 credential in Supabase Vault;
+  - (b) signing in a Worker.
+
+  A dedicated implementation spike in the 9F PDF-delivery slice must compare them for secret exposure, request cost against the shared Workers daily quota, and failure behavior.
+  - **Worker signing is the accepted fallback.**
+  - "Sign inside Postgres" must not be adopted until the spike proves it safe.
+
+**Supersedes:** API.md §3's Django endpoint shape. D11.4's loading model and D15's print policy are unchanged.
+
+## D25 — Admin and content operations [Client decision; final approach = Open, gated before handover]
+
+**Decision:**
+- **Production must require no routine server administration** (D30).
+- **Normal client tasks must be available through a supported admin/content workflow.** These tasks are:
+  - course, book and chapter CRUD, and PDF upload;
+  - question entry;
+  - mock tests and their course links;
+  - blog;
+  - publishing;
+  - viewing and adjusting a student's access;
+  - previous-paper metadata and publishing.
+- **During migration, Django Admin may remain as an operator-only local tool.** It runs on an operator workstation, connects to Supabase with a dedicated least-privilege content role, and uploads PDFs to R2 server-side. It is never a production runtime.
+- **It cannot be the final client dependency**, unless it is explicitly documented and accepted as a client-operable, supported workflow.
+- **The final admin approach must be defined, decided and recorded before handover.** It is a handover gate (DEPLOYMENT.md §7), not a blocker for starting implementation.
+
+**Supersedes:** D6 and REQUIREMENTS.md §7 item 4's "Django Admin Dashboard" as the production admin interface.
+
+**Not superseded:** §7 item 5 (manual MCQ entry, no bulk importer). D29's importer is a one-off migration and provenance tool for previous-paper files, not a question-bank importer.
+
+## D26 — Backups [Client decision]
+
+**Decision:** No SSH-based backup workflow.
+
+**Nightly GitHub Actions job:**
+1. `pg_dump --format=custom --no-owner --no-acl` of the Supabase database through the Supabase connection pooler, using a **read-only** export role.
+2. AES-256/PBKDF2 encryption (same parameters as D11.3).
+3. Upload to a **dedicated R2 backup bucket**, using an R2 API token scoped to write to that bucket only.
+4. Removal of plaintext files, and a non-zero exit on any failure.
+
+**Secrets and scope:**
+- Credentials are least-privilege and **client-owned**. They live in the client's GitHub organization's secrets and are created in the client's own accounts.
+- They are never used by the application runtime.
+- They can never write to content buckets or modify the database.
+
+**Also covered:**
+- A weekly copy of R2 content objects (chapter PDFs, previous papers) to the backup bucket. Keys are immutable or deterministic, so only new objects are copied.
+- The nightly job keeps the database active, which avoids free-tier inactivity pausing.
+
+**Restore testing:**
+- A restore rehearsal is required before handover, then **monthly**. The latest backup is decrypted and restored into an isolated target: a second free Supabase project, or a disposable local Postgres.
+- The rehearsal must verify table row counts, a sample entitlement and attempt query, and that the restored data is readable.
+- A failed rehearsal is an incident.
+- The backup client's `pg_dump` major version must be ≥ the Supabase server's.
+
+**Supersedes:** D9 item 4, D10 item 6, D11.3's `backup` Compose service invoked over SSH, D12 item 1, and SECURITY.md §2's "GitHub holds only SSH credentials". The D11.3 dump-format, encryption and fail-loudly rules carry forward.
+
+## D27 — Capacity and the free-tier constraint [Client decision]
+
+**Decision:** For the new architecture, the capacity target is re-stated as:
+
+> "4,000–5,000 concurrently-online users is the production target. Capacity is accepted only after production-like load testing. Zero recurring infrastructure cost is required while usage stays within current free-tier quotas. If quotas or provider pricing change, the client chooses whether to reduce usage, change architecture, or pay the provider."
+
+- **This is a target, not a guarantee.** Nothing in `/docs` claims 5,000 simultaneous dynamic writes. "Concurrently online" means a mix of static browsing, PDF reading from memory and periodic checkpoints. It does not mean 5,000 parallel database writes.
+- **No numeric latency or error-rate threshold is invented.** D7's retraction stands. The load test *measures* capacity against the target, and reports the quota headroom it implies.
+- **Provider quota figures in `/docs` are indicative.**
+  - They must be re-verified against each provider's current published pricing and limits during the production-integration slice (9I), and again at the 9J gate.
+  - The Phase 9A assessment estimated that Supabase Free egress and database-size limits are the binding constraints at this target. D22's offloading exists to address that. The 9J load test must confirm or refute it.
+
+**Supersedes:** NFR-01, and REQUIREMENTS.md §2/§2.1's 10,000-user target, **for this architecture**. The historical target stays visible, marked superseded. REQ-OPS-04's principle is unchanged: capacity is verified by load test before scale launch.
+
+## D28 — Database retention [Client decision]
+
+**Decision:** **No destructive 30-day (or any) deletion of attempt detail is approved.**
+- Postgres keeps a compact attempt summary: timing, `submitted_at`, score, total questions, and the compact answer snapshot (D21).
+- **If** database-size pressure requires it, finalized attempt detail may be **archived** to a private R2 object.
+  - The summary row stays in Postgres.
+  - The archive is verifiable against it.
+  - The archive is included in backups (D26).
+- **Destructive deletion** of attempt detail from every copy requires an explicit retention policy, **confirmed by the client first**. Until then, no deletion job exists.
+
+## D29 — Previous Papers [Client decision; access tier = Open]
+
+**Source:** Google Drive folder `1oqTwXJkogmD1SEoXQlE1lj0hQ_QN52TX`. Drive is an **import source only, never a production serving path**.
+
+**Known inventory (client-verified):**
+- 128 PDFs, about 564.6 MB total.
+- Filenames cover Paper 1–128. Paper 30 is absent.
+- Paper 90 is duplicated, as `Paper 90.pdf` and `Paper 90_NLC.pdf`.
+- Several files are named `*-watermark.pdf`.
+
+This inventory is **not independently verified** by the engineering team: the Drive connector could not authenticate during the Phase 9A assessment. The importer's first read-only dry-run is the independent verification.
+
+**Decision:**
+- **Storage:**
+  - Source bytes are preserved exactly. Watermarks are never modified or stripped.
+  - Production bytes go to **private R2**, under `previous-papers/`.
+  - Supabase stores **metadata only**. No PDF bytes are ever stored in Postgres.
+  - Delivery is direct from R2 after the D24 authorization step, into the D11.4/D15 viewer (no Download control, printing allowed).
+- **Provenance:** the Google Drive file ID and original filename are stored for every file.
+- **Numbering:**
+  - Duplicate paper numbers are supported: there is no uniqueness on paper number.
+  - Missing numbers are valid and never block import.
+  - No metadata that isn't present in the source is invented: no year, exam, organization, subject or page count. `NLC` is kept as a raw filename suffix and is not expanded.
+- **Listing:** lightweight and pagination-ready (keyset on `paper_number NULLS LAST, id`). Its access policy is defined **separately** from file-byte delivery.
+- **Import:**
+  - Idempotent and safe to rerun.
+  - A **dry-run** mode performs zero writes.
+  - Each file is verified before and after upload: Drive size, Drive MD5, PDF header and SHA-256.
+  - A failure on one file never corrupts or aborts the rest.
+  - Every run produces a **reconciliation report** covering:
+    - Drive file count and bytes;
+    - R2 object count and bytes;
+    - Supabase metadata count and bytes;
+    - failures;
+    - duplicates (same number, same content, same filename);
+    - missing-number observations;
+    - unparseable names;
+    - superseded and orphan objects.
+
+**Resolved implementation baselines** (conservative; they invent nothing):
+- **Object key:** `previous-papers/v1/<drive_file_id>/<sha256>.pdf`. This is deterministic, collision-safe and never overwritten. A changed source yields a new key, and the old object is reported, not deleted.
+- **Write order:** the metadata row is written only after the R2 object is verified, so no row can reference a missing object.
+- **Display defaults:**
+  - `display_title` defaults to the original filename without `.pdf`.
+  - `is_published` defaults to **false**.
+  - The importer never overwrites later admin edits to either.
+- **Importer placement:** operator-run tooling, outside the production runtime. It reads Drive with a **read-only** Drive credential (a service account shared on the folder) that is environment-only and client-owned.
+- **Production import** happens only in the production-integration slice (9I), after a passing staging reconciliation, and with explicit approval.
+
+**[Open — client decision required] Access tier.** This decides who may list and open previous papers. The options are:
+- public;
+- any verified student with a current session;
+- students with an active course or mock-test entitlement;
+- a separately purchasable product (this would require pricing, an order-target change and a new decision).
+
+**Until it is decided, the access policy is fail-closed:** no student can list or open papers. This gates only exposing papers to students. It does not block the schema, the importer, or any other slice.
+
+## D30 — No-maintenance handover [Client decision]
+
+**Decision:**
+- **The client owns every production account:** Spaceship, Cloudflare (Pages, Workers, R2, DNS/WAF), Supabase, Razorpay, Brevo, Google Cloud (OAuth, Drive import credential) and GitHub.
+- **No Linux, SSH, Docker or Postgres server administration is required after handover.** The platform is managed services plus versioned CI.
+- **Developer intervention is not part of normal operations.**
+- **Exceptional events, not routine maintenance:** provider changes (pricing, quotas, API deprecations), security incidents, future features and quota overruns. Each is handled under D27's client-chooses rule, or by a new decision.
+- **D16's intent is carried forward:** a 5–10 year lifetime, supported/LTS dependencies, regression tests for critical behavior, migration-backed schema changes, and restore-tested backups. Its Django/Docker-specific wording is superseded by D18.
+- **Handover prerequisites:**
+  - a client-operable admin workflow (D25);
+  - a quota and usage dashboard, or an alert path, that the client can read without developer help;
+  - documented runbooks for the exceptional events above;
+  - a passed restore rehearsal (D26).
+
+**Supersedes:** REQUIREMENTS.md REQ-OPS-05's VM/SSH-oriented handover contents, and DEPLOYMENT.md §7–§9's OCI-specific steps. REQ-OPS-05's intent stands: independent ownership and portable standard technology.
+
+NFR-03 portability is re-stated:
+- the Postgres schema and data stay standard and exportable;
+- R2 stays S3-compatible;
+- Cloudflare Workers and Supabase Auth are accepted managed-service dependencies.
+
+## D18–D30 cross-reference: superseded earlier content
+
+| Earlier item | Status | Superseded by |
+|---|---|---|
+| D1 runtime choice (OCI VM + Django runtime) | Superseded; document-authority ruling stands | D18 |
+| D3 mechanism (middleware + `active_session_key`) | Superseded; PostgreSQL-only reasoning stands | D20 |
+| D4 per-answer server autosave | Superseded in granularity | D21 |
+| D5 Nginx/Gunicorn/Full-Strict origin | Superseded (Cloudflare TLS to Pages/Workers/Supabase) | D18 |
+| D6 Django Admin as production admin | Superseded | D25 |
+| D9.4, D10.6, D11.3, D12.1 SSH/Compose backup | Superseded; format/encryption rules stand | D26 |
+| D11.4 Django presign endpoint | Endpoint superseded; loading model stands | D24 |
+| D13 username login | Superseded | D19 |
+| D14 allauth settings, Case A, callback path | Partly superseded; scope/additive/verified-email rules stand | D19 |
+| D16 Django/Docker standard wording | Superseded; intent restated | D18, D30 |
+| D2, D7, D8, D10 (other items), D11.1/.2/.5/.6/.7/.8, D12 (other items), D15, D17 | **Unchanged and in force** | — |
+[INFO] Recording command outcome: cat
+
+[OK] Command outcome recorded

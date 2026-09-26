@@ -1,10 +1,12 @@
 # API.md — Finance PSU Learning Platform
 
+> **Phase 9 Amendment (DECISIONS.md D18–D30):** the transport for every endpoint below changes to Supabase RPC/RLS, Cloudflare Worker endpoints, or static pages. **§10 is authoritative for the new API surface.** §1–§9 remain the behavioral contract (sequences, idempotency, lock-first, response semantics), and they document the Django reference implementation.
+
 This is primarily a server-rendered Django application (Bootstrap + lightweight JS per REQ-WEB-06), not a JSON SPA backend. The endpoints below are the subset that need a request/response contract because they're called via JS (AJAX) rather than rendered as a full page: payment, autosave, and PDF access. Everything else (course listing, blog, dashboard) is standard Django views/templates and isn't enumerated as "API".
 
-No API surface was specified in any source document — every endpoint below is an **[Assumption]** shaped to satisfy a **[Confirmed]** requirement from REQUIREMENTS.md. Exact URL paths are illustrative, not contractual — **except** django-allauth's own installed route prefix and the Google OAuth callback path (below), which are not illustrative once configured: the Google Cloud Console redirect URI must match the deployed callback path exactly, so that specific path is a real contractual constraint, not a placeholder.
+No API surface was specified in any source document — every endpoint below is an **[Assumption]** shaped to satisfy a **[Confirmed]** requirement from REQUIREMENTS.md. *[Superseded by D19: the contractual Google callback is now Supabase's `https://<supabase-project-ref>.supabase.co/auth/v1/callback`; see §10.1]* Exact URL paths are illustrative, not contractual — **except** django-allauth's own installed route prefix and the Google OAuth callback path (below), which are not illustrative once configured: the Google Cloud Console redirect URI must match the deployed callback path exactly, so that specific path is a real contractual constraint, not a placeholder.
 
-## 1. Auth
+## 1. Auth — *[Mechanism superseded by D19/D20; see §10.1]*
 Handled by `django-allauth`'s standard views (signup, login, logout, password reset). Satisfies REQ-ACC-01, including **mandatory email verification** (`ACCOUNT_EMAIL_VERIFICATION = "mandatory"` — DATA_MODEL.md `User`): a new signup cannot log in until the Brevo-sent verification link is clicked. No custom API needed — allauth's own views cover signup, login, logout, password reset, *and* email verification/resend.
 
 **URLconf:** all of the above, plus Google login below, are served by mounting allauth's own URLs once: `path("accounts/", include("allauth.urls"))`. This single include is the entire routing surface for auth — no custom auth view or URL pattern is written by this project.
@@ -24,7 +26,7 @@ Additive to the above — local signup/login/password-reset are unchanged and re
 
 ## 2. Checkout / Payment (REQ-PAY-01–03) — corrected in D10 and D11, see DECISIONS.md D11.1
 
-### `POST /checkout/create-order/`
+### `POST /checkout/create-order/` — *[Transport superseded by D18: Worker `POST /api/checkout/create-order`; see §10.2]*
 Creates a Razorpay order for a course or mock test.
 - **Auth:** required (redirect to login if anonymous, per workflow doc §5)
 - **Request:** `{ "target_type": "course" | "mock_test", "pricing_plan_id": int }` — `pricing_plan_id` refers to a `PricingPlan` when `target_type="course"`, or a `MockTestPricingPlan` when `target_type="mock_test"`.
@@ -34,7 +36,7 @@ Creates a Razorpay order for a course or mock test.
   3. Create the local `Order` row **before** the student reaches checkout: `course_pricing_plan` or `mock_test_pricing_plan` set (exactly one), `razorpay_order_id` set, `amount_paise`/`currency` set, `status="created"`.
 - **Response:** `{ "razorpay_order_id": str, "amount_paise": int, "currency": "INR", "razorpay_key_id": str }` — handed to Razorpay's client-side checkout widget.
 
-### `POST /checkout/webhook/` *(Razorpay → server, not browser → server)* — **corrected flow**
+### `POST /checkout/webhook/` *(Razorpay → server, not browser → server)* — **corrected flow** — *[Transport superseded by D18: Worker `POST /api/razorpay/webhook`; canonical sequence below unchanged; see §10.2]*
 
 The previous version of this document incorrectly had the webhook look up `Order` by `razorpay_payment_id` — but the local `Order` has `razorpay_payment_id = NULL` until *this very webhook* is what's supposed to set it, so that lookup could never succeed on a first delivery. Corrected:
 
@@ -61,7 +63,7 @@ The previous version of this document incorrectly had the webhook look up `Order
 
 ## 3. Protected PDF Access & Progress Tracking (REQ-COURSE-02, REQ-COURSE-03, REQ-DASH-01) — loading model corrected this pass, DECISIONS.md D11.4
 
-### `GET /library/chapter/<chapter_id>/signed-url/`
+### `GET /library/chapter/<chapter_id>/signed-url/` — *[Superseded by D24; see §10.3]*
 - **Auth:** required; server checks the requesting student has a non-expired `Enrollment` covering `chapter.book.course` (REQ-COURSE-04).
 - **Response:** `{ "url": str, "expires_in": 60 }` — a presigned R2 URL, valid 60 seconds. **Wording correction (D11.4):** the short expiry limits how long a leaked URL is usable, not what a "session" is — anyone who obtains the URL can use it until it expires; it doesn't stop working "once viewing starts," it simply times out 60 seconds after issuance either way.
 - **Failure:** 403 if not entitled; no PDF object key or URL is ever returned in that case.
@@ -112,11 +114,11 @@ with transaction.atomic():
 ```
 The row lock is acquired **before** anything else — before checking `submitted_at`, before computing/checking the deadline, before an answer is accepted, before auto-finalizing, before manual scoring. This is what makes the deadline and idempotency guarantees below actually hold under concurrent requests, not just in the common single-request case: two near-simultaneous autosave/submit calls for the same attempt serialize through Postgres's row lock rather than racing each other. No Celery/Redis/background worker — the lock is held only for the duration of one short request.
 
-### `POST /mocktest/<mock_test_id>/start/`
+### `POST /mocktest/<mock_test_id>/start/` — *[Superseded by D21; see §10.4]*
 - **Auth:** required; `can_access_mock_test` check (§4).
 - **Response:** `{ "attempt_id": int, "time_limit_minutes": int, "questions": [...] }` (correct answers withheld from the payload).
 
-### `POST /mocktest/attempt/<attempt_id>/autosave/`
+### `POST /mocktest/attempt/<attempt_id>/autosave/` — *[Per-answer autosave superseded by D21 snapshot checkpoints; the step order below (lock → ownership → submitted → deadline → validate → write) is unchanged; see §10.4]*
 Inside the lock (above), in order:
 1. Lock `Attempt`, verify it belongs to the requesting student (403 otherwise).
 2. Compute the server's `now()` and `deadline` from the locked row's `started_at`/`time_limit_minutes`.
@@ -126,7 +128,7 @@ Inside the lock (above), in order:
 6. Commit.
 - **Request:** `{ "question_id": int, "selected_option": "A"|"B"|"C"|"D"|null }`. **Response:** `{ "saved_at": iso8601 }` (success) or 409 with final state (steps 3–4).
 
-### `POST /mocktest/attempt/<attempt_id>/submit/`
+### `POST /mocktest/attempt/<attempt_id>/submit/` — *[Transport superseded by D21: submit carries the final snapshot; see §10.4]*
 Inside the same lock discipline, in order:
 1. Lock `Attempt`, verify ownership (403 otherwise).
 2. If `submitted_at` is already set (from a prior manual submit *or* a prior deadline-triggered auto-finalize via autosave, above) → **return the already-stored `{score, total_questions}` immediately — no recomputation, no further write.** This is what makes two simultaneous `submit` calls produce exactly one final score: only the call that wins the row lock race actually scores; the other blocks until the lock is released, then finds `submitted_at` already set and returns the same stored result.
@@ -134,7 +136,7 @@ Inside the same lock discipline, in order:
 4. Commit.
 - **Response:** `{ "score": int, "total_questions": int }`
 
-## 6. Practice MCQs (REQ-COURSE-05 — REQUIREMENTS.md §7 item 8, client-frozen)
+## 6. Practice MCQs (REQ-COURSE-05 — REQUIREMENTS.md §7 item 8, client-frozen) — *["Correct answers withheld" and the server check superseded for practice by D23; see §10.5]*
 
 Stateless, untimed, per-chapter — distinct from the Mock Test attempt flow in §5. No `Attempt`/`AttemptAnswer` row is written.
 
@@ -147,7 +149,7 @@ Stateless, untimed, per-chapter — distinct from the Mock Test attempt flow in 
 - **Request:** `{ "selected_option": "A"|"B"|"C"|"D" }`
 - **Response:** `{ "correct": bool, "correct_option": str, "explanation": str|null }` — returned immediately, no attempt record created.
 
-## 7. Admin (REQ-MOCK-03 — REQUIREMENTS.md §7 item 4, client-frozen)
+## 7. Admin (REQ-MOCK-03 — REQUIREMENTS.md §7 item 4, client-frozen) — *[Placement superseded by D25; upload rules unchanged; see §10.7]*
 
 Django's built-in admin site (`django.contrib.admin`) is the confirmed, final interface for all CRUD: Courses, Books, Chapters (including PDF upload — below), Questions (both Mock Test and Practice MCQ, entered manually — no bulk import, per REQUIREMENTS.md §7 item 5), MockTests, `CourseMockTest` links, BlogPosts, and viewing/adjusting a student's `Enrollment` rows. No custom admin API or custom-branded admin UI will be built — this is a closed decision, not an open option.
 
@@ -166,4 +168,111 @@ Django's built-in admin site (`django.contrib.admin`) is the confirmed, final in
 ## 9. Explicitly Out of Scope
 
 - GST/tax receipt generation (REQUIREMENTS.md §7 item 7) — payments rely on Razorpay's own automated receipts, and Brevo's purchase-confirmation email is not a substitute for one; no custom invoice/receipt endpoint exists.
-- Bulk question import (CSV/Excel/JSON) (REQUIREMENTS.md §7 item 5) — no import endpoint; Django Admin manual entry only.
+- *[Still excluded; "Django Admin" reads as the D25 admin workflow. The D29 previous-paper importer is operator tooling for files, not a question importer.]* Bulk question import (CSV/Excel/JSON) (REQUIREMENTS.md §7 item 5) — no import endpoint; Django Admin manual entry only.
+
+## 10. Phase 9 API Surface (DECISIONS.md D18–D30) — authoritative for the new architecture
+
+**Scope of this section:**
+- §1–§8 remain the behavioral contract. Every ordering rule, idempotency rule, lock-first rule and response semantic in them carries forward.
+- Only the transport and runtime change: Django views become Supabase RPCs (under RLS), Cloudflare Worker endpoints, or static pages.
+- Function names below are illustrative until the 9B/9E/9G migrations fix them. The Worker paths are contractual once they are registered with Razorpay.
+
+**Rules that apply everywhere:**
+- Every protected RPC begins with the current-session check (D20). On a stale session it raises `PSU01`, which the client maps to `/accounts/login/?error=session_conflict`.
+- Ordinary reads never go through a Worker (D18.2).
+
+### 10.1 Auth (replaces §1 mechanism — D19, D20)
+
+- **Supabase Auth, email + password:**
+  - Signup collects email, password and username (display only).
+  - "Confirm email" is mandatory; recovery is by email.
+  - The confirmation, recovery and post-login redirect URLs are restricted to the production and staging origins.
+- **Google:** Supabase Google provider, PKCE, identity-only scopes.
+  - Google Cloud Console redirect URI: **`https://<supabase-project-ref>.supabase.co/auth/v1/callback`**.
+  - This replaces `/accounts/google/login/callback/`.
+- **`claim_session()` (RPC, called right after every login):**
+  - Sets `profiles.active_session_id` from the JWT `session_id`, but only if this session is newer than the current active session.
+  - The client then calls `signOut({ scope: 'others' })` as defense in depth.
+- **Static route `/accounts/login/`** stays the canonical login page and displaced-session landing page (D17).
+
+### 10.2 Checkout / payment (replaces §2 transport; §2 sequence unchanged — D18)
+
+**`POST /api/checkout/create-order`** (Worker; `Authorization: Bearer <Supabase access token>`):
+1. Verify the JWT (signature, `exp`, `aud`, `iss`), then run the current-session check through a server-only database function.
+2. The request is `{ "target_type": "course" | "mock_test", "pricing_plan_id": int }`. Any other key is ignored.
+3. `amount_paise` and `currency` come only from the published plan row.
+4. Call the Razorpay Orders API with `payment_capture=1` and a bounded timeout.
+5. Insert the local `orders` row with `status="created"` **before** returning. A server-only function does this, re-deriving the amount from the plan and rejecting any mismatch.
+6. The response is the same as §2: `{ razorpay_order_id, amount_paise, currency, razorpay_key_id }`.
+7. A per-user limit on created orders protects the shared quotas.
+
+**`POST /api/razorpay/webhook`** (Worker; Razorpay → server):
+- **Exactly the §2 canonical sequence:**
+  1. Raw body bytes → HMAC-SHA256 with `RAZORPAY_WEBHOOK_SECRET`, compared in constant time. An invalid signature returns 400 with no parsing.
+  2. Parse the JSON, then read the top-level `event` only. If it isn't `payment.captured`, return 200 and ignore it.
+  3. Require `payload.payment.entity.status == "captured"`.
+- **Then one call to a server-only database function.** In a single transaction it:
+  - locks the order by `razorpay_order_id` (`FOR UPDATE`);
+  - validates amount and currency against the stored values;
+  - duplicate delivery → 200 with no write;
+  - conflicting payment id → 200, a `payment_anomalies` row, and no grant;
+  - otherwise → verified, and exactly one enrollment is created.
+- The `unique(order)` constraints remain as a backstop.
+- If the database is unavailable, the webhook returns 5xx so that Razorpay retries.
+- The Razorpay dashboard webhook URL changes to this path (DEPLOYMENT.md §10).
+
+**Order status:** the browser reads its own `orders.status` under RLS (replaces `/checkout/order/<id>/status/`). This never grants anything.
+
+### 10.3 Protected PDFs (replaces §3 endpoint — D24; §3 loading model unchanged)
+
+- **`authorize_chapter_pdf(chapter_id)`:**
+  1. Checks the current session and an active enrollment covering the chapter's course (unknown and not-entitled requests get the same denial).
+  2. Upserts `user_chapter_progress` (same semantics as §3).
+  3. Yields a presigned GET valid for about 60 seconds. The signer is chosen by the D24 spike (Postgres/Vault or Worker); **the Worker is the accepted fallback.**
+- No object key and no permanent URL is ever returned.
+- The client performs one complete GET, then `getDocument({ data })`. On an initial-fetch failure it retries exactly once with a fresh URL (§3 steps 1–6).
+
+### 10.4 Mock tests (replaces §5 transport — D21; §4 access rule and §5 lock/deadline rules unchanged)
+
+- **`start_attempt(mock_test_id)`:**
+  - Checks `can_access_mock_test` (§4 rule, now in SQL) under a per-student lock, and resumes an existing unfinished attempt.
+  - Returns `attempt_id`, `started_at`, the server `deadline`, server `now`, and a short-lived authorized payload reference. The payload holds question text and options, **never answer keys**.
+- **`checkpoint_attempt(attempt_id, answers_snapshot, seq)`:**
+  - Locks the attempt row first.
+  - Already submitted → 409-equivalent with the stored result.
+  - Server `now >= deadline` → auto-finalize from what is already persisted, reject the snapshot, and return the final result.
+  - A `seq` not greater than the last stored one → ignored.
+  - Every question id must belong to the attempt's mock test; otherwise the call is rejected.
+  - Otherwise, merge the snapshot.
+- **`submit_attempt(attempt_id, answers_snapshot)`:**
+  - Locks the attempt row first.
+  - Already submitted → returns the stored `{score, total_questions}` with no recomputation.
+  - Before the deadline → merge the snapshot, then score in SQL, with `submitted_at = now`.
+  - At or after the deadline → ignore the snapshot, score only what was persisted, with `submitted_at = deadline`.
+- **Client:** answers go to IndexedDB immediately; checkpoints are sent about every 120 s, on `visibilitychange`/`pagehide` via `fetch` with `keepalive`, and about 15 s before the deadline. The displayed timer uses the server `deadline` and `now` and is display-only.
+
+### 10.5 Practice MCQs (replaces §6 — D23)
+
+- `authorize_practice_payload(chapter_id)` checks the same entitlement as chapter PDFs and yields a short-lived URL for a private payload.
+- The payload **may** include `correct_option` and `explanation`. Feedback is immediate and client-side.
+- No attempt row is ever written.
+- Formal mock keys are never in any payload.
+
+### 10.6 Previous Papers (new — REQ-PAPERS, D29)
+
+- **`list_previous_papers(after_paper_number, after_id, limit ≤ 50)`:**
+  - Keyset pagination on `paper_number NULLS LAST, id`.
+  - Returns display fields only: `id`, `display_title`, `paper_number`, `source_suffix`.
+  - Published rows only.
+- **`authorize_previous_paper(id)`:** same short-lived presigned-GET mechanism as §10.3.
+- **The access policy is [Open] and fails closed** (D29): until the client decides the tier, both calls return no data or deny access to every student.
+- **Importer (operator tooling, not an API):**
+  - Drive (read-only credential) → verify → R2 → metadata row.
+  - Modes: `--dry-run` (zero writes), `--dry-run --verify-bytes`, and `--execute --target staging|production`.
+  - Every run writes a reconciliation report (REQ-PAPERS-05).
+
+### 10.7 Admin (replaces §7 placement — D25)
+
+- **During migration:** operator-only local Django Admin against Supabase, using a least-privilege content role. Chapter PDF upload stays server-side with a deterministic private key, and **no public URL** is ever produced. This is the unchanged §7 rule set.
+- **Final client-operable admin workflow:** decided before handover.
+- §8 (receipts) and §9 (out of scope) are unchanged.

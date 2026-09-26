@@ -1,17 +1,19 @@
 # DATA_MODEL.md — Finance PSU Learning Platform
 
+> **Phase 9 Amendment (DECISIONS.md D18–D30):** the production system of record is now Supabase Postgres with RLS. **§4 below is authoritative for the new architecture.** §1–§3 remain the reference schema of the Django implementation; every invariant in them carries forward unless §4 says otherwise.
+
 PostgreSQL 18, accessed via Django's ORM. Every entity below traces to a requirement in REQUIREMENTS.md. Fields marked **[Assumption]** are needed to satisfy a confirmed requirement but weren't explicitly enumerated in a source document. This is a simple Django/Postgres monolith by design — no Redis, no Celery, no microservices, no event bus, no speculative abstractions (consistent with the approved stack and DECISIONS.md D9/D10/D11).
 
 ## 1. Entities
 
-### User
+### User — *[Superseded by D19: `auth.users`; see §4]*
 **Django's built-in `django.contrib.auth.models.User`, used unmodified — no custom `AUTH_USER_MODEL`.**
 - Standard fields only: `id`, `username`, `email`, `password` (hashed), `date_joined`, plus Django's native `is_staff`/`is_superuser` and the standard permissions/groups system. `username` is the active login credential (SECURITY.md §3, `ACCOUNT_LOGIN_METHODS = {"username"}`) — `email` is collected and verified but is not itself the login identifier.
 - **Admin authorization uses `is_staff`/`is_superuser`/Django permissions natively — there is no custom `User.is_admin` field.** An earlier draft of this document listed a custom `is_admin` boolean alongside "Django's built-in user model," which was self-contradictory (DECISIONS.md D10). Corrected: REQ-MOCK-03's "admin" is simply a `User` with `is_staff=True` (and `is_superuser=True` for full access), managed the same way any Django Admin operator account is.
 - **Email verification (REQ-ACC-01) — [Resolved implementation baseline, not stack-doc-mandated]:** the approved stack specifies django-allauth email confirmations. Finance PSU's implementation baseline (DECISIONS.md D11.6) configures `ACCOUNT_EMAIL_VERIFICATION = "mandatory"`, so an unverified signup cannot log in until they click the verification link Brevo sends (REQ-ACC-01, SECURITY.md §3, TESTING.md).
 - **Google Login (REQ-ACC-04 — client-approved post-freeze scope addition, DECISIONS.md D14): no custom `GoogleAccount`/social-identity table is added to this schema.** `allauth.socialaccount` owns its own framework tables (`SocialAccount`, `SocialApp`, `SocialToken`) that link a Google identity to a stock `User` row via a plain FK — these are allauth's tables, not a Finance-PSU-designed model, and are not enumerated further here since they aren't part of this project's own schema design. `SocialToken` rows are not populated for this integration (`SOCIALACCOUNT_STORE_TOKENS = False`, SECURITY.md §3) — Finance PSU never persists a Google access/refresh token. The stock `User` row created or matched via Google login is identical in shape to one created via local signup — same table, same fields, no branch in `User` itself for "how this account authenticates."
 
-### UserProfile *(REQ-ACC-02 single active session + REQ-DASH-04 Profile — REQUIREMENTS.md §7 items 2 & 3, client-frozen)*
+### UserProfile *(REQ-ACC-02 single active session + REQ-DASH-04 Profile — REQUIREMENTS.md §7 items 2 & 3, client-frozen)* — *[Amended by D19/D20: `profiles` adds `username` (display only); `active_session_key` → `active_session_id`; see §4]*
 - `id`, `user` (FK → User, one-to-one), `active_session_key` (tracking hash — the current session's key; a mismatch on any request triggers `session.flush()` + `logout()` + redirect to `/accounts/login/?error=session_conflict`, per REQ-ACC-03), `phone_number` (CharField, max_length=15, null=True).
 - **No other fields.** These three (plus `user`) are exactly what the client froze — no timestamp or other field has been added here; "recently accessed course" (§ below) is tracked on `UserChapterProgress`, not here, so there was no other corrected requirement that needed a new `UserProfile` field.
 - Password changes go through django-allauth's own forms, not a custom field here.
@@ -72,7 +74,7 @@ The workflow doc says a purchased course gives access to "Notes / MCQs / Mock Te
       name="question_exactly_one_target",
   )
   ```
-  A single shared table serves both formal Mock Tests (`mock_test` set, `chapter` null — timed, autosaved, deferred results) and untimed per-chapter Practice MCQs (`chapter` set, `mock_test` null — immediate correct/incorrect feedback on selection, no `Attempt`/`AttemptAnswer` row created). Entered manually via Django Admin only — no bulk/CSV/Excel/JSON importer is in scope.
+  A single shared table serves both formal Mock Tests (`mock_test` set, `chapter` null — timed, autosaved, deferred results) and untimed per-chapter Practice MCQs (`chapter` set, `mock_test` null — immediate correct/incorrect feedback on selection, no `Attempt`/`AttemptAnswer` row created). Entered manually via Django Admin only *[tooling superseded by D25: "the admin workflow"; manual-entry-only unchanged]* — no bulk/CSV/Excel/JSON importer is in scope.
 
 ### MockTestEnrollment
 - `id`, `student` (FK → User), `mock_test` (FK → MockTest), `purchased_at`, `order` (FK → Order, **unique** — see §3 Constraints).
@@ -82,7 +84,7 @@ The workflow doc says a purchased course gives access to "Notes / MCQs / Mock Te
 - **Server-authoritative deadline** = `started_at + time_limit_minutes`. Computed at request time from these two stored fields — no extra column needed. See API.md §5 for the enforcement path (autosave/submit both check the server's own clock against this deadline; client-supplied timestamps are never trusted).
 - **Row-locking discipline (corrected this pass, DECISIONS.md D11.2):** every mutating operation on an `Attempt` — autosave, manual submit, and deadline auto-finalization — acquires `Attempt.objects.select_for_update()` inside `transaction.atomic()` **before** reading `submitted_at`, computing the deadline check, or writing anything. This serializes concurrent autosave/submit calls on the same attempt through Postgres's row lock, so two near-simultaneous requests can't both observe "not yet submitted" and both try to finalize/score it. No Celery/Redis — the lock is a plain Postgres row lock held for the duration of one short request.
 
-### AttemptAnswer *(REQ-MOCK-01 autosave, REQ-MOCK-04 server-synced)*
+### AttemptAnswer *(REQ-MOCK-01 autosave, REQ-MOCK-04 server-synced)* — *[Storage shape superseded by D21: one compact snapshot per attempt; invariant unchanged; see §4]*
 - `id`, `attempt` (FK → Attempt), `question` (FK → Question), `selected_option` (nullable — unanswered), `saved_at`.
 - **Constraint:** unique together on (`attempt`, `question`) — autosave is an upsert of this row per (attempt, question), never a second row for the same question.
 - **Invariant:** `question` must belong to the same `MockTest` as `attempt` (i.e. `question.mock_test_id == attempt.mock_test_id`). This spans two FK'd tables, so it's enforced in application logic at write time (the autosave/submit view), not as a raw SQL `CHECK` — a cross-table DB-level constraint here would need a trigger, which is more machinery than this invariant is worth (CLAUDE.md "Simplicity First").
@@ -106,7 +108,7 @@ The workflow doc says a purchased course gives access to "Notes / MCQs / Mock Te
 ### BlogPost *(REQ-WEB-05)*
 - `id`, `title`, `slug`, `body`, `published_at`, `author` (FK → User, admin).
 
-## 2. Notes
+## 2. Notes — *[Reference-schema notes; `active_session_key` superseded by D20's `active_session_id`; autosave storage superseded by D21; see §4]*
 
 - No Redis/Valkey/queue table exists in the approved stack, so `UserProfile.active_session_key` and autosave both go straight to Postgres rather than an in-memory store — consistent with ARCHITECTURE.md §3.2.
 - `PricingPlan`/`MockTestPricingPlan` are separate from `Order`/`Enrollment` so a plan's price can change without mutating historical orders (`Order.amount_paise` is captured at purchase time).
@@ -128,3 +130,56 @@ The complete list of DB-level constraints this design relies on — deliberately
 | `MockTestEnrollment` | unique(`order`) — same guarantee for the standalone mock-test purchase path |
 
 No Redis, no Celery, no microservices, no event bus, no speculative abstractions were added to satisfy any of the above — every one of these is a plain Postgres `UNIQUE`/`CHECK` constraint or, where a constraint would need to span two FK'd tables, an application-layer check at the one or two write paths that touch it.
+
+## 4. Phase 9 Schema Mapping (DECISIONS.md D18–D30) — authoritative for the new architecture
+
+§1–§3 describe the Django schema of the functional reference implementation. Under D18 the system of record is **Supabase Postgres**, with schema changes delivered as versioned SQL migrations plus tests (CLAUDE.md: a documentation update alone is never enough).
+
+- **What carries forward unchanged:** every entity, invariant and constraint in §1–§3, except where the table below says otherwise. This includes `question_exactly_one_target`, `order_exactly_one_pricing_plan`, unique `razorpay_order_id`, unique non-null `razorpay_payment_id`, `unique(order)` on both enrollment tables, and unique `(user, chapter)` / `(course, mock_test)`.
+- **Exact DDL** (column types, index names) is fixed by the 9B migration and its tests. This section fixes semantics only.
+
+| Django (reference) | Supabase (target) | Change | Decision |
+|---|---|---|---|
+| `auth.User`, allauth `EmailAddress`, `django_session` | `auth.users`, Supabase session records (Supabase-managed) | Email is the login identifier; mandatory confirmation. Admin authorization no longer uses `is_staff` in production (D25). | D19 |
+| allauth `SocialAccount` / `SocialApp` / `SocialToken` | Supabase-managed identity rows | Google linked only where Supabase treats the verified email as the same identity; no provider tokens persisted by Finance PSU | D19 |
+| `UserProfile(user, active_session_key, phone_number)` | `profiles(user_id → auth.users, username, active_session_id uuid, phone_number varchar(15))` | `username`: unique display identity only, never a login credential. `active_session_key` is replaced by `active_session_id` (JWT `session_id`). Students may update `phone_number` only; `active_session_id` is written only by `claim_session()`. The row is created by a trigger when an `auth.users` row is inserted (parity with the Django `post_save` signal). | D19, D20 |
+| `Course`, `PricingPlan`, `Book`, `Chapter`, `MockTest`, `MockTestPricingPlan`, `CourseMockTest`, `BlogPost` | Same entities | `chapters.pdf_object_key` is never readable by students. `blog_posts.author` becomes an author display name, because admin users are not application accounts (D25). | D18, D25 |
+| `Question` | `questions` | Same exactly-one-target `CHECK`. **No direct student read of the table.** Formal mock payloads (text and options only) come from private R2 or server functions. Practice payloads may include answers and explanations (D23). | D22, D23 |
+| `UserChapterProgress` | `user_chapter_progress` | Written only by the chapter authorization function; same upsert semantics and D11.5 active-enrollment rule | D24 |
+| `Attempt` + `AttemptAnswer` (row per question) | `attempts` with a compact answer snapshot plus checkpoint sequence and saved-at metadata | One snapshot per attempt replaces row-per-question storage. The "question belongs to this attempt's mock test" invariant is still enforced on every write, inside the locked database function. Lock-first discipline (D11.2) is unchanged. | D21 |
+| — | archival attempt-detail object in private R2 (optional) | Only if database-size pressure requires it. The summary stays in Postgres. **No destructive deletion** without a client-confirmed retention policy. | D28 |
+| `Order`, `Enrollment`, `MockTestEnrollment` | Same entities | No client write access at all; written only by server-only functions called from Workers. Constraints unchanged. | D18 |
+| — | `payment_anomalies` (server-only) | Durable record of a conflicting payment on an already-verified order (replaces an application log line) | D18.4 |
+| — | `previous_papers` | New; see §4.1 | D29 |
+
+### 4.1 `previous_papers` (REQ-PAPERS-01…07, D29)
+
+- **Columns:**
+  - `id`;
+  - `drive_file_id` (unique; provenance and import idempotency key);
+  - `original_filename` (verbatim);
+  - `drive_md5`;
+  - `byte_size`;
+  - `sha256`;
+  - `r2_object_key` (unique; `previous-papers/v1/<drive_file_id>/<sha256>.pdf`);
+  - `paper_number` (nullable integer parsed from the filename; **not unique**, so duplicates are supported);
+  - `source_suffix` (nullable raw text after the number, e.g. `_NLC`, `-watermark`; never expanded);
+  - `filename_marked_watermark` (derived from the filename only);
+  - `display_title` (defaults to the original filename without `.pdf`; admin-editable);
+  - `is_published` (default `false`);
+  - import timestamp and import run id.
+- **No invented metadata:** no year, exam, organization, subject or page count.
+- **No PDF bytes:** no binary or large-object column exists anywhere in the schema (enforced by a schema test, TESTING.md §6).
+- **Index** on `(paper_number, id)` for keyset pagination (`paper_number NULLS LAST, id`).
+- **Students never see:** `drive_file_id`, `drive_md5`, `sha256`, `r2_object_key`.
+- **Access:** governed by one policy function whose rule is **[Open]** (D29). Until the client decides, it **denies all students** (fail-closed).
+
+### 4.2 RLS baseline (D18, D20)
+
+- RLS is enabled on **every** table in exposed schemas.
+- Anonymous clients can read nothing at runtime; public catalog content is static (D22).
+- Every protected policy includes `app.is_current_session()`.
+- Students can read only their own `profiles`, `enrollments`, `mock_test_enrollments`, `orders`, `attempts` and `user_chapter_progress` rows.
+- `books`/`chapters` are readable only with an active entitlement to the course.
+- `questions`, `payment_anomalies` and all provenance columns are never client-readable.
+- All entitlement-creating, attempt-mutating and session-claiming writes go through `SECURITY DEFINER` functions. These live in a non-exposed schema with a fixed `search_path` and explicit `EXECUTE` grants.

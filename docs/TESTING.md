@@ -1,5 +1,7 @@
 # TESTING.md — Finance PSU Learning Platform
 
+> **Phase 9 Amendment (DECISIONS.md D18–D30):** **§6 is authoritative for testing the new architecture.** §1–§5 remain the behavioral test contract. They are implemented today as the Django reference suite, which stays green as the parity oracle until the Phase 9J gate. Django/allauth/Docker-specific items apply to that reference implementation only.
+
 No test strategy was specified in any source document. This plan is derived to give each confirmed requirement in REQUIREMENTS.md a verifiable check, sized to fit the 14-day delivery window — depth is prioritized toward money-handling and access-control paths, not exhaustive coverage everywhere.
 
 ## 1. Priority Tiers
@@ -26,7 +28,7 @@ No test strategy was specified in any source document. This plan is derived to g
 - Blog listing/detail (REQ-WEB-05).
 - Support/WhatsApp redirect (REQ-WEB-02).
 
-## 2. Automated Tests (Django `TestCase` / `pytest-django`)
+## 2. Automated Tests (Django `TestCase` / `pytest-django`) — *[Reference suite; Phase 9 equivalents in §6]*
 
 ### Unit
 - `Order`/`Enrollment`/`MockTestEnrollment` state transitions: `created` → `verified` only via a valid, matching webhook; `unique(order)` on both enrollment tables confirmed to prevent a second row.
@@ -90,14 +92,14 @@ All fifteen tests below use **mocked Google/OAuth responses** (stubbed authoriza
   - A failed initial fetch (before the document finishes loading) triggers exactly **one** fresh signed-URL request and one retry of the full GET — not a retry loop, and not an attempt to parse an expired R2 403 response body.
 - **Cache bypass:** an authenticated/personalized route (e.g. dashboard) is requested twice through Cloudflare and confirmed **not** served from edge cache the second time (`Cf-Cache-Status` header, or equivalent) — while a public route (e.g. course listing) is confirmed cacheable.
 
-## 3. Load Testing (REQ-OPS-04)
+## 3. Load Testing (REQ-OPS-04) — *[Target superseded by D27 for the new architecture; see §6.4]*
 
 The invoice frames 10,000-concurrent-user capacity as something to be **verified** through simulated load testing before scale launch, not guaranteed by design. No source document prescribes numeric pass/fail thresholds (an earlier draft of this document proposed some on its own initiative — retracted per explicit client instruction; see DECISIONS.md D7), so none is asserted here. Plan:
 1. Tool: any standard HTTP load tool (e.g. Locust or k6) driving a realistic traffic mix — mostly cached catalog/homepage reads, a smaller slice of authenticated dashboard/PDF/mock-test traffic, matching the platform's actual described usage pattern.
 2. Output: a report of measured concurrent-user capacity, latency, and error rate at increasing load, plus identified bottlenecks (DB connections, Gunicorn worker count, VM CPU/RAM ceiling). This report — not a pre-set numeric bar — is what determines whether the platform is ready for the 10,000-user public launch.
 3. **Timing (resolved — REQUIREMENTS.md §7 item 6):** this load test runs immediately post-handover, as an operational gate before public marketing/registration launch — not required inside the 14-day build window.
 
-## 4. Manual QA Checklist (traces to workflow doc, section by section)
+## 4. Manual QA Checklist (traces to workflow doc, section by section) — *[Behavioral items carry forward. Under D19/D20/D25: login is by email; the displaced-session route is unchanged; admin items run against the D25 admin workflow; the `is_staff` item applies only to the reference implementation. See §6 for the new-architecture tests.]*
 
 - [ ] Homepage nav → each of Logo/Courses/Mock Tests/Blog/Support/Login routes correctly.
 - [ ] Course listing → details → plan selection → price updates → Enroll Now.
@@ -120,3 +122,90 @@ The invoice frames 10,000-concurrent-user capacity as something to be **verified
 ## 5. Security Regression Checks
 
 Covered in SECURITY.md §10 — treated as part of the pre-launch gate, not a separate test suite.
+
+## 6. Phase 9 Test Strategy (DECISIONS.md D18–D30) — authoritative for the new architecture
+
+**Principles:**
+- Every Tier 1 guarantee in §1–§2 carries forward and must be re-proven against the new runtime. The Django suite on `main` (Phases 1–9) stays green on every Phase 9 branch as the **behavioral reference oracle** until the 9J gate.
+- Each slice lists the REQ IDs and decisions it covers, plus its executable gate.
+- Secret scanning (gitleaks) gates every slice.
+- No test calls a real third-party service in a normal run: Razorpay, Google and Drive are mocked or faked; R2 uses an S3-compatible fake that honors `Range`; Supabase runs as the local stack.
+
+### 6.1 Test layers
+
+| Layer | Tooling (implementation choice) | Covers |
+|---|---|---|
+| Database | pgTAP (or an equivalent SQL test runner) against the local Supabase stack | RLS matrix (anonymous / owner / other student / stale session), constraints ported from DATA_MODEL.md §3, `claim_session`, lock-first attempt functions, payment function, previous-paper metadata rules, "no binary column anywhere" schema check |
+| Concurrency | Parallel sessions calling the same function (script-driven) | D11.2 cases (autosave vs submit, double submit, waiter-past-deadline), D21 checkpoint `seq` ordering, parallel duplicate webhooks → exactly one entitlement, parallel `claim_session` → the newest wins |
+| Worker | Vitest + Workers runtime emulation (Miniflare) | Every §2 payment case: valid; `payment.authorized` with captured status → nothing; tampered body; amount and currency mismatch; unknown order; duplicate; conflict → anomaly row. Also JWT and stale-session rejection, CORS/origin, secrets never echoed. |
+| Browser E2E | Playwright against local Supabase + a local mail catcher | Signup → confirm → login (email); username cannot log in; password reset; newest login wins, with the old tab landing on `/accounts/login/?error=session_conflict` on its next protected action; dashboard parity; PDF opens and still works after 60 s; no Download control; print works; mock IndexedDB persistence across reload; offline → reconnect checkpoint; client clock manipulation has no effect |
+| Importer | Unit/integration tests with a fake Drive, a fake S3 and local Supabase | REQ-PAPERS-04/05 (below) |
+| Load | k6 (or an equivalent HTTP load tool), production-like mix | D27 target (below) |
+
+### 6.2 Required Phase 9 tests beyond the §2 carry-over
+
+- **Session (D20):**
+  - A stale JWT (older `session_id`) is denied on protected tables and functions before it expires.
+  - A displaced session's `claim_session` is refused.
+  - Google-login and email-login sessions displace each other symmetrically.
+- **Auth (D19):**
+  - An unconfirmed email cannot sign in.
+  - An unverified provider email never reaches an existing account.
+  - Local login, signup and reset all remain functional with Google enabled.
+- **Mock (D21):**
+  - A checkpoint at or after the deadline is rejected and auto-finalizes.
+  - A submit snapshot after the deadline is ignored.
+  - A stale `seq` is ignored.
+  - A foreign question id is rejected.
+  - Two submits return an identical stored score.
+  - The browser-reported score is never read.
+- **Content (D22–D24):**
+  - No formal mock answer key in any payload, static asset or pre-submit response.
+  - Practice payloads are served only to entitled students.
+  - The presigned URL expires in about 60 s.
+  - Content and backup buckets refuse anonymous reads.
+  - The D24 spike report compares Postgres/Vault signing with Worker signing on secret exposure, quota cost and failure behavior before a signer is chosen.
+- **Previous Papers (REQ-PAPERS-01…07, D29):**
+  - Dry-run performs zero writes (no R2 PUT, no database write).
+  - A second run over unchanged sources performs zero uploads and zero row changes.
+  - A bad MD5 or size on one file fails only that file.
+  - A crash between upload and metadata write recovers on rerun.
+  - Both Paper 90 files are imported.
+  - The missing Paper 30 doesn't block the import and appears as an observation.
+  - A non-PDF is skipped and reported; an unparseable filename is flagged.
+  - The R2 object SHA-256 equals the source SHA-256 (watermarks untouched).
+  - The listing's keyset pagination is stable across duplicate numbers.
+  - Provenance columns are never client-readable.
+  - **While the access tier is Open, students can neither list nor open papers.**
+  - The reconciliation report against the real folder (staging) shows equal Drive, R2 and Supabase counts and bytes with zero failures.
+- **Backups (D26):**
+  - The backup job fails loudly on dump, encryption or upload failure.
+  - The artifact contains no plaintext.
+  - The restore rehearsal passes into an isolated target.
+- **Retention (D28):** no code path deletes attempt detail.
+
+### 6.3 Phase 9 slices and gates
+
+| Slice | Gate (all must pass, plus the Django reference suite and gitleaks) |
+|---|---|
+| 9A docs amendment | Cross-doc contradiction audit; client review |
+| 9B Supabase schema/RLS | Database tests: RLS matrix, constraints, session claim, no-binary-column check, `previous_papers` fail-closed policy |
+| 9C frontend shell/auth | Browser E2E auth and session tests |
+| 9D public/course/dashboard parity | Seeded parity with the Django reference (counts, progress %, D11.5 recently-accessed rule); cross-student denial |
+| 9E mocks | Database + concurrency + browser tests for D21 and D11.2 |
+| 9F R2/PDFs (+ D24 spike) | Spike report; presign expiry; one-GET loading; bucket privacy; viewer controls |
+| 9G Razorpay | Worker suite covering every §2 case; parallel-webhook test; test-mode end-to-end run on staging |
+| 9H admin/content/import | Admin workflow tests; importer suite; staging dry-run + reconciliation |
+| 9I production integration | SECURITY.md §10 + §11.8 checklist; restore rehearsal; header and cache checks; quota figures re-verified against provider pricing; production paper import reconciliation (with approval) |
+| 9J load/security/rollback | Load report against D27; security review; rollback drill (Pages/Workers version rollback). Merge to `main` only after this gate. |
+
+### 6.4 Load testing (supersedes §3's target for the new architecture — D27)
+
+- **Target:** 4,000–5,000 concurrently-online users on a production-like environment. The mix is realistic: mostly static browsing and in-memory PDF reading, plus authenticated page RPCs, PDF authorizations, periodic mock checkpoints and a small checkout share.
+- **Output:**
+  - measured capacity;
+  - errors and latency as observed, with **no invented pass thresholds** (D7);
+  - per-provider quota consumption extrapolated to daily and monthly figures;
+  - the bottlenecks identified.
+- **No claim of 5,000 simultaneous dynamic writes is made or tested as a requirement.**
+- The client accepts capacity based on this report (D27).
