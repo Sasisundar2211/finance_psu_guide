@@ -133,6 +133,8 @@ No Redis, no Celery, no microservices, no event bus, no speculative abstractions
 
 ## 4. Phase 9 Schema Mapping (DECISIONS.md D18–D30) — authoritative for the new architecture
 
+> **D31 (2026-09-26):** Supabase in this section is replaced by Neon (Neon Auth, Neon Data API, Neon Postgres), with a same-origin auth proxy (D31.1) and a Worker-issued session nonce (D31.2). Read every Supabase mechanism here through the substitution table in DECISIONS.md D31. Requirements and guarantees are unchanged.
+
 §1–§3 describe the Django schema of the functional reference implementation. Under D18 the system of record is **Supabase Postgres**, with schema changes delivered as versioned SQL migrations plus tests (CLAUDE.md: a documentation update alone is never enough).
 
 - **What carries forward unchanged:** every entity, invariant and constraint in §1–§3, except where the table below says otherwise. This includes `question_exactly_one_target`, `order_exactly_one_pricing_plan`, unique `razorpay_order_id`, unique non-null `razorpay_payment_id`, `unique(order)` on both enrollment tables, and unique `(user, chapter)` / `(course, mock_test)`.

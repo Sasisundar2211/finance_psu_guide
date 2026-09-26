@@ -4,6 +4,8 @@
 
 ## 0. Phase 9 Amendment Summary (D18–D30)
 
+> **D31 (2026-09-26):** Supabase in this section is replaced by Neon (Neon Auth, Neon Data API, Neon Postgres), with a same-origin auth proxy (D31.1) and a Worker-issued session nonce (D31.2). Read every Supabase mechanism here through the substitution table in DECISIONS.md D31. Requirements and guarantees are unchanged.
+
 | Requirement | Status under the amendment | Decision |
 |---|---|---|
 | §2 / §2.1 / NFR-01 capacity (10,000) | **Superseded for this architecture.** The target is 4,000–5,000 concurrently-online users. It is a target, not a guarantee, and is accepted only after production-like load testing. There is no claim of 5,000 simultaneous dynamic writes. | D27 |

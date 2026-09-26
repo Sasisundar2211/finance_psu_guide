@@ -200,6 +200,8 @@ This is recorded here purely as a future maintenance planning note — it does n
 
 ## 10. Phase 9 Deployment (DECISIONS.md D18–D30) — authoritative for the new architecture
 
+> **D31 (2026-09-26):** Supabase in this section is replaced by Neon (Neon Auth, Neon Data API, Neon Postgres), with a same-origin auth proxy (D31.1) and a Worker-issued session nonce (D31.2). Read every Supabase mechanism here through the substitution table in DECISIONS.md D31. Requirements and guarantees are unchanged.
+
 §1–§9 describe the superseded OCI/Docker deployment and are kept as history. There is **no VM, no SSH, no Docker production stack and no host administration** (D18, D30). Every account below is created in, and owned by, the client (D30).
 
 ### 10.1 Provisioning (one-time, client-owned accounts)

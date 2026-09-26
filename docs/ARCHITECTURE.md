@@ -147,6 +147,8 @@ The architecture is defined and frozen (DECISIONS.md D1–D12) — nothing below
 
 ## 6. Phase 9 Production Architecture (DECISIONS.md D18–D30) — authoritative
 
+> **D31 (2026-09-26):** Supabase in this section is replaced by Neon (Neon Auth, Neon Data API, Neon Postgres), with a same-origin auth proxy (D31.1) and a Worker-issued session nonce (D31.2). Read every Supabase mechanism here through the substitution table in DECISIONS.md D31. Requirements and guarantees are unchanged.
+
 This section is the authoritative production architecture. §1–§4 above describe the superseded OCI/Django runtime. They are kept as history and as the description of the **functional reference implementation** on `main`, which remains the parity oracle until the Phase 9J gate.
 
 ### 6.1 System diagram

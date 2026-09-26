@@ -172,6 +172,8 @@ Django's built-in admin site (`django.contrib.admin`) is the confirmed, final in
 
 ## 10. Phase 9 API Surface (DECISIONS.md D18–D30) — authoritative for the new architecture
 
+> **D31 (2026-09-26):** Supabase in this section is replaced by Neon (Neon Auth, Neon Data API, Neon Postgres), with a same-origin auth proxy (D31.1) and a Worker-issued session nonce (D31.2). Read every Supabase mechanism here through the substitution table in DECISIONS.md D31. Requirements and guarantees are unchanged.
+
 **Scope of this section:**
 - §1–§8 remain the behavioral contract. Every ordering rule, idempotency rule, lock-first rule and response semantic in them carries forward.
 - Only the transport and runtime change: Django views become Supabase RPCs (under RLS), Cloudflare Worker endpoints, or static pages.

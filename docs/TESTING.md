@@ -125,6 +125,8 @@ Covered in SECURITY.md §10 — treated as part of the pre-launch gate, not a se
 
 ## 6. Phase 9 Test Strategy (DECISIONS.md D18–D30) — authoritative for the new architecture
 
+> **D31 (2026-09-26):** Supabase in this section is replaced by Neon (Neon Auth, Neon Data API, Neon Postgres), with a same-origin auth proxy (D31.1) and a Worker-issued session nonce (D31.2). Read every Supabase mechanism here through the substitution table in DECISIONS.md D31. Requirements and guarantees are unchanged.
+
 **Principles:**
 - Every Tier 1 guarantee in §1–§2 carries forward and must be re-proven against the new runtime. The Django suite on `main` (Phases 1–9) stays green on every Phase 9 branch as the **behavioral reference oracle** until the 9J gate.
 - Each slice lists the REQ IDs and decisions it covers, plus its executable gate.

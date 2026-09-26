@@ -177,6 +177,8 @@ The approved stack doc names Brevo for "transactional email... payment receipts,
 
 ## 11. Phase 9 Security Controls (DECISIONS.md D18–D30) — authoritative for the new architecture
 
+> **D31 (2026-09-26):** Supabase in this section is replaced by Neon (Neon Auth, Neon Data API, Neon Postgres), with a same-origin auth proxy (D31.1) and a Worker-issued session nonce (D31.2). Read every Supabase mechanism here through the substitution table in DECISIONS.md D31. Requirements and guarantees are unchanged.
+
 §4 (payment sequence), §5 (content protection limits), §6 (OWASP coverage intent), §7 (receipts) and §9's cache boundary principle **carry forward unchanged in substance**. The items below replace the Django/OCI mechanisms of §1–§3 and §8.
 
 ### 11.1 Transport, tokens and browser surface (replaces §1)

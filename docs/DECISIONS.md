@@ -610,6 +610,61 @@ NFR-03 portability is re-stated:
 | D14 allauth settings, Case A, callback path | Partly superseded; scope/additive/verified-email rules stand | D19 |
 | D16 Django/Docker standard wording | Superseded; intent restated | D18, D30 |
 | D2, D7, D8, D10 (other items), D11.1/.2/.5/.6/.7/.8, D12 (other items), D15, D17 | **Unchanged and in force** | — |
+
+## D31 — Neon replaces Supabase as the identity and data provider [Client decision, 2026-09-26; mechanisms = Resolved implementation baseline]
+
+**Context:** The Phase 9A assessment found Supabase Free insufficient for this project. The client created a Neon project (AWS `ap-southeast-1`) with a `production` branch and a `phase9-development` branch. It is set up with Neon Auth (managed Better Auth), mandatory email verification by link, Google OAuth with client-owned credentials, and Brevo as custom SMTP. The client approved this replacement on 2026-09-26, together with a same-origin auth proxy.
+
+**Unchanged (still the contract):** every requirement and guarantee in D18–D30. That covers:
+- serverless only; Workers only for secret-bearing or security-sensitive work (D18);
+- email as login identifier, username display-only, mandatory verification, Google additive-only, and no unverified provider email reaching an existing account (D19);
+- newest login wins, enforced on the next protected request, via the D17 route (D20);
+- lock-first attempts and server-side scoring (D21, D23);
+- private R2 with a 60-second presigned GET and the D11.4 loading model (D22, D24);
+- D25–D30 in full;
+- REQ-PAY-02, D11.1 and D11.2 atomicity and idempotency.
+
+**Substitutions.** Wherever D18–D30-derived text in `/docs` names a Supabase mechanism, read it as follows:
+
+| D18–D30 text | Read as (D31) |
+|---|---|
+| Supabase Auth, `auth.users` | Neon Auth; users live in the Neon-managed `neon_auth` schema, per branch |
+| Supabase PostgREST/RPC under RLS | Neon Data API (PostgREST-compatible, per branch), role `authenticated`, identity from `auth.user_id()`. **"Grant public schema access" stays off**; grants are explicit per object. |
+| Google callback `https://<ref>.supabase.co/auth/v1/callback` | `<NEON_AUTH_BASE_URL>/callback/google`, registered per branch in Google Cloud Console |
+| Supabase redirect allow-list | Neon Auth **trusted domains**, per branch: exact origins only; no wildcard in production |
+| Supabase custom SMTP | Brevo SMTP configured in Neon Auth (Console only) |
+| Supabase Vault / sign in Postgres (D24 option a) | Not available; **Worker signing** (D24 option b, already the accepted fallback) |
+| Supabase connection pooler (D26) | Neon pooled/direct connection strings; `pg_dump` uses the direct string with a read-only role |
+| Supabase inactivity pause / keep-alive (D26) | No keep-alive duty is assumed; Neon's current inactivity behavior must be re-verified in 9I (D27 rule) |
+| Supabase Free quotas (D27) | Neon Free quotas; indicative only, re-verified at 9I and 9J |
+
+**D31.1 — Same-origin auth proxy [Client decision].**
+- Neon Auth's session cookie is cross-site when called directly (`SameSite=None` on a `neon.tech` host). Browsers that block third-party cookies would therefore break login.
+- All auth traffic goes through a Pages Function at `/api/auth/*`. It mirrors `@neondatabase/auth`'s own server proxy (`handleAuthRequest` / `handleAuthResponse`):
+  - it forwards only the allow-listed request headers, the request `Origin`, and `__Secure-neon-auth.*` cookies;
+  - it forwards only the allow-listed response headers, including `set-auth-jwt`;
+  - it re-issues cookies first-party, as `Secure; SameSite=Lax` with no `Domain`.
+- The proxy holds no secret. It is a security-sensitive boundary, which is permitted under D18.2.
+- Only an explicit allow-list of Better Auth paths is proxied.
+- Google sign-in completes on the site's own origin through the SDK's `neon_auth_session_verifier` exchange.
+
+**D31.2 — Single active session mechanism (replaces D20 steps 2 and 4; D20 semantics unchanged).**
+- Neon Auth JWTs carry no session-id claim, so `auth.jwt()->>'session_id'` is unavailable. Instead:
+  1. After any login, the browser calls the Worker endpoint `POST /api/session/claim`.
+  2. The Worker reads the caller's `__Secure-neon-auth.session_token` cookie and resolves it to its `neon_auth.session` row, through a server-only function under a least-privilege role.
+  3. It issues a new random `profiles.active_session_nonce` **only if** that session is the user's newest unexpired session. A displaced session therefore cannot re-claim; only a genuinely newer login can.
+- Every protected RLS policy and protected RPC requires the request header `x-psu-session` to equal `profiles.active_session_nonce`. It is read from PostgREST's `request.headers`, together with `auth.user_id()`.
+- A stale nonce receives `session_conflict` and lands on `/accounts/login/?error=session_conflict` (D17).
+- **Verification requirement:** reading `neon_auth.session` from the server-only function must be proven on `phase9-development` in the 9B slice. If Neon changes that schema, the claim fails closed.
+
+**D31.3 — Credentials.**
+- Workers never use the database owner. They use a dedicated role that may only `EXECUTE` named server-only functions.
+- The owner connection string is used only for operator-run migrations.
+- Brevo SMTP credentials and the Google client secret live only in Neon Console.
+
+**Supersedes:** every Supabase-specific mechanism in D18–D30 and in `/docs` sections derived from them, as listed above. Supabase is no longer part of the approved stack.
+
+**Not superseded:** D1's rejection of the Next.js/Vercel/Neon draft. Neon is adopted here as a direct client decision for D18's identity/data layer. Nothing from that draft (Next.js, Vercel, its schema or its flows) is carried in.
 [INFO] Recording command outcome: cat
 
 [OK] Command outcome recorded
