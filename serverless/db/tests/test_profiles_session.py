@@ -275,6 +275,19 @@ class ClaimSessionTests(MigrationTestCase):
             c.execute('DELETE FROM neon_auth."user" WHERE id=%s', (u,))
             self.assertIsNone(c.execute("SELECT 1 FROM profiles WHERE user_id=%s", (u,)).fetchone())
 
+    def test_neon_auth_role_can_delete_a_user_despite_the_foreign_key(self):
+        """Live, Neon Auth deletes users as its own role (which owns neon_auth). The
+        FK's cascade must not block it, even though that role has no rights on profiles."""
+        u = self.make_user()
+        self.claim(u, self.make_session(u))
+        with self.connect() as c:
+            self.assertFalse(c.execute(
+                "SELECT has_table_privilege('neon_auth', 'public.profiles', 'SELECT,DELETE')").fetchone()[0])
+            with c.transaction():
+                c.execute("SET LOCAL ROLE neon_auth")
+                c.execute('DELETE FROM neon_auth."user" WHERE id=%s', (u,))
+        self.assertIsNone(self.profile(u))
+
 
 class UsernameTests(MigrationTestCase):
     def login(self, signup_name):
