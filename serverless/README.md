@@ -9,7 +9,7 @@ Covers REQ-ACC-01 to REQ-ACC-04 and DECISIONS.md D18, D19, D20 and D31. This is 
 | Static pages | `public/` | Signup (with username), login, email verification landing, password reset request and confirm, Google sign-in, the D17 `session_conflict` route, and a protected dashboard. Vanilla JS and Bootstrap (REQ-WEB-06). |
 | `/api/auth/*` | `functions/api/auth/[[path]].js` → `lib/auth-proxy.js` | Same-origin Neon Auth proxy (D31.1). It uses a path allow-list, rejects cross-origin writes and allows only Google as a social provider. Cookies are re-issued first-party. |
 | `POST /api/session/claim` | `functions/api/session/claim.js` → `lib/session-claim.js` | Single active session (D31.2). Neon Auth validates the cookie, then `app_private.claim_session()` runs as `psu_worker`. |
-| Schema | `db/migrations/0001_profiles_session.sql` | `profiles`, RLS, `session_ok()`, `claim_session()`, and the Data API RPC `my_profile()`. |
+| Schema | `db/migrations/0001_profiles_session.sql` | `profiles`, RLS, and `claim_session()`. Data API RPCs: `my_profile()` and `set_username()` (duplicate-username recovery). `SECURITY DEFINER` code lives only in the non-exposed `app_private` schema; `public` has thin `SECURITY INVOKER` wrappers. |
 | Operator tool | `scripts/neon_dev.py` | Branch-guarded `verify`, `migrate` and `worker-login`. |
 
 Protected data is read by the browser through the **Neon Data API** with the Neon Auth JWT plus the `x-psu-session` header. RLS and `SECURITY DEFINER` functions enforce authorization; the browser is never trusted.
@@ -85,4 +85,5 @@ Only `/api/*` invokes Functions (`public/_routes.json`); pages and assets are fr
 | E5 | Log in as the same user in a second browser | Browser 1's next dashboard load goes to `/accounts/login/?error=session_conflict`; browser 1 cannot re-claim (409) |
 | E6 | Password reset | Real email link → `/accounts/password/reset/key/`; new password works and the old one is refused |
 | E7 | Google sign-in | Completes to the dashboard via `neon_auth_session_verifier`. **Needs a human** to click through Google's consent screen |
-| E8 | Authorization | Data API without a JWT is refused; another user's nonce gets `PSU01`; `psu_worker` cannot read tables |
+| E8 | Authorization, and **proof that the Data API forwards `x-psu-session` into `request.headers`** (also a CORS preflight check for that header) | Correct nonce returns the row; missing or wrong nonce gets `PSU01`; no JWT is refused; `psu_worker` cannot read tables. If the header is not forwarded, even the correct nonce gets `PSU01`, which fails closed. The contingency is then to pass the nonce as an RPC argument. |
+| E9 | Duplicate username | A second account signing up with a name that differs only in case logs in normally, sees the prompt, gets `taken` for the clash and `ok` for a free name |

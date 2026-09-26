@@ -43,5 +43,58 @@ class GuardTests(unittest.TestCase):
                 self.check({"name": "phase9-development"}, env)
 
 
+class FakeConn:
+    """Records every statement; answers the ledger lookup as 'not created yet'."""
+    def __init__(self):
+        self.sql = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def execute(self, q, params=None):
+        self.sql.append(q)
+
+        class Result:
+            def fetchone(self):
+                return (None,)
+
+            def fetchall(self):
+                return []
+        return Result()
+
+
+class DigestTests(unittest.TestCase):
+    def test_line_endings_do_not_change_the_digest(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            lf, crlf = Path(d, "lf.sql"), Path(d, "crlf.sql")
+            lf.write_bytes(b"BEGIN;\nSELECT 1;\nCOMMIT;\n")
+            crlf.write_bytes(b"BEGIN;\r\nSELECT 1;\r\nCOMMIT;\r\n")
+            self.assertEqual(neon_dev.migration_digest(lf), neon_dev.migration_digest(crlf))
+            crlf.write_bytes(b"BEGIN;\r\nSELECT 2;\r\nCOMMIT;\r\n")
+            self.assertNotEqual(neon_dev.migration_digest(lf), neon_dev.migration_digest(crlf))
+
+
+class DryRunTests(unittest.TestCase):
+    def test_dry_run_issues_no_writes(self):
+        fake = FakeConn()
+        with mock.patch.object(neon_dev, "verify_branch", lambda env: None),              mock.patch.object(neon_dev, "connect", lambda env: fake):
+            neon_dev.cmd_migrate(ENV, dry_run=True)
+        self.assertEqual(fake.sql[0], "SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
+        writes = [q for q in fake.sql if q.lstrip().split()[0].upper() in
+                  ("CREATE", "INSERT", "REVOKE", "GRANT", "ALTER", "DROP", "UPDATE", "DELETE", "BEGIN")]
+        self.assertEqual(writes, [], "dry run must not write")
+
+    def test_dry_run_never_executes_a_migration_file(self):
+        fake = FakeConn()
+        with mock.patch.object(neon_dev, "verify_branch", lambda env: None),              mock.patch.object(neon_dev, "connect", lambda env: fake):
+            neon_dev.cmd_migrate(ENV, dry_run=True)
+        self.assertFalse(any("app_private" in q for q in fake.sql))
+
+
 if __name__ == "__main__":
     unittest.main()

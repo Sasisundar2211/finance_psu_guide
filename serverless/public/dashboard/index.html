@@ -20,6 +20,14 @@
         <div id="message" class="alert" role="status" hidden></div>
         <div id="content" hidden>
             <p>Signed in as <strong id="who"></strong> <span class="text-secondary" id="email"></span></p>
+            <form id="username-form" class="mb-4" hidden>
+                <p class="mb-2">Your chosen username was already taken or not allowed. Please choose another.</p>
+                <div class="input-group">
+                    <input class="form-control" id="new-username" name="username" required maxlength="150"
+                           pattern="[A-Za-z0-9@.+_\-]{1,150}" autocomplete="username" aria-label="Username">
+                    <button class="btn btn-primary" type="submit">Save username</button>
+                </div>
+            </form>
             <button id="signout" class="btn btn-outline-secondary" type="button">Sign out</button>
         </div>
     </main>

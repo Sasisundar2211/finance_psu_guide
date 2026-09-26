@@ -119,9 +119,30 @@
       const rows = await PSU.rpc("my_profile");
       if (!rows) return;
       const p = rows[0] || {};
-      $("#who").textContent = p.username || "(choose a username)";
+      $("#who").textContent = p.username || "(no username yet)";
       $("#email").textContent = p.email || "";
       $("#content").hidden = false;
+      // Duplicate/invalid signup username → the account works; the student picks another.
+      const form = $("#username-form");
+      form.hidden = Boolean(p.username);
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = new FormData(form).get("username");
+        busy(form, true);
+        const result = await PSU.rpc("set_username", { p_username: name });
+        busy(form, false);
+        const text = {
+          ok: "Username saved.",
+          taken: "That username is already taken. Please try another.",
+          invalid: "Username may contain letters, digits and @ . + - _ only (max 150).",
+          already_set: "Your username is already set.",
+        }[result] || "Could not save the username. Please try again.";
+        show(result === "ok" ? "success" : "warning", text);
+        if (result === "ok" || result === "already_set") {
+          form.hidden = true;
+          if (result === "ok") $("#who").textContent = name;
+        }
+      });
       $("#signout").addEventListener("click", async () => {
         await PSU.signOut();
         window.location.assign("/accounts/login/");

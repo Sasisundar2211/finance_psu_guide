@@ -1,9 +1,12 @@
 """SQL tests for migration 0001 (REQ-ACC-01..04, D19, D20, D31.2, D31.3).
 
 Runs against a LOCAL throwaway Postgres only (refuses any other host). Each test
-class gets a fresh database: local_stubs.sql (Neon Auth + Data API emulation),
-then the real migration file. Data API calls are emulated the way PostgREST runs
-them: SET ROLE authenticated with request.jwt.claims / request.headers settings.
+class gets a fresh database owned by a NON-superuser owner role modelled on Neon's
+neondb_owner (CREATEROLE, BYPASSRLS, member of neon_auth/authenticated/anonymous).
+A superuser applies local_stubs.sql (Neon Auth + Data API emulation); the owner
+then applies the real migration, exactly as scripts/neon_dev.py does live.
+Data API calls are emulated as PostgREST runs them: SET ROLE authenticated with
+request.jwt.claims / request.headers settings.
 
     PSU_TEST_PG_DSN=postgresql://postgres:postgres@127.0.0.1:55432/postgres \
         python -m unittest discover -s serverless/db/tests -v
@@ -23,38 +26,70 @@ HERE = Path(__file__).resolve().parent
 MIGRATION = HERE.parent / "migrations" / "0001_profiles_session.sql"
 STUBS = HERE / "local_stubs.sql"
 ADMIN_DSN = os.environ.get("PSU_TEST_PG_DSN", "postgresql://postgres:postgres@127.0.0.1:55432/postgres")
+OWNER, OWNER_PW = "psu_test_owner", "owner-local-only"
 
 if conninfo.conninfo_to_dict(ADMIN_DSN).get("host") not in ("127.0.0.1", "localhost"):
     raise SystemExit("refusing to run SQL tests against a non-local database")
 
 
-def _db_dsn(name):
+def _dsn(dbname, user=None, password=None):
     params = conninfo.conninfo_to_dict(ADMIN_DSN)
-    params["dbname"] = name
+    params["dbname"] = dbname
+    if user:
+        params.update(user=user, password=password)
     return conninfo.make_conninfo(**params)
 
 
+def _cluster_roles(c):
+    """Cluster-wide roles, created once per cluster (idempotent)."""
+    exists = lambda r: c.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (r,)).fetchone()
+    for role in ("neon_auth", "authenticated", "anonymous"):
+        if not exists(role):
+            c.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(sql.Identifier(role)))
+    if not exists(OWNER):
+        c.execute(sql.SQL("CREATE ROLE {} LOGIN PASSWORD {} NOSUPERUSER CREATEROLE BYPASSRLS").format(
+            sql.Identifier(OWNER), sql.Literal(OWNER_PW)))
+    c.execute(sql.SQL("GRANT neon_auth, authenticated, anonymous TO {}").format(sql.Identifier(OWNER)))
+
+
+def _create_db(pre_migration_sql=None):
+    name = f"psu9b_{uuid.uuid4().hex[:10]}"
+    with psycopg.connect(ADMIN_DSN, autocommit=True) as c:
+        _cluster_roles(c)
+        # psu_worker is cluster-wide: drop it so every class exercises the migration's
+        # CREATE path (earlier test databases, and their grants, are already dropped).
+        c.execute("DROP ROLE IF EXISTS psu_worker")
+        c.execute(sql.SQL("CREATE DATABASE {} OWNER {}").format(sql.Identifier(name), sql.Identifier(OWNER)))
+    with psycopg.connect(_dsn(name), autocommit=True) as c:
+        c.execute(STUBS.read_text(encoding="utf-8"))
+    if pre_migration_sql:
+        with psycopg.connect(_dsn(name, OWNER, OWNER_PW), autocommit=True) as c:
+            c.execute(pre_migration_sql)
+    return name
+
+
+def _apply_migration(name):
+    with psycopg.connect(_dsn(name, OWNER, OWNER_PW), autocommit=True) as c:
+        c.execute(MIGRATION.read_text(encoding="utf-8"))
+
+
+def _drop_db(name):
+    with psycopg.connect(ADMIN_DSN, autocommit=True) as c:
+        c.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
+
+
 class MigrationTestCase(unittest.TestCase):
+    PRE_MIGRATION_SQL = None
+
     @classmethod
     def setUpClass(cls):
-        cls.dbname = f"psu9b_{uuid.uuid4().hex[:10]}"
-        with psycopg.connect(ADMIN_DSN, autocommit=True) as c:
-            c.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(cls.dbname)))
-        cls.dsn = _db_dsn(cls.dbname)
-        with psycopg.connect(cls.dsn, autocommit=True) as c:
-            # Roles are cluster-wide: a previous class may already have created them.
-            for role in ("authenticated", "anonymous"):
-                if not c.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (role,)).fetchone():
-                    c.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(sql.Identifier(role)))
-            stubs = STUBS.read_text(encoding="utf-8")
-            stubs = "\n".join(l for l in stubs.splitlines() if not l.startswith("CREATE ROLE"))
-            c.execute(stubs)
-            c.execute(MIGRATION.read_text(encoding="utf-8"))
+        cls.dbname = _create_db(cls.PRE_MIGRATION_SQL)
+        _apply_migration(cls.dbname)
+        cls.dsn = _dsn(cls.dbname)
 
     @classmethod
     def tearDownClass(cls):
-        with psycopg.connect(ADMIN_DSN, autocommit=True) as c:
-            c.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(cls.dbname)))
+        _drop_db(cls.dbname)
 
     # ---------------------------------------------------------------- fixtures
     def connect(self):
@@ -67,16 +102,23 @@ class MigrationTestCase(unittest.TestCase):
                 (f"{uuid.uuid4().hex[:8]}@example.com", name, verified),
             ).fetchone()[0]
 
-    def make_session(self, user_id, age_seconds=0, expired=False):
+    def make_session(self, user_id, age_seconds=0, expired=False, created=None, session_id=None):
         now = datetime.now(timezone.utc)
-        created = now - timedelta(seconds=age_seconds)
+        created = created or now - timedelta(seconds=age_seconds)
         expires = now - timedelta(minutes=1) if expired else now + timedelta(days=7)
         with self.connect() as c:
             return c.execute(
-                'INSERT INTO neon_auth.session (token, "userId", "createdAt", "expiresAt") '
-                "VALUES (%s, %s, %s, %s) RETURNING id",
-                (uuid.uuid4().hex, user_id, created, expires),
+                'INSERT INTO neon_auth.session (id, token, "userId", "createdAt", "expiresAt") '
+                "VALUES (%s, %s, %s, %s, %s) RETURNING id",
+                (session_id or uuid.uuid4(), uuid.uuid4().hex, user_id, created, expires),
             ).fetchone()[0]
+
+    def tied_sessions(self, user_id):
+        """Two sessions with IDENTICAL createdAt; returns (lower_id, higher_id)."""
+        created = datetime.now(timezone.utc).replace(microsecond=123000)
+        lo, hi = sorted([uuid.uuid4(), uuid.uuid4()])
+        return (self.make_session(user_id, created=created, session_id=lo),
+                self.make_session(user_id, created=created, session_id=hi))
 
     def claim(self, user_id, session_id, username=None, conn=None):
         """Call claim_session exactly as the Worker role does."""
@@ -93,7 +135,7 @@ class MigrationTestCase(unittest.TestCase):
             if own:
                 conn.close()
 
-    def as_api(self, user_id, nonce, query, role="authenticated"):
+    def as_api(self, user_id, nonce, query, params=None, role="authenticated"):
         """Run a query the way the Data API would for this JWT subject and header."""
         with self.connect() as c, c.transaction():
             c.execute(sql.SQL("SET LOCAL ROLE {}").format(sql.Identifier(role)))
@@ -101,7 +143,17 @@ class MigrationTestCase(unittest.TestCase):
             headers = json.dumps({"x-psu-session": str(nonce)} if nonce else {})
             c.execute("SELECT set_config('request.jwt.claims', %s, true)", (claims,))
             c.execute("SELECT set_config('request.headers', %s, true)", (headers,))
-            return c.execute(query).fetchall()
+            return c.execute(query, params).fetchall()
+
+    def assertRefused(self, fn, sqlstate):
+        with self.assertRaises(psycopg.Error) as ctx:
+            fn()
+        self.assertEqual(ctx.exception.sqlstate, sqlstate)
+
+    def profile(self, user_id):
+        with self.connect() as c:
+            return c.execute("SELECT username, active_session_id, active_session_nonce FROM profiles "
+                             "WHERE user_id=%s", (user_id,)).fetchone()
 
 
 class ClaimSessionTests(MigrationTestCase):
@@ -110,9 +162,7 @@ class ClaimSessionTests(MigrationTestCase):
         status, nonce = self.claim(u, self.make_session(u), "Arun_1")
         self.assertEqual(status, "ok")
         self.assertIsNotNone(nonce)
-        with self.connect() as c:
-            row = c.execute("SELECT username, active_session_nonce FROM profiles WHERE user_id=%s", (u,)).fetchone()
-        self.assertEqual(row, ("Arun_1", nonce))
+        self.assertEqual(self.profile(u)[0::2], ("Arun_1", nonce))
 
     def test_same_session_reclaim_keeps_nonce(self):
         u = self.make_user()
@@ -131,24 +181,52 @@ class ClaimSessionTests(MigrationTestCase):
         self.assertNotEqual(n_old, n_new)
         self.assertEqual(self.claim(u, old), ("session_conflict", None))
 
-    def test_unknown_foreign_or_expired_session_is_refused(self):
-        u, other = self.make_user(), self.make_user()
-        self.assertEqual(self.claim(u, uuid.uuid4()), ("invalid_session", None))
-        self.assertEqual(self.claim(u, self.make_session(other)), ("invalid_session", None))
-        self.assertEqual(self.claim(u, self.make_session(u, expired=True)), ("invalid_session", None))
+    def test_displaced_session_cannot_reclaim_after_newest_is_gone(self):
+        u = self.make_user()
+        old, new = self.make_session(u, age_seconds=60), self.make_session(u)
+        self.claim(u, old)
+        self.claim(u, new)
+        with self.connect() as c:  # the newest device signs out / its session is revoked
+            c.execute("DELETE FROM neon_auth.session WHERE id=%s", (new,))
+        self.assertEqual(self.claim(u, old), ("session_conflict", None))
 
-    def test_unverified_user_cannot_claim(self):
-        u = self.make_user(verified=False)
-        self.assertEqual(self.claim(u, self.make_session(u)), ("unverified", None))
+    def test_identical_timestamps_have_one_deterministic_winner(self):
+        for first_is_lo in (True, False):
+            with self.subTest(first_is_lo=first_is_lo):
+                u = self.make_user()
+                lo, hi = self.tied_sessions(u)
+                order = (lo, hi) if first_is_lo else (hi, lo)
+                self.assertEqual(self.claim(u, order[0])[0], "ok")
+                second = self.claim(u, order[1])
+                self.assertEqual(second[0], "ok" if order[1] == hi else "session_conflict")
+                self.assertEqual(self.profile(u)[1], hi)
+                # No ping-pong: the tie loser can never re-claim; the winner keeps its nonce.
+                self.assertEqual(self.claim(u, lo), ("session_conflict", None))
+                nonce = self.profile(u)[2]
+                self.assertEqual(self.claim(u, hi), ("ok", nonce))
+
+    def test_concurrent_claims_with_identical_timestamps(self):
+        for _ in range(5):
+            u = self.make_user()
+            lo, hi = self.tied_sessions(u)
+            results, barrier = {}, threading.Barrier(2)
+
+            def run(label, sid):
+                with self.connect() as c:
+                    barrier.wait()
+                    results[label] = self.claim(u, sid, conn=c)
+
+            threads = [threading.Thread(target=run, args=a) for a in (("lo", lo), ("hi", hi))]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(30)
+            self.assertEqual(results["hi"][0], "ok")
+            self.assertEqual(self.profile(u)[1], hi)
+            self.assertEqual(self.claim(u, lo), ("session_conflict", None))
 
     def test_claim_locks_before_deciding(self):
-        """A claim racing an uncommitted newer claim must wait for it, then lose.
-
-        Deterministic: the newer claim holds the profile row lock in an open
-        transaction; the older session's claim runs in a thread and must block
-        (seen in pg_stat_activity) before we commit. Without FOR UPDATE the older
-        claim decides on a stale row and overwrites the newer session.
-        """
+        """A claim racing an uncommitted newer claim must wait for it, then lose."""
         u = self.make_user()
         base = self.make_session(u, age_seconds=120)
         older, newer = self.make_session(u, age_seconds=60), self.make_session(u)
@@ -178,18 +256,17 @@ class ClaimSessionTests(MigrationTestCase):
             t.join(30)
 
         self.assertEqual(result["older"], ("session_conflict", None))
-        with self.connect() as c:
-            active = c.execute("SELECT active_session_id FROM profiles WHERE user_id=%s", (u,)).fetchone()[0]
-        self.assertEqual(active, newer)
+        self.assertEqual(self.profile(u)[1], newer)
 
-    def test_username_rules(self):
-        a, b, c_ = self.make_user(), self.make_user(), self.make_user()
-        self.claim(a, self.make_session(a), "Priya")
-        self.assertEqual(self.claim(b, self.make_session(b), "priya")[0], "ok", "taken name never blocks login")
-        self.claim(c_, self.make_session(c_), "bad name!")
-        with self.connect() as c:
-            names = dict(c.execute("SELECT user_id, username FROM profiles WHERE user_id IN (%s,%s,%s)", (a, b, c_)).fetchall())
-        self.assertEqual(names, {a: "Priya", b: None, c_: None})
+    def test_unknown_foreign_or_expired_session_is_refused(self):
+        u, other = self.make_user(), self.make_user()
+        self.assertEqual(self.claim(u, uuid.uuid4()), ("invalid_session", None))
+        self.assertEqual(self.claim(u, self.make_session(other)), ("invalid_session", None))
+        self.assertEqual(self.claim(u, self.make_session(u, expired=True)), ("invalid_session", None))
+
+    def test_unverified_user_cannot_claim(self):
+        u = self.make_user(verified=False)
+        self.assertEqual(self.claim(u, self.make_session(u)), ("unverified", None))
 
     def test_deleting_the_auth_user_removes_the_profile(self):
         u = self.make_user()
@@ -199,6 +276,69 @@ class ClaimSessionTests(MigrationTestCase):
             self.assertIsNone(c.execute("SELECT 1 FROM profiles WHERE user_id=%s", (u,)).fetchone())
 
 
+class UsernameTests(MigrationTestCase):
+    def login(self, signup_name):
+        u = self.make_user(name=signup_name)
+        _, nonce = self.claim(u, self.make_session(u), signup_name)
+        return u, nonce
+
+    def set_username(self, u, nonce, name):
+        return self.as_api(u, nonce, "SELECT public.set_username(%s)", (name,))[0][0]
+
+    def test_taken_or_invalid_signup_name_leaves_a_working_account(self):
+        a, _ = self.login("Priya")
+        b, b_nonce = self.login("priya")         # case-insensitive clash
+        c, c_nonce = self.login("Priya Sharma")  # e.g. a Google display name with a space
+        self.assertEqual(self.profile(a)[0], "Priya")
+        for u, nonce in ((b, b_nonce), (c, c_nonce)):
+            self.assertIsNone(self.profile(u)[0])
+            rows = self.as_api(u, nonce, "SELECT username, email FROM public.my_profile()")
+            self.assertEqual(len(rows), 1, "account must stay fully usable without a username")
+
+    def test_student_chooses_another_available_username(self):
+        self.login("Kiran")
+        u, nonce = self.login("KIRAN")
+        self.assertEqual(self.set_username(u, nonce, "kiran"), "taken")
+        self.assertEqual(self.set_username(u, nonce, "bad name"), "invalid")
+        self.assertEqual(self.set_username(u, nonce, "x" * 151), "invalid")
+        self.assertEqual(self.set_username(u, nonce, "Kiran.2"), "ok")
+        self.assertEqual(self.profile(u)[0], "Kiran.2")
+        self.assertEqual(self.set_username(u, nonce, "Kiran.3"), "already_set", "display identity is set once")
+
+    def test_set_username_requires_the_current_session(self):
+        self.login("dup_a")       # someone else holds the name
+        u2, _ = self.login("dup_a")
+        self.assertRefused(lambda: self.set_username(u2, uuid.uuid4(), "fresh_name"), "PSU01")
+        self.assertRefused(lambda: self.as_api(None, None, "SELECT public.set_username('x')"), "28000")
+        self.assertRefused(lambda: self.as_api(None, None, "SELECT public.set_username('x')", role="anonymous"), "42501")
+
+    def test_concurrent_choice_of_the_same_name_has_one_winner(self):
+        users = [self.login(f"clash_{uuid.uuid4().hex[:6]}")[0] for _ in range(2)]
+        with self.connect() as c:  # both start without a username
+            c.execute("UPDATE profiles SET username = NULL WHERE user_id = ANY(%s)", (users,))
+        nonces = {u: self.profile(u)[2] for u in users}
+        results, barrier = [], threading.Barrier(2)
+
+        def run(u):
+            barrier.wait()
+            results.append(self.set_username(u, nonces[u], "SameName"))
+
+        threads = [threading.Thread(target=run, args=(u,)) for u in users]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(30)
+        self.assertEqual(sorted(results), ["ok", "taken"])
+        with self.connect() as c:
+            self.assertEqual(c.execute("SELECT count(*) FROM profiles WHERE lower(username)='samename'").fetchone()[0], 1)
+
+    def test_uniqueness_is_enforced_by_postgres_itself(self):
+        a, _ = self.login("Unique_1")
+        b, _ = self.login("other_1")
+        with self.connect() as c, self.assertRaises(psycopg.errors.UniqueViolation):
+            c.execute("UPDATE profiles SET username='UNIQUE_1' WHERE user_id=%s", (b,))
+
+
 class DataApiAuthorizationTests(MigrationTestCase):
     def setUp(self):
         self.name = f"Meena_{uuid.uuid4().hex[:6]}"  # usernames are unique per DB
@@ -206,22 +346,17 @@ class DataApiAuthorizationTests(MigrationTestCase):
         self.s = self.make_session(self.u)
         _, self.nonce = self.claim(self.u, self.s, self.name)
 
-    def assertRefused(self, fn, sqlstate):
-        with self.assertRaises(psycopg.Error) as ctx:
-            fn()
-        self.assertEqual(ctx.exception.sqlstate, sqlstate)
-
     def test_current_session_reads_own_profile(self):
         rows = self.as_api(self.u, self.nonce, "SELECT username FROM public.my_profile()")
         self.assertEqual(rows, [(self.name,)])
 
     def test_missing_or_stale_nonce_gets_session_conflict(self):
-        self.assertRefused(lambda: self.as_api(self.u, None, "SELECT * FROM public.my_profile()"), "PSU01")
-        self.assertRefused(lambda: self.as_api(self.u, uuid.uuid4(), "SELECT * FROM public.my_profile()"), "PSU01")
-        newer = self.make_session(self.u)
-        _, fresh = self.claim(self.u, newer)
-        self.assertRefused(lambda: self.as_api(self.u, self.nonce, "SELECT * FROM public.my_profile()"), "PSU01")
-        self.assertEqual(len(self.as_api(self.u, fresh, "SELECT * FROM public.my_profile()")), 1)
+        q = "SELECT * FROM public.my_profile()"
+        self.assertRefused(lambda: self.as_api(self.u, None, q), "PSU01")
+        self.assertRefused(lambda: self.as_api(self.u, uuid.uuid4(), q), "PSU01")
+        _, fresh = self.claim(self.u, self.make_session(self.u))
+        self.assertRefused(lambda: self.as_api(self.u, self.nonce, q), "PSU01")
+        self.assertEqual(len(self.as_api(self.u, fresh, q)), 1)
 
     def test_another_students_nonce_does_not_work(self):
         v = self.make_user()
@@ -231,39 +366,107 @@ class DataApiAuthorizationTests(MigrationTestCase):
     def test_no_jwt_is_not_authenticated(self):
         self.assertRefused(lambda: self.as_api(None, None, "SELECT * FROM public.my_profile()"), "28000")
 
-    def test_anonymous_role_cannot_call_my_profile(self):
-        self.assertRefused(
-            lambda: self.as_api(None, None, "SELECT * FROM public.my_profile()", role="anonymous"), "42501")
+    def test_anonymous_role_cannot_call_rpcs(self):
+        for q in ("SELECT * FROM public.my_profile()", "SELECT public.set_username('x')"):
+            self.assertRefused(lambda: self.as_api(None, None, q, role="anonymous"), "42501")
 
-    def test_students_cannot_touch_profiles_table_or_claim(self):
-        self.assertRefused(lambda: self.as_api(self.u, self.nonce, "SELECT * FROM public.profiles"), "42501")
-        self.assertRefused(lambda: self.as_api(
-            self.u, self.nonce, f"SELECT * FROM app_private.claim_session('{self.u}', '{self.s}', null)"), "42501")
-        self.assertRefused(lambda: self.as_api(
-            self.u, self.nonce, "UPDATE public.profiles SET username='x'"), "42501")
+    def test_students_cannot_touch_profiles_table_or_internals(self):
+        for q in ("SELECT * FROM public.profiles", "UPDATE public.profiles SET username='x'",
+                  f"SELECT * FROM app_private.claim_session('{self.u}', '{self.s}', null)",
+                  f"SELECT app_private.try_set_username('{self.u}', 'x')",
+                  "SELECT app_private.require_current_session()",
+                  'SELECT * FROM neon_auth.session'):
+            with self.subTest(q=q):
+                self.assertRefused(lambda: self.as_api(self.u, self.nonce, q), "42501")
 
     def test_worker_role_has_only_claim(self):
         def as_worker(q):
             with self.connect() as c, c.transaction():
                 c.execute("SET LOCAL ROLE psu_worker")
                 return c.execute(q).fetchall()
-        self.assertRefused(lambda: as_worker("SELECT * FROM public.profiles"), "42501")
-        self.assertRefused(lambda: as_worker('SELECT * FROM neon_auth."user"'), "42501")
-        self.assertRefused(lambda: as_worker("SELECT * FROM public.my_profile()"), "42501")
+        for q in ("SELECT * FROM public.profiles", 'SELECT * FROM neon_auth."user"',
+                  "SELECT * FROM public.my_profile()", "SELECT public.set_username('x')",
+                  f"SELECT app_private.try_set_username('{self.u}', 'x')"):
+            with self.subTest(q=q):
+                self.assertRefused(lambda: as_worker(q), "42501")
+
+
+class StructureTests(MigrationTestCase):
+    def rows(self, q):
+        with self.connect() as c:
+            return c.execute(q).fetchall()
+
+    def test_security_definer_only_in_app_private_with_pinned_search_path(self):
+        defs = self.rows("""SELECT n.nspname, p.proname, p.proconfig, pg_get_userbyid(p.proowner)
+                            FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+                            WHERE p.prosecdef AND n.nspname IN ('public', 'app_private')""")
+        self.assertTrue(defs)
+        for schema, name, config, owner in defs:
+            with self.subTest(fn=name):
+                self.assertEqual(schema, "app_private", "SECURITY DEFINER must not be in an exposed schema")
+                self.assertIn("search_path=pg_catalog, pg_temp", config or [])
+                self.assertEqual(owner, OWNER, "owned by the migration owner, not a superuser")
+
+    def test_public_wrappers_are_security_invoker(self):
+        wrappers = self.rows("""SELECT p.proname, p.prosecdef FROM pg_proc p
+                                WHERE p.pronamespace = 'public'::regnamespace""")
+        self.assertEqual(sorted(wrappers), [("my_profile", False), ("set_username", False)])
+
+    def test_worker_role_attributes(self):
+        attrs = self.rows("""SELECT rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolbypassrls, rolreplication
+                             FROM pg_roles WHERE rolname = 'psu_worker'""")
+        self.assertEqual(attrs, [(False, False, False, False, False, False)])
+
+    def test_profiles_has_rls_enabled(self):
+        self.assertEqual(self.rows("SELECT relrowsecurity FROM pg_class WHERE oid = 'public.profiles'::regclass"),
+                         [(True,)])
+
+
+class HostileDefaultPrivilegesTests(MigrationTestCase):
+    """Even if the owner had default privileges granting everything to the Data API
+    roles, the migration's explicit revokes must leave students with no extra access."""
+    PRE_MIGRATION_SQL = """
+        ALTER DEFAULT PRIVILEGES GRANT ALL ON TABLES TO authenticated, anonymous;
+        ALTER DEFAULT PRIVILEGES GRANT EXECUTE ON FUNCTIONS TO authenticated, anonymous;
+        ALTER DEFAULT PRIVILEGES GRANT USAGE ON SCHEMAS TO anonymous;
+    """
+
+    def test_no_access_leaks_through_default_privileges(self):
+        u = self.make_user()
+        s = self.make_session(u)
+        _, nonce = self.claim(u, s)
+        for role in ("anonymous", "authenticated"):
+            for q in ("SELECT * FROM public.profiles",
+                      f"SELECT * FROM app_private.claim_session('{u}', '{s}', null)",
+                      f"SELECT app_private.try_set_username('{u}', 'x')"):
+                with self.subTest(role=role, q=q):
+                    self.assertRefused(lambda: self.as_api(u, nonce, q, role=role), "42501")
+        self.assertRefused(lambda: self.as_api(None, None, "SELECT * FROM public.my_profile()", role="anonymous"),
+                           "42501")
 
 
 class PreconditionTests(unittest.TestCase):
-    def test_migration_refuses_a_branch_without_the_data_api(self):
-        name = f"psu9b_{uuid.uuid4().hex[:10]}"
-        with psycopg.connect(ADMIN_DSN, autocommit=True) as c:
-            c.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    def test_migration_refuses_an_unsafe_preexisting_worker_role(self):
+        name = _create_db()
         try:
-            with psycopg.connect(_db_dsn(name), autocommit=True) as c:
-                with self.assertRaisesRegex(psycopg.Error, "Data API is not enabled"):
-                    c.execute(MIGRATION.read_text(encoding="utf-8"))
-        finally:
             with psycopg.connect(ADMIN_DSN, autocommit=True) as c:
-                c.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(name)))
+                c.execute("CREATE ROLE psu_worker NOLOGIN INHERIT")  # unsafe: inherits
+            with self.assertRaisesRegex(psycopg.Error, "unsafe attributes"):
+                _apply_migration(name)
+        finally:
+            _drop_db(name)
+            with psycopg.connect(ADMIN_DSN, autocommit=True) as c:
+                c.execute("DROP ROLE IF EXISTS psu_worker")
+
+    def test_migration_refuses_a_branch_without_the_data_api(self):
+        name = _create_db()
+        try:
+            with psycopg.connect(_dsn(name), autocommit=True) as c:
+                c.execute("DROP FUNCTION auth.uid()")
+            with self.assertRaisesRegex(psycopg.Error, "Data API is not enabled"):
+                _apply_migration(name)
+        finally:
+            _drop_db(name)
 
 
 if __name__ == "__main__":

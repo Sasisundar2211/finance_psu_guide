@@ -10,6 +10,9 @@
 *.css text eol=lf
 *.js text eol=lf
 *.sh text eol=lf
+*.sql text eol=lf
+*.mjs text eol=lf
+*.toml text eol=lf
 
 *.bat text eol=crlf
 *.ps1 text eol=crlf

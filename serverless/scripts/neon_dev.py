@@ -115,24 +115,41 @@ def cmd_verify(env):
     print(f"Data API enabled (auth.user_id present): {data_api}")
 
 
+def migration_digest(path):
+    """SHA-256 of the migration with line endings normalised, so a CRLF checkout
+    (Windows) and an LF checkout (CI) agree on whether a file changed."""
+    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def applied_migrations(c):
+    """Read-only: {name: sha256} of applied migrations ({} if the ledger doesn't exist yet)."""
+    if c.execute("SELECT to_regclass('psu_meta.applied_migrations')").fetchone()[0] is None:
+        return {}
+    return dict(c.execute("SELECT name, sha256 FROM psu_meta.applied_migrations").fetchall())
+
+
 def cmd_migrate(env, dry_run):
     verify_branch(env)
     files = sorted(MIGRATIONS.glob("*.sql"))
     with connect(env) as c:
-        c.execute("CREATE SCHEMA IF NOT EXISTS psu_meta")
-        c.execute("REVOKE ALL ON SCHEMA psu_meta FROM PUBLIC")
-        c.execute("CREATE TABLE IF NOT EXISTS psu_meta.applied_migrations ("
-                  "name text PRIMARY KEY, sha256 text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())")
-        applied = dict(c.execute("SELECT name, sha256 FROM psu_meta.applied_migrations").fetchall())
+        if dry_run:
+            # Strictly read-only: the server rejects any write in this session.
+            c.execute("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
+        else:
+            c.execute("CREATE SCHEMA IF NOT EXISTS psu_meta")
+            c.execute("REVOKE ALL ON SCHEMA psu_meta FROM PUBLIC")
+            c.execute("CREATE TABLE IF NOT EXISTS psu_meta.applied_migrations ("
+                      "name text PRIMARY KEY, sha256 text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())")
+        applied = applied_migrations(c)
         for f in files:
-            digest = hashlib.sha256(f.read_bytes()).hexdigest()
+            digest = migration_digest(f)
             if f.name in applied:
                 if applied[f.name] != digest:
                     raise SystemExit(f"{f.name} changed after it was applied; write a new migration instead")
                 print(f"= {f.name} (already applied)")
                 continue
             if dry_run:
-                print(f"+ {f.name} (pending)")
+                print(f"+ {f.name} (pending, sha256 {digest[:12]})")
                 continue
             c.execute(f.read_text(encoding="utf-8"))  # the file wraps itself in BEGIN/COMMIT
             c.execute("INSERT INTO psu_meta.applied_migrations (name, sha256) VALUES (%s, %s)", (f.name, digest))

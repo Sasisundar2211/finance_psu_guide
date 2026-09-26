@@ -1,13 +1,17 @@
--- LOCAL TEST STUBS ONLY — never applied to Neon.
--- Emulates what Neon provides on a branch: the Neon Auth tables this slice reads
--- (column names/types copied from phase9-development on 2026-09-26) and the Data
--- API roles plus auth.user_id(), which reads the PostgREST JWT claims setting.
--- Whether Neon's real auth.user_id() behaves the same is proven by the live E2E.
+-- LOCAL TEST STUBS ONLY — never applied to Neon. Run by a superuser before the
+-- migration, which then runs as a NON-superuser owner modelled on neondb_owner.
+--
+-- Mirrors phase9-development as audited on 2026-09-26:
+--   * schema neon_auth owned by role neon_auth; the owner role is a member of
+--     neon_auth, authenticated and anonymous (roles are created by the test).
+--   * column names/types of neon_auth."user" / neon_auth.session.
+--   * auth.user_id() → text and auth.uid() → uuid. Live they are C functions in
+--     pg_session_jwt, which fall back to PostgREST's request.jwt.claims `sub`
+--     when no session JWT was initialised; these stubs implement that fallback.
+--     Whether the live Data API populates the claims (and request.headers) is
+--     proven only by the live E2E (E8).
 
-CREATE ROLE authenticated NOLOGIN;
-CREATE ROLE anonymous NOLOGIN;
-
-CREATE SCHEMA neon_auth;
+CREATE SCHEMA neon_auth AUTHORIZATION neon_auth;
 CREATE TABLE neon_auth."user" (
     id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     email           text NOT NULL UNIQUE,
@@ -22,9 +26,14 @@ CREATE TABLE neon_auth.session (
     "createdAt" timestamptz NOT NULL DEFAULT now(),
     "expiresAt" timestamptz NOT NULL
 );
+ALTER TABLE neon_auth."user" OWNER TO neon_auth;
+ALTER TABLE neon_auth.session OWNER TO neon_auth;
 
 CREATE SCHEMA auth;
 CREATE FUNCTION auth.user_id() RETURNS text LANGUAGE sql STABLE
 AS $$ SELECT nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub' $$;
-GRANT USAGE ON SCHEMA auth TO authenticated, anonymous;
-GRANT EXECUTE ON FUNCTION auth.user_id() TO authenticated, anonymous;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE
+AS $$ SELECT CASE WHEN auth.user_id() ~* '^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$'
+                  THEN auth.user_id()::uuid END $$;
+GRANT USAGE ON SCHEMA auth TO PUBLIC;
+GRANT EXECUTE ON FUNCTION auth.user_id(), auth.uid() TO PUBLIC;
