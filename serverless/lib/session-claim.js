@@ -16,9 +16,14 @@ export async function handleSessionClaim(request, env, { runClaim, waitUntil = (
   if (!isAllowedOrigin(request, env)) return json(403, { error: "forbidden_origin" });
 
   let current;
+  let jwt = null;
   try {
     const res = await forwardToNeonAuth(request, env, "get-session", { method: "GET", body: undefined });
     current = res.ok ? await res.json() : null;
+    // Neon Auth returns the Data API JWT for this session in `set-auth-jwt`
+    // (@neondatabase/auth reads the same header). Handing it back here saves the
+    // browser a separate /api/auth/token Worker request right after login.
+    jwt = res.headers.get("set-auth-jwt");
   } catch {
     return json(503, { error: "auth_unavailable" });
   }
@@ -40,7 +45,7 @@ export async function handleSessionClaim(request, env, { runClaim, waitUntil = (
       waitUntil(
         forwardToNeonAuth(request, env, "revoke-other-sessions", { method: "POST", body: "{}" }).catch(() => {}),
       );
-      return json(200, { status: "ok", nonce: row.nonce });
+      return json(200, { status: "ok", nonce: row.nonce, ...(jwt ? { token: jwt } : {}) });
     case "session_conflict":
       return json(409, { error: "session_conflict" });
     case "unverified":

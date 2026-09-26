@@ -70,6 +70,10 @@ PUBLIC_NEON_DATA_API_URL=… npm run dev
 ```
 Then open `http://localhost:8788`.
 
+## Workers quota
+
+Only `/api/*` invokes Functions (`public/_routes.json`); pages and assets are free static requests. Per-journey Worker cost is measured by `node scripts/measure-quota.mjs` and guarded by `test/quota.test.js`. Payment and PDF costs, the capacity formula and the risks are in [`QUOTA.md`](QUOTA.md).
+
 ## Live end-to-end checklist (`phase9-development`; none of this is claimed until run)
 
 | # | Check | Pass criterion |

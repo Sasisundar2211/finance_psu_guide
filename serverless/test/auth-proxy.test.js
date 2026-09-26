@@ -148,6 +148,17 @@ describe("session claim (D20 via D31.2)", () => {
     expect(calls[1].url).toBe(`${env.NEON_AUTH_BASE_URL}/revoke-other-sessions`);
   });
 
+  it("returns Neon's set-auth-jwt with the nonce, and never on a conflict", async () => {
+    stubFetch(upstream(200, session, { "set-auth-jwt": "h.p.s" }), upstream(200, {}));
+    const ok = await handleSessionClaim(claimReq(), env, {
+      runClaim: async () => ({ status: "ok", nonce: "n-2" }), waitUntil: () => {} });
+    expect(await ok.json()).toEqual({ status: "ok", nonce: "n-2", token: "h.p.s" });
+    stubFetch(upstream(200, session, { "set-auth-jwt": "h.p.s" }));
+    const conflict = await handleSessionClaim(claimReq(), env, {
+      runClaim: async () => ({ status: "session_conflict" }), waitUntil: () => {} });
+    expect(await conflict.text()).not.toContain("h.p.s");
+  });
+
   it("maps a displaced session to 409 session_conflict and revokes nothing", async () => {
     const calls = stubFetch(upstream(200, session));
     const res = await handleSessionClaim(claimReq(), env, {

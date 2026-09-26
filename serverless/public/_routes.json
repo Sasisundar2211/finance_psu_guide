@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "description": "Only /api/* invokes Pages Functions (Workers Free quota); every page and asset is a free static request.",
+  "include": ["/api/*"],
+  "exclude": []
+}

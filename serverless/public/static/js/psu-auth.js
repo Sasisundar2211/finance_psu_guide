@@ -6,6 +6,11 @@
 (function () {
   "use strict";
   const NONCE_KEY = "psu.session"; // localStorage: shared by every tab of this login
+  // Data API JWT cache (sessionStorage, per tab), bound to the current nonce. It
+  // saves one /api/auth/token Worker request per protected page view. It exposes
+  // nothing new: same-origin script can already obtain the JWT from /api/auth/token.
+  const JWT_KEY = "psu.jwt";
+  const JWT_SKEW_SECONDS = 30;
   const origin = window.location.origin;
 
   async function authApi(path, { method = "POST", body } = {}) {
@@ -31,13 +36,46 @@
     const data = await res.json().catch(() => ({}));
     if (res.ok && data.nonce) {
       localStorage.setItem(NONCE_KEY, data.nonce);
+      clearJwt();
+      if (data.token) cacheJwt(data.token, data.nonce);
       return { ok: true };
     }
     return { ok: false, error: data.error || `HTTP_${res.status}` };
   }
 
+  function jwtExp(token) {
+    try {
+      const b64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+      return Number(JSON.parse(atob(b64)).exp) || 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function cacheJwt(token, nonce) {
+    const exp = jwtExp(token);
+    if (exp) sessionStorage.setItem(JWT_KEY, JSON.stringify({ token, exp, nonce }));
+  }
+
+  function clearJwt() {
+    sessionStorage.removeItem(JWT_KEY);
+  }
+
+  // A cached JWT is used only for the same nonce and while not about to expire.
+  async function currentJwt(nonce) {
+    try {
+      const c = JSON.parse(sessionStorage.getItem(JWT_KEY) || "null");
+      if (c && c.nonce === nonce && c.exp - JWT_SKEW_SECONDS > Date.now() / 1000) return c.token;
+    } catch { /* corrupt cache: refetch */ }
+    const tok = await authApi("token", { method: "GET" });
+    if (!tok.ok || !tok.data || !tok.data.token) return null;
+    cacheJwt(tok.data.token, nonce);
+    return tok.data.token;
+  }
+
   function toSessionConflict() {
     localStorage.removeItem(NONCE_KEY);
+    clearJwt();
     window.location.replace("/accounts/login/?error=session_conflict"); // D17 route
   }
 
@@ -89,6 +127,7 @@
 
     async signOut() {
       localStorage.removeItem(NONCE_KEY);
+      clearJwt();
       await authApi("sign-out", { body: {} });
     },
 
@@ -96,17 +135,20 @@
     async rpc(name, args = {}) {
       const nonce = localStorage.getItem(NONCE_KEY);
       if (!nonce) return toSessionConflictOrLogin();
-      const tok = await authApi("token", { method: "GET" });
-      if (!tok.ok || !tok.data || !tok.data.token) return toSessionConflictOrLogin();
-      const res = await fetch(`${window.PSU_CONFIG.dataApiUrl}/rpc/${name}`, {
+      const call = async (token) => fetch(`${window.PSU_CONFIG.dataApiUrl}/rpc/${name}`, {
         method: "POST",
-        headers: {
-          authorization: `Bearer ${tok.data.token}`,
-          "x-psu-session": nonce,
-          "content-type": "application/json",
-        },
+        headers: { authorization: `Bearer ${token}`, "x-psu-session": nonce, "content-type": "application/json" },
         body: JSON.stringify(args),
       });
+      let token = await currentJwt(nonce);
+      if (!token) return toSessionConflictOrLogin();
+      let res = await call(token);
+      if (res.status === 401) { // cached JWT rejected (expired early, key rotation): refetch once
+        clearJwt();
+        token = await currentJwt(nonce);
+        if (!token) return toSessionConflictOrLogin();
+        res = await call(token);
+      }
       const data = await res.json().catch(() => null);
       if (!res.ok && data && data.code === "PSU01") return toSessionConflict();
       if (!res.ok) throw new Error((data && data.message) || `HTTP_${res.status}`);
@@ -116,6 +158,7 @@
 
   function toSessionConflictOrLogin() {
     localStorage.removeItem(NONCE_KEY);
+    clearJwt();
     window.location.replace("/accounts/login/");
     return null;
   }
