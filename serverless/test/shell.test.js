@@ -76,6 +76,15 @@ describe.each(pages)("page $path", ({ path, html }) => {
   });
 });
 
+describe("missing pages", () => {
+  it("ship a 404.html so Pages answers unknown URLs with HTTP 404, not the home page with 200", () => {
+    const html = byPath["/404.html"];
+    expect(html).toBeDefined();
+    expect(html).toContain("<h1>Page not found</h1>");
+    expect(html).toContain('<meta name="robots" content="noindex">');
+  });
+});
+
 describe("nav.js (auth-aware links are UX only)", () => {
   const src = readFileSync(new URL("../public/static/js/nav.js", import.meta.url), "utf8");
   function run(storage) {

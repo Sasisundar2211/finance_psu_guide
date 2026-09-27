@@ -19,7 +19,5 @@ CMS_R2_PREFIX = "dev"
 binding = "CMS_BUCKET"
 bucket_name = "finance-psu-content-dev"
 
-# Local `wrangler pages dev` reads the top-level config.
-[[r2_buckets]]
-binding = "CMS_BUCKET"
-bucket_name = "finance-psu-content-dev"
+# Deliberately NO top-level (= production) bindings: production gets its own bucket
+# and credentials in 9I, only after release approval.
