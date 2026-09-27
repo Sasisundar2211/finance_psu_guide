@@ -14,3 +14,7 @@
 ## 2026-09-27 — A 429 is not a pass or a fail
 - **What happened:** back-to-back live suites made Neon Auth rate-limit sign-in (HTTP 429); the "old password refused" check stopped the run. After a 90 s cooldown the unchanged check returned 401 and the suite passed 36/36.
 - **Rule:** treat 429 as inconclusive: stop, wait out the window, rerun the unchanged check; never widen an assertion to accept it. Space live suites apart. (Neon Auth's sign-in rate limit also matters for students behind one shared IP, e.g. campus Wi-Fi — measure before launch.)
+
+## 2026-09-28 — A loose selector clicked a destructive button
+- **What happened:** during the hosted run, `click "#asset-list button.secondary:last-of-type"` hit **Unpublish** instead of "Link to course" (the confirm dialog was auto-accepted). Dev-only synthetic data; republished and disclosed in the evidence.
+- **Rule:** in browser automation, click only exact refs from a fresh `snapshot -i` (or an id/text-anchored selector), never a positional CSS selector — especially on pages with destructive buttons behind confirm dialogs.

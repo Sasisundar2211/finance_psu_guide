@@ -124,22 +124,35 @@ Estimates are rough engineering days for one developer, excluding waiting on app
 Scope: cms-dev preview + Neon `phase9-development` + R2 `finance-psu-content-dev` only. No production,
 main domain, DNS, live payments or merge to `main`.
 
-- [ ] 1. Record owner-confirmed manual E3/E6/E7 (NOT automated) in evidence + CL-12; matrix refresh.
-- [ ] 2. Commit tested state (e2e_live `--app`, evidence, matrix) after gitleaks on staged files.
-- [ ] 3. Fix findings (tests first where testable):
-  - [ ] F2 viewer (CL-15, D11.4/D15): port the Django PDF.js 6.3.289 reader (self-hosted, SRI-verified
+- [x] 1. Record owner-confirmed manual E3/E6/E7 (NOT automated) in evidence + CL-12; matrix refresh.
+- [x] 2. Commit tested state (e2e_live `--app`, evidence, matrix) after gitleaks on staged files.
+- [x] 3. Fix findings (tests first where testable):
+  - [x] F2 viewer (CL-15, D11.4/D15): port the Django PDF.js 6.3.289 reader (self-hosted, SRI-verified
         bytes) → `/library/read/?id=` renders from memory; toolbar prev/next/zoom/fullscreen/print, no download.
         Owner preview uses the same reader. → vitest page checks + headless render screenshot.
-  - [ ] F4 hierarchy (CL-04): `safePublicAsset` keeps subject/chapter titles; library groups subject → chapter;
+  - [x] F4 hierarchy (CL-04): `safePublicAsset` keeps subject/chapter titles; library groups subject → chapter;
         owner list shows Subject / Chapter. → cms-core test.
-  - [ ] F6 shared resource (CL-09): owner-UI "Link to course" control + linked-course names per document.
-  - [ ] F3 access label: migration 0004 `cms_student_readable()` + `GET /api/assets/readable`;
+  - [x] F6 shared resource (CL-09): owner-UI "Link to course" control + linked-course names per document.
+  - [x] F3 access label: migration 0004 `cms_student_readable()` + `GET /api/assets/readable`;
         library shows "Course access required" instead of Open PDF. → SQL + worker tests.
-  - [ ] F5 preview status: success message after Private preview.
-  - [ ] F1 displaced wording (D20): migration 0004 records superseded nonces (trigger, no change to frozen
+  - [x] F5 preview status: success message after Private preview.
+  - [x] F1 displaced wording (D20): migration 0004 records superseded nonces (trigger, no change to frozen
         9B claim code); CMS Worker answers 409 SESSION_CONFLICT for a displaced nonce. → SQL + worker tests.
-- [ ] 4. Apply 0004 to `phase9-development` (dry-run first), redeploy cms-dev, rerun hosted browser + negative
+- [x] 4. Apply 0004 to `phase9-development` (dry-run first), redeploy cms-dev, rerun hosted browser + negative
        tests + E1–E9.
-- [ ] 5. Production-isolation audit, read-only only.
-- [ ] 6. Keep test accounts/content until regression passes; then revoke temporary owner grant, clean up.
-- [ ] 7. Report: matrix, client decisions, next priorities.
+- [x] 5. Production-isolation audit, read-only only.
+- [x] 6. Keep test accounts/content until regression passes; then revoke temporary owner grant, clean up.
+- [x] 7. Report: matrix, client decisions, next priorities.
+
+### Review (2026-09-28)
+
+- Commits: `368ee22` (evidence + owner-confirmed E3/E6/E7), `e4fc36a` (F1–F6 fixes + 0004). Deployed
+  `94334018` to the `cms-dev` alias only. Migration 0004 applied to `phase9-development` only (dry-run first).
+- Gates: vitest 174/174, SQL 74/74 (mutation-probed), Django 549 OK, gitleaks clean on changed paths.
+- Hosted regression: all six findings PASS; 12 negative checks PASS; E1–E9 36/0. Evidence:
+  `tasks/evidence/cms-dev-2026-09-28-regression/`.
+- Isolation audit (read-only): no production deployment or bindings; production bucket empty; all buckets
+  private; production Neon compute idle since before this work.
+- Cleanup: owner grant revoked (verified 403), run `f20e9a` accounts/content/R2 object deleted
+  (verified empty), `cms.audit` kept. Local password copies deleted.
+- Matrix: CL-07, CL-09, CL-12 PASS (dev); CL-06, CL-10 BLOCKED on client; rest PARTIAL.
