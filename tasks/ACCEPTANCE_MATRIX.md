@@ -6,6 +6,9 @@ Updated 2026-09-28 after the **hosted regression run** of the F1–F6 fixes on t
 matrix: **no row is PASS until its live browser test completes.** Evidence: first run
 `tasks/evidence/cms-dev-2026-09-27/` (findings F1–F6); regression + read-only production-isolation audit
 `tasks/evidence/cms-dev-2026-09-28-regression/` (`R01`–`R10`). All six findings re-tested PASS.
+After the regression the temporary owner grant was revoked and the synthetic run's accounts, content and
+dev R2 object were removed (audit rows kept), so the cms-dev library is now empty. A new hosted run needs
+a new, client-approved temporary owner grant.
 
 Scope of every PASS below: development preview + synthetic content only. Nothing here is production approval.
 Email verification in the CMS run was **SIMULATED** (test addresses only). Real-inbox E3/E6 and Google E7
@@ -23,7 +26,7 @@ were then run **by the client personally** (owner-confirmed manual PASS, 2026-09
 | CL-08 | PARTIAL | Hosted: upload is a private draft; publish refused without approval and again after an edit reset it; audit trail complete | Client-cleared real samples and source manifest |
 | CL-09 | **PASS (dev)** | Hosted: one stored file linked to three courses — the third **through the new owner-UI "Link to course" control** (F6 fixed, `R01`); student entitled only via that course reads it; R2 listing shows **one** object (no duplicate upload); empty-choice refused; student cannot link (403) | Exam-specific offering names (client) |
 | CL-10 | BLOCKED | Deliberately no prices/products in 0003 | Approved price matrix; Razorpay test mode (9G) |
-| CL-11 | PARTIAL | No paid services added; R2 free tier dev bucket | Quota measurement; owner training without CLI (owner grant is still an operator command) |
+| CL-11 | PARTIAL | No paid services added; R2 free tier dev bucket; owner grant and revoke are audited operator commands (revoke verified: `/admin/` → "Owner access required", API 403) | Quota measurement; owner training without CLI (owner grant is still an operator command) |
 | CL-12 | **PASS (dev)** | Hosted E1–E9: **36 automated PASS / 0 FAIL**, twice (before and after the fixes: `e2e-E1-E9-hosted.txt` in both evidence folders) + **E3, E6, E7 owner-confirmed manual PASS** (client, 2026-09-28; attestation, not automated — `manual-auth-owner-confirmed.md`); displaced session now lands on `session_conflict` (F1 fixed, `R08`); `phase9-dev` preview untouched | Repeat on production only after production approval |
 | CL-13 | PARTIAL | Hosted: library and public catalog list only published items; unpublish removes them immediately; items a student cannot open say "Course access required" (F3 fixed, `R06`) | Real published totals on an approved homepage |
 | CL-14 | PARTIAL | Hosted: rights basis + evidence + editorial approval required; edit resets approval; audit row for every owner action | Signed rights manifest; rejected/cleared test with real documents |
