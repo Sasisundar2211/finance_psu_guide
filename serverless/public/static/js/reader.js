@@ -1,0 +1,188 @@
+// Study material reader (CL-15, REQ-COURSE-03, DECISIONS.md D11.4/D15). Ported from the
+// approved Django reader (templates/student/chapter_viewer.html on main). Changes:
+// - one authorized GET through the CMS Worker (PSU.apiFetch: login + CURRENT nonce),
+//   instead of a presigned URL; the bytes stay in memory and PDF.js gets the bytes;
+// - `?preview=1` uses the owner-only private preview route (drafts), same reader.
+// No download control and no blob:/object URL: the browser's own PDF viewer (with its
+// Download button) is never used. Printing is the normal browser print (D15).
+// Loaded as a module after /static/vendor/pdfjs-6.3.289/pdf.min.mjs (globalThis.pdfjsLib).
+(function () {
+  "use strict";
+  const WORKER_SRC = "/static/vendor/pdfjs-6.3.289/pdf.worker.min.mjs";
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const ZOOM_STEP = 1.25;
+  const MIN_SCALE = 0.25;
+  const MAX_SCALE = 4;
+
+  const $ = (id) => document.getElementById(id);
+  const viewer = $("pdf-viewer");
+  const stage = $("pdf-stage");
+  const canvas = $("pdf-canvas");
+  const statusBox = $("pdf-status");
+  const prevButton = $("pdf-prev");
+  const nextButton = $("pdf-next");
+  const zoomOutButton = $("pdf-zoom-out");
+  const zoomInButton = $("pdf-zoom-in");
+  const fullscreenButton = $("pdf-fullscreen");
+  const printButton = $("pdf-print");
+  const pageNumLabel = $("pdf-page-num");
+  const pageCountLabel = $("pdf-page-count");
+
+  let pdfDoc = null;
+  let pageNum = 1;
+  let scale = 1;
+  let rendering = false;
+  let renderAgain = false;
+
+  class ViewerError extends Error {}
+
+  function showStatus(message, isError) {
+    statusBox.hidden = false;
+    statusBox.className = "alert d-print-none " + (isError ? "alert-danger" : "alert-secondary");
+    statusBox.textContent = message;
+  }
+
+  function updateControls() {
+    const loaded = pdfDoc !== null;
+    prevButton.disabled = !loaded || pageNum <= 1;
+    nextButton.disabled = !loaded || pageNum >= pdfDoc.numPages;
+    zoomOutButton.disabled = !loaded || scale <= MIN_SCALE;
+    zoomInButton.disabled = !loaded || scale >= MAX_SCALE;
+    fullscreenButton.disabled = !loaded || typeof viewer.requestFullscreen !== "function";
+    printButton.disabled = !loaded;
+    pageNumLabel.textContent = loaded ? String(pageNum) : "–";
+    pageCountLabel.textContent = loaded ? String(pdfDoc.numPages) : "–";
+  }
+
+  // The route is fixed by the page; the id is only ever a validated UUID.
+  function sourcePath() {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("id") || "";
+    if (!UUID.test(id)) throw new ViewerError("This study material link is not valid.");
+    return params.get("preview") === "1"
+      ? `/api/admin/assets/${id}/preview`
+      : `/api/assets/${id}/pdf`;
+  }
+
+  // One complete GET. A non-2xx answer is never read as PDF data.
+  async function loadPdfBytes(path) {
+    let response;
+    try {
+      response = await window.PSU.apiFetch(path);
+    } catch {
+      throw new ViewerError("Could not reach the server. Check your connection and reload the page.");
+    }
+    if (!response) return null; // login gone or displaced: the page is leaving
+    if (response.status === 404) {
+      throw new ViewerError("This document isn't available to your account. It may need course access.");
+    }
+    if (response.status === 403) throw new ViewerError("You do not have access to this study material.");
+    if (!response.ok) {
+      throw new ViewerError("The study material is temporarily unavailable. Please try again shortly.");
+    }
+    return new Uint8Array(await response.arrayBuffer());
+  }
+
+  // Render the current page/zoom from the in-memory document. A request that
+  // arrives mid-render is coalesced, so two renders never share the canvas.
+  async function renderPage() {
+    if (rendering) {
+      renderAgain = true;
+      return;
+    }
+    rendering = true;
+    try {
+      do {
+        renderAgain = false;
+        const page = await pdfDoc.getPage(pageNum);
+        const viewport = page.getViewport({ scale });
+        const ratio = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(viewport.width * ratio);
+        canvas.height = Math.floor(viewport.height * ratio);
+        canvas.style.width = Math.floor(viewport.width) + "px";
+        canvas.setAttribute("aria-label", "Page " + pageNum + " of " + pdfDoc.numPages);
+        await page.render({
+          canvasContext: canvas.getContext("2d"),
+          viewport,
+          transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0],
+        }).promise;
+      } while (renderAgain);
+      statusBox.hidden = true;
+    } catch {
+      showStatus("This page could not be displayed. Try another page or reload.", true);
+    } finally {
+      rendering = false;
+      updateControls();
+    }
+  }
+
+  function goToPage(target) {
+    if (!pdfDoc || target < 1 || target > pdfDoc.numPages) return;
+    pageNum = target;
+    updateControls();
+    renderPage();
+  }
+
+  function zoomBy(factor) {
+    if (!pdfDoc) return;
+    scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale * factor));
+    updateControls();
+    renderPage();
+  }
+
+  prevButton.addEventListener("click", () => goToPage(pageNum - 1));
+  nextButton.addEventListener("click", () => goToPage(pageNum + 1));
+  zoomOutButton.addEventListener("click", () => zoomBy(1 / ZOOM_STEP));
+  zoomInButton.addEventListener("click", () => zoomBy(ZOOM_STEP));
+
+  fullscreenButton.addEventListener("click", async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await viewer.requestFullscreen();
+    } catch {
+      // Unsupported or refused: the reader keeps working as it was.
+    }
+  });
+  document.addEventListener("fullscreenchange", () => {
+    fullscreenButton.textContent = document.fullscreenElement ? "Exit fullscreen" : "Fullscreen";
+  });
+
+  // Normal browser printing: nothing intercepts or alters it (DECISIONS.md D15).
+  printButton.addEventListener("click", () => window.print());
+
+  async function start() {
+    const pdfjsLib = globalThis.pdfjsLib;
+    if (!pdfjsLib) {
+      showStatus("The reader could not be loaded. Check your connection and reload the page.", true);
+      return;
+    }
+    pdfjsLib.GlobalWorkerOptions.workerSrc = WORKER_SRC;
+    try {
+      const bytes = await loadPdfBytes(sourcePath());
+      if (!bytes) return;
+      // isEvalSupported: false — the CSP has no 'unsafe-eval'.
+      pdfDoc = await pdfjsLib.getDocument({ data: bytes, isEvalSupported: false }).promise;
+    } catch (error) {
+      showStatus(
+        error instanceof ViewerError
+          ? error.message
+          : "The study material could not be loaded. Please reload the page to try again.",
+        true
+      );
+      return;
+    }
+    try {
+      // Fit the first page to the reading area; every page then uses that zoom.
+      const firstPage = await pdfDoc.getPage(1);
+      const fitWidth = (stage.clientWidth - 24) / firstPage.getViewport({ scale: 1 }).width;
+      if (fitWidth > 0) scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, fitWidth));
+    } catch {
+      // Keep the default zoom; renderPage reports any real problem.
+    }
+    updateControls();
+    renderPage();
+  }
+
+  updateControls();
+  window.PSUReader = { ready: start() }; // lets tests await the load
+})();

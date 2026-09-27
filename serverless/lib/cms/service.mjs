@@ -12,7 +12,7 @@ import { CmsError, assertPdf, assetInput, assertPublishable, chapterInput, check
  * db: createCourse, courseExists, linkAssetToCourse, createSubject, createChapter,
  *     createDraft, getAsset, updateDraftMetadata,
  *     approveDraft, publishDraft (compare-and-swap), unpublish, listPublished,
- *     listAdmin, findStudentReadableAsset (server entitlement lookup)
+ *     listAdmin, findStudentReadableAsset (server entitlement lookup), listReadable
  * r2: put, get, head, delete operating on the PRIVATE preview bucket only.
  */
 export function createCmsService({ identity, db, r2, randomUUID = () => crypto.randomUUID() }) {
@@ -125,6 +125,13 @@ export function createCmsService({ identity, db, r2, randomUUID = () => crypto.r
       const object = await r2.get(row.storageKey);
       if (!object) throw new CmsError('NOT_FOUND', 404, 'PDF is missing');
       return privatePdfResponse(object);
+    },
+    // Ids of published documents the CURRENT session may open (library labels only;
+    // every open is still authorized by studentPdf).
+    async readableAssets(request) {
+      await student(request);
+      const ids = await db.listReadable();
+      return Array.isArray(ids) ? ids : [];
     },
     async studentPdf(request, assetId) {
       const actor = await student(request);

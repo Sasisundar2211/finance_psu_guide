@@ -61,6 +61,13 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
       const userId = session?.user?.id;
       const sessionId = session?.session?.id;
       if (!UUID.test(String(userId)) || !UUID.test(String(sessionId)) || session.session.userId !== userId) {
+        // No live login. If this browser's nonce was superseded by a newer login, say so
+        // (D20: session_conflict); the claim Worker revoked this cookie, so only the
+        // nonce tells a displaced browser from an expired one (migration 0004). Both
+        // answers deny access; a failed lookup falls back to 401.
+        let superseded = false;
+        try { superseded = (await call("cms_nonce_superseded", [nonce], { proof: false })) === true; } catch { /* 401 */ }
+        if (superseded) throw new CmsError("SESSION_CONFLICT", 409, "Signed in on another device");
         throw new CmsError("UNAUTHORIZED", 401, "Please log in again");
       }
       return { userId, sessionId, nonce };
@@ -130,6 +137,7 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
       ((await call("cms_published_catalog", [], { proof: false })) || []).map((a) => ({
         ...a, state: "published", rightsStatus: "cleared", editorialApproved: true,
       })),
+    listReadable: async () => (await call("cms_student_readable")) || [],
     async findStudentReadableAsset(_studentId, id) {
       const key = await call("cms_student_asset_key", [id]);
       if (!key) return null;

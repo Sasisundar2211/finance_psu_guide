@@ -189,8 +189,9 @@
     },
   };
 
-  // Study Materials: published metadata from /api/catalog (never keys or drafts);
-  // every PDF open is authorized by the Worker + database for the CURRENT session.
+  // Study Materials: published metadata from /api/catalog (never keys or drafts), grouped
+  // subject → chapter; every PDF open is authorized by the Worker + database for the
+  // CURRENT session.
   const STUDY_KINDS = [["MCQ_PDF", "MCQs"], ["SUMMARY_PDF", "Summary"], ["MIND_MAP_PDF", "Mind map"]];
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -199,39 +200,39 @@
     return n;
   };
 
-  async function openPdf(asset, button) {
-    const tab = window.open("about:blank", "_blank"); // before any await: not a blocked popup
-    button.disabled = true;
-    try {
-      const res = await PSU.apiFetch(`/api/assets/${encodeURIComponent(asset.id)}/pdf`);
-      if (!res) return tab && tab.close(); // leaving for the login page
-      if (!res.ok) {
-        if (tab) tab.close();
-        return show("warning", res.status === 404
-          ? "This document isn't available to your account. It may need course access."
-          : "We couldn't open this document. Please try again.");
-      }
-      // Loaded once into memory, never a lasting or shareable URL (D11.4).
-      const url = URL.createObjectURL(await res.blob());
-      if (tab) { tab.opener = null; tab.location.href = url; } else { window.location.href = url; }
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-    } catch (err) {
-      if (tab) tab.close();
-      show("danger", loadError(err));
-    } finally {
-      button.disabled = false;
-    }
-  }
-
-  function assetItem(asset, label) {
+  // Opening goes to the in-page reader (/library/read/): one authorized GET, rendered from
+  // memory by PDF.js, no download control (D11.4). `readable` is the set of ids the
+  // server says this student may open, or null when unknown (signed out, or not loaded):
+  // then every item links to the reader, which asks the server anyway.
+  function assetItem(asset, label, readable) {
     const li = el("li", "list-group-item d-flex justify-content-between align-items-center gap-2");
     const text = el("span", "", label ? `${label}: ${asset.title}` : asset.title);
-    const button = el("button", "btn btn-outline-primary btn-sm", "Open PDF");
-    button.type = "button";
-    button.dataset.assetId = asset.id;
-    button.addEventListener("click", () => openPdf(asset, button));
-    li.append(text, button);
+    if (readable && !readable.has(asset.id)) {
+      const locked = el("span", "badge text-bg-light border small", "Course access required");
+      locked.dataset.assetId = asset.id;
+      li.append(text, locked);
+      return li;
+    }
+    const link = el("a", "btn btn-outline-primary btn-sm", "Open PDF");
+    link.href = `/library/read/?id=${encodeURIComponent(asset.id)}`;
+    link.dataset.assetId = asset.id;
+    li.append(text, link);
     return li;
+  }
+
+  // Ids of published documents the CURRENT session may open (server-decided), or null.
+  async function readableIds() {
+    let signedIn = false;
+    try { signedIn = Boolean(localStorage.getItem("psu.session")); } catch { /* storage blocked */ }
+    if (!signedIn) return null;
+    try {
+      const res = await PSU.apiFetch("/api/assets/readable");
+      if (!res || !res.ok) return null; // null res: the page is leaving for the login page
+      const ids = await res.json();
+      return Array.isArray(ids) ? new Set(ids) : null;
+    } catch {
+      return null; // labels fall back to "Open PDF"; the reader still asks the server
+    }
   }
 
   function comingSoon(label) {
@@ -240,7 +241,7 @@
     return li;
   }
 
-  function renderLibrary(root, assets) {
+  function renderLibrary(root, assets, readable) {
     const section = (title) => {
       const s = el("section", "panel");
       s.append(el("h2", "", title));
@@ -263,7 +264,7 @@
       list.append(el("li", "list-group-item fw-semibold", chapter));
       for (const [kind, label] of STUDY_KINDS) {
         const found = items.filter((a) => a.kind === kind);
-        if (found.length) for (const a of found) list.append(assetItem(a, label));
+        if (found.length) for (const a of found) list.append(assetItem(a, label, readable));
         else list.append(comingSoon(label));
       }
       study.append(list);
@@ -278,7 +279,7 @@
       const list = el("ul", "list-group");
       for (const a of found) {
         const p = a.paper;
-        list.append(assetItem(a, p ? [p.company, p.roleOrExam, p.year].filter(Boolean).join(" · ") : a.examTag || a.subjectTitle || ""));
+        list.append(assetItem(a, p ? [p.company, p.roleOrExam, p.year].filter(Boolean).join(" · ") : a.examTag || a.subjectTitle || "", readable));
       }
       s.append(list);
     }
@@ -293,7 +294,7 @@
     } catch (err) {
       return show("danger", loadError(err.kind ? err : { kind: "network" }));
     }
-    renderLibrary($("#library"), Array.isArray(assets) ? assets : []);
+    renderLibrary($("#library"), Array.isArray(assets) ? assets : [], await readableIds());
   };
 
   const page = document.body.dataset.page;

@@ -80,10 +80,28 @@ describe("identity: Neon Auth session + current nonce, fail closed", () => {
     }
   });
 
-  it("no Neon Auth session (signed out / revoked) → 401, no DB call", async () => {
-    const t = setup({ session: null });
+  it("no Neon Auth session (signed out / expired) → 401; only the nonce-only lookup runs", async () => {
+    const t = setup({ session: null, sqlImpl: () => [{ r: false }] });
     expect((await t.send("/api/admin/catalog")).status).toBe(401);
-    expect(t.sql).not.toHaveBeenCalled();
+    expect(t.calls).toEqual([{ fn: "cms_nonce_superseded", params: [N] }]); // no identity, no CMS function
+  });
+
+  // F1 (D20): the claim Worker revokes a displaced browser's cookie, so the nonce is the
+  // only thing that tells "displaced" from "ended" (migration 0004).
+  it("revoked cookie + superseded nonce → 409 SESSION_CONFLICT (not 'session ended')", async () => {
+    const t = setup({ session: null, sqlImpl: (fn) => [{ r: fn === "cms_nonce_superseded" }] });
+    for (const path of ["/api/admin/catalog", `/api/assets/${A}/pdf`, "/api/assets/readable"]) {
+      const res = await t.send(path);
+      expect(res.status).toBe(409);
+      expect((await res.json()).error).toBe("SESSION_CONFLICT");
+    }
+    expect(t.calls.every((c) => c.fn === "cms_nonce_superseded")).toBe(true);
+    expect(t.env.CMS_BUCKET.get).not.toHaveBeenCalled();
+  });
+
+  it("superseded-nonce lookup failing → still 401 (fail closed, no 500)", async () => {
+    const t = setup({ session: null, sqlImpl: () => { throw new Error("neon down"); } });
+    expect((await t.send("/api/admin/catalog")).status).toBe(401);
   });
 
   it("session belonging to another user id → 401", async () => {
@@ -194,6 +212,27 @@ describe("student PDF and public catalog", () => {
     const d = setup({ sqlImpl: () => { throw Object.assign(new Error(), { code: "PSU01" }); } });
     expect((await d.send(`/api/assets/${A}/pdf`)).status).toBe(409);
     expect(d.env.CMS_BUCKET.get).not.toHaveBeenCalled();
+  });
+
+  it("readable list: current student's ids only, same identity gate as the PDF route", async () => {
+    const t = setup({ sqlImpl: (fn) => [{ r: fn === "cms_student_readable" ? [A] : U }] });
+    const res = await t.send("/api/assets/readable");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([A]);
+    expect(t.calls.map((c) => c.fn)).toEqual(["cms_actor", "cms_student_readable"]);
+    expect(t.calls[0].params).toEqual([U, S, N, false]);
+    expect(t.calls[1].params).toEqual([U, S, N]);
+    expect(res.headers.get("cache-control")).toContain("no-store");
+    expect((await setup().send("/api/assets/readable", { nonce: null })).status).toBe(401);
+  });
+
+  it("public catalog carries subject and chapter names for the library hierarchy (F4)", async () => {
+    const row = { id: A, title: "T", kind: "MCQ_PDF", accessPolicy: "entitled", chapterId: CH, chapterTitle: "Partnership",
+                  subjectId: U, subjectTitle: "Financial Accounting", storageKey: "dev/assets/x.pdf" };
+    const t = setup({ sqlImpl: () => [{ r: [row] }] });
+    const [out] = await (await t.send("/api/catalog", { nonce: null })).json();
+    expect([out.subjectTitle, out.chapterTitle]).toEqual(["Financial Accounting", "Partnership"]);
+    expect(out.storageKey).toBeUndefined();
   });
 
   it("public catalog needs no session and never returns keys or evidence", async () => {

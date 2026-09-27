@@ -1,4 +1,5 @@
-// Ported unchanged from the supplied finance_psu_cms_starter/src/http.mjs (2026-09-27).
+// Ported from the supplied finance_psu_cms_starter/src/http.mjs (2026-09-27). Added
+// 2026-09-28: GET /api/assets/readable (library access labels, finding F3).
 import { CmsError } from './validation.mjs';
 
 /** Same-origin JSON/multipart router. Mount ONLY after implementing secure adapters. */
@@ -43,6 +44,7 @@ export function createCmsHttp(cms) {
         try { metadata = JSON.parse(form.get('metadata')); } catch { throw new CmsError('INVALID_INPUT', 422, 'Invalid metadata JSON'); }
         return json(await cms.uploadDraft(request, metadata, form.get('file')), 201);
       }
+      if (method === 'GET' && path === '/api/assets/readable') return json(await cms.readableAssets(request));
       const resource = match(/^\/api\/assets\/([a-f0-9-]{36})\/pdf$/i);
       if (method === 'GET' && resource) return await cms.studentPdf(request, resource[1]);
       const preview = match(/^\/api\/admin\/assets\/([a-f0-9-]{36})\/preview$/i);

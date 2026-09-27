@@ -1,6 +1,9 @@
 // Ported from the supplied finance_psu_cms_starter/admin/app.js (2026-09-27). Changes:
 // the bridge is PSU.apiFetch (admin/bridge.js); preview opens its tab synchronously
 // (popup blockers); a null response means the page is leaving for the login page.
+// 2026-09-28 (hosted-run findings): preview opens the in-page reader (no browser PDF
+// viewer, no download control: F2/F5); each document shows its subject / chapter and
+// linked courses, and can be linked to another course from the UI (F4/F6).
 /*
  * This browser UI remains DISABLED until the existing 9B Neon frontend injects:
  * window.financePsuAuthorizedFetch(requestUrl, requestInit)
@@ -61,23 +64,45 @@ function action(label, cb, secondary = false) {
   btn.addEventListener('click', () => run(cb));
   return btn;
 }
+// Where a document sits: "Subject / Chapter" for chapter material, else its subject or exam.
+function placeOf(row) {
+  const chapter = catalog.chapters.find(c => c.id === row.chapterId);
+  const subject = catalog.subjects.find(s => s.id === (row.subjectId || chapter?.subjectId));
+  if (chapter) return `${subject?.title ?? 'Subject'} / ${chapter.title}`;
+  return subject?.title || row.examTag || '';
+}
+// Reuse one stored document in another course: the same file, no second upload (CL-09).
+function linkControl(row) {
+  const linked = new Set(row.courseIds || []);
+  const choices = catalog.courses.filter(c => !linked.has(c.id));
+  if (!choices.length) return [];
+  const select = document.createElement('select');
+  select.setAttribute('aria-label', `Course to link "${row.title}" to`);
+  setOptions(select, choices, 'Link to another course…');
+  const button = action('Link to course', async () => {
+    if (!select.value) throw new Error('Choose a course to link this document to.');
+    const course = choices.find(c => c.id === select.value);
+    await write(`/api/admin/courses/${encodeURIComponent(select.value)}/assets/${encodeURIComponent(row.id)}`, {});
+    await refresh(); report(`Linked to ${course.title}. The same stored file is reused; nothing was uploaded again.`);
+  }, true);
+  return [select, button];
+}
 function renderAssets(rows) {
   $('asset-list').replaceChildren();
   if (!rows.length) { const li=document.createElement('li');li.textContent='No documents yet. Upload a private draft above.'; $('asset-list').append(li); }
   for (const row of rows) {
     const li=document.createElement('li');
     const text=document.createElement('span');
-    text.textContent=`${row.title} · ${row.kind} · ${row.state} · rights: ${row.rightsStatus}`;
+    const courses=(row.courseIds||[]).map(id=>catalog.courses.find(c=>c.id===id)?.title).filter(Boolean);
+    text.textContent=[row.title, placeOf(row), row.kind, row.state, `rights: ${row.rightsStatus}`,
+      courses.length ? `courses: ${courses.join(', ')}` : 'no course link'].filter(Boolean).join(' · ');
     const controls=document.createElement('span'); controls.className='actions';
     controls.append(action('Private preview', async()=> {
-      const tab=window.open('about:blank','_blank'); // before any await: not a blocked popup
-      try {
-        const response=await request(`/api/admin/assets/${encodeURIComponent(row.id)}/preview`);
-        const url=URL.createObjectURL(await response.blob());
-        if (tab) { tab.opener=null; tab.location.href=url; } else { window.location.href=url; }
-        setTimeout(()=>URL.revokeObjectURL(url),60000);
-      } catch (err) { if (tab) tab.close(); throw err; }
+      // The reader fetches the owner-only preview route itself (login + current nonce).
+      window.open(`/library/read/?id=${encodeURIComponent(row.id)}&preview=1`,'_blank','noopener');
+      report('Private preview opened in a new tab. The document stays a private draft until you publish it.');
     },true));
+    controls.append(...linkControl(row));
     if (row.state==='draft') {
       controls.append(action('Edit title',async()=>{
         const title=window.prompt('Corrected title (rights approvals will need to be repeated):', row.title);

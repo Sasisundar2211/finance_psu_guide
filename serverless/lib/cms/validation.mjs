@@ -119,7 +119,9 @@ export function safePublicAsset(row) {
   return {
     id: row.id, title: row.title, kind: row.kind,
     chapterId: row.chapterId ?? null,
+    chapterTitle: row.chapterTitle ?? null,
     subjectId: row.subjectId ?? null,
+    subjectTitle: row.subjectTitle ?? null,
     examTag: row.examTag ?? '',
     paper: row.paper ? { paperNumber: row.paper.paperNumber, company: row.paper.company, roleOrExam: row.paper.roleOrExam, year: row.paper.year } : null,
   };

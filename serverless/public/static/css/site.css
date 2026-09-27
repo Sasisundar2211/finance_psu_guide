@@ -196,3 +196,13 @@ a { text-underline-offset: .18em; }
 }
 .hero .btn:focus-visible, .site-footer a:focus-visible { outline-color: #9fb8ff; }
 .navbar-toggler:focus:not(:focus-visible) { box-shadow: none; }
+
+/* Study material reader (/library/read/, static/js/reader.js): ported from the Django reader. */
+#pdf-canvas { display: block; margin: 0 auto; background: #fff; }
+#pdf-viewer:fullscreen { display: flex; flex-direction: column; padding: .5rem; }
+#pdf-viewer:fullscreen #pdf-stage { flex: 1 1 auto; }
+@media print {
+    body[data-page="reader"] header, body[data-page="reader"] footer, body[data-page="reader"] .breadcrumb { display: none !important; }
+    #pdf-stage { border: 0 !important; padding: 0 !important; overflow: visible !important; }
+    #pdf-canvas { max-width: 100%; height: auto; }
+}
