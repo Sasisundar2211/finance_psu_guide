@@ -33,12 +33,14 @@
         <button type="submit" class="btn btn-primary w-100">Sign up</button>
     </form>
 
+    {% if show_google_login %}
     <div class="divider">or</div>
 
     <form method="post" action="{% provider_login_url 'google' process='login' %}" class="mb-3">
         {% csrf_token %}
         <button type="submit" class="btn btn-outline-secondary w-100">Continue with Google</button>
     </form>
+    {% endif %}
 
     <p class="small text-center mb-0">
         Already have an account? <a href="{% url 'account_login' %}">Sign in</a>

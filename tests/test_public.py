@@ -774,3 +774,14 @@ class SupportLinkTests(PublicTestCase):
         with override_settings(WHATSAPP_SUPPORT_URL=tricky):
             html = self.get("home").content.decode()
         self.assertNotIn("<script>alert(1)</script>", html)
+
+
+class DemoHideGoogleLoginTests(PublicTestCase):
+    @override_settings(HIDE_GOOGLE_LOGIN=True)
+    def test_demo_flag_hides_google_but_keeps_password_login(self):
+        for name in ("account_login", "account_signup"):
+            html = self.get(name).content.decode()
+            self.assertNotIn("Continue with Google", html, name)
+            self.assertNotIn(reverse("google_login"), html, name)
+            self.assertIn(f'action="{reverse(name)}"', html, name)
+            self.assertIn('type="password"', html, name)

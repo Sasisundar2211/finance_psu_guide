@@ -51,6 +51,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "core.context_processors.support_link",
+                "core.context_processors.google_login",
             ],
         },
     },
@@ -102,6 +103,10 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 # Project-level assets (the site stylesheet).
 STATICFILES_DIRS = [BASE_DIR / "static"]
+
+# Development demos without Google OAuth credentials can hide the Google button
+# (default: shown). Password login is unaffected.
+HIDE_GOOGLE_LOGIN = os.environ.get("DEMO_HIDE_GOOGLE_LOGIN", "") == "1"
 
 # Support/Chat destination (REQ-WEB-02). The client's WhatsApp link is not
 # frozen in /docs, so it is environment-only and the nav renders nothing until set.
