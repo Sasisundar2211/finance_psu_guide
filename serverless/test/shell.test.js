@@ -1,0 +1,100 @@
+// Phase 9C site shell: shared header/footer stamped at build time, design system,
+// auth-aware nav (UX only). Guards the static-site properties the CSP and the
+// page scripts depend on.
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+import { describe, expect, it } from "vitest";
+import { build, listPages, pagePath, renderPartial } from "../scripts/build-pages.mjs";
+
+const publicDir = fileURLToPath(new URL("../public/", import.meta.url));
+const pages = listPages().map((file) => ({ file, path: pagePath(file), html: readFileSync(file, "utf8") }));
+const byPath = Object.fromEntries(pages.map((p) => [p.path, p.html]));
+
+// IDs each page script reads (public/static/js/pages.js); a restyle must keep them.
+const REQUIRED_IDS = {
+  "/accounts/login/": ["message", "login-form", "email", "password", "resend", "google"],
+  "/accounts/signup/": ["message", "signup-form", "username", "email", "password1", "password2"],
+  "/accounts/password/reset/": ["message", "reset-form", "email"],
+  "/accounts/password/reset/key/": ["message", "set-password-form", "password1", "password2"],
+  "/accounts/verify-email/": ["message"],
+  "/accounts/google/done/": ["message"],
+  "/dashboard/": ["message", "content", "who", "email", "welcome-name", "username-form", "new-username", "signout"],
+};
+
+describe("build-pages", () => {
+  it("every committed page matches the current partials", () => {
+    const year = Number(/&copy; (\d{4}) Finance PSU Guide/.exec(byPath["/"])[1]);
+    expect(build({ check: true, year })).toEqual([]);
+  });
+
+  it("drops nav items whose page does not exist yet and marks the current page", () => {
+    const partial = "{{nav:/courses/:Courses}}\n{{link:/dashboard/:Dashboard}}\n";
+    const none = renderPartial(partial, "/dashboard/", () => false, 2026);
+    expect(none).not.toContain("/courses/");
+    expect(none).toContain('class="nav-link active" href="/dashboard/" aria-current="page"');
+    const some = renderPartial(partial, "/courses/x/", (h) => h === "/courses/", 2026);
+    expect(some).toContain('<a class="nav-link active" href="/courses/" aria-current="page">Courses</a>');
+    expect(some).toContain('<a class="nav-link" href="/dashboard/">Dashboard</a>');
+  });
+});
+
+describe.each(pages)("page $path", ({ path, html }) => {
+  it("uses the shared layout and design system", () => {
+    expect(html).toContain('<link rel="stylesheet" href="/static/css/site.css">');
+    expect(html).toContain('class="navbar navbar-expand-lg site-nav sticky-top"');
+    expect(html).toContain('class="site-footer"');
+    expect(html).toMatch(/<main id="main"/);
+    expect(html).toContain('href="#main">Skip to main content</a>');
+  });
+
+  it("loads scripts in dependency order with no inline script or handler (CSP script-src 'self')", () => {
+    const srcs = [...html.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]);
+    for (const attrs of srcs) expect(attrs).toMatch(/\bsrc="/);
+    const order = ["bootstrap.bundle.min.js", "/static/js/config.js", "/static/js/psu-auth.js", "/static/js/nav.js", "/static/js/pages.js"];
+    const at = order.map((s) => html.indexOf(s));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(html).not.toMatch(/\son[a-z]+\s*=/i);
+    expect(html).toMatch(/bootstrap\.bundle\.min\.js"\s+integrity="sha384-/);
+  });
+
+  it("has unique ids and keeps the ids its page script reads", () => {
+    const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of REQUIRED_IDS[path] || []) expect(ids).toContain(id);
+  });
+
+  it("links only to pages and assets that exist", () => {
+    for (const [, href] of html.matchAll(/\bhref="(\/[^"#?]*)/g)) {
+      const target = href.endsWith("/") ? join(publicDir, href, "index.html") : join(publicDir, href);
+      expect(existsSync(target), `${path} → ${href}`).toBe(true);
+    }
+  });
+});
+
+describe("nav.js (auth-aware links are UX only)", () => {
+  const src = readFileSync(new URL("../public/static/js/nav.js", import.meta.url), "utf8");
+  function run(storage) {
+    const els = [{ dataset: { auth: "in" }, hidden: true }, { dataset: { auth: "out" }, hidden: false }];
+    const ctx = {
+      window: {}, localStorage: storage,
+      document: { querySelectorAll: () => els, getElementById: () => null },
+    };
+    vm.runInContext(src, vm.createContext(ctx));
+    return els;
+  }
+
+  it("shows signed-in links when a session marker exists", () => {
+    const [inEl, outEl] = run({ getItem: () => "nonce" });
+    expect([inEl.hidden, outEl.hidden]).toEqual([false, true]);
+  });
+
+  it("shows signed-out links without a marker or when storage is blocked", () => {
+    for (const storage of [{ getItem: () => null }, { getItem() { throw new Error("blocked"); } }]) {
+      const [inEl, outEl] = run(storage);
+      expect([inEl.hidden, outEl.hidden]).toEqual([true, false]);
+    }
+  });
+});

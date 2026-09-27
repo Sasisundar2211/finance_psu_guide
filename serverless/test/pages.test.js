@@ -16,6 +16,11 @@ function load(page, forms, psu, search = "") {
     "#message": { className: "", textContent: "", hidden: true },
     "#resend": { hidden: true, addEventListener() {} },
     "#google": { addEventListener() {} },
+    "#who": { textContent: "" },
+    "#email": { textContent: "" },
+    "#welcome-name": { textContent: "" },
+    "#content": { hidden: true },
+    "#signout": { addEventListener() {} },
   };
   const handlers = {};
   for (const [sel, fields] of Object.entries(forms)) {
@@ -95,6 +100,17 @@ describe("dashboard shows errors instead of a blank page (fix 3)", () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(els["#message"].textContent).toMatch(/try again/i);
     expect(els["#message"].textContent).not.toMatch(/another device/i);
+  });
+
+  it("success → shows the profile and greets the student by username", async () => {
+    const psu = { rpc: vi.fn(async () => [{ username: "Asha_1", email: "a@example.com" }]) };
+    const { els } = load("dashboard", { "#username-form": [input("username", "")] }, psu);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(els["#content"].hidden).toBe(false);
+    expect(els["#who"].textContent).toBe("Asha_1");
+    expect(els["#welcome-name"].textContent).toBe(", Asha_1");
+    expect(els["#username-form"].hidden).toBe(true);
+    expect(els["#message"].hidden).toBe(true);
   });
 
   it("login page explains a session that simply ended", () => {

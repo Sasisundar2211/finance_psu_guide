@@ -5,7 +5,8 @@
   "description": "Finance PSU Phase 9 serverless slice: Cloudflare Pages + Pages Functions + Neon (DECISIONS.md D18, D31)",
   "engines": { "node": ">=20" },
   "scripts": {
-    "build": "node scripts/build-config.mjs",
+    "build": "node scripts/build-pages.mjs && node scripts/build-config.mjs",
+    "build:pages": "node scripts/build-pages.mjs",
     "dev": "npm run build && wrangler pages dev public --port 8788",
     "test": "vitest run"
   },

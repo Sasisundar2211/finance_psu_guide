@@ -1,0 +1,118 @@
+# Phase 9C–9H plan: move the approved Django features onto Neon + Cloudflare Pages
+
+Status: **APPROVED** by the client on 2026-09-27 ("start with the existing approved migration plan").
+9C done; next slice 9D-1.
+
+Source of truth: DECISIONS.md D18–D31, TESTING.md §6.3 (slice gates), API.md, DATA_MODEL.md.
+Parity oracle: the Django suite (575 tests) on `main` + the redesigned demo worktree (`314695b`).
+Target: Neon `phase9-development` + Pages preview `phase9-dev` only. Production, `main`, DNS untouched.
+
+## Guardrails carried into every slice (unchanged from 9B)
+
+- [ ] Every new table: RLS on, no direct grants to `anon`/`authenticated`; reads/writes only via
+      `public` SECURITY INVOKER wrappers → `app_private` SECURITY DEFINER functions with pinned
+      `search_path` and explicit grants.
+- [ ] Every protected function checks the `x-psu-session` nonce (D20/D31.2) via the existing
+      `request_uid()` path (migration 0002), and fails closed with PSU01.
+- [ ] Browser never trusted for score, deadline, entitlement or question membership (D21, D23).
+- [ ] Formal mock answer keys never leave the database (D23); scoring only in SQL.
+- [ ] Workers only for secret-bearing work (webhook, presign); ordinary reads go browser → Data API.
+- [ ] No file bytes in Postgres; PDFs in private R2 only, 60 s presigned single GET (D11.4, D24).
+- [ ] Each migration: SQL tests on throwaway PG 18 first, dry-run, then apply to `phase9-development`
+      only with explicit approval; gitleaks + Django reference suite green at every gate.
+
+## Reuse map
+
+| Asset | Reuse | Notes |
+|---|---|---|
+| Neon Auth, proxy, claim, single session (9B) | **As is** | frozen at `phase-9b-freeze` |
+| Design system `static/css/site.css` + redesigned markup | **Copy** | same Bootstrap 5.3.3 pin; Django template tags → static HTML / small JS render |
+| Client JS: PDF viewer, practice UI, mock attempt UI, plan selector, checkout script | **Port** | same browser logic; data calls change from Django endpoints to Data API RPC / Worker |
+| Data model (16 Django models, constraints) | **Re-express in SQL** | migrations 0003+ mirror DATA_MODEL.md constraints; `AttemptAnswer` → one snapshot per attempt (D21) |
+| Business rules (access.py, attempts.py, payments.py, progress/D11.5) | **Rewrite as SQL functions** | Django code + tests are the spec; same lock-first order (`FOR UPDATE`) |
+| Django tests (575) | **Oracle + test list** | each serverless slice ports the relevant cases to SQL/vitest/browser tests |
+| Test harnesses (db/tests on PG 18, vitest, e2e_live) | **Extend** | add hosted-preview mode (browser UA, `--app`) to the live runner |
+| Demo content (`_demo_content.py`) | **Port to a dev-only SQL seed** | `phase9-development` only, clearly synthetic |
+| Django views/templates/allauth/admin | **Not carried** | Django stays reference/operator-only (D25) |
+
+## Slices (fastest safe order = the approved 9C→9H order)
+
+Estimates are rough engineering days for one developer, excluding waiting on approvals.
+
+### 9C — shell + design (≈0.5 day) — REQ-WEB-06, ACC-01..04 (UI only)
+- [x] Copy site.css; shared nav/footer partial rendered by a tiny build step; auth-aware nav.
+- [x] Restyle existing 9B pages (login, signup, reset, verify, Google done, dashboard shell).
+- [x] Gate: vitest + browser E2E auth/session tests (E1–E9 run locally against `phase9-development`;
+      hosted-preview rerun happens when `phase9-dev` is redeployed).
+
+### 9D-1 — catalog: home, courses, course detail, mock-test list/detail, blog (≈1.5 days) — REQ-WEB-*, COURSE-01..02
+- [ ] Migration 0003: courses, pricing plans, books, chapters, mock tests, course↔mock links, blog posts
+      (metadata only), RLS; published-only read function for the build.
+- [ ] D22: public catalog is **static output built at deploy time** from Neon (build reads published
+      rows with a read-only role on the operator machine / CI; publishing ⇒ rebuild).
+- [ ] Dev seed with the demo content.
+- [ ] Gate: seeded parity with Django (cards, prices "From ₹…", "3 / 6 / 12 months", counts), no drafts leak.
+
+### 9D-2 — student dashboard + library + progress (≈1.5 days) — REQ-DASH-01..04, COURSE-03/04
+- [ ] Migration 0004: enrollments, mock-test enrollments, chapter progress; `my_dashboard()`,
+      `my_courses()`, `course_library(id)` with entitlement + D11.5 recently-accessed rule.
+- [ ] Dev-only entitlement fixture (operator SQL on `phase9-development`) until 9G payments exist.
+- [ ] Gate: parity counts/progress %, expired-course handling, cross-student denial.
+
+### 9E — practice + mock tests (≈3 days) — REQ-COURSE-05, MOCK-01..05, D21, D23, D11.2
+- [ ] Migration 0005: questions (key column never exposed), attempts with answer snapshot + sequence.
+- [ ] Practice: entitled `practice_payload(chapter)` (D23 allows keys + explanations for practice only).
+- [ ] Mocks: `start_attempt`, `checkpoint_attempt(seq)`, `submit_attempt` — lock row first, server
+      deadline, idempotent submit, membership validated, score in SQL; client IndexedDB + 120 s checkpoint.
+- [ ] Gate: SQL concurrency tests (parallel submit/checkpoint/deadline), browser attempt test.
+
+### 9F — PDFs on R2 (≈2 days) — REQ-COURSE-03, D11.4, D15, D22, D24
+- [ ] Private R2 bucket; D24 spike (Worker signing is the accepted fallback).
+- [ ] Worker `POST /api/pdf/:chapter` → entitlement check via DB function → 60 s presigned GET.
+- [ ] Port viewer (no download, print allowed, one GET, render from memory).
+- [ ] Gate: expiry, bucket privacy, one-GET loading, viewer controls, Workers quota measured.
+
+### 9G — Razorpay (≈2 days) — REQ-PAY-01..03, D11.1
+- [ ] Migration 0006: orders; `app_private.process_razorpay_event()` (single transaction,
+      `FOR UPDATE`, unique constraints); Worker webhook verifies HMAC, calls it as `psu_worker`.
+- [ ] Grant only on exact `payment.captured` + `status == "captured"`.
+- [ ] Gate: every API.md §2 case, parallel-webhook test, test-mode end-to-end on the preview.
+
+### 9H — admin/content (scope depends on D25 decision) + previous-papers importer (D29)
+
+### 9I / 9J — production integration, load/security/rollback (later; each needs explicit approval)
+
+## Decisions needed before or during these slices
+
+1. **Catalog build source (9D-1):** build static pages on the operator machine from a read-only
+   Neon role (recommended now), or from GitHub Actions later (needs that role's URL as a GitHub secret).
+2. **R2 enablement (9F):** Cloudflare may require a payment method on file to enable R2 even on the
+   free tier — client decision; no purchase without approval.
+3. **Razorpay test keys (9G):** needed from the client's Razorpay account (test mode only).
+4. **Admin approach (9H, D25):** interim operator-only tool vs a client-operable admin page.
+5. **Previous Papers access tier (D29):** still open; papers stay fail-closed until decided.
+
+## Review
+
+### 9C — shell + design (2026-09-27, branch `build/phase-9c-shell`)
+- Shared header/footer in `serverless/partials/`, stamped into every page by `scripts/build-pages.mjs`
+  (part of `npm run build`; pages are committed rendered). Catalogue nav links appear only once
+  their page exists, so no dead links before 9D-1. `site.css` copied unchanged from the Django redesign.
+- `nav.js`: signed-in/out links from the local session marker (UX only; authorization unchanged).
+- All 8 pages restyled; every id read by `pages.js` kept (pinned by `test/shell.test.js`).
+- Evidence: vitest 75/75 (was 39; +35 shell tests, +1 dashboard success test); SQL 39/39; branch guard 6/6;
+  live E1–E9 on local proxy → Neon `phase9-development`: 36 PASS / 0 FAIL / 3 MANUAL (unchanged);
+  real browser (gstack browse): signup page → verified test account → login page → populated
+  dashboard, desktop 1366 and mobile 375 (no horizontal scroll, menu opens), nav Log out →
+  0 live server sessions, `/dashboard/` → login, no console/CSP errors; gitleaks on staged files clean.
+  Test account deleted.
+- Not done in 9C: preview `phase9-dev` not redeployed (keeps the accepted 9B build live until approved).
+
+### Audit + backup (2026-09-27)
+- Backups (outside every repo, not committed): `D:\financepsu-backups\2026-09-27\` — Neon
+  `phase9-development` (11 tables), Django `finance_psu_dev` and `finance_psu_demo` (31 tables each),
+  local demo R2 files; `SHA256SUMS`. `pg_restore --list` verified each dump.
+- Neon architecture confirmed live: branch `phase9-development`, PG 18.6, Data API on (Neon Auth provider).
+- Docs still mention Supabase (API 9, ARCHITECTURE 13, DATA_MODEL 6, DEPLOYMENT 11, REQUIREMENTS 15,
+  SECURITY 10, TESTING 7; DECISIONS 46 are history superseded by D31) — needs a docs pass.
+- No production domain is recorded anywhere in `/docs` — needed from the client for 9I.

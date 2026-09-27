@@ -149,6 +149,7 @@
       if (!rows) return;
       const p = rows[0] || {};
       $("#who").textContent = p.username || "(no username yet)";
+      if (p.username) $("#welcome-name").textContent = `, ${p.username}`;
       $("#email").textContent = p.email || "";
       $("#content").hidden = false;
       // Duplicate/invalid signup username → the account works; the student picks another.
@@ -175,7 +176,10 @@
         show(result === "ok" ? "success" : "warning", text);
         if (result === "ok" || result === "already_set") {
           form.hidden = true;
-          if (result === "ok") $("#who").textContent = name;
+          if (result === "ok") {
+            $("#who").textContent = name;
+            $("#welcome-name").textContent = `, ${name}`;
+          }
         }
       });
       $("#signout").addEventListener("click", async () => {

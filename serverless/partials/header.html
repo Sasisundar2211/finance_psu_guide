@@ -1,0 +1,34 @@
+    <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
+    <header>
+        <nav class="navbar navbar-expand-lg site-nav sticky-top" aria-label="Main navigation">
+            <div class="container">
+                <a class="navbar-brand" href="/"><span class="brand-mark" aria-hidden="true">FP</span>Finance PSU Guide</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#main-nav" aria-controls="main-nav"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="main-nav">
+                    <ul class="navbar-nav ms-lg-3 me-auto mb-2 mb-lg-0">
+                        {{nav:/courses/:Courses}}
+                        {{nav:/mock-tests/:Mock Tests}}
+                        {{nav:/blog/:Blog}}
+                        <li class="nav-item" data-auth="in" hidden>{{link:/dashboard/:Dashboard}}</li>
+                        {{nav-in:/my/courses/:My Courses}}
+                        {{nav-in:/my/mock-tests/:My Mock Tests}}
+                    </ul>
+                    <ul class="navbar-nav nav-actions mb-2 mb-lg-0 align-items-lg-center gap-lg-1">
+                        <li class="nav-item" data-auth="in" hidden>
+                            <button class="btn btn-outline-secondary btn-sm ms-lg-1" type="button" id="nav-signout">Log out</button>
+                        </li>
+                        <li class="nav-item" data-auth="out">
+                            <a class="nav-link" href="/accounts/login/">Log in</a>
+                        </li>
+                        <li class="nav-item" data-auth="out">
+                            <a class="btn btn-primary btn-sm ms-lg-1" href="/accounts/signup/">Create account</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
