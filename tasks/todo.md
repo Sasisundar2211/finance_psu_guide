@@ -116,3 +116,30 @@ Estimates are rough engineering days for one developer, excluding waiting on app
 - Docs still mention Supabase (API 9, ARCHITECTURE 13, DATA_MODEL 6, DEPLOYMENT 11, REQUIREMENTS 15,
   SECURITY 10, TESTING 7; DECISIONS 46 are history superseded by D31) — needs a docs pass.
 - No production domain is recorded anywhere in `/docs` — needed from the client for 9I.
+
+---
+
+## CMS-dev remediation (client directive 2026-09-28 00:40) — branch `build/owner-cms-dev`
+
+Scope: cms-dev preview + Neon `phase9-development` + R2 `finance-psu-content-dev` only. No production,
+main domain, DNS, live payments or merge to `main`.
+
+- [ ] 1. Record owner-confirmed manual E3/E6/E7 (NOT automated) in evidence + CL-12; matrix refresh.
+- [ ] 2. Commit tested state (e2e_live `--app`, evidence, matrix) after gitleaks on staged files.
+- [ ] 3. Fix findings (tests first where testable):
+  - [ ] F2 viewer (CL-15, D11.4/D15): port the Django PDF.js 6.3.289 reader (self-hosted, SRI-verified
+        bytes) → `/library/read/?id=` renders from memory; toolbar prev/next/zoom/fullscreen/print, no download.
+        Owner preview uses the same reader. → vitest page checks + headless render screenshot.
+  - [ ] F4 hierarchy (CL-04): `safePublicAsset` keeps subject/chapter titles; library groups subject → chapter;
+        owner list shows Subject / Chapter. → cms-core test.
+  - [ ] F6 shared resource (CL-09): owner-UI "Link to course" control + linked-course names per document.
+  - [ ] F3 access label: migration 0004 `cms_student_readable()` + `GET /api/assets/readable`;
+        library shows "Course access required" instead of Open PDF. → SQL + worker tests.
+  - [ ] F5 preview status: success message after Private preview.
+  - [ ] F1 displaced wording (D20): migration 0004 records superseded nonces (trigger, no change to frozen
+        9B claim code); CMS Worker answers 409 SESSION_CONFLICT for a displaced nonce. → SQL + worker tests.
+- [ ] 4. Apply 0004 to `phase9-development` (dry-run first), redeploy cms-dev, rerun hosted browser + negative
+       tests + E1–E9.
+- [ ] 5. Production-isolation audit, read-only only.
+- [ ] 6. Keep test accounts/content until regression passes; then revoke temporary owner grant, clean up.
+- [ ] 7. Report: matrix, client decisions, next priorities.

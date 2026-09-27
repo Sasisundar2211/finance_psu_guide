@@ -1,8 +1,9 @@
-"""Live E2E for the Phase 9B auth slice: phase9-development ONLY, local app ONLY.
+"""Live E2E for the Phase 9B auth slice: phase9-development ONLY.
 
 Drives http://localhost:8788 (wrangler pages dev: the real proxy and claim
-Worker) against the real Neon Auth, Neon Postgres and Neon Data API of
-`phase9-development`, with throwaway `psu9b-e2e-*@example.com` accounts.
+Worker), or with --app a named Pages *preview* (https://<branch>.finance-psu-guide.pages.dev;
+the production hostname is refused), against the real Neon Auth, Neon Postgres and
+Neon Data API of `phase9-development`, with throwaway `psu9b-e2e-*@example.com` accounts.
 
 Honesty rules:
   * Anything this script cannot do like a real user is labelled SIMULATED:
@@ -15,6 +16,7 @@ Honesty rules:
 
     python serverless/scripts/e2e_live.py            # run, then delete the test accounts
     python serverless/scripts/e2e_live.py --keep     # keep the test accounts for inspection
+    python serverless/scripts/e2e_live.py --app https://cms-dev.finance-psu-guide.pages.dev
 """
 import argparse
 import base64
@@ -35,6 +37,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import neon_dev  # noqa: E402
 
 APP = "http://localhost:8788"
+PREVIEW_APP = re.compile(r"https://[a-z0-9-]+\.finance-psu-guide\.pages\.dev")  # previews only, never production
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36"
 RUN = secrets.token_hex(3)
 PASSWORD = "E2e-" + secrets.token_urlsafe(12)
 NEW_PASSWORD = "E2e-new-" + secrets.token_urlsafe(12)
@@ -71,7 +75,7 @@ class Browser:
         self.name, self.cookies, self.nonce, self.jwt = name, {}, None, None
 
     def request(self, method, url, body=None, headers=None):
-        h = dict(headers or {})
+        h = {"User-Agent": UA, **(headers or {})}  # Cloudflare answers 1010 to urllib's default UA
         if url.startswith(APP):
             if self.cookies:
                 h["Cookie"] = "; ".join(f"{k}={v}" for k, v in self.cookies.items())
@@ -233,11 +237,17 @@ def run_e8(db, data_base, signup_verified, user_row, rounds):
 
 
 def main():
+    global APP
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep", action="store_true")
     ap.add_argument("--e8-only", action="store_true", help="run only the E8 authorization suite")
     ap.add_argument("--connection-rounds", type=int, default=24)
+    ap.add_argument("--app", default=APP, help="http://localhost:8788 or a named Pages preview URL")
     args = ap.parse_args()
+    app = args.app.rstrip("/")
+    if app != APP and not PREVIEW_APP.fullmatch(app):
+        sys.exit(f"UNSAFE: --app must be {APP} or https://<preview>.finance-psu-guide.pages.dev, not {app!r}")
+    APP = app
 
     env = neon_dev.load_env()
     neon_dev.verify_branch(env)  # UNSAFE-exits unless phase9-development
@@ -354,7 +364,7 @@ def main():
             "Access-Control-Request-Headers": "authorization,content-type,x-psu-session"})
         with urllib.request.urlopen(req, timeout=30) as r:
             allow = (r.headers.get("Access-Control-Allow-Headers") or "").lower()
-            functional("E8 CORS preflight allows x-psu-session from http://localhost:8788",
+            functional(f"E8 CORS preflight allows x-psu-session from {APP}",
                        r.status in (200, 204) and "x-psu-session" in allow and r.headers.get("Access-Control-Allow-Origin") in ("*", APP),
                        f"HTTP {r.status}; allow-origin={r.headers.get('Access-Control-Allow-Origin')}")
 

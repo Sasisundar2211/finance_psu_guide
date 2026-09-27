@@ -1,0 +1,19 @@
+# Hosted anonymous checks — cms-dev preview (deployment 4f9382ca, commit b4c9a29)
+# 2026-09-27T16:10:03Z; DNS via 1.1.1.1 DoH (local router does not resolve *.pages.dev)
+
+GET /                                                      expect 200 got 200  PASS
+GET /library/                                              expect 200 got 200  PASS
+GET /admin/ (static shell only)                            expect 200 got 200  PASS
+GET /no-such-page/ (real 404)                              expect 404 got 404  PASS
+GET /api/no-such                                           expect 404 got 404  PASS
+GET /api/admin/catalog, anonymous                          expect 401 got 401  PASS
+GET /api/assets/<uuid>/pdf, anonymous                      expect 401 got 401  PASS
+GET /api/admin/catalog, forged nonce, no session cookie    expect 401 got 401  PASS
+POST /api/admin/subjects, cross-origin                     expect 403 got 403  PASS
+
+GET /api/catalog body: []
+phase9-dev /library/ title (old 9B build, untouched): <title>Welcome · Finance PSU Guide</title>
+
+Pages project bindings (Cloudflare API, secrets not read):
+  production: r2 {} vars {}
+  preview:    r2 CMS_BUCKET→finance-psu-content-dev; vars CMS_R2_PREFIX=dev, ALLOWED_ORIGINS=''; secrets NEON_AUTH_BASE_URL, NEON_WORKER_DATABASE_URL
