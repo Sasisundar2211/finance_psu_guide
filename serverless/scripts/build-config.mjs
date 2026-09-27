@@ -52,6 +52,10 @@ writeFileSync(
 
 /dashboard/*
   Cache-Control: private, no-store
+
+/admin/*
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow
 `,
 );
 console.log(`config written (data API origin: ${dataOrigin || "<none>"})`);

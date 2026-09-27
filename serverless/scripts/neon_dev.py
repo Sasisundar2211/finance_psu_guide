@@ -196,16 +196,69 @@ def cmd_refresh_schema(env):
     print(f"Data API schema cache refresh requested for branch {branch['name']} database {dbname}")
 
 
+def _verified_user(c, email):
+    row = c.execute('SELECT id, "emailVerified" FROM neon_auth."user" WHERE lower(email) = lower(%s)', (email,)).fetchone()
+    if not row:
+        raise Unsafe(f"no Neon Auth account for {email!r}: the person must sign up first")
+    if row[1] is not True:
+        raise Unsafe(f"{email!r} has not verified the email address; refusing")
+    return row[0]
+
+
+def cmd_grant_owner(env, email, by):
+    """Explicit, audited owner provisioning (CMS, migration 0003). Never automatic:
+    the app itself has no path that grants owner rights."""
+    verify_branch(env)
+    if not by or not by.strip():
+        raise Unsafe("--by is required: who approved this owner grant")
+    with connect(env) as c, c.transaction():
+        uid = _verified_user(c, email)
+        c.execute("INSERT INTO cms.owners (user_id, granted_by) VALUES (%s, %s) ON CONFLICT (user_id) DO NOTHING",
+                  (uid, by.strip()))
+    print(f"owner granted on phase9-development: user {uid} (approved by {by.strip()!r})")
+
+
+def cmd_revoke_owner(env, email):
+    verify_branch(env)
+    with connect(env) as c:
+        n = c.execute('DELETE FROM cms.owners WHERE user_id = (SELECT id FROM neon_auth."user" WHERE lower(email) = lower(%s))',
+                      (email,)).rowcount
+    print(f"owner rows removed: {n}")
+
+
+def cmd_grant_entitlement(env, email, course_id, revoke=False):
+    """Development-only course access (`dev-grant`) until Razorpay test mode (9G)."""
+    verify_branch(env)
+    with connect(env) as c, c.transaction():
+        uid = _verified_user(c, email)
+        if revoke:
+            n = c.execute("UPDATE cms.entitlements SET revoked_at = now() WHERE user_id=%s AND course_id=%s AND revoked_at IS NULL",
+                          (uid, course_id)).rowcount
+            print(f"entitlements revoked: {n}")
+            return
+        c.execute("INSERT INTO cms.entitlements (user_id, course_id, source) VALUES (%s, %s, 'dev-grant') "
+                  "ON CONFLICT (user_id, course_id) DO UPDATE SET revoked_at = NULL, granted_at = now()", (uid, course_id))
+    print(f"dev course access granted: user {uid} → course {course_id}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["verify", "migrate", "worker-login", "refresh-schema"])
+    ap.add_argument("command", choices=["verify", "migrate", "worker-login", "refresh-schema",
+                                        "grant-owner", "revoke-owner", "grant-entitlement", "revoke-entitlement"])
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--email", help="Neon Auth account email (grant-/revoke- commands)")
+    ap.add_argument("--by", help="grant-owner: who approved the grant (recorded)")
+    ap.add_argument("--course", help="grant-/revoke-entitlement: cms.courses id")
     args = ap.parse_args()
     env = load_env()
     {"verify": lambda: cmd_verify(env),
      "migrate": lambda: cmd_migrate(env, args.dry_run),
      "worker-login": lambda: cmd_worker_login(env),
-     "refresh-schema": lambda: cmd_refresh_schema(env)}[args.command]()
+     "refresh-schema": lambda: cmd_refresh_schema(env),
+     "grant-owner": lambda: cmd_grant_owner(env, args.email, args.by),
+     "revoke-owner": lambda: cmd_revoke_owner(env, args.email),
+     "grant-entitlement": lambda: cmd_grant_entitlement(env, args.email, args.course),
+     "revoke-entitlement": lambda: cmd_grant_entitlement(env, args.email, args.course, revoke=True)}[args.command]()
 
 
 if __name__ == "__main__":

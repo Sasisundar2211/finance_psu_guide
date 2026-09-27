@@ -170,6 +170,32 @@
       if (data && data.code === "28000") return toLogin("session_ended");
       throw serviceError("server", `HTTP_${res.status}`);
     },
+
+    // Same-origin call to a secret-bearing Worker route (/api/admin/*, /api/assets/*).
+    // The first-party Neon Auth cookie proves the login (the Worker asks Neon Auth);
+    // the nonce proves it is the CURRENT session. Returns the Response for the caller
+    // to read, except when the login is gone: then the page leaves, as rpc() does.
+    async apiFetch(url, init = {}) {
+      const nonce = localStorage.getItem(NONCE_KEY);
+      if (!nonce) return toLogin(null);
+      const headers = new Headers(init.headers || {});
+      headers.set("x-psu-session", nonce);
+      let res;
+      try {
+        res = await fetch(url, { ...init, headers, credentials: "same-origin", cache: "no-store" });
+      } catch {
+        throw serviceError("network");
+      }
+      if (res.status === 401) return toLogin("session_ended");
+      if (res.status === 409) {
+        const data = await res.clone().json().catch(() => null);
+        if (data && data.error === "SESSION_CONFLICT") {
+          toSessionConflict();
+          return null;
+        }
+      }
+      return res;
+    },
   };
 
   // Leave a page whose login is gone. `reason` is shown by the login page; null = plain login.

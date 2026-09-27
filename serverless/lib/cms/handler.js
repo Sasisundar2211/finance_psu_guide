@@ -1,0 +1,23 @@
+// Owner CMS entry point for Pages Functions: /api/admin/*, /api/assets/*, /api/catalog.
+// Real adapters (Neon Auth session + current nonce, psu_worker, private R2); the core
+// service and router are the supplied, tested package code (lib/cms/*.mjs).
+import { neon } from "@neondatabase/serverless";
+import { createCmsHttp } from "./http.mjs";
+import { createCmsAdapters, neonAuthSession } from "./neon-adapters.js";
+import { createCmsService } from "./service.mjs";
+
+export function neonWorkerSql(env) {
+  return (text, params) => {
+    // Checked per call so a missing secret surfaces as a mapped failure, never a stack trace.
+    if (!env.NEON_WORKER_DATABASE_URL) throw new Error("NEON_WORKER_DATABASE_URL is not configured");
+    return neon(env.NEON_WORKER_DATABASE_URL).query(text, params);
+  };
+}
+
+export function handleCms(request, env, deps = {}) {
+  const adapters = createCmsAdapters(request, env, {
+    sql: deps.sql || neonWorkerSql(env),
+    fetchSession: deps.fetchSession || neonAuthSession,
+  });
+  return createCmsHttp(createCmsService(adapters))(request);
+}

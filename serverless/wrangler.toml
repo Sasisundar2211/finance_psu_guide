@@ -8,3 +8,18 @@ compatibility_date = "2026-09-01"
 [env.preview.vars]
 # Comma-separated extra origins allowed to POST to /api/* (the site's own origin is always allowed).
 ALLOWED_ORIGINS = ""
+# Owner CMS private storage (development). The bucket is private: no r2.dev URL and
+# no custom domain; bytes are served only by /api/admin/*/preview and /api/assets/*/pdf
+# after the database authorizes the CURRENT session. The CMS refuses every storage
+# operation unless CMS_R2_PREFIX is "dev" or "prod", so an environment without that
+# variable (production today) fails closed. Production gets its own bucket in 9I.
+CMS_R2_PREFIX = "dev"
+
+[[env.preview.r2_buckets]]
+binding = "CMS_BUCKET"
+bucket_name = "finance-psu-content-dev"
+
+# Local `wrangler pages dev` reads the top-level config.
+[[r2_buckets]]
+binding = "CMS_BUCKET"
+bucket_name = "finance-psu-content-dev"

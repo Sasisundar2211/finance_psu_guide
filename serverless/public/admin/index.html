@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Content Manager — Finance PSU Guide</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+          crossorigin="anonymous">
+    <link rel="stylesheet" href="/static/css/site.css">
+</head>
+<body class="d-flex flex-column min-vh-100" data-page="admin">
+<!-- psu:header -->
+    <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
+    <header>
+        <nav class="navbar navbar-expand-lg site-nav sticky-top" aria-label="Main navigation">
+            <div class="container">
+                <a class="navbar-brand" href="/"><span class="brand-mark" aria-hidden="true">FP</span>Finance PSU Guide</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#main-nav" aria-controls="main-nav"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="main-nav">
+                    <ul class="navbar-nav ms-lg-3 me-auto mb-2 mb-lg-0">
+                        <li class="nav-item"><a class="nav-link" href="/library/">Study Materials</a></li>
+                        <li class="nav-item" data-auth="in" hidden><a class="nav-link" href="/dashboard/">Dashboard</a></li>
+                    </ul>
+                    <ul class="navbar-nav nav-actions mb-2 mb-lg-0 align-items-lg-center gap-lg-1">
+                        <li class="nav-item" data-auth="in" hidden>
+                            <button class="btn btn-outline-secondary btn-sm ms-lg-1" type="button" id="nav-signout">Log out</button>
+                        </li>
+                        <li class="nav-item" data-auth="out">
+                            <a class="nav-link" href="/accounts/login/">Log in</a>
+                        </li>
+                        <li class="nav-item" data-auth="out">
+                            <a class="btn btn-primary btn-sm ms-lg-1" href="/accounts/signup/">Create account</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+<!-- /psu:header -->
+    <main id="main" class="flex-grow-1" tabindex="-1">
+        <header class="page-header">
+            <div class="container">
+                <h1>Content Manager</h1>
+                <p class="lead-sm">Create a course, subjects and chapters, then upload PDFs as private drafts. Nothing appears to students until you explicitly approve and publish it.</p>
+            </div>
+        </header>
+        <div class="container page-body">
+            <div id="status" class="alert alert-info" role="status" aria-live="polite">Checking your owner session…</div>
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <section class="panel" aria-labelledby="courses-head">
+                        <h2 id="courses-head">1. Create a course offering</h2>
+                        <p class="small text-body-secondary">Create the single generic course now. Later, exam-specific courses can reuse the same uploaded documents.</p>
+                        <form id="course-form">
+                            <div class="mb-3"><label class="form-label" for="course-title">Course name</label>
+                                <input class="form-control" id="course-title" name="title" required maxlength="140" placeholder="Client-approved name"></div>
+                            <div class="mb-3"><label class="form-label" for="course-kind">Type</label>
+                                <select class="form-select" id="course-kind" name="offeringKind"><option value="generic">Generic PSU Finance</option><option value="exam-specific">Exam-specific (later)</option></select></div>
+                            <div class="mb-3"><label class="form-label" for="course-exam">Exam name (exam-specific courses only)</label>
+                                <input class="form-control" id="course-exam" name="examTag" maxlength="140"></div>
+                            <button class="btn btn-primary" type="submit">Save course draft</button>
+                        </form>
+                    </section>
+                    <section class="panel" aria-labelledby="subject-head">
+                        <h2 id="subject-head">2. Add a subject</h2>
+                        <form id="subject-form">
+                            <div class="mb-3"><label class="form-label" for="subject-title">Subject name</label>
+                                <input class="form-control" id="subject-title" name="title" required maxlength="140"></div>
+                            <button class="btn btn-primary" type="submit">Save subject</button>
+                        </form>
+                    </section>
+                    <section class="panel" aria-labelledby="chapter-head">
+                        <h2 id="chapter-head">3. Add a chapter</h2>
+                        <form id="chapter-form">
+                            <div class="mb-3"><label class="form-label" for="chapter-subject">Subject</label>
+                                <select class="form-select" name="subjectId" id="chapter-subject" required><option value="">Choose a subject</option></select></div>
+                            <div class="mb-3"><label class="form-label" for="chapter-title">Chapter name</label>
+                                <input class="form-control" id="chapter-title" name="title" required maxlength="140"></div>
+                            <button class="btn btn-primary" type="submit">Save chapter</button>
+                        </form>
+                    </section>
+                </div>
+                <div class="col-lg-6">
+                    <section class="panel" aria-labelledby="upload-head">
+                        <h2 id="upload-head">4. Upload a PRIVATE draft PDF</h2>
+                        <p class="small text-body-secondary">For subject content, choose its chapter. For Previous Papers, enter paper details. Model Questions need a subject or exam. Uploading never publishes.</p>
+                        <form id="upload-form">
+                            <div class="mb-3"><label class="form-label" for="asset-title">Resource title</label>
+                                <input class="form-control" id="asset-title" name="title" required maxlength="140"></div>
+                            <div class="mb-3"><label class="form-label" for="kind">Resource category</label>
+                                <select class="form-select" name="kind" id="kind" required>
+                                    <option value="MCQ_PDF">Subject / MCQs PDF</option>
+                                    <option value="SUMMARY_PDF">Subject / Summary PDF</option>
+                                    <option value="MIND_MAP_PDF">Subject / Mind-map PDF</option>
+                                    <option value="PAPER_PDF">Previous Question Paper PDF</option>
+                                    <option value="MODEL_PDF">Model Questions PDF</option>
+                                </select></div>
+                            <div id="chapter-fields" class="mb-3"><label class="form-label" for="asset-chapter">Chapter</label>
+                                <select class="form-select" name="chapterId" id="asset-chapter"><option value="">Choose a chapter</option></select></div>
+                            <div id="model-fields" hidden>
+                                <div class="mb-3"><label class="form-label" for="model-subject">Subject</label>
+                                    <select class="form-select" name="subjectId" id="model-subject"><option value="">Choose a subject</option></select></div>
+                                <div class="mb-3"><label class="form-label" for="model-exam">Exam name (optional if subject chosen)</label>
+                                    <input class="form-control" id="model-exam" name="examTag" maxlength="140"></div>
+                                <div class="mb-3"><label class="form-label" for="model-version">Version (optional)</label>
+                                    <input class="form-control" id="model-version" name="versionLabel" maxlength="60"></div>
+                            </div>
+                            <div id="paper-fields" hidden>
+                                <div class="mb-3"><label class="form-label" for="paper-number">Paper number</label>
+                                    <input class="form-control" id="paper-number" name="paperNumber" type="number" min="1" step="1"></div>
+                                <div class="mb-3"><label class="form-label" for="paper-company">Company / PSU</label>
+                                    <input class="form-control" id="paper-company" name="company" maxlength="140"></div>
+                                <div class="mb-3"><label class="form-label" for="paper-role">Role or exam</label>
+                                    <input class="form-control" id="paper-role" name="roleOrExam" maxlength="140"></div>
+                                <div class="mb-3"><label class="form-label" for="paper-year">Year, if known</label>
+                                    <input class="form-control" id="paper-year" name="year" type="number" min="1950" max="2100"></div>
+                            </div>
+                            <div class="mb-3"><label class="form-label" for="asset-file">PDF file (up to 15 MB for now)</label>
+                                <input class="form-control" id="asset-file" name="file" type="file" accept=".pdf,application/pdf" required></div>
+                            <div class="mb-3"><label class="form-label" for="upload-course">Also link this draft to a course</label>
+                                <select class="form-select" name="courseId" id="upload-course"><option value="">No course link yet</option></select></div>
+                            <button class="btn btn-primary" type="submit">Upload private draft</button>
+                        </form>
+                    </section>
+                </div>
+            </div>
+            <section class="panel mt-4" aria-labelledby="review-head">
+                <h2 id="review-head">5. Review and publish drafts</h2>
+                <p class="small alert alert-warning">Only approve material when you actually hold distribution rights. Retyping source content or removing watermarks is not copyright clearance.</p>
+                <form id="clearance-form" class="row g-3">
+                    <div class="col-md-6"><label class="form-label" for="review-asset">Draft document</label>
+                        <select class="form-select" name="assetId" id="review-asset" required><option value="">Choose a draft</option></select></div>
+                    <div class="col-md-6"><label class="form-label" for="license-kind">Rights basis</label>
+                        <select class="form-select" id="license-kind" name="licenseKind" required><option value="">Choose the documented basis</option><option value="owned">Our original content</option><option value="written-permission">Written permission received</option><option value="public-domain">Public domain verified</option><option value="compatible-license">License explicitly permits this use</option></select></div>
+                    <div class="col-12"><label class="form-label" for="rights-evidence">Rights proof / permission record</label>
+                        <textarea class="form-control" id="rights-evidence" name="evidence" minlength="12" maxlength="500" required placeholder="Where the approval or authorship record is held; do not paste passwords or secrets"></textarea></div>
+                    <div class="col-md-6"><label class="form-label" for="access-policy">Who may read it once published</label>
+                        <select class="form-select" id="access-policy" name="accessPolicy" required><option value="private-preview">Private draft only (cannot publish)</option><option value="authenticated-free">All logged-in students (free)</option><option value="entitled">Students with course access only</option></select></div>
+                    <div class="col-12">
+                        <div class="form-check"><input class="form-check-input" type="checkbox" id="attest" name="attest" required>
+                            <label class="form-check-label" for="attest">I confirm distribution rights have been independently verified.</label></div>
+                        <div class="form-check"><input class="form-check-input" type="checkbox" id="editorial" name="editorialApproved" required>
+                            <label class="form-check-label" for="editorial">I have checked the file, title and details for accuracy.</label></div>
+                    </div>
+                    <div class="col-12"><button class="btn btn-primary" type="submit">Record rights and editorial approval</button></div>
+                </form>
+                <h3 class="h6 mt-4">Uploaded documents</h3>
+                <ul id="asset-list" class="list-group" aria-live="polite"></ul>
+            </section>
+        </div>
+    </main>
+<!-- psu:footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-5">
+                    <p class="footer-brand mb-2">Finance PSU Guide</p>
+                    <p class="mb-0">Courses, chapter-wise practice questions and timed mock tests for PSU and government finance and accounting examinations.</p>
+                </div>
+                <nav class="col-6 col-md-3 offset-md-1" aria-label="Footer: explore">
+                    <h2>Explore</h2>
+                    <ul>
+                        <li><a href="/">Home</a></li>
+                    </ul>
+                </nav>
+                <nav class="col-6 col-md-3" aria-label="Footer: account">
+                    <h2>Account</h2>
+                    <ul>
+                        <li data-auth="in" hidden><a href="/dashboard/">Dashboard</a></li>
+                        <li data-auth="out"><a href="/accounts/login/">Log in</a></li>
+                        <li data-auth="out"><a href="/accounts/signup/">Create account</a></li>
+                    </ul>
+                </nav>
+            </div>
+            <p class="footer-bottom mb-0">&copy; 2026 Finance PSU Guide</p>
+        </div>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+            crossorigin="anonymous"></script>
+<!-- /psu:footer -->
+    <script src="/static/js/config.js"></script>
+    <script src="/static/js/psu-auth.js"></script>
+    <script src="/static/js/nav.js"></script>
+    <script src="/admin/bridge.js"></script>
+    <script type="module" src="/admin/app.js"></script>
+</body>
+</html>

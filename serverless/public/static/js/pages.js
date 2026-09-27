@@ -189,6 +189,113 @@
     },
   };
 
+  // Study Materials: published metadata from /api/catalog (never keys or drafts);
+  // every PDF open is authorized by the Worker + database for the CURRENT session.
+  const STUDY_KINDS = [["MCQ_PDF", "MCQs"], ["SUMMARY_PDF", "Summary"], ["MIND_MAP_PDF", "Mind map"]];
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+
+  async function openPdf(asset, button) {
+    const tab = window.open("about:blank", "_blank"); // before any await: not a blocked popup
+    button.disabled = true;
+    try {
+      const res = await PSU.apiFetch(`/api/assets/${encodeURIComponent(asset.id)}/pdf`);
+      if (!res) return tab && tab.close(); // leaving for the login page
+      if (!res.ok) {
+        if (tab) tab.close();
+        return show("warning", res.status === 404
+          ? "This document isn't available to your account. It may need course access."
+          : "We couldn't open this document. Please try again.");
+      }
+      // Loaded once into memory, never a lasting or shareable URL (D11.4).
+      const url = URL.createObjectURL(await res.blob());
+      if (tab) { tab.opener = null; tab.location.href = url; } else { window.location.href = url; }
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      if (tab) tab.close();
+      show("danger", loadError(err));
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function assetItem(asset, label) {
+    const li = el("li", "list-group-item d-flex justify-content-between align-items-center gap-2");
+    const text = el("span", "", label ? `${label}: ${asset.title}` : asset.title);
+    const button = el("button", "btn btn-outline-primary btn-sm", "Open PDF");
+    button.type = "button";
+    button.dataset.assetId = asset.id;
+    button.addEventListener("click", () => openPdf(asset, button));
+    li.append(text, button);
+    return li;
+  }
+
+  function comingSoon(label) {
+    const li = el("li", "list-group-item d-flex justify-content-between text-body-secondary");
+    li.append(el("span", "", label), el("span", "small", "Coming soon"));
+    return li;
+  }
+
+  function renderLibrary(root, assets) {
+    const section = (title) => {
+      const s = el("section", "panel");
+      s.append(el("h2", "", title));
+      root.append(s);
+      return s;
+    };
+    const study = section("Subject-wise material");
+    const chapters = new Map();
+    for (const a of assets.filter((x) => STUDY_KINDS.some(([k]) => k === x.kind))) {
+      if (!chapters.has(a.chapterId)) chapters.set(a.chapterId, { subject: a.subjectTitle, chapter: a.chapterTitle, items: [] });
+      chapters.get(a.chapterId).items.push(a);
+    }
+    if (!chapters.size) study.append(el("p", "empty-state", "Subject-wise MCQs, summaries and mind maps are coming soon."));
+    let lastSubject = null;
+    for (const { subject, chapter, items } of chapters.values()) {
+      if (subject !== lastSubject) study.append(el("h3", "h6 mt-3", subject));
+      lastSubject = subject;
+      const list = el("ul", "list-group mb-2");
+      list.setAttribute("aria-label", `${subject}: ${chapter}`);
+      list.append(el("li", "list-group-item fw-semibold", chapter));
+      for (const [kind, label] of STUDY_KINDS) {
+        const found = items.filter((a) => a.kind === kind);
+        if (found.length) for (const a of found) list.append(assetItem(a, label));
+        else list.append(comingSoon(label));
+      }
+      study.append(list);
+    }
+    for (const [kind, title, empty] of [
+      ["PAPER_PDF", "Previous question papers", "Previous question papers are coming soon."],
+      ["MODEL_PDF", "Model questions", "Model question sets are coming soon."],
+    ]) {
+      const s = section(title);
+      const found = assets.filter((a) => a.kind === kind);
+      if (!found.length) { s.append(el("p", "empty-state", empty)); continue; }
+      const list = el("ul", "list-group");
+      for (const a of found) {
+        const p = a.paper;
+        list.append(assetItem(a, p ? [p.company, p.roleOrExam, p.year].filter(Boolean).join(" · ") : a.examTag || a.subjectTitle || ""));
+      }
+      s.append(list);
+    }
+  }
+
+  pages.library = async function library() {
+    let assets;
+    try {
+      const res = await fetch("/api/catalog", { credentials: "same-origin", cache: "no-store" });
+      if (!res.ok) throw Object.assign(new Error(`HTTP_${res.status}`), { kind: "server" });
+      assets = await res.json();
+    } catch (err) {
+      return show("danger", loadError(err.kind ? err : { kind: "network" }));
+    }
+    renderLibrary($("#library"), Array.isArray(assets) ? assets : []);
+  };
+
   const page = document.body.dataset.page;
   if (pages[page]) pages[page]();
 })();

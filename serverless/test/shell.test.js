@@ -52,7 +52,9 @@ describe.each(pages)("page $path", ({ path, html }) => {
   it("loads scripts in dependency order with no inline script or handler (CSP script-src 'self')", () => {
     const srcs = [...html.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]);
     for (const attrs of srcs) expect(attrs).toMatch(/\bsrc="/);
-    const order = ["bootstrap.bundle.min.js", "/static/js/config.js", "/static/js/psu-auth.js", "/static/js/nav.js", "/static/js/pages.js"];
+    const base = ["bootstrap.bundle.min.js", "/static/js/config.js", "/static/js/psu-auth.js", "/static/js/nav.js"];
+    // The owner CMS page: the auth bridge must exist before the (deferred) module runs.
+    const order = path === "/admin/" ? [...base, "/admin/bridge.js", "/admin/app.js"] : [...base, "/static/js/pages.js"];
     const at = order.map((s) => html.indexOf(s));
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
