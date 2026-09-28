@@ -172,7 +172,7 @@ main domain, DNS, live payments, approved client material, push or merge.
       single session. Screenshots + actual results → `tasks/evidence/cms-dev-2026-09-28-jpx/`.
 - [x] S4. Profile Worker CPU per route (local `wrangler pages dev`), optimize the hot path; PDFs stay behind
       the authenticated Worker (no direct R2 links). → vitest + before/after timings.
-- [ ] S5. `Cache-Control: immutable` for version-pinned `/static/vendor/pdfjs-6.3.289/*` only (never `/api/*`);
+- [x] S5. `Cache-Control: immutable` for version-pinned `/static/vendor/pdfjs-6.3.289/*` only (never `/api/*`);
       tap targets ≥ 24 px; retest 375 px layout on the redeployed preview.
 - [ ] S6. CSP unchanged (no `wasm-unsafe-eval`); document the JPEG-export alternative.
 - [ ] S7. F1/F3 production recommendations R1/R2: exact migration diff, rollback, security implications —
