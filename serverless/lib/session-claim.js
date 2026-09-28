@@ -55,7 +55,7 @@ export async function handleSessionClaim(request, env, { runClaim, waitUntil = (
   }
 }
 
-/** Production claim runner: Neon serverless driver over HTTP, as `psu_worker`. */
+/** Production claim runner: Neon SQL over HTTP (lib/neon-http.js), as `psu_worker`. */
 export function neonClaimRunner(env, neon) {
   // Checked per call, inside handleSessionClaim's try: a missing secret must fail
   // closed as a 503, never as an unhandled 500 with a stack trace.

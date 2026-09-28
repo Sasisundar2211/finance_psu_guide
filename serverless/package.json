@@ -10,9 +10,6 @@
     "dev": "npm run build && wrangler pages dev public --port 8788",
     "test": "vitest run"
   },
-  "dependencies": {
-    "@neondatabase/serverless": "1.1.0"
-  },
   "devDependencies": {
     "vitest": "5.0.2",
     "wrangler": "4.141.0"

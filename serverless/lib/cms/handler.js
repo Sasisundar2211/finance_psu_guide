@@ -1,7 +1,7 @@
 // Owner CMS entry point for Pages Functions: /api/admin/*, /api/assets/*, /api/catalog.
 // Real adapters (Neon Auth session + current nonce, psu_worker, private R2); the core
 // service and router are the supplied, tested package code (lib/cms/*.mjs).
-import { neon } from "@neondatabase/serverless";
+import { neon } from "../neon-http.js";
 import { createCmsHttp } from "./http.mjs";
 import { createCmsAdapters, neonAuthSession } from "./neon-adapters.js";
 import { createCmsService } from "./service.mjs";

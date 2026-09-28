@@ -1,0 +1,11 @@
+bundle (all Functions, as Pages ships them): 225 KB
+┌─────────┬──────────────────────────────────┬────────┬──────────────┬─────────────────────┬─────────────┬─────────────┐
+│ (index) │ route                            │ status │ cold load ms │ cold 1st request ms │ warm p50 ms │ warm p99 ms │
+├─────────┼──────────────────────────────────┼────────┼──────────────┼─────────────────────┼─────────────┼─────────────┤
+│ 0       │ 'GET /api/auth/get-session'      │ 200    │ 13.44        │ 26.53               │ 0.035       │ 0.167       │
+│ 1       │ 'POST /api/session/claim'        │ 200    │ 12.92        │ 26.94               │ 0.084       │ 0.483       │
+│ 2       │ 'GET /api/catalog (30 items)'    │ 200    │ 12.9         │ 27.74               │ 0.325       │ 1.779       │
+│ 3       │ 'GET /api/assets/readable'       │ 200    │ 14.31        │ 27.2                │ 0.374       │ 1.536       │
+│ 4       │ 'GET /api/assets/:id/pdf (2 MB)' │ 200    │ 14.46        │ 30.53               │ 1.637       │ 4.064       │
+└─────────┴──────────────────────────────────┴────────┴──────────────┴─────────────────────┴─────────────┴─────────────┘
+control: Node's own first Request/Response with nothing loaded = 27.51 ms (Node-only; not present in workerd; subtract it from 'cold 1st request')
