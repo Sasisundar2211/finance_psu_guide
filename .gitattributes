@@ -16,3 +16,5 @@
 
 *.bat text eol=crlf
 *.ps1 text eol=crlf
+# Third-party files are verified byte-for-byte against published hashes: never convert line endings.
+serverless/public/static/vendor/** -text
