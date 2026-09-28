@@ -35,8 +35,10 @@ function setup({ session = SESSION, sqlImpl } = {}) {
   });
   const fetchSession = vi.fn(async () => session);
   const env = { CMS_BUCKET: bucket(), CMS_R2_PREFIX: "dev" };
-  const send = (path, { method = "GET", nonce = N, origin = ORIGIN, body, type } = {}) => {
+  const send = (path, { method = "GET", nonce = N, origin = ORIGIN, body, type,
+                        cookie = "__Secure-neon-auth.session_token=tok.sig" } = {}) => {
     const headers = new Headers();
+    if (cookie) headers.set("cookie", cookie);
     if (nonce) headers.set("x-psu-session", nonce);
     if (origin) headers.set("origin", origin);
     if (type) headers.set("content-type", type);
@@ -97,6 +99,16 @@ describe("identity: Neon Auth session + current nonce, fail closed", () => {
     }
     expect(t.calls.every((c) => c.fn === "cms_nonce_superseded")).toBe(true);
     expect(t.env.CMS_BUCKET.get).not.toHaveBeenCalled();
+  });
+
+  // R1: without a Neon Auth session cookie there is nothing to have been displaced; no DB call.
+  it("no Neon Auth cookie (scripted caller, random nonce) → 401 with no DB call", async () => {
+    for (const cookie of [null, "analytics=1", "x__Secure-neon-auth.session_token=forged"]) {
+      const t = setup({ session: null, sqlImpl: () => [{ r: true }] });
+      const res = await t.send("/api/assets/readable", { cookie });
+      expect(res.status).toBe(401);
+      expect(t.sql).not.toHaveBeenCalled();
+    }
   });
 
   it("superseded-nonce lookup failing → still 401 (fail closed, no 500)", async () => {

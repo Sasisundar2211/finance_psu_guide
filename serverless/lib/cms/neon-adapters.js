@@ -65,8 +65,13 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
         // (D20: session_conflict); the claim Worker revoked this cookie, so only the
         // nonce tells a displaced browser from an expired one (migration 0004). Both
         // answers deny access; a failed lookup falls back to 401.
+        // R1: only a browser that still sends a Neon Auth session cookie (a displaced one keeps
+        // its revoked cookie) can be "displaced"; a cookie-less caller gets 401 with no DB call,
+        // so random-nonce requests cannot wake the database.
         let superseded = false;
-        try { superseded = (await call("cms_nonce_superseded", [nonce], { proof: false })) === true; } catch { /* 401 */ }
+        if (/(?:^|;\s*)__Secure-neon-auth\.session_token=/.test(request.headers.get("cookie") || "")) {
+          try { superseded = (await call("cms_nonce_superseded", [nonce], { proof: false })) === true; } catch { /* 401 */ }
+        }
         if (superseded) throw new CmsError("SESSION_CONFLICT", 409, "Signed in on another device");
         throw new CmsError("UNAUTHORIZED", 401, "Please log in again");
       }
