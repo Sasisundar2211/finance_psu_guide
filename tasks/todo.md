@@ -156,3 +156,25 @@ main domain, DNS, live payments or merge to `main`.
 - Cleanup: owner grant revoked (verified 403), run `f20e9a` accounts/content/R2 object deleted
   (verified empty), `cms.audit` kept. Local password copies deleted.
 - Matrix: CL-07, CL-09, CL-12 PASS (dev); CL-06, CL-10 BLOCKED on client; rest PARTIAL.
+
+---
+
+## Approved next development stage (client directive 2026-09-28 ~19:00 IST) — branch `build/owner-cms-dev`
+
+Scope: `cms-dev` preview alias, Neon `phase9-development`, R2 `finance-psu-content-dev` only. No production,
+main domain, DNS, live payments, approved client material, push or merge.
+
+- [x] S1. Deploy `cc5ccf0` (JPEG 2000/JBIG2 fix `306e98b`) to `cms-dev` only; record deployment id;
+      keep `94334018` (`e4fc36a`) as known-good rollback target (not deleted). → alias serves new reader files.
+- [x] S2. One temporary audited owner grant (`neon_dev.py grant-owner --by <approver>`); disposable verified
+      `@example.com` accounts; labelled synthetic JPEG 2000 / JBIG2 fixtures. Revoke + remove immediately after S3.
+- [x] S3. Hosted tests: authorized render (JPX, JBIG2), print, no Download, unauthorized denial, unpublish,
+      single session. Screenshots + actual results → `tasks/evidence/cms-dev-2026-09-28-jpx/`.
+- [ ] S4. Profile Worker CPU per route (local `wrangler pages dev`), optimize the hot path; PDFs stay behind
+      the authenticated Worker (no direct R2 links). → vitest + before/after timings.
+- [ ] S5. `Cache-Control: immutable` for version-pinned `/static/vendor/pdfjs-6.3.289/*` only (never `/api/*`);
+      tap targets ≥ 24 px; retest 375 px layout on the redeployed preview.
+- [ ] S6. CSP unchanged (no `wasm-unsafe-eval`); document the JPEG-export alternative.
+- [ ] S7. F1/F3 production recommendations R1/R2: exact migration diff, rollback, security implications —
+      document only, no production migration.
+- [ ] S8. Acceptance matrix + per-subtask report (time, commit, tests, evidence).
