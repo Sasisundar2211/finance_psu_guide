@@ -211,4 +211,20 @@ production, DNS, push/merge, client content or payments.
 - [x] N4. P5: print layout fix; print-layout + reader-security regression.
 - [x] N5. PDFs stay Worker-streamed; CPU/quota measured over a whole day (script + result).
 - [x] N6. Proposal: automatic expiry / independent cleanup for temporary dev owner grants.
-- [ ] N7. Per-subtask report + acceptance matrix.
+- [x] N7. Per-subtask report + acceptance matrix.
+
+### Review (2026-09-29 01:30 → 04:05 IST)
+
+| Subtask | Completed (IST) | Commit | Tests | Evidence |
+|---|---|---|---|---|
+| N1 R1a in dev | code 01:55; hosted 02:17 | `4310128` (+ evidence `1e87572`), deployed `aa760ab2` | vitest 194/194; hosted E1–E9 36/0 (incl. E6 recovery, E7 Google start); displaced browser → `session_conflict`; anonymous public 200, cookie-less/forged 401 | `tasks/evidence/r1-2026-09-29/` |
+| N2 R2 / 0005 | backup 02:37:58; applied 02:40:29; post-rehearsal 02:45:21 | `5da4ead` | SQL 79/79; restore digest-identical (21 tables) before and after; E1–E9 36/0 after apply | `tasks/evidence/r2-2026-09-29/`, backup `D:\financepsu-backups\2026-09-29\` |
+| N3 rate limiting | 03:08 | `1f84de5` | docs + read-only API verified | `tasks/reviews/rate-limiting-proposal.md` |
+| N4 P5 print | code 02:05; hosted 02:15 | `66304a2` (+ `1e87572`) | print 24/24 one sheet (control reproduces bug); vitest 196/196; hosted reader denial checks | `tasks/evidence/p5-print-2026-09-29/` |
+| N5 whole-day usage | 03:47 | `18ddb55` | 24 h report; p99 18.61 → 8.37 ms (split at fix) | `tasks/evidence/usage-day-2026-09-29/` |
+| N6 owner-grant expiry | 04:00 | `811b195` | SQL 8/8 new, mutation-probed; suite 87/87 | `tasks/reviews/owner-grant-expiry-proposal.md` |
+| N7 matrix + report | 04:05 | this commit | — | `tasks/ACCEPTANCE_MATRIX.md` |
+
+Disclosures: one unexplained single vitest failure right after a mutation-check file swap (8 clean reruns
+after); the whole-day numbers are test traffic only; zone ruleset contents unreadable with the wrangler token.
+No owner grant was used in this stage. Production, DNS, payments, client content untouched; nothing pushed.
