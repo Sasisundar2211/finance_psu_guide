@@ -175,6 +175,6 @@ main domain, DNS, live payments, approved client material, push or merge.
 - [x] S5. `Cache-Control: immutable` for version-pinned `/static/vendor/pdfjs-6.3.289/*` only (never `/api/*`);
       tap targets ≥ 24 px; retest 375 px layout on the redeployed preview.
 - [x] S6. CSP unchanged (no `wasm-unsafe-eval`); document the JPEG-export alternative.
-- [ ] S7. F1/F3 production recommendations R1/R2: exact migration diff, rollback, security implications —
+- [x] S7. F1/F3 production recommendations R1/R2: exact migration diff, rollback, security implications —
       document only, no production migration.
 - [ ] S8. Acceptance matrix + per-subtask report (time, commit, tests, evidence).

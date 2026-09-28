@@ -1,0 +1,52 @@
+diff --git a/serverless/lib/cms/neon-adapters.js b/serverless/lib/cms/neon-adapters.js
+index e937067..8c4bcbe 100644
+--- a/serverless/lib/cms/neon-adapters.js
++++ b/serverless/lib/cms/neon-adapters.js
+@@ -65,8 +65,13 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
+         // (D20: session_conflict); the claim Worker revoked this cookie, so only the
+         // nonce tells a displaced browser from an expired one (migration 0004). Both
+         // answers deny access; a failed lookup falls back to 401.
++        // R1: only a browser that still sends a Neon Auth session cookie (a displaced one keeps
++        // its revoked cookie) can be "displaced"; a cookie-less caller gets 401 with no DB call,
++        // so random-nonce requests cannot wake the database.
+         let superseded = false;
+-        try { superseded = (await call("cms_nonce_superseded", [nonce], { proof: false })) === true; } catch { /* 401 */ }
++        if (/(?:^|;\s*)__Secure-neon-auth\.session_token=/.test(request.headers.get("cookie") || "")) {
++          try { superseded = (await call("cms_nonce_superseded", [nonce], { proof: false })) === true; } catch { /* 401 */ }
++        }
+         if (superseded) throw new CmsError("SESSION_CONFLICT", 409, "Signed in on another device");
+         throw new CmsError("UNAUTHORIZED", 401, "Please log in again");
+       }
+diff --git a/serverless/test/cms-worker.test.js b/serverless/test/cms-worker.test.js
+index 68bcae8..be3e710 100644
+--- a/serverless/test/cms-worker.test.js
++++ b/serverless/test/cms-worker.test.js
+@@ -35,8 +35,10 @@ function setup({ session = SESSION, sqlImpl } = {}) {
+   });
+   const fetchSession = vi.fn(async () => session);
+   const env = { CMS_BUCKET: bucket(), CMS_R2_PREFIX: "dev" };
+-  const send = (path, { method = "GET", nonce = N, origin = ORIGIN, body, type } = {}) => {
++  const send = (path, { method = "GET", nonce = N, origin = ORIGIN, body, type,
++                        cookie = "__Secure-neon-auth.session_token=tok.sig" } = {}) => {
+     const headers = new Headers();
++    if (cookie) headers.set("cookie", cookie);
+     if (nonce) headers.set("x-psu-session", nonce);
+     if (origin) headers.set("origin", origin);
+     if (type) headers.set("content-type", type);
+@@ -99,6 +101,16 @@ describe("identity: Neon Auth session + current nonce, fail closed", () => {
+     expect(t.env.CMS_BUCKET.get).not.toHaveBeenCalled();
+   });
+ 
++  // R1: without a Neon Auth session cookie there is nothing to have been displaced; no DB call.
++  it("no Neon Auth cookie (scripted caller, random nonce) → 401 with no DB call", async () => {
++    for (const cookie of [null, "analytics=1", "x__Secure-neon-auth.session_token=forged"]) {
++      const t = setup({ session: null, sqlImpl: () => [{ r: true }] });
++      const res = await t.send("/api/assets/readable", { cookie });
++      expect(res.status).toBe(401);
++      expect(t.sql).not.toHaveBeenCalled();
++    }
++  });
++
+   it("superseded-nonce lookup failing → still 401 (fail closed, no 500)", async () => {
+     const t = setup({ session: null, sqlImpl: () => { throw new Error("neon down"); } });
+     expect((await t.send("/api/admin/catalog")).status).toBe(401);
