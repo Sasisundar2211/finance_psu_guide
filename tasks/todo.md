@@ -209,6 +209,6 @@ production, DNS, push/merge, client content or payments.
 - [x] N2. R2: review 0005; verified dev backup; apply to `phase9-development` only; measure; rehearse rollback.
 - [x] N3. Rate limiting: verify plan availability, pages.dev coverage, sensitive routes → proposal only.
 - [x] N4. P5: print layout fix; print-layout + reader-security regression.
-- [ ] N5. PDFs stay Worker-streamed; CPU/quota measured over a whole day (script + result).
+- [x] N5. PDFs stay Worker-streamed; CPU/quota measured over a whole day (script + result).
 - [ ] N6. Proposal: automatic expiry / independent cleanup for temporary dev owner grants.
 - [ ] N7. Per-subtask report + acceptance matrix.

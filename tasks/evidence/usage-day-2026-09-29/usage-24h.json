@@ -1,0 +1,182 @@
+{
+  "window": {
+    "a": "aca9188f85e215996f476f76804b3a67",
+    "s": "2026-09-27T22:13:20Z",
+    "e": "2026-09-28T22:13:20Z"
+  },
+  "data": {
+    "hourly": [
+      {
+        "dimensions": {
+          "datetimeHour": "2026-09-28T08:00:00Z"
+        },
+        "quantiles": {
+          "cpuTimeP50": 6167,
+          "cpuTimeP99": 10047
+        },
+        "sum": {
+          "errors": 0,
+          "requests": 6
+        }
+      },
+      {
+        "dimensions": {
+          "datetimeHour": "2026-09-28T13:00:00Z"
+        },
+        "quantiles": {
+          "cpuTimeP50": 3875,
+          "cpuTimeP99": 19479
+        },
+        "sum": {
+          "errors": 0,
+          "requests": 45
+        }
+      },
+      {
+        "dimensions": {
+          "datetimeHour": "2026-09-28T17:00:00Z"
+        },
+        "quantiles": {
+          "cpuTimeP50": 5962,
+          "cpuTimeP99": 12640
+        },
+        "sum": {
+          "errors": 0,
+          "requests": 22
+        }
+      },
+      {
+        "dimensions": {
+          "datetimeHour": "2026-09-28T18:00:00Z"
+        },
+        "quantiles": {
+          "cpuTimeP50": 3998,
+          "cpuTimeP99": 9196
+        },
+        "sum": {
+          "errors": 0,
+          "requests": 106
+        }
+      },
+      {
+        "dimensions": {
+          "datetimeHour": "2026-09-28T20:00:00Z"
+        },
+        "quantiles": {
+          "cpuTimeP50": 2653,
+          "cpuTimeP99": 8370
+        },
+        "sum": {
+          "errors": 0,
+          "requests": 50
+        }
+      },
+      {
+        "dimensions": {
+          "datetimeHour": "2026-09-28T21:00:00Z"
+        },
+        "quantiles": {
+          "cpuTimeP50": 2703,
+          "cpuTimeP99": 5519
+        },
+        "sum": {
+          "errors": 0,
+          "requests": 30
+        }
+      }
+    ],
+    "r2ops": [
+      {
+        "dimensions": {
+          "actionType": "HeadBucket",
+          "bucketName": "finance-psu-content-dev"
+        },
+        "sum": {
+          "requests": 5
+        }
+      },
+      {
+        "dimensions": {
+          "actionType": "PutObject",
+          "bucketName": "finance-psu-content-dev"
+        },
+        "sum": {
+          "requests": 2
+        }
+      },
+      {
+        "dimensions": {
+          "actionType": "DeleteObject",
+          "bucketName": "finance-psu-content-dev"
+        },
+        "sum": {
+          "requests": 2
+        }
+      },
+      {
+        "dimensions": {
+          "actionType": "HeadObject",
+          "bucketName": "finance-psu-content-dev"
+        },
+        "sum": {
+          "requests": 2
+        }
+      },
+      {
+        "dimensions": {
+          "actionType": "GetObject",
+          "bucketName": "finance-psu-content-dev"
+        },
+        "sum": {
+          "requests": 15
+        }
+      }
+    ],
+    "r2size": [
+      {
+        "dimensions": {
+          "bucketName": "finance-psu-backups"
+        },
+        "max": {
+          "objectCount": 0,
+          "payloadSize": 0
+        }
+      },
+      {
+        "dimensions": {
+          "bucketName": "finance-psu-content"
+        },
+        "max": {
+          "objectCount": 0,
+          "payloadSize": 0
+        }
+      },
+      {
+        "dimensions": {
+          "bucketName": "finance-psu-content-dev"
+        },
+        "max": {
+          "objectCount": 2,
+          "payloadSize": 70786
+        }
+      }
+    ],
+    "total": [
+      {
+        "dimensions": {
+          "scriptName": "pages-worker--20053280-preview"
+        },
+        "quantiles": {
+          "cpuTimeP50": 3766,
+          "cpuTimeP90": 7439,
+          "cpuTimeP99": 12640,
+          "cpuTimeP999": 19479
+        },
+        "sum": {
+          "errors": 0,
+          "requests": 259
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+### before the S4 fix (Neon driver): 2026-09-27T22:28Z → 2026-09-28T18:28Z
+Pages Functions by script (preview vs production):
+  pages-worker--20053280-preview: requests 110 errors 0 | CPU ms p50 4.67 p90 8.91 p99 18.61 p99.9 19.48
+  total 110 requests = 132/day = 0.13 % of the Free 100,000/day; CPU limit 10 ms per invocation
+
+### after the S4 fix (neon-http; incl. R1a/P5 from 20:37Z): 2026-09-28T18:40Z → 22:40Z
+Pages Functions by script (preview vs production):
+  pages-worker--20053280-preview: requests 80 errors 0 | CPU ms p50 2.67 p90 4.55 p99 8.37 p99.9 8.37
+  total 80 requests = 480/day = 0.48 % of the Free 100,000/day; CPU limit 10 ms per invocation

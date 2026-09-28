@@ -1,0 +1,23 @@
+window 2026-09-27T22:13:20Z → 2026-09-28T22:13:20Z (24 h)
+
+Pages Functions by script (preview vs production):
+  pages-worker--20053280-preview: requests 259 errors 0 | CPU ms p50 3.77 p90 7.44 p99 12.64 p99.9 19.48
+  total 259 requests = 259/day = 0.26 % of the Free 100,000/day; CPU limit 10 ms per invocation
+
+Hours with traffic: 6 of 24
+  2026-09-28T08:00:00Z:     6 req, errors 0, CPU p50 6.17 p99 10.05 ms
+  2026-09-28T13:00:00Z:    45 req, errors 0, CPU p50 3.88 p99 19.48 ms
+  2026-09-28T17:00:00Z:    22 req, errors 0, CPU p50 5.96 p99 12.64 ms
+  2026-09-28T18:00:00Z:   106 req, errors 0, CPU p50 4.0 p99 9.2 ms
+  2026-09-28T20:00:00Z:    50 req, errors 0, CPU p50 2.65 p99 8.37 ms
+  2026-09-28T21:00:00Z:    30 req, errors 0, CPU p50 2.7 p99 5.52 ms
+
+R2 operations: Class A 4 (≈120/month = 0.012 %), Class B 22 (≈660/month = 0.007 %)
+  finance-psu-content-dev: DeleteObject 2
+  finance-psu-content-dev: GetObject 15
+  finance-psu-content-dev: HeadBucket 5
+  finance-psu-content-dev: HeadObject 2
+  finance-psu-content-dev: PutObject 2
+  storage finance-psu-backups: 0 objects, 0 B
+  storage finance-psu-content: 0 objects, 0 B
+  storage finance-psu-content-dev: 2 objects, 70786 B
