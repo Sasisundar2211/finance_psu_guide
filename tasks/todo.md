@@ -210,5 +210,5 @@ production, DNS, push/merge, client content or payments.
 - [x] N3. Rate limiting: verify plan availability, pages.dev coverage, sensitive routes → proposal only.
 - [x] N4. P5: print layout fix; print-layout + reader-security regression.
 - [x] N5. PDFs stay Worker-streamed; CPU/quota measured over a whole day (script + result).
-- [ ] N6. Proposal: automatic expiry / independent cleanup for temporary dev owner grants.
+- [x] N6. Proposal: automatic expiry / independent cleanup for temporary dev owner grants.
 - [ ] N7. Per-subtask report + acceptance matrix.
