@@ -128,7 +128,7 @@ function runLibrary({ catalog, readable, nonce = "n-1" }) {
   const root = make("div");
   const apiCalls = [];
   const psu = {
-    apiFetch: async (url) => { apiCalls.push(url); return readable === undefined ? null : new Response(JSON.stringify(readable)); },
+    apiFetch: async (url) => { apiCalls.push(url); return readable === undefined ? null : readable === 500 ? new Response("{}", { status: 500 }) : new Response(JSON.stringify(readable)); },
   };
   const store = new Map(nonce ? [["psu.session", nonce]] : []);
   const ctx = {
@@ -162,6 +162,14 @@ describe("library", () => {
     expect([link.textContent, link.href]).toEqual(["Open PDF", "/library/read/?id=a1"]);
     const locked = t.made.find((n) => n.dataset.assetId === "a2");
     expect([locked.tag, locked.textContent]).toEqual(["span", "Course access required"]);
+  });
+
+  it("readable list failing (e.g. 0004 rolled back) → safe fallback: every item links to the reader", async () => {
+    const t = runLibrary({ catalog, readable: 500 });
+    await t.done;
+    expect(t.apiCalls).toEqual(["/api/assets/readable"]);
+    expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Open PDF")).toHaveLength(2);
+    expect(t.made.some((n) => n.textContent === "Course access required")).toBe(false);
   });
 
   it("signed-out visitors: no access lookup (no login redirect from a public page), reader links", async () => {

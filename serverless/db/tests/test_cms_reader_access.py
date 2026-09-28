@@ -6,8 +6,15 @@ Same harness as test_owner_cms.py (local throwaway PG 18, functions called as ps
 """
 import unittest
 import uuid
+from pathlib import Path
+
+import psycopg
 
 from test_owner_cms import CmsTestCase
+from test_profiles_session import OWNER, OWNER_PW, _dsn
+
+DOWN = Path(__file__).resolve().parent.parent / "rollback" / "0004_cms_reader_access.down.sql"
+UP = Path(__file__).resolve().parent.parent / "migrations" / "0004_cms_reader_access.sql"
 
 
 class ReadableListTests(CmsTestCase):
@@ -117,6 +124,56 @@ class SupersededNonceTests(CmsTestCase):
             c.execute("SET LOCAL ROLE psu_worker")
             with self.assertRaises(Exception):
                 c.execute("SELECT * FROM app_private.superseded_nonces").fetchall()
+
+
+class RollbackTests(CmsTestCase):
+    """0004 → down → 0004 on a throwaway database (as the migration owner, like neon_dev)."""
+
+    def run_as_owner(self, path):
+        with psycopg.connect(_dsn(self.dbname, OWNER, OWNER_PW), autocommit=True) as c:
+            c.execute(path.read_text(encoding="utf-8"))
+
+    def objects(self):
+        with self.connect() as c:
+            return c.execute("""SELECT to_regclass('app_private.superseded_nonces') IS NOT NULL,
+                to_regprocedure('app_private.cms_student_readable(uuid, uuid, uuid)') IS NOT NULL,
+                to_regprocedure('app_private.cms_nonce_superseded(uuid)') IS NOT NULL,
+                to_regprocedure('app_private.record_superseded_nonce()') IS NOT NULL,
+                EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = 'profiles_record_superseded_nonce')""").fetchone()
+
+    def test_down_removes_only_0004_and_everything_else_keeps_working(self):
+        owner = self.login(owner=True)
+        pub = self.published(owner)                       # 0003 data created before the rollback
+        u, _, n1 = self.login()
+        self.claim(u, self.make_session(u))               # one superseded nonce recorded
+        with psycopg.connect(_dsn(self.dbname, OWNER, OWNER_PW), autocommit=True) as c:  # as neon_dev does
+            c.execute("CREATE SCHEMA IF NOT EXISTS psu_meta; CREATE TABLE IF NOT EXISTS psu_meta.applied_migrations "
+                      "(name text PRIMARY KEY, sha256 text); INSERT INTO psu_meta.applied_migrations VALUES "
+                      "('0003_owner_cms.sql','x'), ('0004_cms_reader_access.sql','y') ON CONFLICT DO NOTHING")
+
+        self.run_as_owner(DOWN)
+        self.assertEqual(self.objects(), (False,) * 5)
+        with self.connect() as c:
+            ledger = [r[0] for r in c.execute("SELECT name FROM psu_meta.applied_migrations ORDER BY 1")]
+        self.assertEqual(ledger, ["0003_owner_cms.sql"], "only 0004's ledger row is removed")
+
+        # 0001–0003 unaffected: logins, displacement, owner writes, student reads, data kept.
+        v, s1, m1 = self.login()
+        status, m2 = self.claim(v, self.make_session(v))
+        self.assertEqual(status, "ok")
+        self.assertRefused(lambda: self.worker("cms_student_asset_key", v, s1, m1, pub["id"]), "PSU01")
+        self.assertIsNotNone(self.worker("cms_student_asset_key", *self.login(), pub["id"]))
+        self.worker("cms_create_subject", *owner, "After rollback", "")
+
+        # A second run refuses (nothing to roll back); re-applying 0004 restores it.
+        with self.assertRaises(psycopg.Error):
+            self.run_as_owner(DOWN)
+        self.run_as_owner(UP)
+        self.assertEqual(self.objects(), (True,) * 5)
+        w, _, k1 = self.login()
+        self.claim(w, self.make_session(w))
+        self.assertTrue(self.worker("cms_nonce_superseded", k1))
+        self.assertFalse(self.worker("cms_nonce_superseded", n1), "history before the rollback is not restored")
 
 
 if __name__ == "__main__":
