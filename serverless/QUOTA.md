@@ -10,6 +10,13 @@
 - On exhaustion, Cloudflare serves **Error 1027** ("fail closed"), or "fail open" serves static assets instead. Neither setting bypasses authorization here: all authorization lives in Neon (RLS and server-only functions), and `/api/*` has no static fallback.
 - **Not counted:** Neon Data API calls (protected reads, mock checkpoint/submit, order status, listings), Neon Auth itself when reached through the proxy (the proxy invocation is what counts), and direct R2 GETs of presigned URLs.
 
+## Update 2026-09-28: measured on the dev preview
+
+Hosted analytics and the CMS as built: `tasks/evidence/usage-perf-2026-09-28/usage-and-performance.md`.
+Two corrections to the model below: (1) the CMS **streams PDF bytes through the Worker**
+(`/api/assets/<id>/pdf`), so each open costs 1 Worker request + 1 R2 read — not a free presigned R2 GET;
+(2) measured Worker CPU p99 ≈ 10 ms, at the Free per-request limit.
+
 ## Measured: authentication (D31.1 proxy + D31.2 claim)
 
 | Journey | Worker requests | Upstream subrequests | Data API |

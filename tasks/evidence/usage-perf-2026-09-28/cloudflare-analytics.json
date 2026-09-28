@@ -1,0 +1,150 @@
+{
+ "pagesFunctions": [
+  {
+   "dimensions": {
+    "date": "2026-09-27",
+    "scriptName": "pages-worker--20053280-preview"
+   },
+   "quantiles": {
+    "cpuTimeP50": 3889,
+    "cpuTimeP99": 10611,
+    "durationP50": 0.042408124,
+    "durationP99": 0.20821925
+   },
+   "sum": {
+    "errors": 0,
+    "requests": 284,
+    "subrequests": 540
+   }
+  },
+  {
+   "dimensions": {
+    "date": "2026-09-28",
+    "scriptName": "pages-worker--20053280-preview"
+   },
+   "quantiles": {
+    "cpuTimeP50": 6792,
+    "cpuTimeP99": 10047,
+    "durationP50": 0.010047,
+    "durationP99": 0.16628775
+   },
+   "sum": {
+    "errors": 0,
+    "requests": 5,
+    "subrequests": 2
+   }
+  }
+ ],
+ "r2Storage": [
+  {
+   "dimensions": {
+    "bucketName": "finance-psu-content-dev",
+    "date": "2026-09-28"
+   },
+   "max": {
+    "metadataSize": 0,
+    "objectCount": 0,
+    "payloadSize": 0
+   }
+  },
+  {
+   "dimensions": {
+    "bucketName": "finance-psu-content",
+    "date": "2026-09-28"
+   },
+   "max": {
+    "metadataSize": 0,
+    "objectCount": 0,
+    "payloadSize": 0
+   }
+  },
+  {
+   "dimensions": {
+    "bucketName": "finance-psu-backups",
+    "date": "2026-09-28"
+   },
+   "max": {
+    "metadataSize": 0,
+    "objectCount": 0,
+    "payloadSize": 0
+   }
+  },
+  {
+   "dimensions": {
+    "bucketName": "finance-psu-content",
+    "date": "2026-09-27"
+   },
+   "max": {
+    "metadataSize": 0,
+    "objectCount": 0,
+    "payloadSize": 0
+   }
+  },
+  {
+   "dimensions": {
+    "bucketName": "finance-psu-content-dev",
+    "date": "2026-09-27"
+   },
+   "max": {
+    "metadataSize": 34,
+    "objectCount": 1,
+    "payloadSize": 1451
+   }
+  },
+  {
+   "dimensions": {
+    "bucketName": "finance-psu-backups",
+    "date": "2026-09-27"
+   },
+   "max": {
+    "metadataSize": 0,
+    "objectCount": 0,
+    "payloadSize": 0
+   }
+  },
+  {
+   "dimensions": {
+    "bucketName": "finance-psu-content",
+    "date": "2026-09-26"
+   },
+   "max": {
+    "metadataSize": 0,
+    "objectCount": 0,
+    "payloadSize": 0
+   }
+  },
+  {
+   "dimensions": {
+    "bucketName": "finance-psu-backups",
+    "date": "2026-09-26"
+   },
+   "max": {
+    "metadataSize": 0,
+    "objectCount": 0,
+    "payloadSize": 0
+   }
+  },
+  {
+   "dimensions": {
+    "bucketName": "finance-psu-backups",
+    "date": "2026-09-25"
+   },
+   "max": {
+    "metadataSize": 0,
+    "objectCount": 0,
+    "payloadSize": 0
+   }
+  },
+  {
+   "dimensions": {
+    "bucketName": "finance-psu-content",
+    "date": "2026-09-25"
+   },
+   "max": {
+    "metadataSize": 0,
+    "objectCount": 0,
+    "payloadSize": 0
+   }
+  }
+ ]
+}
