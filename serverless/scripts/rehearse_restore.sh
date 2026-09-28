@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Backup → restore → rollback rehearsal (D26 restore testing; D31 Neon), DEVELOPMENT ONLY.
+#
+#   bash serverless/scripts/rehearse_restore.sh <workdir>
+#
+# 1. Refuses unless neon_dev.py confirms the target is Neon `phase9-development`.
+# 2. pg_dump --format=custom --no-owner --no-acl in a READ-ONLY session (D11.3/D26 flags).
+# 3. AES-256-CBC/PBKDF2 encryption (same openssl parameters as deploy/backup/entrypoint.sh);
+#    plaintext removed; wrong passphrase must fail.
+# 4. Decrypt and pg_restore --single-transaction --exit-on-error into a NEW disposable local
+#    PostgreSQL 18 container (isolated target; removed at the end).
+# 5. Verify: per-table row counts AND content digests equal the source (read-only),
+#    a sample entitlement query and a function call work on the copy.
+# 6. Rollback rehearsal on the copy: 0004 down → checks → 0004 up → checks.
+# Nothing is written to Neon, R2 or Cloudflare. Connection strings and the passphrase
+# are passed through the environment only and never printed.
+set -euo pipefail
+export MSYS_NO_PATHCONV=1   # Git Bash on Windows: do not rewrite container paths
+
+WORK="${1:?usage: rehearse_restore.sh <workdir>}"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/.." && pwd)"
+ROOT="$(cygpath -m "$ROOT" 2>/dev/null || echo "$ROOT")"
+PY="${PY:-python}"
+IMAGE="postgres:18-alpine"
+TARGET="psu-rehearsal-$(date +%s)"
+PORT="${REHEARSAL_PORT:-55433}"
+mkdir -p "$WORK"
+WORK="$(cd "$WORK" && pwd)"
+WORK_M="$(cygpath -m "$WORK" 2>/dev/null || echo "$WORK")"
+WORK="$WORK_M"   # native tools (openssl) cannot resolve MSYS mounts such as /tmp when conversion is off
+die() { echo "REHEARSAL FAILED: $*" >&2; exit 1; }
+step() { echo "[$(date +%H:%M:%S)] $*"; }
+cleanup() { docker rm -f "$TARGET" >/dev/null 2>&1 || true; rm -f "$WORK/dev.dump" "$WORK/.passphrase"; }
+trap cleanup EXIT
+
+step "1 guard: target must be phase9-development"
+( cd "$HERE" && "$PY" neon_dev.py verify ) | head -1 | grep -q "branch=phase9-development" || die "branch guard"
+PGURL="$(cd "$HERE" && "$PY" -c 'import neon_dev; print(neon_dev.load_env()["NEON_MIGRATION_DATABASE_URL"])')"
+export PGURL
+
+step "2 dump (read-only session, custom format, no owner, no acl)"
+docker run --rm -e PGURL -e PGOPTIONS="-c default_transaction_read_only=on" -v "$WORK_M:/out" "$IMAGE" \
+  sh -c 'pg_dump --version && pg_dump "$PGURL" --format=custom --no-owner --no-acl -f /out/dev.dump && pg_restore --list /out/dev.dump > /out/toc.txt' \
+  || die "pg_dump"
+# Source digests for verification (read-only): rows and an order-independent content hash per table.
+DIGEST_SQL="SELECT n.nspname||'.'||c.relname,
+  (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I.%I', n.nspname, c.relname), false, true, '')))[1]::text,
+  (xpath('/row/h/text()', query_to_xml(format('SELECT coalesce(md5(string_agg(md5(t::text), '''' ORDER BY md5(t::text))), ''empty'') AS h FROM %I.%I t', n.nspname, c.relname), false, true, '')))[1]::text
+FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind = 'r' AND n.nspname IN ('public','app_private','cms','neon_auth','psu_meta')
+ORDER BY 1"
+export DIGEST_SQL
+docker run --rm -e PGURL -e PGOPTIONS="-c default_transaction_read_only=on" -e DIGEST_SQL "$IMAGE" \
+  sh -c 'psql "$PGURL" -tA -F "|" -v ON_ERROR_STOP=1 -c "$DIGEST_SQL"' > "$WORK/source-digests.txt" || die "source digests"
+[ -s "$WORK/source-digests.txt" ] || die "source digests empty (query not run)"
+unset PGURL
+ls -l "$WORK/dev.dump" | awk '{print "   dump bytes:", $5}'
+
+step "3 encrypt (AES-256-CBC, PBKDF2), remove plaintext, decrypt, wrong passphrase refused"
+BACKUP_AES_PASSPHRASE="$(openssl rand -base64 36)"; export BACKUP_AES_PASSPHRASE
+PLAIN_SHA="$(sha256sum "$WORK/dev.dump" | cut -c1-64)"
+openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:BACKUP_AES_PASSPHRASE -in "$WORK/dev.dump" -out "$WORK/dev.dump.enc" || die "encrypt"
+rm -f "$WORK/dev.dump"
+[ "$(head -c 8 "$WORK/dev.dump.enc")" = "Salted__" ] || die "not an openssl salted file"
+if BACKUP_AES_PASSPHRASE="wrong-$RANDOM" openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_AES_PASSPHRASE \
+     -in "$WORK/dev.dump.enc" -out /dev/null 2>/dev/null; then die "wrong passphrase decrypted"; fi
+echo "   wrong passphrase: refused"
+openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_AES_PASSPHRASE -in "$WORK/dev.dump.enc" -out "$WORK/dev.dump" || die "decrypt"
+[ "$(sha256sum "$WORK/dev.dump" | cut -c1-64)" = "$PLAIN_SHA" ] || die "decrypted bytes differ"
+unset BACKUP_AES_PASSPHRASE
+echo "   decrypted sha256 matches the dump"
+
+step "4 restore into a NEW disposable PostgreSQL 18 ($TARGET, 127.0.0.1:$PORT)"
+docker run -d --name "$TARGET" -e POSTGRES_PASSWORD=rehearsal-local-only -p "127.0.0.1:$PORT:5432" "$IMAGE" >/dev/null
+for _ in $(seq 1 30); do docker exec "$TARGET" pg_isready -U postgres -q && break; sleep 1; done
+# Neon-only extension pg_session_jwt cannot exist on vanilla Postgres: excluded from the TOC,
+# and its auth.* functions stubbed exactly as db/tests/local_stubs.sql does.
+grep -vE "EXTENSION - pg_session_jwt|COMMENT - EXTENSION pg_session_jwt" "$WORK/toc.txt" > "$WORK/toc.filtered"
+cat > "$WORK/pre.sql" <<'SQL'
+DO $$ DECLARE r text; BEGIN
+  FOREACH r IN ARRAY ARRAY['neon_auth','authenticated','anonymous','psu_worker','authenticator','neon_service','neondb_owner'] LOOP
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN EXECUTE format('CREATE ROLE %I NOLOGIN', r); END IF;
+  END LOOP; END $$;
+CREATE SCHEMA auth;
+CREATE FUNCTION auth.user_id() RETURNS text LANGUAGE sql STABLE
+AS $$ SELECT nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub' $$;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE
+AS $$ SELECT CASE WHEN auth.user_id() ~* '^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$' THEN auth.user_id()::uuid END $$;
+SQL
+docker exec "$TARGET" createdb -U postgres restored
+for f in dev.dump toc.filtered pre.sql; do docker cp "$WORK/$f" "$TARGET:/tmp/$f" >/dev/null; done
+docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/pre.sql || die "target preparation"
+docker exec "$TARGET" pg_restore -U postgres -d restored --no-owner --no-acl --single-transaction --exit-on-error \
+  -L /tmp/toc.filtered /tmp/dev.dump || die "pg_restore (single transaction rolled back)"
+echo "   excluded TOC entries: $(( $(wc -l < "$WORK/toc.txt") - $(wc -l < "$WORK/toc.filtered") )) (pg_session_jwt + its comment)"
+
+step "5 verify the restored copy"
+q() { docker exec -e DIGEST_SQL "$TARGET" psql -U postgres -d restored -tA -F "|" -v ON_ERROR_STOP=1 -c "$1"; }
+q "$DIGEST_SQL" > "$WORK/restored-digests.txt"
+if diff -u "$WORK/source-digests.txt" "$WORK/restored-digests.txt" > "$WORK/digest-diff.txt"; then
+  echo "   $(wc -l < "$WORK/source-digests.txt") tables: row counts and content digests identical"
+else
+  die "restored data differs (see digest-diff.txt)"
+fi
+echo "   sample entitlement query: $(q "SELECT count(*) FROM cms.entitlements e JOIN cms.courses c ON c.id = e.course_id WHERE e.revoked_at IS NULL") active grants"
+echo "   sample identity query (users with a claimed session): $(q "SELECT count(*) FROM neon_auth.\"user\" u JOIN public.profiles p ON p.user_id = u.id WHERE p.active_session_id IS NOT NULL")"
+echo "   published catalog function: $(q "SELECT jsonb_array_length(app_private.cms_published_catalog())") items"
+echo "   migration ledger: $(q "SELECT string_agg(name, ',' ORDER BY name) FROM psu_meta.applied_migrations")"
+
+step "6 rollback rehearsal on the copy: 0004 down → up"
+objs="SELECT (to_regclass('app_private.superseded_nonces') IS NOT NULL)::int + (to_regprocedure('app_private.cms_student_readable(uuid,uuid,uuid)') IS NOT NULL)::int + (to_regprocedure('app_private.cms_nonce_superseded(uuid)') IS NOT NULL)::int + (EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='profiles_record_superseded_nonce'))::int"
+docker cp "$ROOT/db/rollback/0004_cms_reader_access.down.sql" "$TARGET:/tmp/down.sql" >/dev/null
+docker cp "$ROOT/db/migrations/0004_cms_reader_access.sql" "$TARGET:/tmp/up.sql" >/dev/null
+echo "   before: $(q "$objs")/4 objects"
+docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down.sql || die "down"
+[ "$(q "$objs")" = "0" ] || die "down left objects behind"
+echo "   after down: 0/4 objects; ledger: $(q "SELECT string_agg(name, ',' ORDER BY name) FROM psu_meta.applied_migrations")"
+echo "   0003 still works after down: $(q "SELECT jsonb_array_length(app_private.cms_published_catalog())") catalog items"
+if docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down.sql >/dev/null 2>&1; then die "second down should refuse"; fi
+echo "   second down: refused"
+docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up.sql || die "re-apply"
+[ "$(q "$objs")" = "4" ] || die "re-apply incomplete"
+echo "   after re-apply: 4/4 objects"
+
+step "REHEARSAL PASSED (disposable target removed on exit; nothing written to Neon/R2/Cloudflare)"
