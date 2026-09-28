@@ -177,4 +177,22 @@ main domain, DNS, live payments, approved client material, push or merge.
 - [x] S6. CSP unchanged (no `wasm-unsafe-eval`); document the JPEG-export alternative.
 - [x] S7. F1/F3 production recommendations R1/R2: exact migration diff, rollback, security implications —
       document only, no production migration.
-- [ ] S8. Acceptance matrix + per-subtask report (time, commit, tests, evidence).
+- [x] S8. Acceptance matrix + per-subtask report (time, commit, tests, evidence).
+
+### Review (2026-09-28 19:03 → 2026-09-29 00:55 IST)
+
+| Subtask | Completed (IST) | Commit | Tests | Evidence |
+|---|---|---|---|---|
+| S1 deploy fix to cms-dev | 09-28 19:07:36 | `cc5ccf0` deployed → `790f00ca` (rollback `94334018` kept); record `058e76d` | alias SHA-256 = local; CSP unchanged; vitest 176/176 | `tasks/evidence/cms-dev-2026-09-28-jpx/hosted-jpx-jbig2-results.md` |
+| S2 owner grant + synthetic fixtures | grant 19:12:03; revoke 22:56:32; cleanup 22:59:20 | `058e76d` | baseline = after-cleanup counts; R2 key absent | same file, "S2" + "Cleanup" |
+| S3 hosted tests | 09-28 22:55 | `058e76d` | 15/15 PASS (render, print, no Download, denial, unpublish, single session) | same file, `screenshots/J01–J14` |
+| S4 CPU p99 | code 09-28 23:39; hosted 09-29 00:04 | `91f70d1`, evidence `cead44d` | neon-http 12 + vitest 188/188; real-endpoint check; E1–E9 36/0; CF p99 10.80 → 8.23 ms | `tasks/evidence/perf-2026-09-28/cpu-profile.md`, `hosted-after.md` |
+| S5 caching + tap targets | code 09-28 23:55; deployed `bea875f9` 23:58:52; retest 09-29 00:06 | `8f892b6`, evidence `cead44d` | build-config 5 + vitest 193/193; served headers; 375 px 30–31 px | `perf-2026-09-28/hosted-after.md`, `screenshots/M-375-*` |
+| S6 CSP / JPEG alternative | 09-29 00:14 | `41e426b` | CSP guard test | `tasks/content-acceptance/JPEG2000-CSP-DECISION.md` |
+| S7 R1/R2 | 09-29 00:52 | `d984b6d` | SQL 79/79 (PG 18.6, incl. 4 for 0005); R1a patch 194/194 then reverted | `tasks/reviews/0004-production-r1-r2.md`, `R1-worker-nonce-lookup.patch`, `serverless/db/proposed/` |
+| S8 matrix + report | 09-29 00:58 | this commit | — | `tasks/ACCEPTANCE_MATRIX.md` |
+
+Disclosures: session interruption 19:17–22:45 kept the temporary owner grant live ~3.5 h longer; one S4
+commit was made before a gitleaks finding was read (false positive, pre-existing dummy password in
+`measure-quota.mjs`, not in the commit) — later commits are gated. Production, main domain, DNS, payments,
+client material untouched; nothing pushed or merged.

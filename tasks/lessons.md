@@ -18,3 +18,7 @@
 ## 2026-09-28 — A loose selector clicked a destructive button
 - **What happened:** during the hosted run, `click "#asset-list button.secondary:last-of-type"` hit **Unpublish** instead of "Link to course" (the confirm dialog was auto-accepted). Dev-only synthetic data; republished and disclosed in the evidence.
 - **Rule:** in browser automation, click only exact refs from a fresh `snapshot -i` (or an id/text-anchored selector), never a positional CSS selector — especially on pages with destructive buttons behind confirm dialogs.
+
+## 2026-09-28 — A secret scan that does not gate the commit is not a gate
+- **What happened:** `gitleaks …; git add …; git commit` ran in one chain; gitleaks reported 1 finding and the commit still happened (the finding was a pre-existing dummy test password, but that was only known afterwards).
+- **Rule:** make the commit conditional on the scan result (`scan | grep -q "no leaks found" && git commit …`), and read any finding before committing.
