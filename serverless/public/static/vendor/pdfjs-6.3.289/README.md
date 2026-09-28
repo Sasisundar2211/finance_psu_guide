@@ -13,3 +13,13 @@ Source: `https://cdn.jsdelivr.net/npm/pdfjs-dist@6.3.289/build/` (Apache-2.0, `L
 | `pdf.worker.min.mjs` | SHA-256 `8ab0e5e30031b4a06ecfddd5ae9562f0227f830ee7ec9ed1a968b134243d2386` |
 
 `test/reader.test.js` fails if either file changes.
+
+## Add-on data (added 2026-09-28)
+
+`wasm/`, `standard_fonts/`, `cmaps/`, `iccs/` from the same release (200 files, 3.5 MB), each verified
+against jsDelivr's published SHA-256 (`ADDONS-SHA256.txt`, checked by `test/reader.test.js`). The reader
+passes their folders to `getDocument` (`wasmUrl`, `standardFontDataUrl`, `cMapUrl`, `iccUrl`). Without
+them, JPEG 2000 and JBIG2 images rendered **blank** (hosted-content compatibility test,
+`tasks/content-acceptance/`). The CSP has no `'wasm-unsafe-eval'`, so PDF.js uses the pure-JavaScript
+`*_nowasm_fallback.js` decoders; the `.wasm` files are only used if that CSP is ever relaxed.
+Licences: `wasm/LICENSE_*`, `standard_fonts/LICENSE_*`.

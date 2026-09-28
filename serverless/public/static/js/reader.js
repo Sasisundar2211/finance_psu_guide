@@ -8,7 +8,20 @@
 // Loaded as a module after /static/vendor/pdfjs-6.3.289/pdf.min.mjs (globalThis.pdfjsLib).
 (function () {
   "use strict";
-  const WORKER_SRC = "/static/vendor/pdfjs-6.3.289/pdf.worker.min.mjs";
+  const VENDOR = "/static/vendor/pdfjs-6.3.289/";
+  const WORKER_SRC = VENDOR + "pdf.worker.min.mjs";
+  // Decoders and data PDF.js loads only when a document needs them. Without these,
+  // JPEG 2000 and JBIG2 (scanned papers) images render BLANK with no visible error, and
+  // non-embedded fonts fall back to system fonts. The CSP has no 'wasm-unsafe-eval', so
+  // PDF.js uses its pure-JavaScript fallbacks (*_nowasm_fallback.js) from the same folder.
+  const DOCUMENT_OPTIONS = {
+    isEvalSupported: false, // the CSP has no 'unsafe-eval'
+    wasmUrl: VENDOR + "wasm/",
+    standardFontDataUrl: VENDOR + "standard_fonts/",
+    cMapUrl: VENDOR + "cmaps/",
+    cMapPacked: true,
+    iccUrl: VENDOR + "iccs/",
+  };
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const ZOOM_STEP = 1.25;
   const MIN_SCALE = 0.25;
@@ -160,8 +173,7 @@
     try {
       const bytes = await loadPdfBytes(sourcePath());
       if (!bytes) return;
-      // isEvalSupported: false — the CSP has no 'unsafe-eval'.
-      pdfDoc = await pdfjsLib.getDocument({ data: bytes, isEvalSupported: false }).promise;
+      pdfDoc = await pdfjsLib.getDocument({ data: bytes, ...DOCUMENT_OPTIONS }).promise;
     } catch (error) {
       showStatus(
         error instanceof ViewerError

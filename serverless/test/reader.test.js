@@ -70,6 +70,19 @@ describe("reader page", () => {
     const sri = createHash("sha384").update(read("static/vendor/pdfjs-6.3.289/pdf.min.mjs")).digest("base64");
     expect(sri).toBe("z3N/QnTq7KUG0r5jEmpE9EQ2Yw9XQxeHTtq/XWs9uR7UDmdiZAI2xGZ7t151ou8z"); // Django's pin
   });
+
+  it("ships every PDF.js add-on file unmodified (jsDelivr SHA-256 manifest), incl. no-WASM decoders", () => {
+    const lines = read("static/vendor/pdfjs-6.3.289/ADDONS-SHA256.txt").toString("utf8").trim().split(/\r?\n/);
+    expect(lines.length).toBe(200);
+    for (const line of lines) {
+      const [name, hash] = line.split(" ");
+      const got = createHash("sha256").update(read(`static/vendor/pdfjs-6.3.289${name}`)).digest("base64");
+      expect(got, name).toBe(hash);
+    }
+    for (const f of ["openjpeg_nowasm_fallback.js", "jbig2_nowasm_fallback.js"]) {
+      expect(lines.some((l) => l.startsWith(`/wasm/${f} `)), f).toBe(true);
+    }
+  });
 });
 
 describe("reader.js", () => {
@@ -80,6 +93,13 @@ describe("reader.js", () => {
     expect(r.docs[0].data).toBeInstanceOf(Uint8Array);
     expect(r.docs[0].url).toBeUndefined();
     expect(r.docs[0].isEvalSupported).toBe(false);
+    // Image decoders / fonts / cmaps (JPEG 2000 + JBIG2 rendered blank without these).
+    expect(r.docs[0]).toMatchObject({
+      wasmUrl: "/static/vendor/pdfjs-6.3.289/wasm/",
+      standardFontDataUrl: "/static/vendor/pdfjs-6.3.289/standard_fonts/",
+      cMapUrl: "/static/vendor/pdfjs-6.3.289/cmaps/", cMapPacked: true,
+      iccUrl: "/static/vendor/pdfjs-6.3.289/iccs/",
+    });
     expect(r.pdfjsLib.GlobalWorkerOptions.workerSrc).toBe("/static/vendor/pdfjs-6.3.289/pdf.worker.min.mjs");
     expect(r.blobUrls).toHaveLength(0);
     expect(r.els["pdf-page-count"].textContent).toBe("2");
