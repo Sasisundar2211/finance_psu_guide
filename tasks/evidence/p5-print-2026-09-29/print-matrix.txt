@@ -1,0 +1,41 @@
+# Local render harness, production CSP, headless Chromium print (browse pdf). Control = committed CSS.
+# control, US Letter (the hosted J09 condition): the bug reproduces
+old-jpx-1280x900-default.pdf       sheets=2 img_on_sheet1=False heading_printed=True img_h=-/792pt
+# control, A4 (old-*-z*.pdf): 1 sheet but heading printed above the page
+old-dct-1280x900-z0.pdf            sheets=1 img_on_sheet1=True heading_printed=True img_h=738/843pt
+old-dct-375x812-z0.pdf             sheets=1 img_on_sheet1=True heading_printed=True img_h=344/843pt
+old-jbig2-1280x900-z0.pdf          sheets=1 img_on_sheet1=True heading_printed=True img_h=738/843pt
+old-jbig2-375x812-z0.pdf           sheets=1 img_on_sheet1=True heading_printed=True img_h=344/843pt
+old-jpx-1280x900-z0.pdf            sheets=1 img_on_sheet1=True heading_printed=True img_h=738/843pt
+old-jpx-375x812-z0.pdf             sheets=1 img_on_sheet1=True heading_printed=True img_h=344/843pt
+old-dct-1280x900-z2.pdf            sheets=1 img_on_sheet1=True heading_printed=True img_h=738/843pt
+old-dct-375x812-z2.pdf             sheets=1 img_on_sheet1=True heading_printed=True img_h=538/843pt
+old-jbig2-1280x900-z2.pdf          sheets=1 img_on_sheet1=True heading_printed=True img_h=738/843pt
+old-jbig2-375x812-z2.pdf           sheets=1 img_on_sheet1=True heading_printed=True img_h=538/843pt
+old-jpx-1280x900-z2.pdf            sheets=1 img_on_sheet1=True heading_printed=True img_h=738/843pt
+old-jpx-375x812-z2.pdf             sheets=1 img_on_sheet1=True heading_printed=True img_h=538/843pt
+# fixed: 3 codecs x 2 viewports x zoom (fit, 2x) x (A4, Letter)
+fixed-dct-1280x900-z0-a4.pdf       sheets=1 img_on_sheet1=True heading_printed=False img_h=738/843pt
+fixed-dct-1280x900-z0-letter.pdf   sheets=1 img_on_sheet1=True heading_printed=False img_h=738/792pt
+fixed-dct-1280x900-z2-a4.pdf       sheets=1 img_on_sheet1=True heading_printed=False img_h=739/843pt
+fixed-dct-1280x900-z2-letter.pdf   sheets=1 img_on_sheet1=True heading_printed=False img_h=739/792pt
+fixed-dct-375x812-z0-a4.pdf        sheets=1 img_on_sheet1=True heading_printed=False img_h=344/843pt
+fixed-dct-375x812-z0-letter.pdf    sheets=1 img_on_sheet1=True heading_printed=False img_h=344/792pt
+fixed-dct-375x812-z2-a4.pdf        sheets=1 img_on_sheet1=True heading_printed=False img_h=538/843pt
+fixed-dct-375x812-z2-letter.pdf    sheets=1 img_on_sheet1=True heading_printed=False img_h=538/792pt
+fixed-jbig2-1280x900-z0-a4.pdf     sheets=1 img_on_sheet1=True heading_printed=False img_h=738/843pt
+fixed-jbig2-1280x900-z0-letter.pdf sheets=1 img_on_sheet1=True heading_printed=False img_h=738/792pt
+fixed-jbig2-1280x900-z2-a4.pdf     sheets=1 img_on_sheet1=True heading_printed=False img_h=739/843pt
+fixed-jbig2-1280x900-z2-letter.pdf sheets=1 img_on_sheet1=True heading_printed=False img_h=739/792pt
+fixed-jbig2-375x812-z0-a4.pdf      sheets=1 img_on_sheet1=True heading_printed=False img_h=344/843pt
+fixed-jbig2-375x812-z0-letter.pdf  sheets=1 img_on_sheet1=True heading_printed=False img_h=344/792pt
+fixed-jbig2-375x812-z2-a4.pdf      sheets=1 img_on_sheet1=True heading_printed=False img_h=538/843pt
+fixed-jbig2-375x812-z2-letter.pdf  sheets=1 img_on_sheet1=True heading_printed=False img_h=538/792pt
+fixed-jpx-1280x900-z0-a4.pdf       sheets=1 img_on_sheet1=True heading_printed=False img_h=738/843pt
+fixed-jpx-1280x900-z0-letter.pdf   sheets=1 img_on_sheet1=True heading_printed=False img_h=738/792pt
+fixed-jpx-1280x900-z2-a4.pdf       sheets=1 img_on_sheet1=True heading_printed=False img_h=739/843pt
+fixed-jpx-1280x900-z2-letter.pdf   sheets=1 img_on_sheet1=True heading_printed=False img_h=739/792pt
+fixed-jpx-375x812-z0-a4.pdf        sheets=1 img_on_sheet1=True heading_printed=False img_h=344/843pt
+fixed-jpx-375x812-z0-letter.pdf    sheets=1 img_on_sheet1=True heading_printed=False img_h=344/792pt
+fixed-jpx-375x812-z2-a4.pdf        sheets=1 img_on_sheet1=True heading_printed=False img_h=538/843pt
+fixed-jpx-375x812-z2-letter.pdf    sheets=1 img_on_sheet1=True heading_printed=False img_h=538/792pt

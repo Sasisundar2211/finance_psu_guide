@@ -205,6 +205,12 @@ a { text-underline-offset: .18em; }
 #pdf-viewer:fullscreen #pdf-stage { flex: 1 1 auto; }
 @media print {
     body[data-page="reader"] header, body[data-page="reader"] footer, body[data-page="reader"] .breadcrumb { display: none !important; }
+    /* P5: the generic heading pushed the page image onto a second sheet. Hide it and fit the
+       rendered page into one printed page (aspect ratio kept, also when zoomed in). */
+    body[data-page="reader"] #reader-title { display: none !important; }
+    body[data-page="reader"] { min-height: 0 !important; }
+    body[data-page="reader"] .page-body { padding-block: 0 !important; }
     #pdf-stage { border: 0 !important; padding: 0 !important; overflow: visible !important; }
-    #pdf-canvas { max-width: 100%; height: auto; }
+    #pdf-canvas { width: auto !important; height: auto !important; max-width: 100% !important; max-height: 97vh !important;
+                  display: block; margin-inline: auto; break-inside: avoid; }
 }

@@ -199,3 +199,21 @@ describe("library", () => {
     expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Open PDF")).toHaveLength(2);
   });
 });
+
+// P5: printing must put the rendered page on the FIRST sheet (browser print verified in
+// tasks/evidence/p5-print-2026-09-29/); these pin the CSS that makes it so.
+describe("reader print layout (P5)", () => {
+  const css = read("static/css/site.css").toString("utf8");
+  const print = css.slice(css.indexOf("@media print"));
+  it("hides the generic heading, toolbar and site chrome when printing", () => {
+    expect(readerHtml).toContain('id="reader-title"');
+    expect(print).toMatch(/body\[data-page="reader"\] #reader-title \{ display: none !important; \}/);
+    expect(print).toMatch(/body\[data-page="reader"\] header, body\[data-page="reader"\] footer/);
+    expect(readerHtml).toMatch(/class="pdf-toolbar d-print-none/);
+  });
+  it("fits the page into one printed sheet (no min-height, no padding, canvas capped to the page)", () => {
+    expect(print).toMatch(/body\[data-page="reader"\] \{ min-height: 0 !important; \}/);
+    expect(print).toMatch(/\.page-body \{ padding-block: 0 !important; \}/);
+    expect(print).toMatch(/#pdf-canvas \{[^}]*max-height: 97vh !important;[^}]*break-inside: avoid;/);
+  });
+});
