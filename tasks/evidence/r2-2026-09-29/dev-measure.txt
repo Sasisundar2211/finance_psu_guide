@@ -1,0 +1,24 @@
+rows in superseded_nonces: 14
+index: CREATE INDEX superseded_nonces_superseded_at_idx ON app_private.superseded_nonces USING btree (superseded_at)
+psu_worker can read table: False
+ledger: 0001_profiles_session.sql,0002_request_uid.sql,0003_owner_cms.sql,0004_cms_reader_access.sql,0005_superseded_nonces_index.sql
+-- planner default:
+Delete on superseded_nonces  (cost=0.00..1.25 rows=0 width=0) (actual time=0.014..0.014 rows=0.00 loops=1)
+  Buffers: shared hit=1
+  ->  Seq Scan on superseded_nonces  (cost=0.00..1.25 rows=5 width=6) (actual time=0.013..0.013 rows=0.00 loops=1)
+        Filter: (superseded_at < (now() - '30 days'::interval))
+        Rows Removed by Filter: 14
+        Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.080 ms
+Execution Time: 0.059 ms
+-- seqscan disabled (proves the index serves the prune):
+Delete on superseded_nonces  (cost=0.14..8.23 rows=0 width=0) (actual time=0.078..0.079 rows=0.00 loops=1)
+  Buffers: shared read=1
+  ->  Index Scan using superseded_nonces_superseded_at_idx on superseded_nonces  (cost=0.14..8.23 rows=5 width=6) (actual time=0.077..0.078 rows=0.00 loops=1)
+        Index Cond: (superseded_at < (now() - '30 days'::interval))
+        Index Searches: 1
+        Buffers: shared read=1
+Planning Time: 0.070 ms
+Execution Time: 0.106 ms

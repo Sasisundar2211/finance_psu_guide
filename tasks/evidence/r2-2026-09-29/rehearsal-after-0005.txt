@@ -1,0 +1,26 @@
+[02:44:45] 1 guard: target must be phase9-development
+[02:44:49] 2 dump (read-only session, custom format, no owner, no acl)
+pg_dump (PostgreSQL) 18.6
+   dump bytes: 89620
+[02:45:07] 3 encrypt (AES-256-CBC, PBKDF2), remove plaintext, decrypt, wrong passphrase refused
+   wrong passphrase: refused
+   decrypted sha256 matches the dump
+[02:45:08] 4 restore into a NEW disposable PostgreSQL 18 (psu-rehearsal-1790630085, 127.0.0.1:55433)
+   excluded TOC entries: 2 (pg_session_jwt + its comment)
+[02:45:13] 5 verify the restored copy
+   21 tables: row counts and content digests identical
+   sample entitlement query: 0 active grants
+   sample identity query (users with a claimed session): 3
+   published catalog function: 0 items
+   migration ledger: 0001_profiles_session.sql,0002_request_uid.sql,0003_owner_cms.sql,0004_cms_reader_access.sql,0005_superseded_nonces_index.sql
+[02:45:15] 6 rollback rehearsal on the copy: 0004 down → up
+   before: 4/4 objects
+   after down: 0/4 objects; ledger: 0001_profiles_session.sql,0002_request_uid.sql,0003_owner_cms.sql,0005_superseded_nonces_index.sql
+   0003 still works after down: 0 catalog items
+   second down: refused
+   after re-apply: 4/4 objects
+[02:45:17] 7 rollback rehearsal on the copy: 0005 (index on superseded_at)
+   after down: index absent; 0004 still answers: f
+   second down: refused
+   after re-apply: index present
+[02:45:21] REHEARSAL PASSED (disposable target removed on exit; nothing written to Neon/R2/Cloudflare)

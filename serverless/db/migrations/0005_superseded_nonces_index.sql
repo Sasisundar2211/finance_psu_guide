@@ -1,8 +1,7 @@
--- 0005 — PROPOSED, NOT APPLIED ANYWHERE (recommendation R2, tasks/reviews/0004-production-r1-r2.md).
---
--- Lives in db/proposed/ so neon_dev.py `migrate` cannot pick it up. After client approval it
--- moves to db/migrations/ unchanged and is applied in order after 0004 in every environment
--- (development first, then production at 9I), so dev and production never diverge.
+-- 0005 — recommendation R2 (tasks/reviews/0004-production-r1-r2.md), approved by the client for
+-- DEVELOPMENT on 2026-09-29: applied to Neon `phase9-development` only (scripts/neon_dev.py).
+-- Production: not applied; it applies in order after 0004 at 9I, after separate approval,
+-- so dev and production share one migration history.
 --
 -- Why: the 0004 trigger prunes `superseded_at < now() - 30 days` inside every displacing
 -- login (the claim transaction). Without an index that DELETE scans the whole table; with it,

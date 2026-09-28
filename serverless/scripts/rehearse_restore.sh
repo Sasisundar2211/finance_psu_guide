@@ -12,8 +12,12 @@
 # 5. Verify: per-table row counts AND content digests equal the source (read-only),
 #    a sample entitlement query and a function call work on the copy.
 # 6. Rollback rehearsal on the copy: 0004 down → checks → 0004 up → checks.
+# 7. Rollback rehearsal on the copy for 0005 (R2 index): brought to "applied", down, up.
 # Nothing is written to Neon, R2 or Cloudflare. Connection strings and the passphrase
 # are passed through the environment only and never printed.
+#
+# KEEP_DUMP_DIR=<dir outside the repo>: also keep the plaintext dump that steps 4–5 restored and
+# verified (a verified pre-change backup, e.g. before a migration), with its SHA-256.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1   # Git Bash on Windows: do not rewrite container paths
 
@@ -60,6 +64,18 @@ ls -l "$WORK/dev.dump" | awk '{print "   dump bytes:", $5}'
 step "3 encrypt (AES-256-CBC, PBKDF2), remove plaintext, decrypt, wrong passphrase refused"
 BACKUP_AES_PASSPHRASE="$(openssl rand -base64 36)"; export BACKUP_AES_PASSPHRASE
 PLAIN_SHA="$(sha256sum "$WORK/dev.dump" | cut -c1-64)"
+if [ -n "${KEEP_DUMP_DIR:-}" ]; then
+  REPO="${ROOT%/serverless}"   # ROOT is already a native (mixed) path
+  [ -n "$REPO" ] && [ "$REPO" != "$ROOT" ] || die "cannot determine the repository root"
+  case "$(cygpath -m "$KEEP_DUMP_DIR" 2>/dev/null || echo "$KEEP_DUMP_DIR")" in
+    "$REPO"|"$REPO"/*) die "KEEP_DUMP_DIR must be outside the repository";;
+  esac
+  mkdir -p "$KEEP_DUMP_DIR"
+  KEPT="$KEEP_DUMP_DIR/phase9-development-$(date +%Y%m%dT%H%M%S).dump"
+  cp "$WORK/dev.dump" "$KEPT" && cp "$WORK/toc.txt" "$KEPT.toc.txt"
+  echo "$PLAIN_SHA  $(basename "$KEPT")" >> "$KEEP_DUMP_DIR/SHA256SUMS"
+  echo "   kept: $KEPT (sha256 $PLAIN_SHA; verified by steps 4–5 below)"
+fi
 openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:BACKUP_AES_PASSPHRASE -in "$WORK/dev.dump" -out "$WORK/dev.dump.enc" || die "encrypt"
 rm -f "$WORK/dev.dump"
 [ "$(head -c 8 "$WORK/dev.dump.enc")" = "Salted__" ] || die "not an openssl salted file"
@@ -122,5 +138,22 @@ echo "   second down: refused"
 docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up.sql || die "re-apply"
 [ "$(q "$objs")" = "4" ] || die "re-apply incomplete"
 echo "   after re-apply: 4/4 objects"
+
+step "7 rollback rehearsal on the copy: 0005 (index on superseded_at)"
+idx="SELECT (to_regclass('app_private.superseded_nonces_superseded_at_idx') IS NOT NULL)::int"
+docker cp "$ROOT/db/migrations/0005_superseded_nonces_index.sql" "$TARGET:/tmp/up5.sql" >/dev/null
+docker cp "$ROOT/db/rollback/0005_superseded_nonces_index.down.sql" "$TARGET:/tmp/down5.sql" >/dev/null
+# Step 6 re-created 0004's table, so the index is gone on the copy here whatever the source had
+# (the source state is the ledger printed in step 5); bring it to "applied" first.
+[ "$(q "$idx")" = "1" ] || docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up5.sql || die "0005 up"
+[ "$(q "$idx")" = "1" ] || die "0005 up incomplete"
+docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down5.sql || die "0005 down"
+[ "$(q "$idx")" = "0" ] || die "0005 down left the index"
+echo "   after down: index absent; 0004 still answers: $(q "SELECT app_private.cms_nonce_superseded(gen_random_uuid())")"
+if docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down5.sql >/dev/null 2>&1; then die "second 0005 down should refuse"; fi
+echo "   second down: refused"
+docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up5.sql || die "0005 re-apply"
+[ "$(q "$idx")" = "1" ] || die "0005 re-apply incomplete"
+echo "   after re-apply: index present"
 
 step "REHEARSAL PASSED (disposable target removed on exit; nothing written to Neon/R2/Cloudflare)"

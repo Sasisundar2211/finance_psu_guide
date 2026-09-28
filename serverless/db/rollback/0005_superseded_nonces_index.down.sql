@@ -1,4 +1,4 @@
--- Rollback of the PROPOSED 0005 (R2). Removes only the index and 0005's ledger row.
+-- Rollback of 0005 (R2). Removes only the index and 0005's ledger row.
 -- Effect: the 0004 prune goes back to a full scan; no access decision changes.
 -- Note: rolling back 0004 itself also removes this index (DROP TABLE drops its indexes).
 

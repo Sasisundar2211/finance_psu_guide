@@ -1,7 +1,6 @@
-"""SQL tests for the PROPOSED migration 0005 (R2: index for the 0004 superseded-nonce prune).
-
-0005 lives in db/proposed/ and is applied here explicitly on a throwaway PG 18, never by
-neon_dev.py. Proves: the prune stops scanning the whole table, behaviour and grants are
+"""SQL tests for migration 0005 (R2: index for the 0004 superseded-nonce prune), on a throwaway
+PG 18 (the base fixture applies every migrations/*.sql; setUp removes the index so each test
+starts from "0004 applied, 0005 not applied"). Proves: the prune stops scanning the whole table, behaviour and grants are
 unchanged, and both rollbacks (0005 down, and 0004 down on top of 0005) work.
 """
 import re
@@ -14,15 +13,15 @@ from test_owner_cms import CmsTestCase
 from test_profiles_session import OWNER, OWNER_PW, _dsn
 
 DB = Path(__file__).resolve().parent.parent
-UP5 = DB / "proposed" / "0005_superseded_nonces_index.sql"
-DOWN5 = DB / "proposed" / "0005_superseded_nonces_index.down.sql"
+UP5 = DB / "migrations" / "0005_superseded_nonces_index.sql"
+DOWN5 = DB / "rollback" / "0005_superseded_nonces_index.down.sql"
 UP4 = DB / "migrations" / "0004_cms_reader_access.sql"
 DOWN4 = DB / "rollback" / "0004_cms_reader_access.down.sql"
 # The trigger's prune, exactly as in 0004.
 PRUNE = "DELETE FROM app_private.superseded_nonces WHERE superseded_at < now() - interval '30 days'"
 
 
-class Proposed0005Tests(CmsTestCase):
+class Migration0005Tests(CmsTestCase):
     def setUp(self):
         super().setUp()
         # One database per class: start every test from "0004 applied, 0005 not applied, no history".
