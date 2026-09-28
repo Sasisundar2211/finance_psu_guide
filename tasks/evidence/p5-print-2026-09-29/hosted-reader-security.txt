@@ -1,0 +1,6 @@
+unknown id: {"url":"/library/read/?id=71efeabc-4e65-4dc4-8d27-7a0c409cb364","canvas":[300,150],"ink":"100.00%","status":"This document isn't available to your account. It may need course access.","download":false,"print":true,"blobLinks":0,"controls":["Study Materials","D
+student preview=1: 364&preview=1","canvas":[300,150],"ink":"100.00%","status":"You do not have access to this study material.","download":false,"print":true,"bl
+non-uuid: {"url":"/library/read/?id=not-a-uuid","canvas":[300,150],"ink":"100.00%","status":"This study material link is not valid.","download":false,"print":true,"blobLinks":0,"controls":["Study Materials","Da
+API: /api/assets/<rand>/pdf=404 /api/admin/assets/<rand>/preview=403 /api/admin/catalog=403
+print CSS served: 1
+headers /library/read/: Cache-Control: public, max-age=0, must-revalidate content-security-policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://cdn.js 

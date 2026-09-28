@@ -1,0 +1,7 @@
+anonymous GET /api/catalog -> 200
+anonymous GET / -> 200
+anonymous GET /library/ -> 200
+no cookie + random nonce GET /api/assets/readable -> 401
+no cookie + no nonce GET /api/assets/readable -> 401
+forged session cookie + random nonce GET /api/assets/readable -> 401
+anonymous GET /api/auth/get-session -> 200

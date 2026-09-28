@@ -204,11 +204,11 @@ client material untouched; nothing pushed or merged.
 Scope: `cms-dev` preview, Neon `phase9-development`, dev R2. `cms-dev` and `phase9-dev` stay working; no
 production, DNS, push/merge, client content or payments.
 
-- [ ] N1. R1: review the patch, apply in dev; regression: Google login start, password recovery, session
+- [x] N1. R1: review the patch, apply in dev; regression: Google login start, password recovery, session
       validation, anonymous public requests.
 - [ ] N2. R2: review 0005; verified dev backup; apply to `phase9-development` only; measure; rehearse rollback.
 - [ ] N3. Rate limiting: verify plan availability, pages.dev coverage, sensitive routes → proposal only.
-- [ ] N4. P5: print layout fix; print-layout + reader-security regression.
+- [x] N4. P5: print layout fix; print-layout + reader-security regression.
 - [ ] N5. PDFs stay Worker-streamed; CPU/quota measured over a whole day (script + result).
 - [ ] N6. Proposal: automatic expiry / independent cleanup for temporary dev owner grants.
 - [ ] N7. Per-subtask report + acceptance matrix.
