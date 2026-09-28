@@ -1,4 +1,4 @@
-# Development hosting usage and mobile/performance checks — 2026-09-28 (14:30–15:05 IST)
+# Development hosting usage and mobile/performance checks — 2026-09-28 (14:22–14:27 IST)
 
 All read-only or anonymous: Cloudflare GraphQL analytics and Neon API with existing operator logins
 (tokens never printed), anonymous page loads of the `cms-dev` preview, and the local render harness
@@ -8,7 +8,7 @@ All read-only or anonymous: Cloudflare GraphQL analytics and Neon API with exist
 
 | Resource | Free limit | Measured | Use of limit | Source |
 |---|---|---|---|---|
-| Pages Functions / Workers requests | 100 000 / day | **284** on 2026-09-27 (hosted test day), 5 on 2026-09-28 (to 14:30) | 0.28 % peak day | GraphQL `pagesFunctionsInvocationsAdaptiveGroups` |
+| Pages Functions / Workers requests | 100 000 / day | **284** on 2026-09-27 (hosted test day), 5 on 2026-09-28 (to ≈14:23) | 0.28 % peak day | GraphQL `pagesFunctionsInvocationsAdaptiveGroups` |
 | Function errors | — | 0 | — | same |
 | **CPU time per invocation** | **10 ms** (Free) | **p50 3.9 ms, p99 10.6 ms** (09-27); p50 6.8 ms, p99 10.0 ms (09-28, 5 requests) | **p99 at the limit** | same (`cpuTimeP50/P99`, µs) |
 | R2 storage | 10 GB-month | 0 B in all three buckets (dev bucket held 1 451 B on 09-27, removed) | 0 % | `r2StorageAdaptiveGroups` |

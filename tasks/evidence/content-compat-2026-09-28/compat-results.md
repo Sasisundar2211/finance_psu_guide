@@ -1,4 +1,4 @@
-# PDF compatibility: JPEG 2000 and JBIG2 (synthetic fixtures) — 2026-09-28 14:10–14:50 IST
+# PDF compatibility: JPEG 2000 and JBIG2 (synthetic fixtures) — 2026-09-28 14:03–14:21 IST
 
 Setup: the real reader (`public/library/read/`, PDF.js 6.3.289) served locally with the site's own CSP
 from `public/_headers` (`serverless/test/compat/serve_with_csp.py`); login bridge stubbed to serve local
