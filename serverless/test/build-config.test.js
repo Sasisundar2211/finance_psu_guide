@@ -1,0 +1,74 @@
+// scripts/build-config.mjs → public/_headers: long-lived caching ONLY for the version-pinned
+// PDF.js folder (finding P1), never for pages, own JS/CSS or anything authenticated, and the
+// CSP keeps WebAssembly blocked (no 'wasm-unsafe-eval' / 'unsafe-eval' without approval).
+// The script runs in a temporary copy so the real public/ config is never overwritten.
+import { execFileSync } from "node:child_process";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { beforeAll, describe, expect, it } from "vitest";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const read = (p) => readFileSync(join(root, p), "utf8");
+let headers;
+
+/** _headers → [{ path, lines[] }] */
+function rules(text) {
+  const out = [];
+  for (const line of text.split("\n")) {
+    if (!line.trim() || line.startsWith("#")) continue;
+    if (!/^\s/.test(line)) out.push({ path: line.trim(), lines: [] });
+    else out[out.length - 1].lines.push(line.trim());
+  }
+  return out;
+}
+
+beforeAll(() => {
+  const dir = mkdtempSync(join(tmpdir(), "psu-build-config-"));
+  mkdirSync(join(dir, "scripts"));
+  mkdirSync(join(dir, "public/static/js"), { recursive: true });
+  cpSync(join(root, "scripts/build-config.mjs"), join(dir, "scripts/build-config.mjs"));
+  execFileSync(process.execPath, [join(dir, "scripts/build-config.mjs")], {
+    env: { ...process.env, PUBLIC_NEON_DATA_API_URL: "https://ep-x.apirest.c-4.ap-southeast-1.aws.neon.tech/neondb/rest/v1" },
+  });
+  headers = readFileSync(join(dir, "public/_headers"), "utf8");
+});
+
+describe("_headers caching (P1)", () => {
+  it("caches the version-pinned PDF.js folder for a year, immutable", () => {
+    const vendor = rules(headers).find((r) => r.path === "/static/vendor/pdfjs-6.3.289/*");
+    expect(vendor?.lines).toContain("Cache-Control: public, max-age=31536000, immutable");
+  });
+
+  it("the cached folder is exactly the one the reader loads (a version bump needs a new path)", () => {
+    expect(read("public/static/js/reader.js")).toContain('const VENDOR = "/static/vendor/pdfjs-6.3.289/";');
+    expect(read("public/library/read/index.html")).toContain('src="/static/vendor/pdfjs-6.3.289/pdf.min.mjs"');
+  });
+
+  it("no other rule allows shared or long-lived caching", () => {
+    for (const r of rules(headers)) {
+      if (r.path === "/static/vendor/pdfjs-6.3.289/*") continue;
+      for (const l of r.lines.filter((x) => /^cache-control:/i.test(x))) {
+        expect(l, r.path).not.toMatch(/public|immutable|max-age=[1-9]/i);
+      }
+    }
+  });
+
+  it("never names /api/* or the reader page (private PDFs and authenticated JSON stay no-store in code)", () => {
+    const paths = rules(headers).map((r) => r.path);
+    expect(paths.some((p) => p.startsWith("/api"))).toBe(false);
+    expect(paths.some((p) => p.startsWith("/library"))).toBe(false);
+    // Pages Functions set their own headers; the PDF and JSON responses are private, no-store.
+    expect(read("lib/cms/service.mjs")).toMatch(/private, no-store/);
+    expect(read("lib/cms/http.mjs")).toMatch(/'Cache-Control': 'private, no-store, max-age=0'/);
+  });
+});
+
+describe("CSP (S6: WebAssembly stays blocked)", () => {
+  it("script-src has no 'unsafe-eval' or 'wasm-unsafe-eval'", () => {
+    const csp = headers.match(/Content-Security-Policy: (.*)/)[1];
+    expect(csp).toContain("script-src 'self' https://cdn.jsdelivr.net;");
+    expect(csp).not.toMatch(/unsafe-eval/);
+  });
+});

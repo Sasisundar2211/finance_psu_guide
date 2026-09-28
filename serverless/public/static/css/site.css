@@ -186,7 +186,9 @@ a { text-underline-offset: .18em; }
 .site-footer a { color: #dbe4f2; text-decoration: none; }
 .site-footer a:hover { color: #fff; text-decoration: underline; }
 .site-footer ul { list-style: none; padding: 0; margin: 0; }
-.site-footer li + li { margin-top: .4rem; }
+/* Tap targets ≥ 24 px (WCAG 2.2 AA 2.5.8, finding P3): the link padding now provides the row gap. */
+.site-footer li a { display: inline-block; padding-block: .25rem; }
+.auth-card p.small a { display: inline-block; padding-block: .3rem; }
 .site-footer .footer-brand { color: #fff; font-weight: 700; font-size: 1.05rem; }
 .site-footer .footer-bottom { border-top: 1px solid rgba(255, 255, 255, .12); margin-top: 2rem; padding-top: 1.25rem; font-size: .825rem; color: #93a3bd; }
 

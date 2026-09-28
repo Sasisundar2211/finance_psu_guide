@@ -56,6 +56,12 @@ writeFileSync(
 /admin/*
   Cache-Control: private, no-store
   X-Robots-Tag: noindex, nofollow
+
+# Version-pinned, SHA-256-verified PDF.js files (P1): the folder name changes with every
+# upgrade, so its contents never change. Static files only; Pages Functions (/api/*, incl.
+# private PDFs) set their own private, no-store headers and are never matched here.
+/static/vendor/pdfjs-6.3.289/*
+  Cache-Control: public, max-age=31536000, immutable
 `,
 );
 console.log(`config written (data API origin: ${dataOrigin || "<none>"})`);
