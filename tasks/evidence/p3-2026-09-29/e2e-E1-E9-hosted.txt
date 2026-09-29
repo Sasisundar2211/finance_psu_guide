@@ -1,0 +1,45 @@
+run bb8f99: app https://cms-dev.finance-psu-guide.pages.dev, branch phase9-development (verified), test accounts psu9b-e2e-bb8f99-*@example.com
+
+[  PASS   ] E1 sign up with username/email/password — HTTP 200; neon_auth.user row exists=True, emailVerified=False
+[  PASS   ] E2 login before verification is refused — HTTP 403 EMAIL_NOT_VERIFIED
+[  PASS   ] E2 no session → claim refused, no nonce — HTTP 401
+[ MANUAL  ] E3 verification link from a real inbox — SIMULATED here via emailVerified=true on the test account
+[  PASS   ] E4 login after verification — HTTP 200; first-party session cookie set=True
+[  PASS   ] E4 claim issues nonce (+ Data API JWT) — HTTP 200; nonce=yes; JWT returned by claim=yes
+[  INFO   ] E4 JWT facts — alg/claims present: ['aud', 'banExpires', 'banReason', 'banned', 'createdAt', 'email', 'emailVerified', 'exp', 'iat', 'id', 'iss', 'name', 'role', 'sub', 'updatedAt']; lifetime 900 s
+[  PASS   ] E4 JWT sub is the logged-in user — sub matches neon_auth.user.id
+[  PASS   ] E8 Data API forwards x-psu-session into request.headers (correct JWT + nonce → own row) — HTTP 200; rows=1
+[  PASS   ] E4 dashboard data shows username + email — username=set
+[  PASS   ] E8 header name is case-insensitive — HTTP 200
+[  PASS   ] E8 no JWT → refused — HTTP 400
+[  PASS   ] E8 JWT without nonce → PSU01 — HTTP 400 PSU01
+[  PASS   ] E8 forged random nonce → PSU01 — HTTP 400
+[  PASS   ] E8 A's JWT + B's nonce → PSU01 (identity bound) — HTTP 400
+[  PASS   ] E8 B's JWT + A's nonce → PSU01 — HTTP 400
+[  PASS   ] E8 tampered JWT (sub → B, original signature) rejected — HTTP 400
+[  PASS   ] E8 direct table read of profiles refused — HTTP 403
+[  PASS   ] E8 internal claim_session not callable via Data API — HTTP 404
+[  PASS   ] E8 forged session cookie → claim refused — HTTP 401
+[  PASS   ] E8 CORS preflight allows x-psu-session from https://cms-dev.finance-psu-guide.pages.dev — HTTP 200; allow-origin=*
+[  PASS   ] E5 second device logs in as A and claims — login 200, claim 200
+[  PASS   ] E5 first device's next protected request → PSU01 (session_conflict) — HTTP 400
+[  PASS   ] E5 displaced device cannot re-claim — HTTP 401 (session revoked by revoke-other-sessions)
+[  PASS   ] E5 newest device keeps access — HTTP 200
+[  PASS   ] E6 reset request accepted — HTTP 200
+[ MANUAL  ] E6 reset email in a real inbox — SIMULATED here: token read from neon_auth.verification
+[  PASS   ] E6 reset token found for the test account
+[  PASS   ] E6 new password set — HTTP 200
+[  PASS   ] E6 old password refused — HTTP 401
+[  PASS   ] E6 new password works — HTTP 200
+[  PASS   ] E6 reset token is single-use — HTTP 400
+[  PASS   ] E7 Google start returns Neon's own init step — HTTP 200; challenge cookie set=True
+[  PASS   ] E7 init redirects to accounts.google.com with client_id, Neon callback, identity scopes and PKCE — HTTP 302; scope=email profile openid; code_challenge_method=S256
+[ MANUAL  ] E7 complete Google consent → dashboard — needs a human at Google's consent screen
+[  PASS   ] E9 case-only duplicate username → account works, username empty — HTTP 200
+[  PASS   ] E9 choosing the taken name → 'taken' — HTTP 200 taken
+[  PASS   ] E9 choosing a free name → 'ok' — HTTP 200 ok
+[  PASS   ] E9 set_username without JWT refused — HTTP 400
+[  PASS   ] E9 set_username without current nonce → PSU01 — HTTP 400
+
+cleanup: deleted 3 test account(s) (profiles removed by the FK cascade)
+summary: {'PASS': 36, 'MANUAL': 3, 'INFO': 1}

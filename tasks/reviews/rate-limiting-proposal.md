@@ -5,6 +5,16 @@ Revision history:
 - rev 2: 2026-09-29 ~13:00, recalibrated for shared-IP classrooms.
 - **rev 3: 2026-09-29 ~14:30, after the T0 measurements.**
 
+> **Status update 2026-09-29 15:20 IST.** Nothing in rev 3's proposals changed, but:
+> - **P-3 is deployed to cms-dev** (`7acf628e`, commit `ac2e41e`) and hosted-tested
+>   (`tasks/evidence/p3-2026-09-29/`).
+> - The resend-verification false success noted below is **fixed** (`c1bced0`).
+> - D32 now has a security specification for review (`D32-security-spec.md`). It is still not implemented.
+> - The final Neon question is in `neon-support-question.md`.
+> - T0 is marked PARTIAL, with T0b deferred.
+> - Shared-IP peaks for 500 and 1,000 students are in `capacity-plan-5000.md` §6A. P-1 at 300 per 10 s
+>   blocks 500 students told to log in within 30 s, and 1,000 within 30–60 s.
+
 Scope boundaries:
 - **Proposal only.** No Cloudflare rule, DNS, production, or Neon configuration change was made.
 - D32 (the per-account limiter) is **not implemented**.
