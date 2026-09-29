@@ -1,5 +1,11 @@
 # T0: how managed Neon Auth rate-limits sign-in (dev only), 2026-09-29
 
+> **Status: PARTIAL** (client decision, 2026-09-29 15:10 IST). Direct-path limit measured; proxied path not
+> limited at 8 requests; cause not established. The two-network attribution check (§3.4) is **deferred**
+> until Neon answers the support question (`tasks/reviews/neon-support-question.md`, final text + source
+> investigation of why proxied requests escape the limiter). Re-open only if Neon's answer leaves the key
+> for direct traffic unclear.
+
 Scope approved by the client on 2026-09-29:
 - Small, stop-early probes against **dev only**: Neon branch `phase9-development`, preview `cms-dev.finance-psu-guide.pages.dev`.
 - Every request used a never-registered throwaway address `t0-<run>-<role>@example.com` (a reserved domain), so no account was touched and no e-mail was sent.
@@ -62,7 +68,7 @@ Raw, sanitized evidence:
 - The rev 2 blocker ("Neon's limit keyed on a shared egress IP would block classrooms") is **not observed**. It is replaced by the opposite risk: **no effective upstream limit on proxied sign-ins**.
 - P-3 keeps Neon's valid `x-retry-after` through the proxy. This is now implemented and tested with mocks (§6).
 
-## 5. Draft question to Neon support (for the client to send; not sent)
+## 5. Draft question to Neon support (superseded by the final text in `tasks/reviews/neon-support-question.md`)
 
 > Project `<project id>`, branch `phase9-development`, Managed Better Auth (`auth_provider: better_auth`).
 > 1. What are the Managed Better Auth global rate limits for `/sign-in/email`, `/sign-up/email`,
