@@ -1,0 +1,45 @@
+# D26 weekly copy of R2 content objects (chapter PDFs, papers) into the private backup bucket.
+#
+# Runs deploy/backup/r2_content_copy.py: only new objects are copied (keys are immutable); nothing is
+# deleted or overwritten. Two client-owned credential sets in the `production-backup` environment:
+#   read-only on the content bucket:  R2_CONTENT_BUCKET, R2_CONTENT_ACCESS_KEY_ID, R2_CONTENT_SECRET_ACCESS_KEY
+#   write-only on the backup bucket:   R2_BACKUP_BUCKET, R2_BACKUP_ACCESS_KEY_ID, R2_BACKUP_SECRET_ACCESS_KEY
+#   shared: R2_BACKUP_ENDPOINT_URL (account endpoint), CONTENT_PREFIX (e.g. "prod/assets/")
+#
+# STATUS: manual trigger only; the weekly schedule is enabled at 9I with neon-backup.yml.
+name: R2 content backup (D26)
+
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "0 21 * * 0"   # Monday 02:30 IST
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r2-content-backup
+  cancel-in-progress: false
+
+jobs:
+  copy:
+    runs-on: ubuntu-24.04
+    environment: production-backup
+    timeout-minutes: 60
+    env:
+      R2_ENDPOINT_URL: ${{ secrets.R2_BACKUP_ENDPOINT_URL }}
+      CONTENT_PREFIX: ${{ secrets.CONTENT_PREFIX }}
+      R2_CONTENT_BUCKET: ${{ secrets.R2_CONTENT_BUCKET }}
+      R2_CONTENT_ACCESS_KEY_ID: ${{ secrets.R2_CONTENT_ACCESS_KEY_ID }}
+      R2_CONTENT_SECRET_ACCESS_KEY: ${{ secrets.R2_CONTENT_SECRET_ACCESS_KEY }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BACKUP_BUCKET }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --quiet boto3==1.43.93
+      - name: Copy new content objects (fails loudly)
+        run: python deploy/backup/r2_content_copy.py

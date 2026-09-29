@@ -334,11 +334,37 @@ class NeonBackupWorkflowTests(SimpleTestCase):
             self.assertNotIn(other, self.text)
 
 
+R2_CONTENT_WORKFLOW = ROOT / ".github" / "workflows" / "r2-content-backup.yml"
+
+
+class R2ContentBackupWorkflowTests(SimpleTestCase):
+    """D26 weekly content copy: manual until 9I, separate read-only source and write-only target tokens."""
+
+    def setUp(self):
+        self.text = read_code(R2_CONTENT_WORKFLOW)
+
+    def test_manual_only_and_read_only_repo_token(self):
+        self.assertRegex(self.text, r"(?m)^\s+workflow_dispatch:")
+        self.assertNotRegex(self.text, r"(?m)^\s+(schedule|push|pull_request|pull_request_target|release):")
+        self.assertRegex(self.text, r"(?m)^permissions:\s*\n\s+contents: read\s*$")
+        self.assertIn("environment: production-backup", self.text)
+
+    def test_two_credential_sets_and_nothing_else(self):
+        self.assertEqual(set(re.findall(r"secrets\.([A-Za-z0-9_]+)", self.text)), {
+            "R2_BACKUP_ENDPOINT_URL", "CONTENT_PREFIX", "R2_CONTENT_BUCKET", "R2_CONTENT_ACCESS_KEY_ID",
+            "R2_CONTENT_SECRET_ACCESS_KEY", "R2_BACKUP_BUCKET", "R2_BACKUP_ACCESS_KEY_ID",
+            "R2_BACKUP_SECRET_ACCESS_KEY"})
+        self.assertIn("python deploy/backup/r2_content_copy.py", self.text)
+        for forbidden in ("NEON_", "DB_", "BACKUP_AES", "SSH", "delete", "set -x"):
+            self.assertNotIn(forbidden, self.text)
+
+
 class NoKeyMaterialTests(SimpleTestCase):
     def test_new_ops_files_contain_no_credentials_or_private_keys(self):
         files = [
             COMPOSE, WEB_DOCKERFILE, WEB_ENTRYPOINT, NGINX_CONF, BACKUP_DOCKERFILE,
             BACKUP_ENTRYPOINT, BACKUP_R2_HELPER, WORKFLOW, DOCKERIGNORE, NEON_BACKUP_WORKFLOW,
+            R2_CONTENT_WORKFLOW, ROOT / "deploy" / "backup" / "r2_content_copy.py",
         ]
         pattern = re.compile(r"BEGIN [A-Z ]*PRIVATE KEY|rzp_(live|test)_[A-Za-z0-9]{6,}|AKIA[0-9A-Z]{12,}")
         for path in files:
