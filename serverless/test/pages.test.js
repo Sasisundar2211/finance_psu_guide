@@ -3,7 +3,7 @@
 // DISABLED controls are excluded (this is what hid the E6 defect from API-level tests).
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const src = readFileSync(new URL("../public/static/js/pages.js", import.meta.url), "utf8");
 
@@ -14,7 +14,7 @@ function input(name, value) {
 function load(page, forms, psu, search = "") {
   const els = {
     "#message": { className: "", textContent: "", hidden: true },
-    "#resend": { hidden: true, addEventListener() {} },
+    "#resend": { hidden: true, disabled: false },
     "#google": { addEventListener() {} },
     "#who": { textContent: "" },
     "#email": { textContent: "" },
@@ -23,10 +23,11 @@ function load(page, forms, psu, search = "") {
     "#signout": { addEventListener() {} },
   };
   const handlers = {};
+  els["#resend"].addEventListener = (type, fn) => { handlers["#resend"] = fn; };
   for (const [sel, fields] of Object.entries(forms)) {
     const button = { disabled: false, tagName: "BUTTON" };
     els[sel] = {
-      hidden: false, fields,
+      hidden: false, fields, button,
       addEventListener: (type, fn) => { handlers[sel] = fn; },
       querySelectorAll: () => [...fields, button],
     };
@@ -39,10 +40,13 @@ function load(page, forms, psu, search = "") {
   const ctx = {
     window, PSU: psu, FormData, URLSearchParams, history: { replaceState() {} },
     document: { body: { dataset: { page } }, querySelector: (s) => els[s] },
+    // Looked up at call time so vi.useFakeTimers() controls the page's countdown.
+    setInterval: (...a) => setInterval(...a), clearInterval: (t) => clearInterval(t),
   };
   vm.runInContext(src, vm.createContext(ctx));
   const submit = async (sel) => handlers[sel]({ preventDefault() {} });
-  return { els, submit };
+  const click = async (sel) => handlers[sel]();
+  return { els, submit, click };
 }
 
 describe("password reset request (E6 defect)", () => {
@@ -137,3 +141,108 @@ describe("other forms read their fields before disabling them (guard)", () => {
     expect(psu.resetPassword).toHaveBeenCalledWith("t", "new-pw-123456");
   });
 });
+
+// P3 (tasks/reviews/rate-limiting-proposal.md): a 429 shows a countdown from the server's
+// Retry-After, keeps the form disabled for that long, and NEVER resends by itself.
+describe("rate-limited (429) auth and e-mail requests", () => {
+  afterEach(() => vi.useRealTimers());
+  const limited = (retryAfter) => async () => ({ ok: false, status: 429, retryAfter, error: "HTTP_429", data: null });
+  const disabled = (form) => [...form.fields, form.button].every((el) => el.disabled);
+  const enabled = (form) => [...form.fields, form.button].every((el) => !el.disabled);
+
+  it("login: countdown, form locked for the wait, re-enabled after, no automatic retry", async () => {
+    vi.useFakeTimers();
+    const psu = { signIn: vi.fn(limited(3)) };
+    const { els, submit } = load("login", { "#login-form": [input("email", "a@example.com"), input("password", "pw")] }, psu);
+    await submit("#login-form");
+    const form = els["#login-form"];
+    expect(els["#message"].className).toContain("alert-warning");
+    expect(els["#message"].textContent).toMatch(/wait 3 seconds/);
+    expect(els["#message"].textContent).toMatch(/Google/);
+    expect(disabled(form)).toBe(true);
+
+    await submit("#login-form"); // Enter pressed during the wait
+    expect(psu.signIn).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(1000);
+    expect(els["#message"].textContent).toMatch(/wait 2 seconds/);
+    vi.advanceTimersByTime(1000);
+    expect(els["#message"].textContent).toMatch(/wait 1 second,/);
+    vi.advanceTimersByTime(1000);
+    expect(enabled(form)).toBe(true);
+    expect(els["#message"].textContent).toBe("You can try again now.");
+
+    vi.advanceTimersByTime(120_000);
+    expect(psu.signIn).toHaveBeenCalledTimes(1); // nothing was resent automatically
+  });
+
+  it("login: a second submit while the first is still in flight is ignored", async () => {
+    let release;
+    const psu = { signIn: vi.fn(() => new Promise((r) => { release = r; })) };
+    const { submit } = load("login", { "#login-form": [input("email", "a@example.com"), input("password", "pw")] }, psu);
+    const first = submit("#login-form");
+    await submit("#login-form");
+    expect(psu.signIn).toHaveBeenCalledTimes(1);
+    release({ ok: false, error: "INVALID_EMAIL_OR_PASSWORD" });
+    await first;
+  });
+
+  it("long waits read in minutes", async () => {
+    vi.useFakeTimers();
+    const psu = { signIn: vi.fn(limited(600)) };
+    const { els, submit } = load("login", { "#login-form": [input("email", "a@example.com"), input("password", "pw")] }, psu);
+    await submit("#login-form");
+    expect(els["#message"].textContent).toMatch(/about 10 minutes/);
+  });
+
+  it("signup: 429 never shows the check-your-inbox message", async () => {
+    vi.useFakeTimers();
+    const psu = { signUp: vi.fn(limited(10)) };
+    const { els, submit } = load("signup", {
+      "#signup-form": [input("username", "Asha_1"), input("email", "a@example.com"),
+                       input("password1", "pw-12345678"), input("password2", "pw-12345678")],
+    }, psu);
+    await submit("#signup-form");
+    expect(els["#message"].textContent).toMatch(/wait 10 seconds/);
+    expect(els["#message"].textContent).not.toMatch(/inbox/);
+    expect(els["#signup-form"].hidden).toBe(false);
+    await submit("#signup-form");
+    expect(psu.signUp).toHaveBeenCalledTimes(1);
+  });
+
+  it("password reset: 429 is not reported as 'sent' (neutral text only for a 2xx)", async () => {
+    vi.useFakeTimers();
+    const psu = { requestPasswordReset: vi.fn(limited(9)) };
+    const { els, submit } = load("password-reset", { "#reset-form": [input("email", "a@example.com")] }, psu);
+    await submit("#reset-form");
+    expect(els["#message"].textContent).toMatch(/wait 9 seconds/);
+    expect(els["#message"].textContent).not.toMatch(/has been sent/);
+    await submit("#reset-form");
+    expect(psu.requestPasswordReset).toHaveBeenCalledTimes(1);
+  });
+
+  it("set new password: 429 → countdown, not an error code", async () => {
+    vi.useFakeTimers();
+    const psu = { resetPassword: vi.fn(limited(5)) };
+    const { els, submit } = load("password-reset-key",
+      { "#set-password-form": [input("password1", "new-pw-123456"), input("password2", "new-pw-123456")] },
+      psu, "?token=t");
+    await submit("#set-password-form");
+    expect(els["#message"].textContent).toMatch(/wait 5 seconds/);
+    expect(els["#set-password-form"].hidden).toBe(false);
+  });
+
+  it("resend verification: 429 locks the button for the wait and is not reported as sent", async () => {
+    vi.useFakeTimers();
+    const psu = { resendVerification: vi.fn(limited(4)) };
+    const { els, click } = load("login", { "#login-form": [input("email", "a@example.com"), input("password", "pw")] }, psu);
+    await click("#resend");
+    expect(els["#resend"].disabled).toBe(true);
+    expect(els["#message"].textContent).toMatch(/wait 4 seconds/);
+    await click("#resend");
+    expect(psu.resendVerification).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(4000);
+    expect(els["#resend"].disabled).toBe(false);
+  });
+});
+

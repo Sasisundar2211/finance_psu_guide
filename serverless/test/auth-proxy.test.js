@@ -1,7 +1,7 @@
 // Unit tests for the same-origin Neon Auth proxy (D31.1) and the session claim (D31.2).
 // Upstream Neon Auth and the database are faked; live behavior is proven by the E2E run.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { handleAuthProxy, rewriteSetCookie } from "../lib/auth-proxy.js";
+import { handleAuthProxy, rewriteSetCookie, validRetrySeconds } from "../lib/auth-proxy.js";
 import { handleSessionClaim, neonClaimRunner } from "../lib/session-claim.js";
 
 const SITE = "https://phase9-dev.finance-psu-guide.pages.dev";
@@ -120,6 +120,27 @@ describe("auth proxy: response relay", () => {
     const res = await handleAuthProxy(req("/api/auth/get-session", { method: "GET" }), env, ["get-session"]);
     expect(res.status).toBe(502);
     expect(await res.text()).not.toContain("secret-host");
+  });
+
+  it("relays a valid rate-limit Retry-After with the 429 (Neon Auth sends x-retry-after)", async () => {
+    stubFetch(new Response("Too Many Requests", { status: 429, headers: { "x-retry-after": "9", "retry-after": "0" } }));
+    const res = await handleAuthProxy(req("/api/auth/sign-in/email", { body: "{}" }), env, ["sign-in", "email"]);
+    expect(res.status).toBe(429);
+    expect(res.headers.get("x-retry-after")).toBe("9");
+    expect(res.headers.get("retry-after")).toBe("0");
+  });
+
+  it.each(["-1", "1e3", "3601", "99999", "9.5", "Wed, 21 Oct 2026 07:28:00 GMT", ""])(
+    "drops a malformed retry header value %j", async (v) => {
+      stubFetch(new Response("", { status: 429, headers: { "x-retry-after": v, "retry-after": v } }));
+      const res = await handleAuthProxy(req("/api/auth/sign-in/email", { body: "{}" }), env, ["sign-in", "email"]);
+      expect(res.headers.has("x-retry-after")).toBe(false);
+      expect(res.headers.has("retry-after")).toBe(false);
+    });
+
+  it("validRetrySeconds accepts only whole seconds 0..3600", () => {
+    expect([" 9 ", "0", "3600"].map(validRetrySeconds)).toEqual([9, 0, 3600]);
+    expect(["3601", "abc", null, undefined, "12345"].map(validRetrySeconds)).toEqual([null, null, null, null, null]);
   });
 
   it("rewriteSetCookie never keeps Domain, SameSite=None or Partitioned", () => {

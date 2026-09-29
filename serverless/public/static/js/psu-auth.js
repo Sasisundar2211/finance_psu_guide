@@ -22,7 +22,21 @@
     });
     let data = null;
     try { data = await res.json(); } catch { /* empty body */ }
-    return { ok: res.ok, status: res.status, data, headers: res.headers };
+    const r = { ok: res.ok, status: res.status, data, headers: res.headers };
+    if (res.status === 429) r.retryAfter = retryAfterSeconds(res.headers);
+    return r;
+  }
+
+  // Seconds to wait after a 429. The proxy relays only whole seconds 0..3600; a
+  // Cloudflare-generated 429 may carry no header, hence the 10 s default (the Free
+  // rule's mitigation timeout).
+  const DEFAULT_RETRY_SECONDS = 10;
+  function retryAfterSeconds(headers) {
+    for (const h of ["retry-after", "x-retry-after"]) {
+      const v = String((headers && headers.get(h)) || "").trim();
+      if (/^\d{1,4}$/.test(v) && Number(v) <= 3600) return Math.max(1, Number(v));
+    }
+    return DEFAULT_RETRY_SECONDS;
   }
 
   function errorCode(r) {
@@ -103,7 +117,7 @@
 
     async signIn({ email, password }) {
       const r = await authApi("sign-in/email", { body: { email, password } });
-      if (!r.ok) return { ok: false, error: errorCode(r) };
+      if (!r.ok) return { ok: false, error: errorCode(r), status: r.status, retryAfter: r.retryAfter };
       return claimSession();
     },
 

@@ -11,8 +11,32 @@
     box.hidden = false;
   }
 
-  function busy(form, on) {
-    for (const el of form.querySelectorAll("button, input")) el.disabled = on;
+  // A form (or a lone button) stays locked while its request is in flight and while a
+  // rate-limit wait runs, so Enter or a second click cannot resend it. The page never
+  // resends an auth or e-mail request by itself: only a deliberate click after the wait.
+  const locked = new Set();
+  function busy(target, on) {
+    const els = target.querySelectorAll ? target.querySelectorAll("button, input") : [target];
+    for (const el of els) el.disabled = on;
+    if (on) locked.add(target);
+    else locked.delete(target);
+  }
+
+  const waitText = (s) => (s > 90 ? `about ${Math.ceil(s / 60)} minutes` : `${s} second${s === 1 ? "" : "s"}`);
+  // HTTP 429 (Neon Auth or Cloudflare): count the server's Retry-After down in the message
+  // box with `target` disabled, then re-enable it.
+  function rateLimited(target, seconds, hint = "") {
+    let left = seconds;
+    const tick = () => show("warning", `Too many attempts right now. Please wait ${waitText(left)}, then try again.${hint}`);
+    busy(target, true);
+    tick();
+    const timer = setInterval(() => {
+      left -= 1;
+      if (left > 0) return tick();
+      clearInterval(timer);
+      busy(target, false);
+      show("info", "You can try again now.");
+    }, 1000);
   }
 
   const MESSAGES = {
@@ -39,6 +63,7 @@
       const form = $("#signup-form");
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (locked.has(form)) return;
         const f = new FormData(form);
         if (!/^[A-Za-z0-9@.+_-]{1,150}$/.test(f.get("username"))) {
           return show("warning", "Username may contain letters, digits and @ . + - _ only (max 150).");
@@ -52,6 +77,7 @@
           r = { ok: false, data: null };
         }
         busy(form, false);
+        if (r.status === 429) return rateLimited(form, r.retryAfter);
         if (!r.ok) return show("danger", message(r.data && r.data.code));
         form.hidden = true;
         // Neon Auth answers an already-registered email with the same 200 (no account
@@ -66,16 +92,24 @@
       const form = $("#login-form");
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (locked.has(form)) return;
         const f = new FormData(form);
         busy(form, true);
         const r = await PSU.signIn({ email: f.get("email"), password: f.get("password") });
         busy(form, false);
         if (r.ok) return window.location.assign("/dashboard/");
+        if (r.status === 429) return rateLimited(form, r.retryAfter, " You can also continue with Google.");
         show("danger", message(r.error));
         if (/not_verified/i.test(r.error)) $("#resend").hidden = false;
       });
-      $("#resend").addEventListener("click", async () => {
-        await PSU.resendVerification(new FormData(form).get("email"));
+      const resend = $("#resend");
+      resend.addEventListener("click", async () => {
+        if (locked.has(resend)) return;
+        const email = new FormData(form).get("email");
+        busy(resend, true);
+        const r = await PSU.resendVerification(email);
+        busy(resend, false);
+        if (r && r.status === 429) return rateLimited(resend, r.retryAfter);
         show("info", "If that account exists and is unverified, a new verification link has been sent.");
       });
       $("#google").addEventListener("click", async () => {
@@ -99,6 +133,7 @@
       const form = $("#reset-form");
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (locked.has(form)) return;
         // Read before busy(): browsers drop disabled fields from FormData.
         const email = String(new FormData(form).get("email") || "").trim();
         if (!/^[^\s@]+@[^\s@]+$/.test(email)) return show("warning", "Please enter a valid email address.");
@@ -110,6 +145,7 @@
           r = { ok: false };
         }
         busy(form, false);
+        if (r.status === 429) return rateLimited(form, r.retryAfter);
         // Neon answers 200 whether or not the account exists, so a failure here never
         // reveals account existence; only a real 2xx earns the neutral confirmation.
         if (!r.ok) return show("danger", "We couldn't send the reset email right now. Please try again in a moment.");
@@ -128,11 +164,13 @@
       }
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (locked.has(form)) return;
         const f = new FormData(form);
         if (f.get("password1") !== f.get("password2")) return show("warning", "The two passwords do not match.");
         busy(form, true);
         const r = await PSU.resetPassword(token, f.get("password1"));
         busy(form, false);
+        if (r.status === 429) return rateLimited(form, r.retryAfter);
         if (!r.ok) return show("danger", message(r.data && r.data.code));
         form.hidden = true;
         show("success", "Your password has been changed. You can now log in.");

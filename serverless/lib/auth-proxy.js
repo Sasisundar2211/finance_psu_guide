@@ -28,6 +28,17 @@ export const ALLOWED_PATHS = {
 
 const REQUEST_HEADERS = ["user-agent", "authorization", "referer", "content-type"];
 const RESPONSE_HEADERS = ["content-type", "date", "location", "set-auth-jwt", "set-auth-token", "x-neon-ret-request-id"];
+// Rate-limit hints (Neon Auth sends `x-retry-after`; `retry-after` is the standard name).
+// Relayed only as whole seconds 0..3600 so the page can trust them for its countdown.
+const RETRY_HEADERS = ["retry-after", "x-retry-after"];
+const MAX_RETRY_SECONDS = 3600;
+
+export function validRetrySeconds(value) {
+  const v = String(value ?? "").trim();
+  if (!/^\d{1,4}$/.test(v)) return null;
+  const n = Number(v);
+  return n <= MAX_RETRY_SECONDS ? n : null;
+}
 
 export function json(status, body, extra = {}) {
   return new Response(JSON.stringify(body), {
@@ -95,6 +106,10 @@ export function relayResponse(upstream) {
   for (const h of RESPONSE_HEADERS) {
     const v = upstream.headers.get(h);
     if (v) headers.set(h, v);
+  }
+  for (const h of RETRY_HEADERS) {
+    const n = validRetrySeconds(upstream.headers.get(h));
+    if (n !== null) headers.set(h, String(n));
   }
   for (const c of upstream.headers.getSetCookie()) headers.append("set-cookie", rewriteSetCookie(c));
   return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
