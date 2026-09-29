@@ -246,3 +246,34 @@ describe("rate-limited (429) auth and e-mail requests", () => {
   });
 });
 
+// Task 5 (2026-09-29): resend verification claimed "a new verification link has been sent"
+// even when the request failed. The neutral anti-enumeration text is for a 2xx only.
+describe("resend verification reports failures (false-success defect)", () => {
+  const login = (psu) => load("login", { "#login-form": [input("email", "a@example.com"), input("password", "pw")] }, psu);
+
+  it("a non-2xx answer is an error, not 'sent'", async () => {
+    const psu = { resendVerification: vi.fn(async () => ({ ok: false, status: 500, data: null })) };
+    const { els, click } = login(psu);
+    await click("#resend");
+    expect(els["#message"].className).toContain("alert-danger");
+    expect(els["#message"].textContent).not.toMatch(/has been sent/);
+    expect(els["#resend"].disabled).toBe(false);
+  });
+
+  it("a network failure is an error and does not leave the button locked", async () => {
+    const psu = { resendVerification: vi.fn(async () => { throw new TypeError("Failed to fetch"); }) };
+    const { els, click } = login(psu);
+    await click("#resend");
+    expect(els["#message"].className).toContain("alert-danger");
+    expect(els["#message"].textContent).not.toMatch(/has been sent/);
+    expect(els["#resend"].disabled).toBe(false);
+  });
+
+  it("a 2xx keeps the neutral message (no account enumeration)", async () => {
+    const psu = { resendVerification: vi.fn(async () => ({ ok: true, status: 200, data: { status: true } })) };
+    const { els, click } = login(psu);
+    await click("#resend");
+    expect(psu.resendVerification).toHaveBeenCalledWith("a@example.com");
+    expect(els["#message"].textContent).toMatch(/^If that account exists and is unverified/);
+  });
+});

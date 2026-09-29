@@ -107,9 +107,16 @@
         if (locked.has(resend)) return;
         const email = new FormData(form).get("email");
         busy(resend, true);
-        const r = await PSU.resendVerification(email);
+        let r;
+        try {
+          r = await PSU.resendVerification(email);
+        } catch {
+          r = { ok: false };
+        }
         busy(resend, false);
-        if (r && r.status === 429) return rateLimited(resend, r.retryAfter);
+        if (r.status === 429) return rateLimited(resend, r.retryAfter);
+        // The neutral text hides whether the account exists, so it is only for a real 2xx.
+        if (!r.ok) return show("danger", "We couldn't send the verification email right now. Please try again in a moment.");
         show("info", "If that account exists and is unverified, a new verification link has been sent.");
       });
       $("#google").addEventListener("click", async () => {
