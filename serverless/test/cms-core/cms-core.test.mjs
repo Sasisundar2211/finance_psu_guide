@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { File } from 'node:buffer';
 import { randomUUID } from 'node:crypto';
 import { createCmsService } from '../../lib/cms/service.mjs';
-import { createCmsHttp } from '../../lib/cms/http.mjs';
+import { createCmsHttp, UPLOAD_MAX_BODY_BYTES } from '../../lib/cms/http.mjs';
 import { assetInput, assertPdf, clearanceInput, CmsError, PDF_MAX_BYTES } from '../../lib/cms/validation.mjs';
 
 const pdf = (name = 'resource.pdf', type = 'application/pdf') => new File(['%PDF-1.7\n1 0 obj\nendobj\n%%EOF'], name, { type });
@@ -228,6 +228,23 @@ test('router rejects unauthenticated owner calls before reading multipart data',
   const e = mockEnv(); const req = new Request('https://phase9-dev.finance-psu-guide.pages.dev/api/admin/assets', { method: 'POST', headers: { origin: 'https://phase9-dev.finance-psu-guide.pages.dev', 'content-type': 'multipart/form-data; boundary=broken', 'x-test-role': 'student-A' }, body: 'body is intentionally malformed' });
   const r = await e.router(req);
   assert.equal(r.status, 403); assert.equal(e.objects.size, 0);
+});
+test('router refuses an oversized declared upload before parsing the body', async () => {
+  for (const length of [String(UPLOAD_MAX_BODY_BYTES + 1), '99999999', 'abc', '-1']) {
+    const e = mockEnv(); let parsed = false;
+    const req = new Request('https://phase9-dev.finance-psu-guide.pages.dev/api/admin/assets', { method: 'POST', headers: { origin: 'https://phase9-dev.finance-psu-guide.pages.dev', 'content-type': 'multipart/form-data; boundary=x', 'content-length': length, 'x-test-role': 'owner' }, body: 'not parsed' });
+    req.formData = async () => { parsed = true; throw new Error('must not parse'); };
+    const r = await e.router(req);
+    assert.equal(r.status, 413, length); assert.equal(parsed, false); assert.equal(e.objects.size, 0);
+  }
+});
+test('router accepts an upload whose declared length is within the limit', async () => {
+  const e = mockEnv(); const form = new FormData(); form.set('metadata', JSON.stringify(paper)); form.set('file', pdf());
+  const encoded = new Response(form);
+  const body = await encoded.arrayBuffer();
+  const req = new Request('https://phase9-dev.finance-psu-guide.pages.dev/api/admin/assets', { method: 'POST', headers: { origin: 'https://phase9-dev.finance-psu-guide.pages.dev', 'content-type': encoded.headers.get('content-type'), 'content-length': String(body.byteLength), 'x-test-role': 'owner' }, body });
+  const r = await e.router(req);
+  assert.equal(r.status, 201);
 });
 test('router creates subject through authenticated owner JSON request', async () => {
   const e = mockEnv(); const req = new Request('https://phase9-dev.finance-psu-guide.pages.dev/api/admin/subjects', { method: 'POST', headers: { origin: 'https://phase9-dev.finance-psu-guide.pages.dev', 'content-type': 'application/json', 'x-test-role': 'owner' }, body: JSON.stringify({ title: 'English' }) });

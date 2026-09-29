@@ -1,6 +1,13 @@
 // Ported from the supplied finance_psu_cms_starter/src/http.mjs (2026-09-27). Added
-// 2026-09-28: GET /api/assets/readable (library access labels, finding F3).
-import { CmsError } from './validation.mjs';
+// 2026-09-28: GET /api/assets/readable (library access labels, finding F3). Added 2026-09-29:
+// declared-length check before multipart parsing (security review).
+import { CmsError, PDF_MAX_BYTES } from './validation.mjs';
+
+// formData() buffers the whole body (Worker memory 128 MB; Cloudflare accepts up to 100 MB),
+// so an upload whose DECLARED length cannot hold a valid PDF is refused before parsing. The
+// allowance covers the metadata part and multipart boundaries. A body without Content-Length
+// falls through to the per-file check after parsing (assertPdf, 15 MB).
+export const UPLOAD_MAX_BODY_BYTES = PDF_MAX_BYTES + 1024 * 1024;
 
 /** Same-origin JSON/multipart router. Mount ONLY after implementing secure adapters. */
 export function createCmsHttp(cms) {
@@ -39,6 +46,10 @@ export function createCmsHttp(cms) {
       if (method === 'POST' && path === '/api/admin/assets') {
         await cms.owner(request); // authorize before reading multipart PDF bytes
         if (!request.headers.get('content-type')?.startsWith('multipart/form-data')) throw new CmsError('INVALID_INPUT', 415, 'Multipart upload required');
+        const declared = request.headers.get('content-length');
+        if (declared !== null && !(/^\d{1,12}$/.test(declared) && Number(declared) <= UPLOAD_MAX_BODY_BYTES)) {
+          throw new CmsError('INVALID_PDF', 413, 'PDF is empty or exceeds the initial 15 MB limit');
+        }
         const form = await request.formData();
         let metadata;
         try { metadata = JSON.parse(form.get('metadata')); } catch { throw new CmsError('INVALID_INPUT', 422, 'Invalid metadata JSON'); }
