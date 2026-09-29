@@ -14,7 +14,8 @@ function input(name, value) {
 function load(page, forms, psu, search = "") {
   const els = {
     "#message": { className: "", textContent: "", hidden: true },
-    "#resend": { hidden: true, disabled: false },
+    // Like a real <button>: it has querySelectorAll (every Element does), with no descendants.
+    "#resend": { hidden: true, disabled: false, tagName: "BUTTON", querySelectorAll: () => [] },
     "#google": { addEventListener() {} },
     "#who": { textContent: "" },
     "#email": { textContent: "" },

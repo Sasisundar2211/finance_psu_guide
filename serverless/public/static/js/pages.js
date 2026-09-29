@@ -16,7 +16,8 @@
   // resends an auth or e-mail request by itself: only a deliberate click after the wait.
   const locked = new Set();
   function busy(target, on) {
-    const els = target.querySelectorAll ? target.querySelectorAll("button, input") : [target];
+    // A lone button is disabled itself (a <button> also has querySelectorAll, over its children).
+    const els = target.tagName === "BUTTON" ? [target] : target.querySelectorAll("button, input");
     for (const el of els) el.disabled = on;
     if (on) locked.add(target);
     else locked.delete(target);
