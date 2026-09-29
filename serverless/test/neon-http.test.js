@@ -3,7 +3,7 @@
 // Pins the wire format the driver used and the error shape mapDbError() depends on.
 import { describe, expect, it, vi } from "vitest";
 import { mapDbError } from "../lib/cms/neon-adapters.js";
-import { neon } from "../lib/neon-http.js";
+import { neon, QUERY_TIMEOUT_MS } from "../lib/neon-http.js";
 
 const URL_ = "postgresql://psu_worker:s3cret-pw@ep-cool-name-a1b2c3-pooler.c-4.ap-southeast-1.aws.neon.tech/neondb?sslmode=require";
 const ok = (fields, rows) => new Response(JSON.stringify({
@@ -82,6 +82,26 @@ describe("neon-http errors (fail closed, no secrets)", () => {
       expect(err.code).toBeUndefined();
       expect(mapDbError(err)).toBe(err); // unknown → rethrown → generic 500
     }
+  });
+
+  it("a stalled database is aborted after the timeout and rejects without a code (fail closed)", async () => {
+    // Settles ONLY when the client aborts, like a Neon endpoint that never answers.
+    const fetch = vi.fn((url, init) => new Promise((_, reject) =>
+      init.signal.addEventListener("abort", () => reject(init.signal.reason))));
+    const started = Date.now();
+    const err = await neon(URL_, { fetch, timeoutMs: 40 }).query("q", []).catch((e) => e);
+    expect(Date.now() - started).toBeLessThan(2000);
+    expect(err.message).toBe("Database request timed out");
+    expect(err.code).toBeUndefined();
+    expect(mapDbError(err)).toBe(err);
+    expect(String(err.message)).not.toContain("s3cret-pw");
+  });
+
+  it("every query carries an abort signal; the default timeout is 10 s", async () => {
+    const fetch = vi.fn(async () => ok([["r", 25]], [["x"]]));
+    await neon(URL_, { fetch }).query("q", []);
+    expect(fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+    expect(QUERY_TIMEOUT_MS).toBe(10_000);
   });
 
   it("a malformed success body rejects instead of returning undefined rows", async () => {

@@ -25,7 +25,12 @@ function param(v) {
   return String(v);
 }
 
-export function neon(connectionString, { fetch: fetchImpl = (...a) => fetch(...a) } = {}) {
+// A stalled database must not hold a student's request open indefinitely: after this long the
+// query is aborted and the caller's fail-closed path answers (500/503, never a grant). It is
+// generous next to a Neon cold start (sub-second to a few seconds) and measured p99s of ~10 ms.
+export const QUERY_TIMEOUT_MS = 10_000;
+
+export function neon(connectionString, { fetch: fetchImpl = (...a) => fetch(...a), timeoutMs = QUERY_TIMEOUT_MS } = {}) {
   let url;
   try {
     url = new URL(String(connectionString || ""));
@@ -45,11 +50,12 @@ export function neon(connectionString, { fetch: fetchImpl = (...a) => fetch(...a
   return {
     async query(text, params = []) {
       const body = JSON.stringify({ query: text, params: params.map(param) });
+      const signal = AbortSignal.timeout(timeoutMs); // also bounds reading the response body
       let res;
       try {
-        res = await fetchImpl(endpoint, { method: "POST", headers, body });
+        res = await fetchImpl(endpoint, { method: "POST", headers, body, signal });
       } catch {
-        throw new Error("Error connecting to database");
+        throw new Error(signal.aborted ? "Database request timed out" : "Error connecting to database");
       }
       if (res.status === 400) {
         const detail = await res.json().catch(() => ({}));

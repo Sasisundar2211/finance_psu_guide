@@ -1,7 +1,7 @@
 // Unit tests for the same-origin Neon Auth proxy (D31.1) and the session claim (D31.2).
 // Upstream Neon Auth and the database are faked; live behavior is proven by the E2E run.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { handleAuthProxy, rewriteSetCookie, validRetrySeconds } from "../lib/auth-proxy.js";
+import { AUTH_UPSTREAM_TIMEOUT_MS, handleAuthProxy, rewriteSetCookie, validRetrySeconds } from "../lib/auth-proxy.js";
 import { handleSessionClaim, neonClaimRunner } from "../lib/session-claim.js";
 
 const SITE = "https://phase9-dev.finance-psu-guide.pages.dev";
@@ -113,6 +113,21 @@ describe("auth proxy: response relay", () => {
     expect(res.headers.has("x-internal")).toBe(false);
     expect(res.headers.has("access-control-allow-origin")).toBe(false);
     expect(res.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("a stalled Neon Auth is aborted by the upstream timeout → 502, not a hanging request", async () => {
+    const expired = AbortSignal.abort(new DOMException("upstream timeout", "TimeoutError"));
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(expired);
+    const fetch = vi.fn((url, init) => (init.signal.aborted ? Promise.reject(init.signal.reason) : new Promise(() => {})));
+    vi.stubGlobal("fetch", fetch);
+    try {
+      const res = await handleAuthProxy(req("/api/auth/sign-in/email", { body: "{}" }), env, ["sign-in", "email"]);
+      expect(res.status).toBe(502);
+      expect(timeout).toHaveBeenCalledWith(AUTH_UPSTREAM_TIMEOUT_MS);
+      expect(fetch.mock.calls[0][1].signal).toBe(expired);
+    } finally {
+      timeout.mockRestore();
+    }
   });
 
   it("returns 502 when Neon Auth is unreachable, without leaking detail", async () => {

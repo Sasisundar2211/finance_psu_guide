@@ -12,6 +12,7 @@
 // as the only social provider (D19), and never lets responses be cached.
 
 export const NEON_AUTH_COOKIE_PREFIX = "__Secure-neon-auth";
+export const AUTH_UPSTREAM_TIMEOUT_MS = 10_000;
 
 // Better Auth endpoints the static site needs, and nothing else.
 export const ALLOWED_PATHS = {
@@ -98,7 +99,9 @@ export async function forwardToNeonAuth(request, env, path, init = {}) {
   const method = init.method || request.method;
   let body;
   if (!["GET", "HEAD"].includes(method)) body = init.body !== undefined ? init.body : await request.text();
-  return fetch(upstream, { method, headers, body, redirect: "manual" });
+  // A stalled Neon Auth must not hold the student's request open: abort and let the caller
+  // fail closed (proxy → 502 auth_unavailable, claim → 503, CMS → 503).
+  return fetch(upstream, { method, headers, body, redirect: "manual", signal: AbortSignal.timeout(AUTH_UPSTREAM_TIMEOUT_MS) });
 }
 
 export function relayResponse(upstream) {
