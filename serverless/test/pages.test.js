@@ -12,7 +12,15 @@ function input(name, value) {
 }
 
 function load(page, forms, psu, search = "") {
+  const made = [];
+  const make = (tag) => {
+    const n = { tag, children: [], dataset: {}, attrs: {}, className: "", textContent: "", href: "",
+      append(...c) { n.children.push(...c); }, setAttribute(k, v) { n.attrs[k] = v; } };
+    made.push(n);
+    return n;
+  };
   const els = {
+    "#my-courses": make("div"),
     "#message": { className: "", textContent: "", hidden: true },
     // Like a real <button>: it has querySelectorAll (every Element does), with no descendants.
     "#resend": { hidden: true, disabled: false, tagName: "BUTTON", querySelectorAll: () => [] },
@@ -40,14 +48,14 @@ function load(page, forms, psu, search = "") {
   const window = { location: { search, pathname: "/x", assign() {}, replace() {} }, PSU: psu };
   const ctx = {
     window, PSU: psu, FormData, URLSearchParams, history: { replaceState() {} },
-    document: { body: { dataset: { page } }, querySelector: (s) => els[s] },
+    document: { body: { dataset: { page } }, querySelector: (s) => els[s], createElement: make },
     // Looked up at call time so vi.useFakeTimers() controls the page's countdown.
     setInterval: (...a) => setInterval(...a), clearInterval: (t) => clearInterval(t),
   };
   vm.runInContext(src, vm.createContext(ctx));
   const submit = async (sel) => handlers[sel]({ preventDefault() {} });
   const click = async (sel) => handlers[sel]();
-  return { els, submit, click };
+  return { els, submit, click, made };
 }
 
 describe("password reset request (E6 defect)", () => {
@@ -116,6 +124,45 @@ describe("dashboard shows errors instead of a blank page (fix 3)", () => {
     expect(els["#welcome-name"].textContent).toBe(", Asha_1");
     expect(els["#username-form"].hidden).toBe(true);
     expect(els["#message"].hidden).toBe(true);
+  });
+
+  // REQ-DASH-02 "My Courses" (0007 public.my_courses).
+  const byName = (courses) => async (name) => (name === "my_profile" ? [{ username: "Asha_1" }] : courses);
+  const texts = (made) => made.map((n) => n.textContent);
+
+  it("My Courses lists the student's courses with Continue Learning links to the course library", async () => {
+    const psu = { rpc: vi.fn(byName([
+      { id: "c-1", title: "Finance PSU Complete", examTag: "", assetIds: ["a1", "a2"] },
+      { id: "c-2", title: "AAI Junior Executive", examTag: "AAI", assetIds: ["a3"] }])) };
+    const { made } = load("dashboard", { "#username-form": [input("username", "")] }, psu);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(psu.rpc).toHaveBeenCalledWith("my_courses");
+    const links = made.filter((n) => n.tag === "a");
+    expect(links.map((a) => [a.textContent, a.href])).toEqual([
+      ["Continue Learning", "/library/?course=c-1"], ["Continue Learning", "/library/?course=c-2"]]);
+    expect(texts(made)).toContain("2 materials");
+    expect(texts(made)).toContain("AAI · 1 material");
+  });
+
+  it("no courses → an honest empty state, no links", async () => {
+    const psu = { rpc: vi.fn(byName([])) };
+    const { made } = load("dashboard", { "#username-form": [input("username", "")] }, psu);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(texts(made).join(" ")).toMatch(/no courses yet/i);
+    expect(made.some((n) => n.tag === "a")).toBe(false);
+  });
+
+  it("a My Courses failure shows in that panel only; the profile stays visible", async () => {
+    const psu = { rpc: vi.fn(async (name) => {
+      if (name === "my_profile") return [{ username: "Asha_1" }];
+      throw Object.assign(new Error("HTTP_500"), { kind: "server" });
+    }) };
+    const { els, made } = load("dashboard", { "#username-form": [input("username", "")] }, psu);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(els["#content"].hidden).toBe(false);
+    expect(els["#who"].textContent).toBe("Asha_1");
+    expect(els["#my-courses"].children.map((c) => c.textContent).join(" ")).toMatch(/try again/i);
+    expect(texts(made).join(" ")).not.toMatch(/another device/i);
   });
 
   it("login page explains a session that simply ended", () => {

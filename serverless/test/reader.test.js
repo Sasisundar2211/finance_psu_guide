@@ -137,7 +137,7 @@ describe("reader.js", () => {
 });
 
 // Library: subject → chapter grouping (F4), reader links (F2), access labels (F3).
-function runLibrary({ catalog, readable, nonce = "n-1" }) {
+function runLibrary({ catalog, readable, nonce = "n-1", search = "", myCourses = [] }) {
   const made = [];
   const make = (tag) => {
     const n = { tag, children: [], dataset: {}, attrs: {}, className: "", textContent: "", href: "",
@@ -147,18 +147,20 @@ function runLibrary({ catalog, readable, nonce = "n-1" }) {
   };
   const root = make("div");
   const apiCalls = [];
+  const rpcCalls = [];
   const psu = {
     apiFetch: async (url) => { apiCalls.push(url); return readable === undefined ? null : readable === 500 ? new Response("{}", { status: 500 }) : new Response(JSON.stringify(readable)); },
+    rpc: async (name) => { rpcCalls.push(name); if (myCourses === 500) throw new Error("HTTP_500"); return myCourses; },
   };
   const store = new Map(nonce ? [["psu.session", nonce]] : []);
   const ctx = {
-    window: { location: { search: "" }, PSU: psu }, PSU: psu, URLSearchParams, Response,
+    window: { location: { search }, PSU: psu }, PSU: psu, URLSearchParams, Response,
     localStorage: { getItem: (k) => store.get(k) ?? null },
     fetch: async () => new Response(JSON.stringify(catalog)),
     document: { body: { dataset: { page: "library" } }, querySelector: (s) => (s === "#library" ? root : make("div")), createElement: make },
   };
   vm.runInContext(pagesSrc, vm.createContext(ctx));
-  return { made, apiCalls, done: new Promise((r) => setTimeout(r, 20)) };
+  return { made, apiCalls, rpcCalls, done: new Promise((r) => setTimeout(r, 20)) };
 }
 const catalog = [
   { id: "a1", kind: "MCQ_PDF", title: "Partnership MCQs", chapterId: "c1", chapterTitle: "Partnership", subjectTitle: "Financial Accounting" },
@@ -190,6 +192,38 @@ describe("library", () => {
     expect(t.apiCalls).toEqual(["/api/assets/readable"]);
     expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Open PDF")).toHaveLength(2);
     expect(t.made.some((n) => n.textContent === "Course access required")).toBe(false);
+  });
+
+  // "Continue Learning" from My Courses (REQ-DASH-02): ?course=<id> narrows the view (display only).
+  const C1 = "11111111-2222-4333-8444-555555555555";
+  const openLinks = (t) => t.made.filter((n) => n.tag === "a" && n.textContent === "Open PDF").map((n) => n.dataset.assetId);
+
+  it("?course=<own course> shows only that course's material, titled, with a Show all link", async () => {
+    const t = runLibrary({ catalog, readable: ["a1", "a2"], search: `?course=${C1}`,
+      myCourses: [{ id: C1, title: "Finance PSU Complete", assetIds: ["a2"] }] });
+    await t.done;
+    expect(t.rpcCalls).toEqual(["my_courses"]);
+    expect(openLinks(t)).toEqual(["a2"]);
+    expect(t.made.map((n) => n.textContent)).toContain("Course: Finance PSU Complete");
+    expect(t.made.find((n) => n.textContent === "Show all materials").href).toBe("/library/");
+  });
+
+  it("?course=<not mine> or a failing lookup → everything, with a note (never an empty page)", async () => {
+    for (const myCourses of [[{ id: "other", title: "X", assetIds: [] }], 500]) {
+      const t = runLibrary({ catalog, readable: ["a1", "a2"], search: `?course=${C1}`, myCourses });
+      await t.done;
+      expect(openLinks(t).sort()).toEqual(["a1", "a2"]);
+      expect(t.made.map((n) => n.textContent)).toContain("That course is not in your courses, so all materials are shown.");
+    }
+  });
+
+  it("malformed ?course or signed-out visitor → no database lookup at all", async () => {
+    for (const opts of [{ search: "?course=../../x" }, { search: `?course=${C1}`, nonce: null }]) {
+      const t = runLibrary({ catalog, readable: ["a1", "a2"], ...opts });
+      await t.done;
+      expect(t.rpcCalls).toEqual([]);
+      expect(openLinks(t)).toHaveLength(2);
+    }
   });
 
   it("signed-out visitors: no access lookup (no login redirect from a public page), reader links", async () => {

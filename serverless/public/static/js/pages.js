@@ -198,6 +198,7 @@
       if (p.username) $("#welcome-name").textContent = `, ${p.username}`;
       $("#email").textContent = p.email || "";
       $("#content").hidden = false;
+      renderMyCourses($("#my-courses")); // REQ-DASH-02; a failure here never hides the profile
       // Duplicate/invalid signup username → the account works; the student picks another.
       const form = $("#username-form");
       form.hidden = Boolean(p.username);
@@ -281,6 +282,53 @@
     }
   }
 
+  // REQ-DASH-02: only courses the student holds (server-decided by public.my_courses, which
+  // checks the current session), each linking to that course's material in the library.
+  async function renderMyCourses(root) {
+    let courses;
+    try {
+      courses = await PSU.rpc("my_courses");
+    } catch (err) {
+      return root.append(el("p", "text-danger mb-0", loadError(err)));
+    }
+    if (!courses) return; // null: the page is leaving for the login page
+    if (!Array.isArray(courses) || !courses.length) {
+      return root.append(el("p", "empty-state mb-0", "You have no courses yet. Courses you purchase will appear here."));
+    }
+    const list = el("ul", "list-group");
+    for (const c of courses) {
+      const li = el("li", "list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap");
+      const info = el("div");
+      info.append(el("div", "fw-semibold", c.title));
+      const n = Array.isArray(c.assetIds) ? c.assetIds.length : 0;
+      info.append(el("div", "small text-body-secondary",
+        [c.examTag, `${n} ${n === 1 ? "material" : "materials"}`].filter(Boolean).join(" · ")));
+      const go = el("a", "btn btn-primary btn-sm", "Continue Learning");
+      go.href = `/library/?course=${encodeURIComponent(c.id)}`;
+      li.append(info, go);
+      list.append(li);
+    }
+    root.append(list);
+  }
+
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  // ?course=<id> narrows the library to one of the student's courses (display only; every
+  // open is still authorized server-side). Unknown, foreign or signed-out → everything.
+  async function courseFilter() {
+    const id = params.get("course");
+    if (!id || !UUID_RE.test(id)) return null;
+    let signedIn = false;
+    try { signedIn = Boolean(localStorage.getItem("psu.session")); } catch { /* storage blocked */ }
+    if (!signedIn) return { missing: true };
+    try {
+      const courses = await PSU.rpc("my_courses");
+      const c = Array.isArray(courses) && courses.find((x) => x.id === id);
+      return c ? { title: c.title, ids: new Set(c.assetIds || []) } : { missing: true };
+    } catch {
+      return { missing: true };
+    }
+  }
+
   function comingSoon(label) {
     const li = el("li", "list-group-item d-flex justify-content-between text-body-secondary");
     li.append(el("span", "", label), el("span", "small", "Coming soon"));
@@ -340,7 +388,20 @@
     } catch (err) {
       return show("danger", loadError(err.kind ? err : { kind: "network" }));
     }
-    renderLibrary($("#library"), Array.isArray(assets) ? assets : [], await readableIds());
+    assets = Array.isArray(assets) ? assets : [];
+    const root = $("#library");
+    const filter = await courseFilter();
+    if (filter && filter.missing) {
+      show("info", "That course is not in your courses, so all materials are shown.");
+    } else if (filter) {
+      assets = assets.filter((a) => filter.ids.has(a.id));
+      const bar = el("p", "mb-3");
+      const all = el("a", "ms-2", "Show all materials");
+      all.href = "/library/";
+      bar.append(el("strong", "", `Course: ${filter.title}`), all);
+      root.append(bar);
+    }
+    renderLibrary(root, assets, await readableIds());
   };
 
   const page = document.body.dataset.page;
