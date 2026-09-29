@@ -1,6 +1,14 @@
 # Capacity plan: 5,000 simultaneous users (production-equivalent), for approval
 
-Prepared 2026-09-29. **Plan only; nothing large-scale has been run.** Every stage from L1 onwards needs separate approval.
+Prepared 2026-09-29. **Rev 2, 15:25 IST (task 6):**
+- adds the shared-IP scenarios SH-100/300/500/1000 (§6A), backed by a model run (`shared-ip-model.py`);
+- specifies isolated staging and the k6 set-up (§4A);
+- sets acceptance thresholds per stage (§5), stop conditions (§7), costs (§8) and provider approvals (§10).
+
+**Plan only; nothing large-scale has been run.** Every stage from L1 onwards needs separate approval.
+
+> **Budget:** USD 20 is the **proposed maximum** for the whole test. It is **not** permission to spend: no paid
+> plan, account or project is created until the client approves §9 items 2 and 4 in writing.
 
 Basis:
 - **D27:** 4,000–5,000 concurrently-online users is a target, accepted only after a production-like load test. The client chooses whether to reduce usage, change architecture, or pay.
@@ -84,6 +92,66 @@ What the model says:
 | Real-user sample | 3–5 real browsers in India (operator laptop and phones) running the reader during each hold | GitHub runners are in the US: their DB latency is pessimistic and their download times are not representative |
 | Monitoring | `usage_day.py` (Cloudflare GraphQL), Neon console and consumption API, k6 summaries, a production health check running throughout | Evidence, plus the stop conditions in §7 |
 
+## 4A. Isolated staging and k6 details (rev 2)
+
+**Isolation rules** (all must hold before L0):
+1. **Separate Cloudflare account**, not a project in the client's production account.
+   - The Workers request quota and the WAF are per account/zone.
+   - A separate account cannot spend production's quota or trip its rule.
+2. **Separate Neon project** (not a branch of production), holding only synthetic data. Its Neon Auth
+   instance and users are separate too.
+3. **No production secret** in staging. Staging gets its own:
+   - `NEON_AUTH_BASE_URL`;
+   - `psu_worker` password;
+   - R2 bucket;
+   - `D32_KEY_SECRET` (if D32 exists by then).
+4. **E-mail disabled at the source.** Staging Neon Auth gets **no e-mail provider**, or a sink that is
+   verified to deliver nothing. Users are created pre-verified. The run also checks "zero e-mails" in the
+   Brevo log of the *production* account, which must show no staging traffic.
+5. The staging Pages project is reachable only at its `*.pages.dev` name. **Tests never target a
+   `financepsuguide` domain**; the k6 script refuses any base URL that is not in an allow-list of the
+   staging host.
+6. **The repository is public** (checked 2026-09-29), so **Actions run logs are public**. Rules:
+   - The workflow masks the staging base URL, which is passed as a secret.
+   - It prints only k6's aggregate summary: no per-request URLs, tokens, e-mails or IPs.
+   - Its artifacts upload the redacted summary only.
+   - The workflow file has no `schedule:` trigger (public-repo cron risk, see the handover memory).
+7. Everything created is listed in a teardown checklist and deleted after the report:
+   - the Neon project;
+   - the Pages project;
+   - the R2 bucket;
+   - the API tokens;
+   - the paid plan (downgraded).
+
+**k6 set-up (test-only tooling; needs approval as new technology):**
+- **Protocol-level scripts** replay the same fetch sequences the pages send:
+  - sign-in → `/api/session/claim` → `/api/auth/token`;
+  - library: `/api/catalog`, `/api/assets/readable`;
+  - reader: `/api/assets/{id}/pdf`, one full GET per open, never Range (D11.4).
+- **No browser VUs** at scale. The 3–5 real browsers of §4 cover rendering.
+- **Executors:**
+  - readers (L-stages): `ramping-vus` with think time from the §2 profiles;
+  - auth ladder (A1): `ramping-arrival-rate`, so a slow server cannot hide by lowering the arrival rate;
+  - shared-IP (§6A): **one runner = one IP**, with a precomputed arrival schedule per student (from the
+    model's seeded runs, at its p99 worst window) loaded as a `SharedArray`.
+- **Auto-retry off:**
+  - k6 `http` requests are made once;
+  - a 429 or 5xx is **recorded, never retried**, as in P-3;
+  - the only "retype" is the modelled student behaviour (a wrong password, then the right one after
+    4–15 s).
+- **Runner topology** (GitHub Actions `workflow_dispatch`, manual only, no schedule):
+  - L-stages: 5–10 jobs × 500–1,000 VUs;
+  - shared-IP stages: **exactly one job**.
+- **Egress check.** Each job records its egress IP (the staging Worker echoes `cf-connecting-ip` on a
+  test-only route). It **aborts if the IP changes mid-run**, because that would invalidate a shared-IP
+  result.
+- **Thresholds are encoded as k6 `thresholds`** with `abortOnFail: true` where §7 says stop. A breach ends
+  the job instead of letting it run on.
+- **Test users:**
+  - 5,000 synthetic, pre-verified accounts in the staging project, created before the test;
+  - the creation rate itself is limited and agreed with Neon (§10);
+  - passwords are generated per run and stored only as a GitHub Actions secret, never in the repo or logs.
+
 ## 5. Proposed performance targets (need approval; see the note at the top)
 
 | Metric | Proposed target | Where measured |
@@ -96,6 +164,14 @@ What the model says:
 | Login (sign-in + claim) during the W2 stage | p95 < 2.5 s; **no 429 for legitimate users** | k6 plus the browser sample |
 | Neon compute | below 80 % of the max CU; no connection errors | Neon console |
 | Model check | measured requests per student-hour within ±50 % of §2 | Cloudflare analytics |
+| **Shared-IP login (SH-*)**: correct-password students signed in and claimed on their first correct attempt | **100 %**; **zero 429** of any origin; zero 5xx | k6 (one runner = one IP) |
+| SH-* login latency (sign-in + claim), runner-side | p95 < 2.5 s, p99 < 5 s at the modelled p99 peak | k6 |
+| SH-* single-session invariant (D20) | after the run, every test user has exactly one `active_session_nonce` equal to the nonce the runner received, and a stale one gives PSU01 | SQL check + 20 sampled k6 requests |
+| SH-* and A-* e-mails sent | **0** | staging auth log, Brevo |
+
+Pass rule: a stage passes only if **every** row that applies to it holds. A single miss marks the stage
+FAIL with the measured value. It is not re-run until the cause is understood (2026-09-27 lesson: a 429 is
+inconclusive, never widened into a pass).
 
 ## 6. Stages (each stage needs a go/no-go; stages L1 onwards need separate approval)
 
@@ -111,6 +187,63 @@ What the model says:
 
 The mock-test checkpoint and submit load (REQ mock, Data API writes) is added to L2 and A2 **only if** the serverless mock engine is built by then. D27 explicitly makes no claim of 5,000 simultaneous writes.
 
+## 6A. Shared-IP scenarios: students behind one public IP (rev 2)
+
+**Why.** Coaching centres and campuses put many students behind one NAT address. Two things key on IP:
+- **P-1**, the proposed production zone rule: 300 per 10 s per IP on the auth paths;
+- **Neon Auth's own limiter**, whose key for proxied traffic is unknown (T0 PARTIAL, Neon question Q2).
+
+D32 keys on the account, so shared IPs do not affect it.
+
+**Model** (`tasks/reviews/shared-ip-model.py`):
+- It reuses `rate-limit-burst-model.py` unchanged: seed 20260929, 2,000 runs.
+- Each student submits once after a lognormal reaction to "log in now". 15 % mistype once, 25 % of those
+  mistype twice, and 3 % end in a reset request.
+- The table counts auth POSTs, the ones P-1 counts, in the worst 10 s window.
+
+| Students on one IP | Told to log in within | median | **p99** | max | POSTs per class |
+|---:|---:|---:|---:|---:|---:|
+| 100 | 30 s / 60 s / 120 s / 300 s | 70 / 45 / 29 / 16 | **81 / 56 / 38 / 22** | 88 / 61 / 47 / 28 | 122 |
+| 300 | 30 / 60 / 120 / 300 s | 205 / 131 / 79 / 39 | **225 / 152 / 94 / 50** | 233 / 163 / 104 / 57 | 366 |
+| 500 | 30 / 60 / 120 / 300 s | 340 / 215 / 128 / 63 | **366 / 240 / 149 / 77** | 374 / 257 / 157 / 86 | 610 |
+| 1,000 | 30 / 60 / 120 / 300 s | 678 / 426 / 249 / 118 | **716 / 464 / 279 / 138** | 729 / 475 / 293 / 147 | 1,218 |
+
+**What the model already says (before any test):**
+- With **P-1 at 300 per 10 s**:
+  - 100 and 300 students are safe in every window;
+  - **500 students told to log in within 30 s would be blocked** (p99 366);
+  - **1,000 students are blocked within 30 s or 60 s** (716 and 464), and are borderline within 120 s
+    (p99 279, 7 % headroom).
+- A Free rule can use a higher threshold, but a higher threshold weakens it as a flood backstop. The
+  choice is the client's (§9, item 8):
+  - (a) keep 300 and tell large centres to stagger logins over ≥ 2 minutes;
+  - (b) raise P-1 to cover the largest confirmed group (for 1,000 in 60 s: ≥ 600 per 10 s);
+  - (c) both.
+- 1,000 students in 30 s is **72 sign-ins/s from one IP**. That is 4× the top of the A1 ladder, so it
+  must not run before Neon agrees (§10).
+
+**Test stages** (staging `*.pages.dev`, so no zone rule applies; they measure our Worker, Postgres and
+Neon Auth under a one-IP burst):
+
+| Stage | Students / window | Peak replayed (p99 worst 10 s) | Precondition |
+|---|---|---:|---|
+| **SH-100** | 100 in 60 s, then 100 in 30 s | 56, then 81 | L1 passed |
+| **SH-300** | 300 in 60 s, then 300 in 30 s | 152, then 225 | SH-100 passed; A1 reached ≥ 6/s |
+| **SH-500** | 500 in 60 s, then 500 in 30 s | 240, then 366 | SH-300 passed; A1 reached ≥ 12/s; Neon agreed to ≥ 40 sign-ins/s |
+| **SH-1000** | 1,000 in 120 s, then 60 s, then 30 s | 279, 464, 716 | SH-500 passed; Neon agreed to the step's peak (≈ 28, 46, 72/s) |
+
+- Each step runs **once**.
+- There are ≥ 10 minutes between steps, so any rolling limiter window empties. Neon's window is about
+  10 s, so this is conservative.
+- Between steps, the operator checks the D20 invariant and the e-mail count.
+- **P-1 itself is not load-tested here.** It is deterministic, and T5 of the rate-limiting proposal verifies
+  it at small scale. Testing it at SH scale would need a staging **zone** (a registered test domain on a
+  Free zone), which is an optional extra cost (§8) and needs separate approval.
+- **If D32 is implemented by then**, the SH stages also cover it:
+  - mistyping students must stay under 5 attempts;
+  - the stage must show zero D32 429s for legitimate students;
+  - `d32_hit` p95 latency is recorded.
+
 ## 7. Stop conditions (checked continuously; any one stops the stage)
 
 - Error rate > 1 % over 1 minute, **any Error 1027**, or > 10 Error 1102.
@@ -120,6 +253,28 @@ The mock-test checkpoint and submit load (REQ mock, Data API writes) is added to
 - **Any e-mail sent** (expected: zero).
 - The production health check degrades, or anything touches a non-test resource.
 - The spend meter reaches the approved test budget (proposed cap: **USD 20**).
+
+Added in rev 2:
+- **SH stages:**
+  - **the first 429 of any origin stops the stage immediately**, with no retry, no "wait and continue",
+    and no widened assertion;
+  - the runner's egress IP changes;
+  - more than 1 % of correct-password logins fail;
+  - login p95 > 5 s for 30 s.
+- **Spend check before each stage.** The Cloudflare and Neon billing pages are read before every stage.
+  If the projected spend after the next stage would pass **USD 16** (80 % of the cap), stop and ask the
+  client before continuing.
+- **Anything unexpected in staging isolation:**
+  - a request reaches a non-allow-listed host;
+  - a production metric moves;
+  - any Brevo send.
+
+  The whole plan pauses, not just the stage.
+- **Stop means:**
+  - cancel the k6 job, and leave the auto-scale limits as they are;
+  - record the time and the values;
+  - take no remedial action on shared services without the client;
+  - report.
 
 ## 8. Estimated costs (USD; not verified against invoices)
 
@@ -136,9 +291,17 @@ Price sources, fetched 2026-09-29:
 | Workers Paid on the test account | $5 |
 | Neon Launch test project: about 12 h at 2 CU plus the soak; storage; transfer within 500 GB | $3–6 |
 | R2 test bucket | $0 (within Free) |
-| GitHub Actions: about 10 runners × 60–90 min, private-repo quota of 2,000 min/month | $0 if within quota |
+| GitHub Actions: about 10 runners × 60–90 min for L/A stages, plus 1 runner × about 60 min for all SH stages | $0 (standard runners are free on a public repo; a private repo stays within 2,000 min/month) |
+| SH stages (rev 2): about 2,200 logins + claims + page calls ≈ 8–10 k Worker requests; a few CU-minutes | < $0.10 (inside the items above) |
 | Brevo | $0 (no e-mails) |
-| **Total** | **about $8–11. Proposed cap: $20.** |
+| **Optional:** staging zone to test P-1 at SH scale (a test domain registration) | about $10/year (**price not verified**; only if the client approves) |
+| **Total** | **about $8–11** (about $18–21 with the optional zone). **Proposed maximum: $20.** It is not an authorisation to spend. |
+
+Spend controls:
+- Neon: set the project's autoscaling maximum to 2 CU, and 4 CU for one run only. Delete the project after
+  the report, which stops storage billing.
+- Cloudflare: downgrade Workers Paid after the test month.
+- Record every charge in the report, against the cap.
 
 **Recurring production, if the D27 target is reached** (5,000 concurrent for about 3 h/day). The load test replaces these with measured values:
 
@@ -158,5 +321,19 @@ Staying at $0 (NFR-04/D27) is realistic only well below the target: about 1–2 
 2. Approve the test environment: a separate Cloudflare account on Workers Paid for one month, and a separate Neon Launch project.
 3. Approve **k6** as test tooling (new technology, test-only, never in production).
 4. The budget cap for the test (proposed: $20).
-5. Send the Neon question (T0 §5, question 4) before stage A1.
+5. Send the Neon question (now `tasks/reviews/neon-support-question.md`, Q5) before stage A1 or any SH stage.
 6. Approve L0–L1 first. L2 and above follow separately.
+7. (rev 2) Approve the SH stages and their order (§6A), each step subject to Neon's agreed peak.
+8. (rev 2) Choose the P-1 policy for large groups: keep 300 and ask centres to stagger, raise the threshold, or both (§6A).
+9. (rev 2) Optional staging zone for testing P-1 at SH scale: yes or no.
+
+## 10. Provider approvals and notices (rev 2)
+
+| Provider | What is needed | Status / source |
+|---|---|---|
+| **Neon** | Written agreement for an auth load test against the separate staging project, covering: the peak sign-in rate (up to 72/s from one IP if SH-1000/30 s is kept); the creation of 5,000 pre-verified users through the API, and at what rate; the plan required; and any notice period. Also answers to Q1–Q4 (limits, IP key). | **Not requested yet.** The client sends `neon-support-question.md`. A1, SH-300+ and user creation wait for the reply. |
+| **Cloudflare** | Confirmation that load-testing our own Pages/Workers on a separate paid account needs no prior notice. We found no published load-testing policy page (searched 2026-09-29). Ask support or check the Terms before L2. | **Unverified.** Treat as required until confirmed. |
+| **GitHub** | None, if the target is our own authorised staging. The Actions terms forbid "disrupting … any service … (other than those authorized)" and any "burden on our servers … disproportionate to the benefits". Hosted runners are limited to "testing … of the software project associated with the repository". | Verified from docs.github.com "Terms for Additional Products and Features" (2026-09-29). Keep the runs short and manual. |
+| **Brevo** | None: no e-mail is sent. Isolation rule 4 must hold. | — |
+| **Razorpay** | None: no payment flows in any stage. Payments stay out of scope (no live payments). | — |
+| **The client** | Every row in §9. Separate go/no-go per stage. The client owns every account created (D30). | Pending |
