@@ -48,6 +48,7 @@
 | Previous papers importer / tier | D29 | Metadata table only; tier undecided (fails closed) | CL-03 | BLOCKED (decision) |
 | Restore rehearsal | D26 | Rehearsed on dev: digest-identical, 21 tables | `rehearse_restore.sh` evidence | PASS (dev) |
 | Deployment rollback | — | Pages deployment rollback rehearsed on cms-dev (previous deployment kept) | S1 evidence | PARTIAL (not rehearsed for production) |
+| Upstream timeouts / failure recovery | directive §5 | **10 s timeouts** on every database and Neon Auth call; stalls now fail closed instead of hanging (`2ec3edd`, cms-dev `77ce7d6c`, E1–E9 36/0). Incident runbook + proposed RTO/RPO drafted. | `tasks/reviews/incident-runbook-and-recovery-objectives.md` | PARTIAL (RTO/RPO await approval; no load-time behaviour measured) |
 | Monitoring, usage and billing alerts | REQ-OPS-05, D30 | `usage_day.py` (manual). **No alerts configured.** | N5 | FAIL (missing) |
 | Production environment | REQ-OPS-01, D18/D31 | Production Neon project/branch, Pages production and custom domain **not set up for serverless**. Zone on Free. | — | FAIL (missing) |
 | Migrations | — | 0001–0005 applied to `phase9-development` only. 0006 proposed. | SQL 79/79, 87/87 with 0006 | PARTIAL (not production) |
