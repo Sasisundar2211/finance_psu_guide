@@ -51,7 +51,7 @@
 | Monitoring, usage and billing alerts | REQ-OPS-05, D30 | `usage_day.py` (manual). **No alerts configured.** | N5 | FAIL (missing) |
 | Production environment | REQ-OPS-01, D18/D31 | Production Neon project/branch, Pages production and custom domain **not set up for serverless**. Zone on Free. | — | FAIL (missing) |
 | Migrations | — | 0001–0005 applied to `phase9-development` only. 0006 proposed. | SQL 79/79, 87/87 with 0006 | PARTIAL (not production) |
-| Security checks before go-live | REQ-OPS-03 | gitleaks-gated commits. No full pre-launch security review of the serverless build. | lessons | UNVERIFIED |
+| Security checks before go-live | REQ-OPS-03 | gitleaks-gated commits. **Code review of the built serverless surface done:** S1 fixed (`2f89c0c`, deployed cms-dev `02aa88da`); S2 HSTS and Neon `allow_localhost=off` are 9I production settings; S3 = D32. Unbuilt features (mock, payments, question admin) still need review. | `tasks/reviews/security-review-serverless-2026-09-29.md` | PARTIAL |
 | Capacity 5,000 concurrent | REQ-OPS-04, D27 | **Not tested.** Plan rev 2 exists. Staging does not. | `capacity-plan-5000.md` | BLOCKED (approvals) |
 
 ## 2. Hard release gate (directive §7)
