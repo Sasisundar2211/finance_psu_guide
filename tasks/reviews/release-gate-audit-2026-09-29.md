@@ -5,6 +5,29 @@
 - Compared against the client's directive (sections 1–8) and `/docs`.
 - Only the **serverless** implementation (`serverless/`) counts as production. The Django tree (`core/`, `apps/`, `templates/`) is the non-production functional reference (D25/D29). It is never evidence of production readiness.
 
+## Update 2026-09-29 23:30 IST: latest evidence, development vs production
+
+**Latest development build:** commit `2ec3edd` (10 s timeouts on every database and Neon Auth call, fail-closed). It is followed by documentation-only commits.
+
+| Evidence | Result | Where it was verified | Counts as |
+|---|---|---|---|
+| Worker/page unit tests (vitest) | **234 / 234 pass**. 3 new timeout tests; 2 mutations caught; the two affected files 10/10 reruns | Local | **Development verification** |
+| SQL tests (throwaway PG 18) | 94 / 94 pass (incl. 0007 My Courses) | Local | Development verification |
+| Ops/backup tests | 43 / 43 pass (D26 jobs, workflow guards) | Local | Development verification |
+| Hosted login regression E1–E9 | **36 PASS / 0 FAIL**, 3 MANUAL (inbox, Google consent); test accounts cleaned up | cms-dev preview, deployment `77ce7d6c`, Neon `phase9-development` | **Development-environment verification (hosted)**, not production |
+| Backup job and restore | Pipeline rehearsed with a stub upload; restore digest-identical | Dev branch to local PG 18 | Development verification |
+| k6 load-test tooling | All 7 stages statically validated (`k6 inspect`); safety rails refuse production and unknown hosts | Local, no traffic sent | Tooling readiness only, **no capacity evidence** |
+
+**Production verification: none.** There is no production environment for the serverless build yet: no production Neon project or migrations, no production Pages deployment, no alerts, and no production restore or rollback rehearsal. Every PASS above is development evidence and is carried forward unchanged. **Passing authentication tests does not certify the rest of the application**, and passing development tests does not certify production.
+
+New documents for approval (update of 23:30):
+- `D32-security-spec-rev3.md`: supersedes §4 below.
+- `neon-support-question.md`: test rates added; awaiting authorization to send.
+- `decision-sheet-2026-09-29.md`: every open decision and all costs.
+- `incident-runbook-and-recovery-objectives.md` §1A: proposed vs demonstrated.
+- `serverless/loadtest/`: k6 implementation.
+- `tasks/RELEASE_CHECKLIST.md`: evidence-backed release checklist.
+
 ## 0. Bottom line
 
 - **The release gate cannot be met tonight.**
@@ -121,6 +144,8 @@
 The earlier proposals in `capacity-plan-5000.md` §5 still stand as proposals: Worker errors < 0.1 % with zero 1027, PDF p95 < 1 s at the Worker, first page p95 < 4 s in India, Data API p95 < 500 ms, sign-in + claim p95 < 2.5 s, no unexpected 429, no Neon connection errors.
 
 ## 4. D32 revision: the three defects and proposed fixes (for approval)
+
+> **Superseded by `D32-security-spec-rev3.md`** (atomic sharded cap, trusted-device security, verified reset recovery). This section is kept for the history of the rev 2 reasoning.
 
 | Defect in spec rev 1 | Why it is a defect | Proposed fix |
 |---|---|---|

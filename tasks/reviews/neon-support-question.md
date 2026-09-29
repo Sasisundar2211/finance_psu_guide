@@ -1,6 +1,14 @@
 # Neon support question (final, sanitized) + proxy limiter investigation — 2026-09-29
 
 Status: **ready for the client to submit.** Not sent by us (the Neon account and support channel belong to the client, D30).
+
+**Before submitting, the client authorizes two things:**
+1. Sending the request.
+2. The proposed test rates in Q5. These are taken from `capacity-plan-5000.md` stages A1, A2 and SH.
+
+No high-volume managed-auth test runs until Neon replies, and none exceeds what Neon approves. If Neon
+approves less, the capacity plan's A-stages shrink to the approved rate, and the report states the
+resulting limit. The acceptance criteria are not lowered to match.
 Sanitized: no project/branch IDs, hostnames with IDs, e-mail addresses, IPs, request IDs or secrets. When
 submitting, Neon support may ask for the project ID; the client can add it in the support form's own field
 (not pasted into this text, which may be shared further).
@@ -43,9 +51,19 @@ Questions:
 4. Many of our users share one public IP (100–1,000 students at a coaching centre or campus). If we
    pass the end-user IP, can the per-IP limits be raised or configured per project so that such a group
    is not blocked at the start of a class?
-5. May we run a staged load test of authentication (for example up to a few hundred sign-ins per minute
-   for about 30 minutes) against a separate Neon project created only for staging? What notice, plan
-   and limits do you require, and is there a contact to inform beforehand?
+5. May we run a staged authentication load test against a **separate Neon project created only for
+   staging** (synthetic accounts only, no e-mail provider configured)? The proposed profile is:
+   - **Account set-up:** create about 5,000 pre-verified test users through the Neon API, at no more than
+     5 per second (about 17 minutes), before the test day.
+   - **Sign-in ladder:** 1 → 3 → 6 → 12 → 17 sign-ins per second, each step held 2 minutes and
+     stopped at the first unexpected error. That is about 10 minutes, and at most about 1,020 sign-ins
+     in the busiest minute.
+   - **Mixed step:** about 6 sign-ins per second for 15 minutes, while simulated readers use the
+     application.
+   - **Classroom check:** up to 300 sign-ins from one IP address within 30 seconds.
+
+   Which of these steps are acceptable? What notice, plan tier and limits do you require, and is there
+   a contact to inform beforehand? We will not exceed what you approve.
 
 Thank you.
 

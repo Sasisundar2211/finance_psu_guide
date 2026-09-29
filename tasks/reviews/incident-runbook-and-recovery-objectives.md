@@ -16,6 +16,40 @@ Directive §5 asks for a practical incident-response and rollback procedure, and
 | Quota exhaustion (Workers Free 100k/day, Error 1027) | Until 05:30 IST reset, or minutes after upgrading to Workers Paid | 0 | Capacity plan: 5,000 concurrent readers exhaust Free in about 1–2 h. |
 | Leaked secret | **1 h** to rotate | — | §3.4 |
 
+## 1A. Proposed objective vs demonstrated capability
+
+The §1 numbers are **targets**. This table records what has actually been shown, where, and what is still missing before a target can be called demonstrated. A target is "demonstrated" only when it is met **in the production environment or a production-equivalent staging**, by a timed rehearsal with recorded evidence.
+
+| Failure | Proposed RTO / RPO | Demonstrated so far (evidence) | Environment | Missing before it counts |
+|---|---|---|---|---|
+| Bad deploy | 15 min / 0 | Redeploying a known commit to the cms-dev alias takes about 30–60 s. Deployments are kept; earlier S1 rollback on cms-dev (`tasks/evidence/cms-dev-2026-09-28-jpx/`) | Dev preview only | A timed **production** rollback via the dashboard "Rollback": detect → decide → roll back → verify, with timestamps. That needs a production Pages project, and at least one alert (below) so "detect" is not manual |
+| Bad migration | 60 min / 0 | 0004 and 0005 down → up rehearsed on restored copies of dev (`rehearse_restore.sh` steps 6–7; `tasks/evidence/r2-2026-09-29/`). 0007 rollback tested on throwaway PG 18 (SQL suite 94/94) | Dev copies, throwaway DBs | Each production migration's rollback rehearsed on a **restored copy of production data** before it is applied, with timings. Record that migration and rollback per release |
+| Database restore | 4 h / 24 h | Dump → encrypt → restore → digest-verify: 21 tables identical (`rehearse_restore.sh`). The backup-job pipeline was rehearsed with a stub upload (`tasks/evidence/backup-job-2026-09-29/`) | Dev branch to local PG 18 | (a) The real nightly job running in the client's GitHub with real R2 upload. (b) A **timed restore of a production backup** into a new Neon branch or project, with the app repointed and smoke-tested. (c) The Neon point-in-time restore window confirmed on the production plan (it may shrink the RPO) |
+| Provider stall (Neon / Neon Auth) | Fail closed within 10 s | 10 s timeouts with fail-closed tests (`2ec3edd`, vitest 234/234; hosted E1–E9 36/0 on cms-dev `77ce7d6c`) | Unit + dev preview | Behaviour under real provider slowness is **not** observed. A staging fault injection (point the staging Worker at a non-responding endpoint) is needed to confirm the student-visible error and recovery |
+| Quota exhaustion | Reset 05:30 IST or upgrade | Model only (`capacity-plan-5000.md` §2) | None | An alert at about 80 % of the daily quota, and the upgrade path confirmed in the client's account |
+| Leaked secret | 1 h rotation | Not rehearsed | None | One timed rotation of each production secret class in staging (worker DB password, R2 token, device and key secrets) |
+
+**How the missing evidence is produced** (all at 9I or later, in client-owned accounts, after approval):
+1. **Alerts first:** Cloudflare Notifications (Workers usage, 5xx error rate if the plan offers it, Pages deploy failure), Neon usage and billing e-mails, and GitHub workflow-failure e-mails. Each alert is proven with a test trigger, and the time it takes to arrive is recorded. "Detect" in the RTO is measured from these, not assumed.
+2. **Migration rollback verification per release:**
+   1. Take a verified backup of production.
+   2. Restore it into a disposable Neon branch.
+   3. Apply the migration there, run its rollback, and re-apply it.
+   4. Run the SQL and E-suites.
+   5. Only then apply the migration to production.
+   Timings and outputs go into `tasks/evidence/<release>/`.
+3. **Production restore rehearsal** before launch, then monthly (D26):
+   1. Take the latest real encrypted backup.
+   2. Restore it into a new Neon branch.
+   3. Verify row counts and a sample entitlement or attempt query.
+   4. Repoint a **staging** deployment at it, and smoke-test.
+   5. Record start and end times.
+
+   The measured duration becomes the demonstrated RTO. The backup age at the time becomes the demonstrated RPO.
+4. **Deploy-rollback rehearsal** on the production Pages project, before public launch: deploy the release, then roll back to the previous deployment and forward again, with timings.
+
+Until a row's "Missing" column is empty, the status of that objective is **proposed, not demonstrated**. The release checklist records it that way.
+
 ## 2. Detection
 
 **Today:** only manual checks (`usage_day.py`, `e2e_live.py`, Cloudflare and Neon dashboards). **No alerts are configured.** That is a release-gate item that needs the client's accounts.
