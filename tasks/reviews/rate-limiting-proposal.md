@@ -1,82 +1,139 @@
-# Rate limiting — verified options and a specific proposal (N3)
+# Authentication rate limiting — revised proposal (N3 rev 3)
 
-Client directive 2026-09-29 item 3: no blanket 60/10 s rule; verify what our plan offers, whether the `pages.dev`
-preview can be protected, and which sensitive routes to cover. **Proposal only: nothing configured, no DNS or
-production change.** Verified 2026-09-29 02:55–03:05 IST.
+Revision history:
+- rev 1: commit `1f84de5`, one rule at 20 per 10 s.
+- rev 2: 2026-09-29 ~13:00, recalibrated for shared-IP classrooms.
+- **rev 3: 2026-09-29 ~14:30, after the T0 measurements.**
 
-## 1. What is verified
+Scope boundaries:
+- **Proposal only.** No Cloudflare rule, DNS, production, or Neon configuration change was made.
+- D32 (the per-account limiter) is **not implemented**.
+- P-3 (429 handling) is implemented and tested with mocks, but **not deployed**.
+
+Evidence: `tasks/evidence/t0-2026-09-29/T0-report.md`. The 5,000-user capacity plan is a separate document:
+`tasks/reviews/capacity-plan-5000.md`.
+
+## 0. What changed in rev 3
+
+| rev 2 | rev 3 | Why |
+|---|---|---|
+| Suspected blocker: Neon's limiter keyed on a shared Cloudflare egress IP would throttle classrooms | **Not observed.** Proxied sign-ins were **not** limited: 6 in 3.3 s and 8 in 4.6 s, all 401. Direct calls are limited at **5 per ~10 s** (`x-retry-after: 9`). | T0 s1/s2 |
+| Neon's limiter treated as a brute-force control | **Not an effective control for traffic through our proxy** at the measured rate. P-1 and D32 carry that job. | T0 §3 |
+| Better Auth's default of 3 per 10 s was assumed | Measured 5 per window. Neon publishes no numbers and exposes no setting. **Exact policy pending from Neon** (draft question in T0 §5). | Neon docs and API, T0 §1 |
+| P-1 expression `method eq "POST" and path in {...}` | **Path only.** On Free, a rate-limiting rule expression may use only **Path and Verified Bot**. Method, Host, Query and headers are not available. | Cloudflare WAF docs, availability table (fetched 2026-09-29) |
+| P-3 included one automatic retry with jitter | **No automatic retry of auth or e-mail requests.** Countdown, form locked for the wait, repeated submits ignored. | Client instruction 2026-09-29 |
+
+## 1. Verified facts
 
 | Fact | Source |
 |---|---|
-| The account has one zone: **`financepsuguide.com`, plan "Free Website", active** | Cloudflare API `GET /zones` (read-only, wrangler login) |
-| Rate limiting rules on **Free: 1 rule**; counting by **IP only**; counting period **10 s**; mitigation timeout **10 s**; action applied for the duration (throttling only via a challenge action); Pro: 2 rules, periods ≤ 1 min, timeouts ≤ 1 h | developers.cloudflare.com/waf/rate-limiting-rules/ ("Availability"), …/parameters/ (docs "Last updated Apr 29, 2026") |
-| WAF / rate limiting rules are **zone** rules: they apply to hostnames inside `financepsuguide.com` only | same docs ("Create a rate limiting rule … for a zone") |
-| ⇒ **`*.pages.dev` previews (`cms-dev`, `phase9-dev`) cannot be covered by a WAF rule** — `pages.dev` is not our zone | follows from the above |
-| The Workers **Rate Limiting binding** exists (per-location, period 10 or 60 s, "permissive, eventually consistent") but **Pages Functions do not list it** among supported bindings (KV, DO, R2, D1, Vectorize, AI, Service bindings, Queues, Hyperdrive, Analytics Engine, vars, secrets) | developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/, …/pages/functions/bindings/ |
-| Whether the zone already uses its single rate-limit rule: **not verified** — the wrangler token has no zone-rulesets permission (API 403) | owner to check: Dashboard → financepsuguide.com → Security → WAF → Rate limiting rules |
+| The Free zone rule allows: **1 rule**; **expression fields: Path, Verified Bot only**; counts by **IP only**; **10 s** period and **10 s** mitigation timeout; **no counting expression** (so it cannot count by response code) | developers.cloudflare.com/waf/rate-limiting-rules/ (availability table) |
+| Actions: `block`, `js_challenge`, `managed_challenge`, `challenge`, `log`. `block` can set a custom status (400–499, default 429), content type, and body. **Free-plan availability of `log` and of custom responses is not stated**, so treat them as unavailable until the dashboard shows them. | …/rate-limiting-rules/parameters/ |
+| A challenge fails for fetch/XHR calls. Our auth pages use `fetch`, so a challenge acts like a block. | …/cloudflare-challenges/challenge-types/challenge-pages/ |
+| Zone rules do not cover `*.pages.dev`. | rev 1 |
+| **Neon Auth direct:** 5 wrong-password sign-ins allowed, then the 6th gets 429 `text/plain` with `x-retry-after: 9`. | T0 run `s1-3935e2` |
+| **Neon Auth via our proxy:** 8 in 4.6 s, all 401, no 429. | T0 runs `s2-a40c06`, `s2-86b279` |
+| Neon documents that "global rate limits" exist but gives no numbers. The Neon API exposes no rate-limit setting. | T0 §1, `auth-config.json` |
+| The proxy sends no client IP, and the Neon Auth host is on AWS, not Cloudflare. | rev 2 |
+| Brevo Free allows **300 e-mails/day**. This caps sign-up and reset volume regardless of any rule. | brevo.com/pricing (fetched 2026-09-29) |
 
-## 2. Route sensitivity (all Worker routes that exist today)
+## 2. Burst model (unchanged from rev 2)
 
-| Route | Method | Risk if abused | Existing protection | Cover with the one Free rule? |
-|---|---|---|---|---|
-| `/api/auth/sign-in/email` | POST | credential stuffing / password guessing | Neon Auth's own limiter (we hit its 429 in testing) | **yes** |
-| `/api/auth/sign-up/email` | POST | fake accounts, verification e-mails (Brevo quota) | Neon Auth limiter | **yes** |
-| `/api/auth/request-password-reset` | POST | e-mail bombing a victim, Brevo quota | neutral response, Neon Auth limiter | **yes** |
-| `/api/auth/send-verification-email` | POST | e-mail bombing, Brevo quota | Neon Auth limiter | **yes** |
-| `/api/auth/reset-password` | POST | token guessing (tokens are long random) | single-use tokens | **yes** (cheap to include) |
-| `/api/session/claim` | POST | DB work per call | requires a valid Neon Auth session | no (authenticated) |
-| `/api/auth/get-session`, `/api/auth/token` | GET | Worker quota | cheap, needed on every page | no |
-| `/api/auth/sign-in/social`, `sign-out` | POST | low | redirect to Google / session end | no |
-| `/api/assets/*`, `/api/admin/*` | GET/POST | Worker/Neon quota | session + nonce validated per request; **R1a**: cookie-less random-nonce calls no longer reach the DB | no (second rule if Pro) |
-| `/api/catalog` | GET | Worker quota | public, one DB call | no |
-| future Razorpay webhook (9G) | POST | — | HMAC | **must never be IP rate-limited** (Razorpay retries from shared IPs) |
+The model is in `tasks/reviews/rate-limit-burst-model.py`: 2,000 seeded runs per scenario, counting the POSTs in the worst 10 s window from one shared IP.
 
-## 3. Proposal
+| Scenario | median | p99 |
+|---|---:|---:|
+| Login, 100 students, 60 s | 45 | 58 |
+| Login, 300 students, 30 s | 206 | 226 |
+| Sign-up day, 300 students, 120 s | 71 | 86 |
+| Login 300 / 30 s with button-mashing | 397 | 440 |
 
-### P-A (production zone, at 9I, after approval) — the single Free rule on credential/e-mail endpoints
+Implications for rev 3:
+- The P-3 lock removes the button-mashing row.
+- Because the Free rule cannot match on method, **every request to the listed paths counts**, including stray GETs. The proxy answers those with 405, so legitimate pages never send them.
+
+## 3. Layers
+
+| Layer | Status | Protects | Shared-IP effect |
+|---|---|---|---|
+| **P-3:** 429 countdown, proxy keeps valid retry headers, no resubmission | **Built, tested with mocks, not deployed** | Stops students from turning a short limit into a retry storm | Reduces load |
+| **P-1:** single Free zone rule, path-only, 300 per 10 s per IP, block | Proposed for 9I | Single-IP floods on the auth paths; Worker quota | None up to about 300 students per IP |
+| **D32:** per-account limiter (Worker + server-only Postgres function) | **Proposed, not implemented** (awaiting the client decision) | Password guessing on one account; e-mail bombing of one recipient | None: per account |
+| **Neon Auth limits** | Managed; exact policy pending from Neon | Direct callers (5 per ~10 s per IP) | **Proxied traffic is not limited at the measured rate** |
+| Turnstile (optional, needs approval) | Not proposed now | Scripted sign-ups | None |
+
+### P-1 — the single Free rule (9I, production zone, after approval)
 
 | Field | Value |
 |---|---|
-| Name | `psu-auth-write-limit` |
-| Expression | `(http.request.method eq "POST" and http.request.uri.path in {"/api/auth/sign-in/email" "/api/auth/sign-up/email" "/api/auth/request-password-reset" "/api/auth/send-verification-email" "/api/auth/reset-password"})` |
-| Characteristics | IP (only option on Free) |
-| Period | 10 s (only option on Free) |
-| Requests | **20** per 10 s per IP |
-| Action | Block for 10 s (response code defaults to **429**, configurable 400–499 per the parameters docs; our pages show a non-2xx as an error, never as success — lesson 2026-09-27) |
+| Name | `psu-auth-flood` |
+| Expression (**Path only**, as Free requires) | `(http.request.uri.path in {"/api/auth/sign-in/email" "/api/auth/sign-up/email" "/api/auth/request-password-reset" "/api/auth/send-verification-email" "/api/auth/reset-password"})` |
+| Characteristics / period / timeout | IP / 10 s / 10 s |
+| Requests | **300 per 10 s per IP**, which is 1.33× the p99 for 300 students told to log in within 30 s |
+| Action | Block, 429. Custom JSON body only if Free offers it; P-3 does not depend on it and defaults to 10 s. |
 
-Why 20: one person needs 1–3 of these POSTs per minute; 20 in 10 s from one IP is far beyond a person but
-leaves room for a classroom behind one NAT address logging in together. **Calibrate before launch** with the
-expected largest same-IP group (e.g. a coaching centre), because IP is the only Free characteristic.
-Why not `/api/assets/*` / `/api/admin/*`: they are already authenticated per request, R1a removed the
-database cost of anonymous probes, and Free allows only one rule — the credential and e-mail endpoints carry
-the higher abuse and cost risk.
+Before saving, confirm in the dashboard expression builder that:
+- the `in {…}` set is accepted on Free;
+- the Free UI offers exactly Path and Verified Bot as fields.
 
-If the zone moves to **Pro** later (a client cost decision): add `psu-api-read-limit` — `starts_with(path,
-"/api/assets/") or starts_with(path, "/api/admin/")`, IP, 60 s, 240 requests, block 60 s.
+If `in` is not accepted, use five `eq` conditions joined with `or`.
 
-Verification plan (at 9I): after enabling, from the operator's IP send 25 POSTs to
-`/api/auth/request-password-reset` for a test address within 10 s → expect 429 after ~20; wait 10 s → 200 again;
-then run E1–E9 on production. Rollback: disable the rule (immediate).
+What this rule is, and is not:
+- It is a flood backstop.
+- At this threshold it is **not** a brute-force control.
+- T0 shows Neon does not throttle proxied sign-ins at the measured rate. So until D32 exists, one IP can make up to about 30 password guesses per second across accounts before this rule acts.
 
-### P-B (previews, now possible without DNS): restrict who can reach `*.pages.dev` previews
+**This is the main residual risk, and it is why D32 should be decided before public launch.**
 
-The previews cannot get a WAF rule. The documented Cloudflare way to keep previews private is **Cloudflare
-Access on preview deployments** (Pages project → Settings → General → "Enable access policy"; per the Pages docs
-this "will restrict viewing project deployments to your Cloudflare account" — verified 2026-09-29,
-developers.cloudflare.com/pages/configuration/preview-deployments/). Effect: only members of the client's
-Cloudflare account can open `cms-dev`/`phase9-dev`; bots never reach the Functions. Allowing other named testers
-means editing the Access policy (Zero Trust; seat limits not verified here). Trade-offs: every tester signs in to Access first; automated hosted suites (`e2e_live.py --app`,
-browse runs) would need an Access service token. **Recommended before real client content is uploaded to a
-preview**; needs a separate approval (it changes who can reach the previews).
+### P-3 — built (dev only, not deployed)
 
-### Not recommended
+- **Proxy.** It relays `retry-after` and `x-retry-after` only when the value is whole seconds from 0 to 3600. Anything else is dropped. Upstream headers are never passed through raw.
+- **Client.**
+  - A 429 produces `retryAfter` from the header, or 10 s if the header is missing or invalid. Cloudflare's own block page may send no header.
+  - Login, sign-up, password reset, set new password and resend verification show "Too many attempts right now. Please wait N seconds, then try again." (plus a Google hint on login).
+  - The form or button stays disabled for the wait.
+  - A submit during the wait or while a request is in flight is ignored.
+  - **There is no automatic retry.**
+- **Evidence:**
+  - vitest 220/220.
+  - 4 mutations, all caught.
+  - A real-browser run with a mocked 429: 1 POST in 27 s, the form re-enabled after 5 s, and a deliberate click sent the 2nd request.
+  - Details in T0 report §6.
+- **Not deployed.** Deploying to the cms-dev preview needs your go-ahead.
 
-- Blanket per-IP limit on `/api/*` (breaks shared-IP users, no benefit on authenticated routes).
-- Hand-built limiter in KV (Free KV write quota, inaccurate) or a new Worker + service binding for the rate-limit
-  binding (new component; only worth it if previews must stay public and abuse appears).
+**Pre-existing gap noted, not changed:** "Resend verification" shows its neutral "has been sent" text after *any* non-429 answer, including a 5xx. The 2026-09-27 lesson says neutral text belongs only to a 2xx. This is a one-line fix if you want it.
 
-## 4. Decisions needed
+### D32 — per-account limiter (proposed; not implemented)
 
-1. Approve P-A (rule text and 20/10 s) for 9I; name the largest expected same-IP group for calibration.
-2. Owner: confirm in the dashboard that the zone's single rate-limiting rule slot is free.
-3. Decide P-B (Access on previews) now or before the first real-content upload.
+The design is unchanged from rev 2:
+- The key is an HMAC of the e-mail, the same whether or not the account exists.
+- 5 free failures per 15 minutes, then a cool-down that doubles up to 15 minutes.
+- Never a permanent lockout.
+- Reset and verification e-mails capped at 3 per recipient per hour, answered with the same neutral 2xx.
+- Each check is one atomic upsert.
+- If the check fails, the request fails open (**client decision**).
+- No cron job.
+
+T0 raises its priority: it is now the only brute-force control in front of proxied sign-ins.
+
+## 4. Testing procedure
+
+| ID | Status | What |
+|---|---|---|
+| T0a/s1–s2 | **done** | Direct vs proxied limit (T0 report §2). |
+| T0b attribution | **ready; needs network B** | A phone on mobile data via USB tethering. `t0_probe.py attribution --a-bind <wifi ip> --b-bind <tether ip>`, at most 9 requests. |
+| T0c | **dropped** | Forwarding an IP header is excluded by the client, and it would not be conclusive anyway. |
+| T0d | **client action** | Send the Neon support question (T0 report §5). |
+| T1–T2 | D32 only | SQL and unit tests, when D32 is approved. |
+| T3 | **done with mocks** | P-3 in a real browser. Repeat on cms-dev after deploy approval. |
+| T5 | 9I, separate approval | Create P-1. From the operator's IP, send 320 POSTs to `/api/auth/reset-password` with an invalid token (no e-mail is sent) within 10 s. Expect about 300 to pass, then Cloudflare 429s; then recovery after 10 s. Then run E1–E9. **Rollback:** disable the rule. |
+| T6 | post-handover | A real classroom "log in now" (see the capacity plan, stage A1). |
+
+## 5. Decisions needed
+
+1. **Deploy P-3 to cms-dev** (and repeat T3 there)?
+2. **T0b:** provide network B (phone tethering), or accept T0 without the attribution check.
+3. **Send the Neon support question** (T0 report §5).
+4. **D32:** approve, amend, or reject. Given T0, it is recommended before public launch.
+5. **P-1** at 300 per 10 s, path-only: confirm the largest group behind one IP.
+6. Fix the resend-verification neutral message for non-2xx answers?
