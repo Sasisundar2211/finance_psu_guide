@@ -39,13 +39,13 @@
 | PDF reader (no download, print, JPX/JBIG2) | REQ-COURSE-02/03, D11.4, D15 | Built: Worker-streamed, one GET per open | CL-15 hosted | PASS (dev) |
 | Entitlement-scoped access | REQ-COURSE-04 | **Partly built.** `cms.entitlements` and reader checks exist. Entitlements are granted **only by an operator command**; no validity plan or expiry. | 0004, CL-09 | PARTIAL |
 | Catalogue / course listing and detail with prices, MCQ count, mock count | REQ-CAT-*, REQ-COURSE-05 | **Library listing only.** No course detail, no prices, no counts. | `public/library/` | FAIL (missing) |
-| Student dashboard: My Courses, My Mock Tests, recent, progress | REQ-DASH-01..04 | **Profile and username only** | `public/dashboard/` | FAIL (missing) |
+| Student dashboard: My Courses, My Mock Tests, recent, progress | REQ-DASH-01..04 | Profile and username; **My Courses built** (0007, `d64a74d`, dev + cms-dev; populated list not hosted-verified because dev has no courses). My Mock Tests, recent and progress missing. | `public/dashboard/`, `tasks/evidence/my-courses-2026-09-29/` | PARTIAL |
+| Nightly DB backup + weekly content copy (D26) | REQ-OPS-02 | **Jobs built, manual-only** (`500d4fb`, `3ef61a5`); need client-created secrets and bucket | `tasks/evidence/backup-job-2026-09-29/` | PARTIAL |
 | Chapter practice MCQs (interactive) | REQ-COURSE-05, REQ-MOCK-01 | **Not built.** Only "MCQ PDFs" as reading content. | — | FAIL (missing) |
 | Timed mock tests: timer, autosave (D21), submit, scoring, results; answer keys stay server-side (D23); row lock on every mutation (D11.2) | REQ-MOCK-01..05 | **Not built.** Django reference only. **Format, timing and marking undecided (CL-06).** | `core/mock_views.py` is reference only | BLOCKED (decision) + FAIL |
 | Payments: Razorpay order, webhook (`payment.captured` **and** `status=="captured"`), atomic idempotent grant | REQ-PAY-01..03, D11.1 | **Not built.** Django reference only. **Price matrix and Razorpay test keys missing (CL-10).** | `core/payments.py` is reference only | BLOCKED (decision) + FAIL |
 | Admin for questions, tests and student access | REQ-MOCK-03, D25 | Owner CMS covers PDFs only. No question or test admin. Student access is operator-only. | — | FAIL (missing) |
 | Previous papers importer / tier | D29 | Metadata table only; tier undecided (fails closed) | CL-03 | BLOCKED (decision) |
-| Nightly encrypted backup to R2 | REQ-OPS-02, D26 | **Not built for serverless.** `.github/workflows/nightly-backup.yml` targets the retired OCI host over SSH. Only the operator rehearsal script `rehearse_restore.sh` exists (dev). | `tasks/evidence/r2-2026-09-29/` | FAIL (missing) |
 | Restore rehearsal | D26 | Rehearsed on dev: digest-identical, 21 tables | `rehearse_restore.sh` evidence | PASS (dev) |
 | Deployment rollback | — | Pages deployment rollback rehearsed on cms-dev (previous deployment kept) | S1 evidence | PARTIAL (not rehearsed for production) |
 | Monitoring, usage and billing alerts | REQ-OPS-05, D30 | `usage_day.py` (manual). **No alerts configured.** | N5 | FAIL (missing) |
