@@ -302,11 +302,43 @@ class NightlyWorkflowTests(SimpleTestCase):
         self.assertNotRegex(self.text, r"set\s+-\w*x")
 
 
+NEON_BACKUP_WORKFLOW = ROOT / ".github" / "workflows" / "neon-backup.yml"
+
+
+class NeonBackupWorkflowTests(SimpleTestCase):
+    """D26 serverless backup: runs the D11.3 entrypoint on the runner, no SSH, least privilege."""
+
+    def setUp(self):
+        self.text = read_code(NEON_BACKUP_WORKFLOW)
+
+    def test_manual_only_until_enabled_at_9i(self):
+        self.assertRegex(self.text, r"(?m)^\s+workflow_dispatch:")
+        self.assertNotRegex(self.text, r"(?m)^\s+(schedule|push|pull_request|pull_request_target|release):")
+
+    def test_least_privilege_and_client_owned_secrets_only(self):
+        self.assertRegex(self.text, r"(?m)^permissions:\s*\n\s+contents: read\s*$")
+        self.assertIn("environment: production-backup", self.text)
+        self.assertEqual(set(re.findall(r"secrets\.([A-Za-z0-9_]+)", self.text)), {
+            "NEON_BACKUP_HOST", "NEON_BACKUP_DB", "NEON_BACKUP_USER", "NEON_BACKUP_PASSWORD",
+            "R2_BACKUP_BUCKET", "R2_BACKUP_ENDPOINT_URL", "R2_BACKUP_ACCESS_KEY_ID",
+            "R2_BACKUP_SECRET_ACCESS_KEY", "BACKUP_AES_PASSPHRASE"})
+        for forbidden in ("SSH", "RAZORPAY_", "GOOGLE_", "NEON_API_KEY", "set -x"):
+            self.assertNotIn(forbidden, self.text)
+
+    def test_verified_tls_read_only_session_and_the_d11_3_entrypoint(self):
+        self.assertIn("PGSSLMODE: verify-full", self.text)
+        self.assertIn('PGOPTIONS: "-c default_transaction_read_only=on"', self.text)
+        self.assertIn("sh deploy/backup/entrypoint.sh backup", self.text)
+        self.assertIn("pg_dump is older than the server", self.text)
+        for other in ("pg_restore", "openssl", "entrypoint.sh restore"):
+            self.assertNotIn(other, self.text)
+
+
 class NoKeyMaterialTests(SimpleTestCase):
     def test_new_ops_files_contain_no_credentials_or_private_keys(self):
         files = [
             COMPOSE, WEB_DOCKERFILE, WEB_ENTRYPOINT, NGINX_CONF, BACKUP_DOCKERFILE,
-            BACKUP_ENTRYPOINT, BACKUP_R2_HELPER, WORKFLOW, DOCKERIGNORE,
+            BACKUP_ENTRYPOINT, BACKUP_R2_HELPER, WORKFLOW, DOCKERIGNORE, NEON_BACKUP_WORKFLOW,
         ]
         pattern = re.compile(r"BEGIN [A-Z ]*PRIVATE KEY|rzp_(live|test)_[A-Za-z0-9]{6,}|AKIA[0-9A-Z]{12,}")
         for path in files:

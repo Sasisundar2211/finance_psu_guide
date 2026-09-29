@@ -12,7 +12,8 @@ set -eu
 umask 077
 
 PREFIX="backups/postgres/"
-R2_HELPER="/opt/backup/r2_transfer.py"
+# D26: the serverless job runs this script on a GitHub runner, where the helper is in the checkout.
+R2_HELPER="${R2_HELPER:-/opt/backup/r2_transfer.py}"
 
 die() {
     echo "backup-service: $*" >&2

@@ -1,0 +1,73 @@
+# D26 serverless backup: Neon -> pg_dump (custom) -> AES-256-CBC/PBKDF2 -> private R2 backup bucket.
+#
+# Reuses deploy/backup/entrypoint.sh + r2_transfer.py (D11.3 dump/encryption/fail-loud rules) directly on
+# the runner: no SSH, no host. Credentials are client-owned secrets in the `production-backup`
+# environment (D26, D30):
+#   NEON_BACKUP_HOST, NEON_BACKUP_DB, NEON_BACKUP_USER (read-only export role), NEON_BACKUP_PASSWORD,
+#   R2_BACKUP_BUCKET, R2_BACKUP_ENDPOINT_URL, R2_BACKUP_ACCESS_KEY_ID, R2_BACKUP_SECRET_ACCESS_KEY
+#   (token scoped to write the backup bucket only), BACKUP_AES_PASSPHRASE.
+#
+# STATUS: manual trigger only. The nightly schedule is enabled at 9I, after the client has created the
+# secrets and the first manual run + restore rehearsal passed. Enabling = uncomment `schedule`.
+name: Neon backup (D26)
+
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "30 20 * * *"   # 02:00 IST
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neon-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    environment: production-backup
+    timeout-minutes: 30
+    env:
+      DB_HOST: ${{ secrets.NEON_BACKUP_HOST }}
+      DB_NAME: ${{ secrets.NEON_BACKUP_DB }}
+      DB_USER: ${{ secrets.NEON_BACKUP_USER }}
+      DB_PASSWORD: ${{ secrets.NEON_BACKUP_PASSWORD }}
+      DB_PORT: "5432"
+      R2_BUCKET_NAME: ${{ secrets.R2_BACKUP_BUCKET }}
+      R2_ENDPOINT_URL: ${{ secrets.R2_BACKUP_ENDPOINT_URL }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_BACKUP_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_BACKUP_SECRET_ACCESS_KEY }}
+      BACKUP_AES_PASSPHRASE: ${{ secrets.BACKUP_AES_PASSPHRASE }}
+      # Neon requires TLS; verify the server certificate against the runner's system CAs.
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: system
+      # Belt and braces on top of the read-only role: the dump session cannot write.
+      PGOPTIONS: "-c default_transaction_read_only=on"
+      R2_HELPER: ${{ github.workspace }}/deploy/backup/r2_transfer.py
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5   # entrypoint.sh calls `python`
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL 18 client and boto3 (same pins as deploy/backup/Dockerfile)
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt noble-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-18
+          python -m pip install --quiet boto3==1.43.93
+
+      - name: pg_dump major version >= server major version (D26)
+        run: |
+          export PGPASSWORD="$DB_PASSWORD"
+          server=$(psql -h "$DB_HOST" -U "$DB_USER" -d "$DB_NAME" -XAtc "SHOW server_version_num")
+          client=$(/usr/lib/postgresql/18/bin/pg_dump --version | sed -E 's/.* ([0-9]+)\..*/\1/')
+          echo "server ${server:0:2}, pg_dump ${client}"
+          [ "$client" -ge "${server:0:2}" ] || { echo "pg_dump is older than the server"; exit 1; }
+
+      - name: Dump, encrypt, upload (fails loudly; plaintext removed)
+        run: PATH="/usr/lib/postgresql/18/bin:$PATH" sh deploy/backup/entrypoint.sh backup
