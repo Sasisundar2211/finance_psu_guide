@@ -22,3 +22,16 @@
 ## 2026-09-28 — A secret scan that does not gate the commit is not a gate
 - **What happened:** `gitleaks …; git add …; git commit` ran in one chain; gitleaks reported 1 finding and the commit still happened (the finding was a pre-existing dummy test password, but that was only known afterwards).
 - **Rule:** make the commit conditional on the scan result (`scan | grep -q "no leaks found" && git commit …`), and read any finding before committing.
+
+## 2026-09-29 — An upstream library's documented default is not the managed tenant's policy
+- **What happened:** rev 2 of the rate-limit proposal reasoned from Better Auth's documented `/sign-in/email` default (3 per 10 s) and predicted Neon would throttle classrooms. The client said not to assume it; T0 measured 5 per ~10 s on direct calls and **no** limit at that rate through our proxy — the opposite risk.
+- **Rule:** for a managed service, label library defaults as "unverified for this tenant"; measure with a small, stop-early probe and ask the provider before building a plan on them.
+
+## 2026-09-29 — Git Bash rewrote Docker paths, so gitleaks scanned the wrong thing
+- **What happened:** `docker run -v D:/…:/repo … gitleaks dir /repo/…` from Git Bash turned `/repo/…` into a Windows path; gitleaks scanned the container's own filesystem ("5 leaks") and `git --staged` scanned 0 bytes with an error. Both looked like results.
+- **Rule:** set `MSYS_NO_PATHCONV=1` for Docker from Git Bash, and gate commits on `git diff --cached | docker run --rm -i zricethezav/gitleaks:latest stdin --redact` — check the "scanned ~N bytes" line is non-zero, not only "no leaks found".
+
+## 2026-09-29 — A DOM shim that is simpler than the DOM hid a lock bug
+- **What happened:** P3's `busy()` used "has `querySelectorAll`" to tell a form from a lone button. The test shim's fake button had no `querySelectorAll`, so 220 tests passed; on the hosted page a real `<button>` (which has it) was never disabled. Only hosted testing with a stubbed 429 showed it.
+- **Rule:** test fakes must model the real element's API surface for any property the code branches on (a `<button>` is an Element: it has `querySelectorAll`, `tagName`, …). Branch on an explicit property (`tagName`), not on method presence.
+- **Rule:** keep one hosted check per UI state change even when unit tests are green; stub `window.fetch` on the deployed page to reach states (429, 5xx, network error) that must not be produced for real.
