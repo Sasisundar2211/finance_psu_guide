@@ -13,9 +13,10 @@ const root = fileURLToPath(new URL('../../public/', import.meta.url));
 const port = Number(process.argv[2] || 8799);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const mode = { role: 'owner', fail: false };
-const db = { courses: [], subjects: [], chapters: [], assets: [], objects: [], students: [
+const fresh = () => ({ courses: [], subjects: [], chapters: [], assets: [], objects: [], students: [
   { id: randomUUID(), email: 'student.one@example.com', name: 'Student One', emailVerified: true, createdAt: new Date().toISOString(), access: [] },
-] };
+] });
+let db = fresh();
 const now = () => new Date().toISOString();
 
 function send(res, status, body) {
@@ -135,6 +136,11 @@ createServer(async (req, res) => {
       return send(res, 200, mode);
     }
     if (url.pathname === '/__mock/state') return send(res, 200, db);
+    if (url.pathname === '/__mock/reset') {
+      db = fresh();
+      Object.assign(mode, { role: 'owner', fail: false });
+      return send(res, 200, { reset: true });
+    }
     if (url.pathname.startsWith('/api/auth/')) return send(res, 200, mode.role === 'none' ? null : { user: { id: 'u', email: 'owner@example.com', name: 'Owner' } });
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     let file = normalize(join(root, decodeURIComponent(url.pathname)));

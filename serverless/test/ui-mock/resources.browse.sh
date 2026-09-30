@@ -11,7 +11,7 @@ check() { if [ "$1" = "$2" ]; then echo "ok   $3"; else echo "FAIL $3 (got: $1)"
 row() { echo "xpath=//li[contains(@class,'list-group-item')][.//strong[normalize-space()=\"$1\"]]"; }
 msg() { $B js "[...document.querySelectorAll('.form-message')].map(e=>e.textContent).filter(Boolean).pop()||document.getElementById('status').textContent"; }
 
-curl -s "$M/__mock/mode?role=owner&fail=0" >/dev/null
+curl -s "$M/__mock/reset" >/dev/null  # every run starts from an empty mock
 C=$(api POST /courses '{"title":"Res Course","offeringKind":"generic"}' | jget "['id']")
 S=$(api POST /subjects '{"title":"Accounts"}' | jget "['id']")
 api POST "/courses/$C/subjects/$S" '{}' >/dev/null

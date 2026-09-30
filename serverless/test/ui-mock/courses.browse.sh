@@ -11,7 +11,7 @@ check() { if [ "$1" = "$2" ]; then echo "ok   $3"; else echo "FAIL $3 (got: $1)"
 load() { $B goto about:blank >/dev/null; $B goto "$M/admin/#courses" >/dev/null; sleep 1; }
 banner() { $B js "document.getElementById('status').textContent"; }
 
-curl -s "$M/__mock/mode?role=owner&fail=0" >/dev/null
+curl -s "$M/__mock/reset" >/dev/null  # every run starts from an empty mock
 $B goto "$M/admin/" >/dev/null
 $B js "localStorage.setItem('psu.session','11111111-1111-4111-8111-111111111111'); 1" >/dev/null
 load
