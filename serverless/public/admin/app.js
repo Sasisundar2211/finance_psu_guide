@@ -28,8 +28,9 @@ const ctx = {
       if (form) formMessage(form, 'Working…', 'info');
       try {
         const message = await fn();
-        if (form) formMessage(form, message || 'Saved.', 'success');
-        else if (message) banner(message, 'success');
+        // A successful action usually re-renders its screen; if its form is gone, confirm on the banner.
+        if (form && form.isConnected) formMessage(form, message || 'Saved.', 'success');
+        else banner(message || 'Saved.', 'success');
         ctx.dirty = false;
         return true;
       } catch (err) {

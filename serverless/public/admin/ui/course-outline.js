@@ -1,0 +1,166 @@
+// Owner page — a course's subjects/books and their chapters/topics (REQ-CMS-02). A subject can
+// belong to several courses (linked, not copied). Order changes show to students on next load.
+import { moved } from '../model.js';
+import { badge, button, confirmAction, field, node, showErrors, values } from './common.js';
+
+export function renderOutline(ctx, course, redraw) {
+  const panel = node('div', 'panel');
+  panel.append(node('h3', 'h5', 'Subjects and chapters'),
+    node('p', 'small text-body-secondary', 'Students see subjects and chapters in this order. Archived items are hidden from students and can be restored.'));
+  const subjects = (course.subjectIds || []).map((id) => ctx.catalog.subjects.find((s) => s.id === id)).filter(Boolean);
+  if (!subjects.length) panel.append(node('p', 'text-body-secondary', 'No subjects in this course yet.'));
+  const ids = subjects.map((s) => s.id);
+  for (const s of subjects) panel.append(subjectBlock(ctx, course, s, ids, redraw));
+  panel.append(addSubjectForm(ctx, course, redraw), linkSubjectForm(ctx, course, redraw));
+  return panel;
+}
+
+function act(ctx, label, key, question, fn, variant) {
+  const b = button(label, () => {
+    if (question && !confirmAction(question)) return;
+    ctx.submit(b, key, fn);
+  }, variant);
+  return b;
+}
+
+function rename(ctx, kind, item, redraw) {
+  return act(ctx, 'Rename', `${kind}-${item.id}`, null, async () => {
+    const title = window.prompt(`New name for "${item.title}":`, item.title);
+    if (title === null || !title.trim()) return 'Name unchanged.';
+    await ctx.api.updateNode(kind, item.id, { title: title.trim() });
+    await redraw();
+    return 'Renamed.';
+  });
+}
+
+function archiveToggle(ctx, kind, item, redraw) {
+  const archived = Boolean(item.archivedAt);
+  return act(ctx, archived ? 'Restore' : 'Archive', `${kind}-${item.id}`,
+    archived ? null : `Archive "${item.title}"? Students stop seeing it and everything under it; you can restore it.`,
+    async () => {
+      await ctx.api.archiveNode(kind, item.id, !archived);
+      await redraw();
+      return archived ? 'Restored.' : 'Archived.';
+    }, archived ? 'outline-secondary' : 'outline-danger');
+}
+
+function remove(ctx, kind, item, redraw) {
+  return act(ctx, 'Delete', `${kind}-${item.id}`,
+    `Permanently delete "${item.title}"? This only works if nothing uses it; otherwise archive it instead.`,
+    async () => {
+      await ctx.api.deleteNode(kind, item.id);
+      await redraw();
+      return 'Deleted.';
+    }, 'outline-danger');
+}
+
+function subjectBlock(ctx, course, s, ids, redraw) {
+  const box = node('div', 'border rounded p-2 mb-3');
+  const head = node('div', 'd-flex flex-wrap align-items-center gap-1');
+  head.append(node('strong', 'me-auto', s.title));
+  if (s.archivedAt) head.append(badge('Archived', 'dark'));
+  const move = (step, label) => act(ctx, label, `order-${course.id}`, null, async () => {
+    await ctx.api.reorder('course-subjects', course.id, moved(ids, s.id, step));
+    await redraw();
+    return 'Order saved.';
+  });
+  head.append(move(-1, '↑'), move(1, '↓'), rename(ctx, 'subject', s, redraw), archiveToggle(ctx, 'subject', s, redraw),
+    act(ctx, 'Remove from course', `subject-${s.id}`, `Remove "${s.title}" from "${course.title}"? The subject itself is kept.`,
+      async () => {
+        await ctx.api.unlinkSubject(course.id, s.id);
+        await redraw();
+        return 'Removed from this course.';
+      }),
+    remove(ctx, 'subject', s, redraw));
+  box.append(head);
+
+  const chapters = ctx.catalog.chapters.filter((c) => c.subjectId === s.id);
+  const live = chapters.filter((c) => !c.archivedAt).map((c) => c.id);
+  const list = node('ol', 'mt-2 mb-2');
+  for (const ch of chapters) {
+    const li = node('li', 'mb-1');
+    li.append(node('span', 'me-2', ch.title));
+    if (ch.archivedAt) li.append(badge('Archived', 'dark'), ' ');
+    else {
+      for (const [step, label] of [[-1, '↑'], [1, '↓']]) {
+        li.append(act(ctx, label, `order-${s.id}`, null, async () => {
+          await ctx.api.reorder('chapters', s.id, moved(live, ch.id, step));
+          await redraw();
+          return 'Order saved.';
+        }), ' ');
+      }
+    }
+    li.append(rename(ctx, 'chapter', ch, redraw), ' ', archiveToggle(ctx, 'chapter', ch, redraw), ' ', remove(ctx, 'chapter', ch, redraw));
+    list.append(li);
+  }
+  if (!chapters.length) list.append(node('li', 'text-body-secondary', 'No chapters yet.'));
+  box.append(list, addChapterForm(ctx, s, redraw));
+  return box;
+}
+
+function addChapterForm(ctx, s, redraw) {
+  const form = node('form', 'd-flex gap-2 align-items-start');
+  form.noValidate = true;
+  const f = field({ label: 'New chapter / topic', name: 'title', attrs: { maxlength: '140' } });
+  const b = node('button', 'btn btn-outline-primary btn-sm mt-4', 'Add chapter');
+  b.type = 'submit';
+  form.append(f, b);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const { title } = values(form);
+    if (!showErrors(form, title.trim() ? {} : { title: 'Enter the chapter name.' })) return;
+    ctx.submit(form, `chapter-new-${s.id}`, async () => {
+      await ctx.api.createChapter({ subjectId: s.id, title: title.trim(), description: '' });
+      form.reset();
+      await redraw();
+      return 'Chapter added.';
+    });
+  });
+  return form;
+}
+
+function addSubjectForm(ctx, course, redraw) {
+  const form = node('form', 'd-flex gap-2 align-items-start');
+  form.noValidate = true;
+  const f = field({ label: 'New subject / book in this course', name: 'title', attrs: { maxlength: '140' } });
+  const b = node('button', 'btn btn-outline-primary mt-4', 'Add subject');
+  b.type = 'submit';
+  form.append(f, b);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const { title } = values(form);
+    if (!showErrors(form, title.trim() ? {} : { title: 'Enter the subject name.' })) return;
+    ctx.submit(form, `subject-new-${course.id}`, async () => {
+      const s = await ctx.api.createSubject({ title: title.trim(), description: '' });
+      await ctx.api.linkSubject(course.id, s.id);
+      form.reset();
+      await redraw();
+      return `Subject "${s.title}" added to this course.`;
+    });
+  });
+  return form;
+}
+
+function linkSubjectForm(ctx, course, redraw) {
+  const linked = new Set(course.subjectIds || []);
+  const others = ctx.catalog.subjects.filter((s) => !linked.has(s.id) && !s.archivedAt);
+  const form = node('form', 'd-flex gap-2 align-items-start');
+  if (!others.length) return form;
+  form.noValidate = true;
+  const f = field({ label: 'Or reuse an existing subject', name: 'subjectId', value: '',
+    options: [{ value: '', label: 'Choose a subject…' }, ...others.map((s) => ({ value: s.id, label: s.title }))] });
+  const b = node('button', 'btn btn-outline-secondary mt-4', 'Add to course');
+  b.type = 'submit';
+  form.append(f, b);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const { subjectId } = values(form);
+    if (!showErrors(form, subjectId ? {} : { subjectId: 'Choose a subject.' })) return;
+    ctx.submit(form, `subject-link-${course.id}`, async () => {
+      await ctx.api.linkSubject(course.id, subjectId);
+      await redraw();
+      return 'Subject added to this course (shared, not copied).';
+    });
+  });
+  return form;
+}

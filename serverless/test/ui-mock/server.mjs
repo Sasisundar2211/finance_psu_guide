@@ -1,0 +1,150 @@
+// LOCAL UI TEST TOOL ONLY (never deployed): serves public/ and an in-memory fake of the owner CMS
+// API so the owner page can be driven in a real browser without Neon, R2 or Neon Auth.
+//   node test/ui-mock/server.mjs [port]      (default 8799, binds 127.0.0.1 only)
+//   GET /__mock/mode?role=owner|student|none&fail=0|1   switch behaviour (403 / 401 / 500)
+//   GET /__mock/state                        inspect the fake data
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
+
+const root = fileURLToPath(new URL('../../public/', import.meta.url));
+const port = Number(process.argv[2] || 8799);
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const mode = { role: 'owner', fail: false };
+const db = { courses: [], subjects: [], chapters: [], assets: [], objects: [], students: [
+  { id: randomUUID(), email: 'student.one@example.com', name: 'Student One', emailVerified: true, createdAt: new Date().toISOString(), access: [] },
+] };
+const now = () => new Date().toISOString();
+
+function send(res, status, body) {
+  res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+  res.end(body === undefined ? '' : JSON.stringify(body));
+}
+const fail = (res, status, error, message) => send(res, status, { error, message: message || error });
+async function body(req) {
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  const raw = Buffer.concat(chunks);
+  const type = req.headers['content-type'] || '';
+  if (type.startsWith('application/json')) return JSON.parse(raw.toString() || '{}');
+  if (type.startsWith('multipart/form-data')) {
+    const m = /name="metadata"\r\n\r\n([\s\S]*?)\r\n--/.exec(raw.toString('latin1'));
+    const f = /name="file"; filename="([^"]*)"/.exec(raw.toString('latin1'));
+    return { metadata: m ? JSON.parse(m[1]) : {}, fileName: f ? f[1] : null, size: raw.length };
+  }
+  return {};
+}
+const find = (list, id, res) => list.find((x) => x.id === id) || (fail(res, 404, 'NOT_FOUND', 'Not found'), null);
+function bump(item, version, res) {
+  if (version !== item.version) { fail(res, 409, 'CONFLICT', 'This item changed in the meantime. Reload and try again.'); return false; }
+  item.version += 1;
+  return true;
+}
+const catalog = () => ({
+  courses: db.courses, subjects: db.subjects, chapters: db.chapters,
+  assets: db.assets.map((a) => ({ ...a, storageKey: undefined })),
+});
+
+async function api(req, res, url) {
+  if (mode.role === 'none') return fail(res, 401, 'UNAUTHORIZED', 'Please log in again');
+  if (mode.fail) return fail(res, 500, 'INTERNAL_ERROR', 'Unexpected server error');
+  if (url.pathname.startsWith('/api/admin/') && mode.role !== 'owner') return fail(res, 403, 'FORBIDDEN', 'Owner access required');
+  const p = url.pathname.replace(/^\/api\/admin/, '');
+  const m = (re) => p.match(re);
+  const M = req.method;
+  const b = ['POST', 'PATCH'].includes(M) ? await body(req) : {};
+  let r;
+  if (M === 'GET' && p === '/catalog') return send(res, 200, catalog());
+  if (M === 'POST' && p === '/courses') {
+    const c = { id: randomUUID(), title: b.title, description: b.description || '', offeringKind: b.offeringKind, examTag: b.examTag || '',
+      status: 'draft', version: 1, sortOrder: db.courses.length, thumbnailId: null, subjectIds: [], plans: [], createdAt: now() };
+    db.courses.push(c);
+    return send(res, 201, c);
+  }
+  if ((r = m(/^\/courses\/([^/]+)$/)) && M === 'PATCH') {
+    const c = find(db.courses, r[1], res); if (!c || !bump(c, b.version, res)) return;
+    Object.assign(c, { title: b.title ?? c.title, description: b.description ?? c.description, offeringKind: b.offeringKind ?? c.offeringKind, examTag: b.examTag ?? c.examTag });
+    return send(res, 200, c);
+  }
+  if ((r = m(/^\/courses\/([^/]+)\/status$/))) {
+    const c = find(db.courses, r[1], res); if (!c || !bump(c, b.version, res)) return;
+    c.status = b.status; return send(res, 200, c);
+  }
+  if ((r = m(/^\/courses\/([^/]+)\/thumbnail$/))) {
+    const c = find(db.courses, r[1], res); if (!c) return;
+    if (!/\.(png|jpe?g|webp)$/i.test(b.fileName || '')) return fail(res, 422, 'INVALID_IMAGE', 'Image must be a JPEG, PNG or WebP');
+    if (!bump(c, b.metadata.version, res)) return;
+    c.thumbnailId = randomUUID(); return send(res, 200, c);
+  }
+  if ((r = m(/^\/courses\/([^/]+)\/subjects\/([^/]+)$/))) {
+    const c = find(db.courses, r[1], res); if (!c) return;
+    if (M === 'POST' && !c.subjectIds.includes(r[2])) c.subjectIds.push(r[2]);
+    if (M === 'DELETE') c.subjectIds = c.subjectIds.filter((x) => x !== r[2]);
+    return send(res, 200, { courseId: c.id, subjectId: r[2] });
+  }
+  if ((r = m(/^\/courses\/([^/]+)\/assets\/([^/]+)$/))) {
+    const a = find(db.assets, r[2], res); if (!a) return;
+    a.courseIds = [...new Set([...(a.courseIds || []), r[1]])]; return send(res, 200, { courseId: r[1], assetId: a.id });
+  }
+  if ((r = m(/^\/courses\/([^/]+)\/plans$/))) {
+    const c = find(db.courses, r[1], res); if (!c) return;
+    if (c.plans.some((x) => !x.archivedAt && x.validityDays === b.validityDays)) return fail(res, 409, 'CONFLICT', 'Already exists');
+    const pl = { id: randomUUID(), courseId: c.id, validityDays: b.validityDays, pricePaise: b.pricePaise, onSale: b.onSale, version: 1, archivedAt: null };
+    c.plans.push(pl); return send(res, 201, pl);
+  }
+  const plan = (id) => db.courses.flatMap((c) => c.plans).find((x) => x.id === id);
+  if ((r = m(/^\/plans\/([^/]+)$/))) {
+    const pl = plan(r[1]); if (!pl) return fail(res, 404, 'NOT_FOUND'); if (!bump(pl, b.version, res)) return;
+    for (const k of ['validityDays', 'pricePaise', 'onSale']) if (k in b) pl[k] = b[k];
+    return send(res, 200, pl);
+  }
+  if ((r = m(/^\/plans\/([^/]+)\/archive$/))) {
+    const pl = plan(r[1]); if (!pl) return fail(res, 404, 'NOT_FOUND'); if (!bump(pl, b.version, res)) return;
+    pl.archivedAt = b.archived ? now() : null; return send(res, 200, pl);
+  }
+  if (M === 'POST' && p === '/subjects') { const s = { id: randomUUID(), title: b.title, description: '', archivedAt: null }; db.subjects.push(s); return send(res, 201, s); }
+  if (M === 'POST' && p === '/chapters') { const c = { id: randomUUID(), subjectId: b.subjectId, title: b.title, archivedAt: null }; db.chapters.push(c); return send(res, 201, c); }
+  if ((r = m(/^\/(subjects|chapters)\/([^/]+)(\/archive)?$/))) {
+    const list = db[r[1]]; const n = find(list, r[2], res); if (!n) return;
+    if (r[3]) { n.archivedAt = b.archived ? now() : null; return send(res, 200, n); }
+    if (M === 'PATCH') { Object.assign(n, b); return send(res, 200, n); }
+    if (M === 'DELETE') {
+      const used = r[1] === 'chapters' ? db.assets.some((a) => a.chapterId === n.id)
+        : db.chapters.some((c) => c.subjectId === n.id) || db.courses.some((c) => c.subjectIds.includes(n.id));
+      if (used) return fail(res, 409, 'IN_USE', 'It is still in use. Archive it instead, or remove what refers to it first.');
+      db[r[1]] = list.filter((x) => x !== n); return send(res, 200, { deleted: true });
+    }
+  }
+  if (M === 'POST' && p === '/reorder') {
+    if (b.kind === 'course-subjects') { const c = find(db.courses, b.parentId, res); if (!c) return; c.subjectIds = b.ids; }
+    if (b.kind === 'chapters') { const rest = db.chapters.filter((c) => c.subjectId !== b.parentId); db.chapters = [...rest, ...b.ids.map((id) => db.chapters.find((c) => c.id === id))]; }
+    if (b.kind === 'resources') b.ids.forEach((id, i) => { const a = db.assets.find((x) => x.id === id); if (a) a.sortOrder = i; });
+    return send(res, 200, { ok: true });
+  }
+  return (await import('./resources.mjs')).handle({ req, res, M, p, b, db, send, fail, find, bump, now, randomUUID });
+}
+
+createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`);
+  try {
+    if (url.pathname === '/__mock/mode') {
+      if (url.searchParams.has('role')) mode.role = url.searchParams.get('role');
+      if (url.searchParams.has('fail')) mode.fail = url.searchParams.get('fail') === '1';
+      return send(res, 200, mode);
+    }
+    if (url.pathname === '/__mock/state') return send(res, 200, db);
+    if (url.pathname.startsWith('/api/auth/')) return send(res, 200, mode.role === 'none' ? null : { user: { id: 'u', email: 'owner@example.com', name: 'Owner' } });
+    if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+    let file = normalize(join(root, decodeURIComponent(url.pathname)));
+    if (!file.startsWith(root)) return send(res, 403, {});
+    if (url.pathname.endsWith('/')) file = join(file, 'index.html');
+    const data = await readFile(file);
+    res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream', 'cache-control': 'no-store' });
+    res.end(data);
+  } catch (err) {
+    if (err.code === 'ENOENT') return send(res, 404, { error: 'NOT_FOUND' });
+    send(res, 500, { error: 'MOCK_ERROR', message: String(err.message).slice(0, 200) });
+  }
+}).listen(port, '127.0.0.1', () => console.log(`UI mock on http://127.0.0.1:${port}/admin/`));
