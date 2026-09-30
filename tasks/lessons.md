@@ -35,3 +35,8 @@
 - **What happened:** P3's `busy()` used "has `querySelectorAll`" to tell a form from a lone button. The test shim's fake button had no `querySelectorAll`, so 220 tests passed; on the hosted page a real `<button>` (which has it) was never disabled. Only hosted testing with a stubbed 429 showed it.
 - **Rule:** test fakes must model the real element's API surface for any property the code branches on (a `<button>` is an Element: it has `querySelectorAll`, `tagName`, …). Branch on an explicit property (`tagName`), not on method presence.
 - **Rule:** keep one hosted check per UI state change even when unit tests are green; stub `window.fetch` on the deployed page to reach states (429, 5xx, network error) that must not be produced for real.
+
+## 2026-09-30 — A piped test run does not gate a commit
+- **What happened:** `bash courses.browse.sh | grep … | tail -2 && git commit …` committed the Resources tab although the script had failed: the pipeline's exit status was `tail`'s. The failure was a fragile test selector (first `.badge` on the page, which changed once a second course existed), not an app bug, but that was only known afterwards.
+- **Rule:** run each check to a file, test `$?` of the check itself (or `set -o pipefail`), and only then commit. Never chain a commit after a pipe that ends in `grep`/`tail`/`head`.
+- **Rule:** browser-test selectors must be scoped to the component under test (e.g. the editor column), not "first match on the page"; run each tab script after the others on the same mock state to catch it.

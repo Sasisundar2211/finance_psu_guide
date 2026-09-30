@@ -39,7 +39,7 @@ $B click 'xpath=(//ol/li)[2]//button[normalize-space()="↑"]' >/dev/null; sleep
 check "$($B js "[...document.querySelectorAll('#view ol li')].map(l=>l.firstChild.textContent).join('>')")" "Two>One" "chapter reorder"
 $B dialog-accept >/dev/null
 $B click 'xpath=//button[normalize-space()="Publish"]' >/dev/null; sleep 1
-check "$($B js "document.querySelector('#view .panel .badge').textContent")" "Published" "course published"
+check "$($B js "document.querySelector('#view .col-lg-8 .panel .badge').textContent")" "Published" "course published (editor badge)"
 # The console buffer persists across page loads: count script errors only, not logged HTTP 4xx/5xx.
 check "$($B console | grep -i '\[error\]' | grep -vc 'Failed to load resource' || true)" "0" "no script errors"
 
