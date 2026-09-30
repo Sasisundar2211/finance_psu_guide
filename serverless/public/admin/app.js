@@ -63,8 +63,11 @@ async function show(tab) {
   let mod;
   try {
     mod = await import(`./ui/${tab}.js`);
-  } catch {
-    clear(view).append(node('div', 'alert alert-secondary', 'This section is not built yet in this development slice.'));
+  } catch (err) {
+    // A missing module means the section is not built yet; any other failure is a defect and
+    // must be visible to the developer (console), not disguised as "not built".
+    console.error('owner page: could not load section', tab, err);
+    clear(view).append(node('div', 'alert alert-secondary', 'This section is not available in this development slice.'));
     return;
   }
   try {
