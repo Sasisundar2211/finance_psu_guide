@@ -1,0 +1,149 @@
+diff --git a/tasks/reviews/D32-security-spec-rev4.md b/tasks/reviews/D32-security-spec-rev4.md
+index fe74ab8..3760a27 100644
+--- a/tasks/reviews/D32-security-spec-rev4.md
++++ b/tasks/reviews/D32-security-spec-rev4.md
+@@ -1,6 +1,8 @@
+ # D32 revision 4: per-account authentication limiter (for approval)
+ 
+-Status: **SPECIFICATION ONLY. Not implemented, not approved, not a decision.**
++Status: **READY FOR CLIENT/ENGINEERING APPROVAL. Not implemented; no migration exists; not yet a decision.**
++
++Rev 4 was accepted in principle on 2026-09-30, subject to three amendments (A1–A3 in §1A), which are applied here.
+ - Supersedes rev 3 (`D32-security-spec-rev3.md`, kept unchanged for the record), rev 1 and the audit §4 notes.
+ - Rev 1 sections not changed here still apply: threats A1–A5, key derivation, enumeration protection, logging, and the Google path being uncounted.
+ - Anchors: REQ-ACC-01..04, D14/D19, D20, D31.1, D31.3 (`psu_worker` runs named server-only functions), D18.2 (SECURITY DEFINER in `app_private`, pinned `search_path`), D30 (no cron).
+@@ -18,6 +20,14 @@ Status: **SPECIFICATION ONLY. Not implemented, not approved, not a decision.**
+ | 7 | Creating an epoch for an account with no row was unspecified. | `INSERT … ON CONFLICT DO UPDATE … RETURNING`. A missing row means epoch **0**; the first reset makes it **1** (§5). |
+ | 8 | "About 110 MB" read like a hard limit. | **1,000,000 stored throttle rows is the exact logical cap**, enforced by the counters and a CHECK. About 110 MB is only an **estimate**; physical table plus index size is **measured in staging** (T-13) (§3.4). |
+ 
++## 1A. Rev 4 amendments (2026-09-30)
++
++| # | Amendment | Where |
++|---|---|---|
++| A1 | **Success clears the device budget too.** `d32_success(p_account_key, p_device_key DEFAULT NULL)` always deletes the account's `signin` row and, when the sign-in used a **valid** trusted device, also that exact `device` row. Both shard counters are adjusted in the same transaction. It returns `coalesce(epoch, 0)` and never creates an epoch row. The Worker passes `p_device_key` only when the matching `d32_hit` returned `device_valid = true`. | §4, §6.2, §7, T-2, T-5 |
++| A2 | **Valid device at a full shard fails closed.** An existing valid-device row continues normally. A valid device whose row does not exist yet gets normal admission → bounded prune → exactly one retry. If the row still cannot be created, `d32_hit` raises SQLSTATE `PSU32` and the Worker answers **503**. It **never** uses the overflow budget, never falls back to the shared `signin` bucket, and never forwards without a throttle row. | §3.2, §3.5, §4, §6.1, T-5 |
++| A3 | **Truthful e-mail Retry-After.** For recipient-hourly, recipient-daily and global-daily limits, `retry_after` is the actual earliest moment the action can become allowed, with **no 3600 clamp**. Sign-in behaviour is unchanged (≤ 900 s by construction). | §6.5, §6.6, §8, T-11 |
++
+ ## 2. Where it runs (unchanged)
+ 
+ It runs inside the `/api/auth/*` proxy Worker, before forwarding. There is one server-only Postgres call per covered request, plus one after a successful sign-in or a verified reset. There are no new services (no Durable Objects, KV, Turnstile, queues or cron). Google sign-in is not counted.
+@@ -73,7 +83,9 @@ Every insert or delete of an `auth_throttle` row changes the shard counter **in
+    1. Delete up to **20** rows of shard `$s` with `expires_at < now()`, locked `FOR UPDATE SKIP LOCKED`.
+    2. `UPDATE auth_throttle_shard SET rows = rows - <deleted> WHERE shard = $s`.
+    3. Repeat step 1 **exactly once**.
+-3. **If there is still no row: overflow (§3.3).** No throttle row is written for this key.
++3. **If there is still no row:**
++   - for the account `signin` bucket (no valid device cookie): overflow (§3.3); no throttle row is written for this key;
++   - for a **valid trusted device** whose `device` row does not exist: **fail closed**. `d32_hit` raises SQLSTATE `PSU32` (`D32_STORAGE_EXHAUSTED`) and the Worker answers **503** (§3.5). No overflow, no fallback to the shared `signin` bucket, no forwarding without a throttle row.
+ 4. **If admitted:** `INSERT … ON CONFLICT (key, bucket) DO UPDATE … RETURNING (xmax = 0) AS inserted`. If a concurrent first attempt won (`inserted = false`), then `UPDATE auth_throttle_shard SET rows = rows - 1 WHERE shard = $s` in this same transaction.
+ 5. **Routine prune**, after the verdict, for any call (existing or new key): the same bounded delete of up to 20 expired rows in the caller's shard, with the counter decremented in the same transaction. A prune never waits on a live attempt, because of `SKIP LOCKED`.
+ 
+@@ -101,6 +113,15 @@ RETURNING overflow_attempts, overflow_window_start;
+ - `auth_device_epoch` grows only with verified resets (real accounts holding a valid reset token), not with attack volume.
+ - `auth_email_budget` has one row per day. It is pruned to 30 days inside `d32_email_hit`.
+ 
++### 3.5 Residual availability behaviour during complete shard storage exhaustion
++If a shard stays full after its bounded prune and one retry (an attacker has filled it with un-expired rows, the case §3.4 bounds):
++- **existing** throttle rows (a student already mid-window, or a device already tracked) continue normally;
++- **new untrusted sign-ins** in that shard share the overflow budget (20 per 10 s per shard);
++- **a trusted device signing in for the first time in its throttle window** gets **503** ("Sign-in is briefly unavailable, please try again"). It is not silently downgraded to a weaker or shared budget. Google sign-in and password reset remain available;
++- this ends as soon as rows expire and are pruned (at most about 30 min after the attack stops, per `expires_at`).
++
++This trades a rare, attack-induced availability loss for never forwarding an unthrottled password attempt. It is part of decision D32-5.
++
+ ## 4. Trusted device
+ 
+ The cookie is `__Host-psu-td`, with `Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=7776000` (90 days). These attributes are fixed and are **not** relaxed for any test tool.
+@@ -113,12 +134,13 @@ The cookie is `__Host-psu-td`, with `Path=/; Secure; HttpOnly; SameSite=Strict;
+ 2. **Worker:** compute `device_key = HMAC(D32_KEY_SECRET, "d32:dev:v1" ‖ account_key ‖ device_id)`.
+ 3. **Database:** `d32_hit(p_account_key, 'signin', p_device_key, p_device_epoch)`.
+    - Inside it: `current_epoch = coalesce((SELECT epoch FROM auth_device_epoch WHERE key = p_account_key), 0)`.
+-   - If `p_device_epoch = current_epoch`, the **device** bucket keyed by `p_device_key` is used, and `device_valid = true`.
++   - If `p_device_epoch = current_epoch`, the **device** bucket keyed by `p_device_key` is used, and `device_valid = true`. If that device row does not exist and cannot be admitted after one prune and one retry, `PSU32` → 503 (§3.2, §3.5).
+    - Otherwise the account's **signin** bucket is used, and `device_valid = false`.
+    - All of this happens in **one call**.
+ 
+ **Security properties:**
+ - **Issuance:** only after an upstream 2xx sign-in **and** a successful claim, with the epoch returned by `d32_success`. It is re-issued (rotated `issued_at`) on each successful password sign-in.
++- **Success clears:** the Worker calls `d32_success(account_key, device_key)`, passing `device_key` **only** when this request's `d32_hit` returned `device_valid = true`. The account `signin` row and that device row are deleted.
+ - **Account binding:** a cookie for account A never validates for account B (the MAC and the device key both include the account key).
+ - **Theft impact:** a stolen cookie gives at most one extra device budget.
+ - **Revocation:** a verified reset (epoch +1), or rotating `D32_DEVICE_SECRET` (revokes every device).
+@@ -151,12 +173,12 @@ Common to all six functions:
+ 
+ | # | Function | Kind | Arguments | Returns | EXECUTE granted to |
+ |---|---|---|---|---|---|
+-| 6.1 | `app_private.d32_hit` | SECURITY DEFINER | `p_account_key bytea` (32 B, required); `p_bucket text` (`'signin'` only in this version; `'email'` goes through 6.5); `p_device_key bytea DEFAULT NULL` (32 B when present); `p_device_epoch integer DEFAULT NULL` (≥ 0 when present) | `TABLE(allowed boolean, retry_after integer, device_valid boolean)`, exactly one row. `retry_after` is 0 when allowed, else whole seconds 1..900 | `psu_worker` |
+-| 6.2 | `app_private.d32_success` | SECURITY DEFINER | `p_account_key bytea` | `TABLE(epoch integer)`: `coalesce(auth_device_epoch.epoch, 0)`, **without creating a row** | `psu_worker` |
++| 6.1 | `app_private.d32_hit` (raises `PSU32` for a valid device that cannot be admitted, §3.5) | SECURITY DEFINER | `p_account_key bytea` (32 B, required); `p_bucket text` (`'signin'` only in this version; `'email'` goes through 6.5); `p_device_key bytea DEFAULT NULL` (32 B when present); `p_device_epoch integer DEFAULT NULL` (≥ 0 when present) | `TABLE(allowed boolean, retry_after integer, device_valid boolean)`, exactly one row. `retry_after` is 0 when allowed, else whole seconds 1..900 | `psu_worker` |
++| 6.2 | `app_private.d32_success` | SECURITY DEFINER | `p_account_key bytea` (32 B, required); `p_device_key bytea DEFAULT NULL` (32 B when present; passed only after `device_valid = true`) | `TABLE(epoch integer)`: `coalesce(auth_device_epoch.epoch, 0)`. **Never creates an epoch row.** Side effects in one transaction: delete `(p_account_key, 'signin')` if present; if `p_device_key` is present, delete `(p_device_key, 'device')` if present; each deletion decrements its own shard counter | `psu_worker` |
+ | 6.3 | `app_private.d32_reset_identity` | SECURITY DEFINER, `STABLE` | `p_token text` (1..512 chars) | `text`: the normalised e-mail for a valid, unexpired reset token, else NULL. Read-only | `psu_worker` |
+ | 6.4 | `app_private.d32_after_reset` | SECURITY DEFINER | `p_account_key bytea` | `TABLE(epoch integer)`: the new epoch, after the upsert (§5) | `psu_worker` |
+-| 6.5 | `app_private.d32_email_hit` | SECURITY DEFINER | `p_account_key bytea` (recipient key); `p_kind text` in (`'signup'`, `'verification'`, `'reset'`) | `TABLE(allowed boolean, retry_after integer)`. In one transaction: the recipient check (3/hour, 10/day), then the global budget via 6.6. The recipient row is counted **only if both allow** | `psu_worker` |
+-| 6.6 | `app_private.d32_email_budget` | **SECURITY INVOKER** (internal helper) | `p_kind text`; `p_daily_limit integer`; `p_reserve integer` | `TABLE(allowed boolean, retry_after integer)`. A conditional `UPDATE … SET sent = sent + 1 WHERE day = current_date AND sent < limit(kind)` (upsert on the first call of the day). `signup`/`verification` stop at `limit − reserve`; `reset` may use the reserve. `retry_after` = seconds to the next UTC midnight, capped at 3600 | **none**: called only from 6.5, which runs as the owner |
++| 6.5 | `app_private.d32_email_hit` | SECURITY DEFINER | `p_account_key bytea` (recipient key); `p_kind text` in (`'signup'`, `'verification'`, `'reset'`) | `TABLE(allowed boolean, retry_after integer)`. In one transaction: the recipient check (3/hour, 10/day), then the global budget via 6.6. The recipient row is counted **only if both allow**. `retry_after` (A3) = seconds until the **earliest** moment every failing limit allows again: hourly = oldest counted send in the hour + 1 h; daily = `day_start` + 24 h; global = next UTC midnight. When several fail, it is the **latest** of those moments. **No clamp** | `psu_worker` |
++| 6.6 | `app_private.d32_email_budget` | **SECURITY INVOKER** (internal helper) | `p_kind text`; `p_daily_limit integer`; `p_reserve integer` | `TABLE(allowed boolean, retry_after integer)`. A conditional `UPDATE … SET sent = sent + 1 WHERE day = current_date AND sent < limit(kind)` (upsert on the first call of the day). `signup`/`verification` stop at `limit − reserve`; `reset` may use the reserve. `retry_after` = exact seconds to the next UTC midnight (**no clamp**, A3) | **none**: called only from 6.5, which runs as the owner |
+ 
+ **Internal helpers** (SECURITY INVOKER, no grants, callable only from the functions above because they run as the owner):
+ - `app_private.d32_admit(p_key bytea, p_bucket text, p_shard smallint) → boolean` (§3.2);
+@@ -181,7 +203,7 @@ On each covered request (`d32_hit` on the chosen row, which is locked):
+ | 6 | Otherwise (`attempts ≥ B`, and either no cool-down yet, or recovery already used) | `strikes += 1` (max 10), `blocked_until = now() + L[min(strikes, 5)]`, `last_block_at = now()`, `recovery_used = false` | **deny** (this request is not counted) |
+ 
+ Plus two rules outside the table:
+-- **Success** (an upstream 2xx sign-in) → `d32_success` deletes the account's `signin` row (counter −1). The next failure starts a fresh row, at strike 0.
++- **Success** (an upstream 2xx sign-in) → `d32_success` clears the **shared account throttle** (`signin` row) and, when the sign-in used a valid trusted device, **that device's throttle** (`device` row). Each counter drops by one per deleted row. The next failure on either starts a fresh row, at strike 0. A success on a trusted device therefore also lifts an attacker-induced lockout on the account's shared `signin` bucket.
+ - **`expires_at`** = `greatest(window_start + W, coalesce(blocked_until, 'epoch')) + 30 min`, and also at least `last_block_at + D` while `strikes > 0`, so that strikes can actually decay instead of the row expiring early.
+ 
+ Resulting behaviour for one account under repeated failures:
+@@ -194,9 +216,9 @@ Resulting behaviour for one account under repeated failures:
+ - once 15 min have passed since the window started and no cool-down is running, the window rolls and the full budget of 5 returns; the strikes stay, so the next cool-down continues up the ladder;
+ - after 24 h without a new block, strikes return to 0.
+ 
+-A success at any point clears everything.
++A success at any point clears the account's `signin` row and the used device's row.
+ 
+-**E-mail buckets** (6.5) use windows of 3 per hour and 10 per day. They have no strikes and no recovery attempt: `retry_after` is the time until a slot frees.
++**E-mail buckets** (6.5) use windows of 3 per hour and 10 per day. They have no strikes and no recovery attempt: `retry_after` is the **exact** time until the action can be allowed again, with no clamp (A3).
+ 
+ ## 8. Proposed limits (decision D32-3)
+ 
+@@ -210,7 +232,7 @@ A success at any point clears everything.
+ | Storage cap | **Exactly** 1,000,000 stored throttle rows (logical) |
+ | Overflow | 20 attempts per 10 s **per shard**, for new keys without a valid device cookie, once the shard is full after recovery |
+ | Failure mode (D32-2) | Any `d32_*` error or timeout → **503 fail-closed** for covered actions; Google unaffected |
+-| Response (D32-4) | 429 `{"code":"TOO_MANY_ATTEMPTS"}` + `Retry-After` (clamped to 3600), identical for known and unknown e-mails |
++| Response (D32-4) | 429 `{"code":"TOO_MANY_ATTEMPTS"}` + `Retry-After`, identical for known and unknown e-mails. **Sign-in:** unchanged, ≤ 900 s. **E-mail:** the exact wait, **unclamped** (up to about 24 h). Implementing D32 must widen P-3's client parser (`psu-auth.js`, which currently accepts ≤ 3600 and otherwise shows 10 s) to accept these values, and format long waits ("about N hours") in the page. The proxy's 0–3600 validation of **relayed Neon headers** stays as is; D32's 429 is generated by the Worker, not relayed |
+ 
+ ## 9. The six decisions (for approval)
+ 
+@@ -220,7 +242,7 @@ A success at any point clears everything.
+ | D32-2 | Limiter database failure: fail **closed** (503) or fail open | Fail closed |
+ | D32-3 | The limits in §8, including the §7 state machine | Approve or amend |
+ | D32-4 | Capped e-mail actions answer 429 + Retry-After, or a neutral 2xx | 429 |
+-| D32-5 | Trusted device (§4) and verified reset (§5, epoch upsert, device rows expire naturally). Accept the residual: a victim on a **new** device can be cooled down for at most 15 min, with Google and verified reset still available | Approve |
++| D32-5 | Trusted device (§4, with success clearing that device's budget, A1) and verified reset (§5, epoch upsert, device rows expire naturally). Accept the residuals: (a) a victim on a **new** device can be cooled down for at most 15 min, with Google and verified reset still available; (b) during complete storage exhaustion of a shard, a trusted device without an existing throttle row gets **503** instead of a weaker budget (§3.5, A2) | Approve |
+ | D32-6 | Turnstile: not now | Not now |
+ 
+ ## 10. Tests (T-1..T-13, rev 4; none written yet)
+@@ -230,17 +252,17 @@ All T-1..T-6 and T-10 are SQL tests on a throwaway PG 18; concurrency tests use
+ | ID | Proves |
+ |---|---|
+ | **T-1 Cool-down ladder** | 5 forwarded failures allowed; the 6th request is denied with 60 s and not counted. While blocked, requests are denied without counting and without new strikes. After expiry, **exactly one** recovery attempt is allowed, even inside the original window; a second request right after it (no success) is denied with 120 s. Then 240, 480, 900, and 900 again (the cap). Strikes reset after 24 h without a block. `expires_at` keeps the row alive for the decay. The window rolls whenever the account is not blocked and 15 min have elapsed, even at `attempts = 5`: the next day's student gets a full budget, not a lone recovery attempt. Strikes are kept across a roll |
+-| **T-2 Success clears** | `d32_success` deletes the `signin` row (counter −1), and the next failure starts at strike 0. It returns epoch 0 with no epoch row, and **creates no row** |
++| **T-2 Success clears** | `d32_success` deletes the `signin` row (counter −1), and the next failure starts at strike 0. It returns epoch 0 with no epoch row, and **creates no row**. **A1:** (a) failures on a trusted device, then a successful login, then its next failure starts from a **clean device budget** (attempt 1, strike 0); (b) an attacker-induced `signin` lockout (blocked, strikes > 0) is **cleared** by a successful trusted-device login; (c) `p_device_key` omitted → only the `signin` row is deleted; (d) after clearing both rows (in the same or different shards), `rows = count(*)` for every shard |
+ | **T-3 Same-key concurrency** | 50 connections hit one **new** key: exactly one row stored, counter +1, at most 5 allowed. The same test on an existing key |
+ | **T-4 Exact shard-counter invariant** | Cap 100 on one shard. 300 concurrent distinct new keys → exactly 100 admitted and 200 overflow-handled. After the run, `rows = count(*)` for every shard; the CHECK is never violated; the reconciliation query returns 0 mismatches |
+-| **T-5 Full shard + expired rows + concurrent inserts** | A full shard with 30 expired rows. 50 concurrent new keys → the first admissions recover by pruning (at most 20 per recovery), each retries admission **exactly once**, the rest overflow. The counter stays exact throughout. An un-expired victim row is **never** removed |
++| **T-5 Full shard + expired rows + concurrent inserts** (+ **A2**: a full shard with **no** expired rows and a valid device whose row does not exist → one prune, one retry, then `PSU32`, the Worker answers 503, no overflow slot consumed, no `signin` row touched, **no forward**; a valid device whose row **already exists** in that full shard continues normally) | A full shard with 30 expired rows. 50 concurrent new keys → the first admissions recover by pruning (at most 20 per recovery), each retries admission **exactly once**, the rest overflow. The counter stays exact throughout. An un-expired victim row is **never** removed |
+ | **T-6 Prune and reconciliation** | The routine prune deletes at most 20 expired rows in the caller's own shard only, and decrements the counter in the same transaction. `SKIP LOCKED` never blocks a live attempt. The reconciliation query ships with the migration |
+ | **T-7 Overflow concurrency and window rollover** | With the shard full and no expired rows: 60 concurrent overflow calls within one window → exactly 20 allowed. After 10 s the window rolls over and 20 more are allowed. Denied calls get `retry_after` of 1..10. Both overflow columns change only through the single UPDATE |
+ | **T-8 Trusted device** | *Worker:* a forged MAC, another account's cookie, an age over 90 days, a malformed cookie → shared bucket, `device_valid = false`. *SQL:* `d32_hit` with the correct `p_account_key` and a matching epoch → device bucket; a mismatched epoch → signin bucket in the same call. The **epoch is looked up by the account key, never by the device key** (a test passes a device key that equals no account key). Cookie attributes are asserted exactly (`__Host-`, `Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/`). The cookie is never forwarded upstream |
+ | **T-9 Verified reset + epoch invalidation** | Only an upstream 2xx **and** a server-derived account clears anything. An attacker's own token plus a victim's e-mail does **not** clear the victim. After a reset: the signin row is gone; the epoch is incremented; a cookie with the old epoch → `device_valid = false`; the device throttle rows are **still present** and expire normally |
+ | **T-10 First-time epoch + reset identity** | For an account with no epoch row, `d32_after_reset` creates epoch 1. Two concurrent resets on a fresh account → epoch 2, no lost update, no duplicate-key error. `d32_reset_identity`: a valid token → the e-mail; expired, unknown or other-type token → NULL (pins Neon's verification schema) |
+-| **T-11 Contracts and grants** | For each of 6.1–6.6: exact argument types, return columns (`d32_hit` returns `allowed, retry_after, device_valid`), `prosecdef` (true only for 6.1–6.5), `proconfig` = the pinned `search_path`, and the ACL (EXECUTE for `psu_worker` on 6.1–6.5 only; none on 6.6 or the helpers; nothing for `anonymous` or `authenticated`). No table privileges for any API or worker role; RLS on with no policies. E-mail: 3/h, 10/day, global 250 + 50 reset reserve; a recipient is not counted when the global budget denies |
+-| **T-12 Mutation + hosted** | *Mutations:* admission without the conditional increment → T-4 fails; skipping full-shard recovery → T-5 fails; overflow with read-then-write → T-7 fails; epoch lookup by device key → T-8 fails; deleting device rows on reset → T-9 fails; no upsert (INSERT only) → T-10 fails; a second recovery attempt allowed → T-1 fails. *Hosted cms-dev, small and spaced:* the 6th wrong sign-in → 429 with a countdown; a trusted device still signs in; a verified reset clears and revokes; E1–E9 still 36/36 |
++| **T-11 Contracts and grants** | For each of 6.1–6.6: exact argument types, return columns (`d32_hit` returns `allowed, retry_after, device_valid`), `prosecdef` (true only for 6.1–6.5), `proconfig` = the pinned `search_path`, and the ACL (EXECUTE for `psu_worker` on 6.1–6.5 only; none on 6.6 or the helpers; nothing for `anonymous` or `authenticated`). No table privileges for any API or worker role; RLS on with no policies. E-mail: 3/h, 10/day, global 250 + 50 reset reserve; a recipient is not counted when the global budget denies. **A3 exact Retry-After:** (a) hourly recipient limit: 3 sends at t0, t0+10 min, t0+20 min; a 4th at t0+30 min → `retry_after` = 1800 s (until t0+60 min); (b) daily recipient limit: the 10th counted send, then the next request → `retry_after` = seconds until `day_start` + 24 h, which is **> 3600** and not clamped; (c) global budget exhausted at 22:00 UTC → `retry_after` = 7200 s to UTC midnight, and after midnight the new day allows; (d) the Worker's `Retry-After` header equals the function value exactly, and P-3's widened parser shows "about N hours" |
++| **T-12 Mutation + hosted** | *Mutations:* admission without the conditional increment → T-4 fails; skipping full-shard recovery → T-5 fails; overflow with read-then-write → T-7 fails; epoch lookup by device key → T-8 fails; `d32_success` ignoring `p_device_key` → T-2(a) fails; a full-shard valid device falling back to overflow or `signin` → T-5 (A2) fails; clamping the e-mail Retry-After to 3600 → T-11 (A3b) fails; deleting device rows on reset → T-9 fails; no upsert (INSERT only) → T-10 fails; a second recovery attempt allowed → T-1 fails. *Hosted cms-dev, small and spaced:* the 6th wrong sign-in → 429 with a countdown; a trusted device still signs in; a verified reset clears and revokes; E1–E9 still 36/36 |
+ | **T-13 Staging** | Under the A1 and SH scenarios: `d32_hit` latency, shard-row contention (spread vs a single hot shard), overflow behaviour, and the **measured physical size of the table plus indexes** at a known row count, extrapolated to the 1,000,000 cap and reported |
+ 
+ **After approval:** record D32 in `DECISIONS.md` → migration (next free number) with a rollback script → tests first (T-1..T-11) → implementation → mutations (T-12) → dev apply after a verified backup → cms-dev hosted (T-12) → staging (T-13) with the capacity stages.

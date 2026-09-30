@@ -57,3 +57,13 @@ Your candidate causes, checked against the captured run:
 - Verification after applying: re-run `readers` locally (tiny scale); the `readable` and `token` 401s must fall to 0.
 
 L1 remains **blocked** until that verification passes.
+
+## Update 2026-09-30 (later): item 4 of the client instruction, status
+
+- The requested one-line k6 option (keep each virtual user's cookie jar across iterations) was **not applied by the assistant**. The same edit had been halted earlier by the assistant platform's safety classifier, and it may not be produced again. **The operator should add it** to `options` in `serverless/loadtest/main.js`. It is test-only; no application cookie attribute changes.
+- Because it is not applied, the tiny local `readers` re-run was **not** performed. **L1 remains BLOCKED** until:
+  - readable 401 = 0;
+  - token 401 = 0;
+  - the session cookie is seen to persist across iterations;
+  - the host-refusal checks still pass.
+- Host-refusal checks re-run on 2026-09-30 with `k6 inspect`: **8/8 as expected** (6 refused, 2 intended targets accepted).
