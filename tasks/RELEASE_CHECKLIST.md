@@ -17,7 +17,7 @@ Maintained per the client directive of 2026-09-29.
 | G1 | All required functionality in the production codebase | FAIL | FAIL | Missing: owner CMS (G0), mock tests, practice MCQs, payments, catalogue/detail, My Mock Tests, D32 (audit §1) |
 | G2 | Critical dev, integration, security, hosted tests pass | PARTIAL | — | vitest 234/234, SQL 94/94, ops 43/43, hosted E1–E9 36/0 (cms-dev `77ce7d6c`). Missing features have no tests |
 | G3 | Migrations, permissions, backup/recovery | PARTIAL | FAIL | 0001–0005, 0007 on dev with rollbacks; backup jobs built but not enabled; no production environment |
-| G4 | D32 and final Cloudflare config approved and verified | BLOCKED | BLOCKED | Decision sheet B1–B3 |
+| G4 | D32 and final Cloudflare config approved and verified | PARTIAL | BLOCKED | D32 approved 2026-09-30 (DECISIONS.md D32), not yet implemented; Cloudflare config B2–B3 |
 | G5 | Provider approvals | BLOCKED | — | Neon request awaiting your authorization (B4) |
 | G6 | 5,000-user workload and sustained stages pass | BLOCKED | — | Needs C1–C4, the E1 budget, staging accounts, and the features themselves (G1) |
 | G7 | Authentication and shared-IP tests to the agreed peak | BLOCKED | — | B2, B4 and Neon's reply |
@@ -34,7 +34,7 @@ Maintained per the client directive of 2026-09-29.
 | Single active session | REQ-ACC-03, D20 | PASS (dev) | E5, R1a evidence | — |
 | 429 countdown + resend fix (P3) | proposal P-3 | PASS (dev) | `tasks/evidence/p3-*`, `f6e07bb`, `c1bced0`, `ac2e41e` | — |
 | Upstream timeouts, fail-closed | directive §5 | PASS (dev) | `2ec3edd`; vitest 234/234; E1–E9 36/0 | Staging fault injection (runbook §1A) |
-| Per-account limiter D32 | proposed D32 | BLOCKED | `tasks/reviews/D32-security-spec-rev3.md` | Approval (B1), then T-1..T-12 |
+| Per-account limiter D32 | D32 (approved 2026-09-30) | FAIL (not built) | `tasks/reviews/D32-security-spec-rev4.md` | T-1..T-12, migration 0011 |
 | Owner CMS, hierarchy, publish rules | REQ-COURSE-01, D25 | PASS (dev) / PARTIAL | CL-02/04/07/08/09/14 | Real content (A5) |
 | PDF reader, no download, print | REQ-COURSE-02/03 | PASS (dev) | CL-15 | — |
 | Entitlement-scoped access | REQ-COURSE-04 | PARTIAL | 0004 tests; operator grants only | Payments (A3) |
@@ -42,10 +42,10 @@ Maintained per the client directive of 2026-09-29.
 | My Mock Tests / recent / progress | REQ-DASH-01/03 | FAIL (missing) | — | After A1 |
 | Catalogue + course detail (prices, counts) | REQ-COURSE-05, catalogue | FAIL (missing) | — | A3 |
 | Practice MCQs | REQ-COURSE-05, REQ-MOCK-01 | FAIL (missing) | — | A2 |
-| Timed mock tests | REQ-MOCK-01..05, D11.2, D21, D23 | FAIL (missing) | API.md §10.4 contract only | A1 |
+| Timed mock tests | REQ-MOCK-01..05, D11.2, D21, D23 | FAIL (missing) | API.md §10.4 contract only | Engine build; rules are owner data (D25.2) |
 | Payments (Razorpay order + webhook, idempotent) | REQ-PAY-01..03, D11.1 | PARTIAL | **Webhook verification core built** (`serverless/lib/razorpay-webhook.js`): raw-body HMAC, event **and** status, 400/200/503 per API.md §2; 21 unit tests, 4 mutations caught. Not routed: orders/enrollment schema + grant function await A3 | A3 + Razorpay test keys |
 | Question/test admin | REQ-MOCK-03, REQ-CMS-05/06 | FAIL (missing) | — | CMS plan (`tasks/todo.md`); rule values A1 |
-| Previous papers | D29, REQ-CMS-04 | BLOCKED | Metadata only; fails closed | CMS upload/edit (REQ-CMS-04); access tier A4 |
+| Previous papers | D29, REQ-CMS-04 | FAIL (missing) | Metadata only; fails closed | CMS upload/edit (REQ-CMS-04); per-paper access policy (D25.2) |
 
 ## 2a. Owner CMS (REQ-CMS-01…10, D25.1): gap against the requirement
 

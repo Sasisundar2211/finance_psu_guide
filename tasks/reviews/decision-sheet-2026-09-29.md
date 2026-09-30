@@ -11,10 +11,10 @@ Everything else in this sheet can follow later. These items alone unblock **all 
 
 | # | Needed | Unblocks | Form |
 |---|---|---|---|
-| 1 | **A1: mock-test specification** (types, count, duration, marking incl. negative, unanswered, attempts, result/solution display) | Mock engine, My Mock Tests, question/test admin, M1/M2 oracle | Filled table or a sample paper with its rules |
+| 1 | ~~A1: mock-test specification~~ **Resolved as owner data (D25.2 item 4, 2026-09-30):** every rule is configured per test in the CMS | — | — |
 | 2 | ~~A2: practice feedback rule~~ **Resolved by D25.1 (2026-09-30):** existing immediate feedback (correct/incorrect + explanation); questions entered manually in the owner CMS | — | — |
 | 3 | ~~A3: pricing model~~ **No longer a build blocker (D25.1):** the owner enters prices, validity and sale status in the CMS. Real values are still the client's to enter; whether a course includes its mock tests stays per-link (REQ-MOCK-05) | — | — |
-| 4 | **B1: D32 rev 4** (six decisions, `D32-security-spec-rev4.md` §9) | The per-account limiter | Approve/amend rows |
+| 4 | ~~B1: D32 rev 4~~ **APPROVED 2026-09-30 (DECISIONS.md D32)** | — | — |
 
 Credentials (created by the client in their own accounts; none go in the repo or in chat):
 
@@ -33,14 +33,14 @@ Staging and production accounts, budgets and the Neon request (B4, C, E) are nee
 | A1 | **Mock-test specification** (CL-06) | For each mock test: question types (single-answer MCQ only?); number of questions; duration; sections or section timing; **marking** (marks per correct answer; negative marking, and how much); treatment of unanswered questions; attempts allowed (one, or re-attempts); when results and answers are shown (immediately, or after the deadline); whether solutions or explanations are shown | Mock engine, M1/M2 load tests, the scoring oracle |
 | A2 | **Practice MCQ behaviour** (REQ-COURSE-05, API.md §10.5) | Immediate per-question feedback with the correct option and explanation (§10.5 allows it) or not; the question-set source and format for upload | Practice MCQs |
 | A3 | **Course and mock-test pricing** (CL-10) | Price per course and per standalone mock test; validity period (e.g. 6 or 12 months); what a course includes (REQ-MOCK-05: its mock tests?); discounts or coupons (yes/no); GST display on the price | Catalogue and detail pages, checkout, payments |
-| A4 | **Previous-papers access tier** (D29) | Open to everyone, signed-in only, or entitled only. It fails closed until decided | Papers listing and reading |
+| A4 | ~~Previous-papers access tier~~ **Resolved (D25.2 item 3):** per-paper Public / Signed-in / Entitled, default Unpublished + Entitled | — | — |
 | A5 | **Content and course names** | Final course names; the approved real PDFs; the rights manifest (CL-02/03/05/08/14) | Real-content acceptance |
 
 ## B. Security and access
 
 | # | Decision | Recommendation | Options |
 |---|---|---|---|
-| B1 | **D32 rev 4** (READY FOR CLIENT/ENGINEERING APPROVAL; amendments A1–A3 applied 2026-09-30), six decisions (`D32-security-spec-rev4.md` §9; supersedes rev 3) | D32-1 approve; D32-2 **fail closed**; D32-3 limits as proposed (5 forwarded attempts per 15 min; cool-down 60 → 120 → 240 → 480 → 900 s with one recovery attempt after each; strikes decay after 24 h; e-mail 3/h and 10/day; global 250 + 50 reset reserve; exact logical cap 1,000,000 rows; overflow 20 per 10 s per shard); D32-4 **429**; D32-5 approve trusted device (epoch looked up by account key; success clears its budget) + verified reset (epoch upsert, device rows expire naturally) + fail-closed 503 for a new trusted-device row at a fully exhausted shard; e-mail Retry-After exact, unclamped; D32-6 Turnstile **not now** | Amend any value |
+| B1 | **D32 rev 4: APPROVED 2026-09-30 as recommended (D32-2 fail closed, D32-4 429, D32-6 Turnstile deferred); recorded as DECISIONS.md D32** (amendments A1–A3 applied 2026-09-30), six decisions (`D32-security-spec-rev4.md` §9; supersedes rev 3) | D32-1 approve; D32-2 **fail closed**; D32-3 limits as proposed (5 forwarded attempts per 15 min; cool-down 60 → 120 → 240 → 480 → 900 s with one recovery attempt after each; strikes decay after 24 h; e-mail 3/h and 10/day; global 250 + 50 reset reserve; exact logical cap 1,000,000 rows; overflow 20 per 10 s per shard); D32-4 **429**; D32-5 approve trusted device (epoch looked up by account key; success clears its budget) + verified reset (epoch upsert, device rows expire naturally) + fail-closed 503 for a new trusted-device row at a fully exhausted shard; e-mail Retry-After exact, unclamped; D32-6 Turnstile **not now** | Amend any value |
 | B2 | **Largest supported shared-IP classroom** | **300** students logging in within 30 s. The P-1 rule is 300 per 10 s per IP (rate-limiting proposal rev 3) | 100 / 300 / higher: above about 300, the model requires raising P-1 and re-running SH |
 | B3 | **P-1 zone rule** (the single Free rule, path-only) | Enable at 9I with 300 per 10 s per IP, Block | Different threshold |
 | B4 | **Send the Neon support request** and authorize its **test rates** (`neon-support-question.md` Q5) | Send. Rates: up to 17 sign-ins/s in 2-min steps, 6/s for 15 min, a 300-student single-IP check, and 5,000 test users created at ≤ 5/s | Lower rates. The report then states the lower proven limit; criteria are not lowered |

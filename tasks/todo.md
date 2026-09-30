@@ -1,3 +1,41 @@
+# 2026-09-30 execution plan (single implementation session; CMS first)
+
+Authorised 2026-09-30 for **development/testing only** (no production, DNS, live Razorpay, purchases or
+high-volume provider traffic). Branch `build/owner-cms-dev`, worktree `D:/financepsuguide-9b`.
+Decisions: DECISIONS.md D22.1, D25.1, D25.2, D32. Dev migrations 0008–0011 approved (dev only).
+Evidence is kept separate per environment: LOCAL / DEV (`phase9-development`) / CMS-DEV (Pages preview) / STAGING / PRODUCTION (blocked).
+
+Order: A docs → B CMS C0–C7 → C cms-dev owner journey → D D32 (0011) → E k6 harness → F Razorpay test mode (0010) → G cms-dev regression → H staging prep.
+
+## A. Documentation
+- [x] D25.1 / REQ-CMS / checklist committed (25f9057)
+- [x] D22.1 live catalogue, D25.2 CMS decisions, D32 approval recorded
+
+## B. Owner CMS (REQ-CMS-01…10)
+- [ ] **C0 — content model, migration 0008** (SQL + tests + rollback; no UI):
+      courses (edit, thumbnail key, publish/unpublish/archive, order); course↔subject many-to-many (ordered);
+      subject/chapter edit, reorder, archive, hard-delete only if never used; resources: types
+      Study Material / Summary / Mind Map / Previous Paper / Other (+ legacy MCQ/Model kept), description,
+      display order, access Public / Signed-in / Entitled (default Unpublished + Entitled), versioned objects
+      (`cms.asset_objects`) with atomic replacement + rights re-confirmation + restore, archive / delete-draft;
+      optional paper metadata (name only required, D29); course price plans (validity, price, on-sale);
+      entitlements with source `owner-grant`/`payment`, validity, reason, audit; one visibility/readability
+      rule used by every student read; owner student search/access/grant/revoke/adjust; public catalogue read.
+- [ ] **C1 — Worker API** for 0008 (owner routes, replacement flow, thumbnails with image signature checks, public cached catalogue per D22.1) + vitest
+- [ ] **C2 — Owner UI** part 1: courses + pricing + thumbnail, subjects/chapters (reorder/archive), resources (upload/replace/publish/order/archive), previous papers, students/access
+- [ ] **C3 — Student/public side**: courses list + detail (plans), library by course → subject → chapter → resource, exact entitlement rule
+- [ ] **C4 — migration 0009**: practice MCQs (chapter), mock tests (per-test rules, mock-only questions, course links, standalone price plans, mock entitlements), blog; + API + owner UI
+- [ ] **C5 — blog pages** (list + permalink) and mock-test catalogue pages
+- [ ] **C6 — hostile/security pass**: student cannot reach any owner route; key/answer leakage tests; upload limits
+- [ ] **C7 — acceptance automation** (API-level journey + DOM tests) → dev apply 0008/0009 with backup → cms-dev deploy → hosted browser owner journey (REQ-CMS-10) with evidence
+
+## D–H (after the CMS gate)
+- [ ] D32 rev 4 → migration **0011** test-first (T-1…T-11, mutations T-12, hosted T-12); widened P-3 parser; vitest failure reporting
+- [ ] k6 `noCookiesReset: true`; tiny LOCAL readers run (401 = 0, cookie persists, 8/8 refusals, users deleted)
+- [ ] Razorpay test mode, migration **0010** (orders from owner prices, webhook grant, 9 cases)
+- [ ] cms-dev regression (E1–E9, CMS journey, k6 L0; L1 only once readers are proven)
+- [ ] Staging/capacity preparation (no high-volume runs without approval)
+
 # Phase 9C–9H plan: move the approved Django features onto Neon + Cloudflare Pages
 
 Status: **APPROVED** by the client on 2026-09-27 ("start with the existing approved migration plan").
@@ -228,3 +266,68 @@ production, DNS, push/merge, client content or payments.
 Disclosures: one unexplained single vitest failure right after a mutation-check file swap (8 clean reruns
 after); the whole-day numbers are test traffic only; zone ruleset contents unreadable with the wrangler token.
 No owner grant was used in this stage. Production, DNS, payments, client content untouched; nothing pushed.
+
+## Owner CMS — REQ-CMS-01…10 (D25.1, 2026-09-30) — branch `build/owner-cms-dev` — **AWAITING CHECK-IN**
+
+Release-blocking, first priority (D25.1 order: CMS → mock engine → Razorpay test E2E → D32 → k6 → prod).
+Done = the REQ-CMS-10 browser journey passes on hosted `cms-dev` with evidence. CRUD alone is not done.
+Target: Neon `phase9-development` + Pages preview `cms-dev` only. Each migration: PG 18 SQL tests first,
+dry-run, apply to dev only with explicit approval (guardrail), rollback file, gitleaks-gated commit.
+
+### Design baselines (from D25.1; change on request)
+- Hierarchy: `cms.course_subjects(course_id, subject_id, sort_order)`; subjects/chapters keep `sort_order`,
+  gain `archived_at`. Student order = sort_order, then title.
+- Resource kinds: add `STUDY_PDF` (Study Material/Notes) and `OTHER_PDF`; keep SUMMARY/MIND_MAP/PAPER and the
+  existing MCQ_PDF/MODEL_PDF (CL-04/05). Add `description`, `sort_order`, `archived_at`.
+- Replace: new table `cms.asset_files(id, asset_id, storage_key, sha256, byte_size, created_at, superseded_at)`;
+  key `<env>/assets/<asset_id>/<file_id>.pdf` (server-generated; CHECK ties key to ids). Asset points to its
+  current file; old objects kept and reported, never overwritten. Lock asset FOR UPDATE + version CAS.
+- Papers: relax 0003 validation to D29 — only the name is required; paper number, organization/exam,
+  exam date/year optional; duplicates allowed.
+- Question bank: `cms.questions(scope practice|mock, chapter_id, stem, options, correct_option, explanation,
+  sort_order, status)`. **Mock-scope questions never appear in a practice payload** (otherwise D23 practice
+  keys would leak formal mock keys). Mock: `cms.mock_tests(title, classification subject|exam, subject_id/
+  exam_tag, duration_minutes, marking jsonb, attempt rule jsonb, status)`, `cms.mock_test_questions`,
+  `cms.course_mock_tests`. Marking fields stored now; engine semantics wait for A1.
+- Pricing: `cms.price_plans(course_id XOR mock_test_id, validity_days, price_paise, on_sale, archived_at)`;
+  one server function `app_private.price_for_order(plan_id)` is the only source create-order may use.
+- Access: `cms.entitlements` gains `expires_at`, `reason`, source `owner-grant`; `cms.mock_entitlements`
+  mirrors it. Grant/revoke/adjust audited. Student lookup by exact email (no listing of all users).
+- Blog: `cms.blog_posts(slug unique, title, body, status, published_at)`.
+- Thumbnails: JPEG/PNG/WebP by magic bytes, ≤ 2 MB, key `<env>/thumbs/<course_id>/<file_id>.<ext>`,
+  served through an owner/public-safe Worker path (thumbnails are public catalogue data, not premium).
+- Every new function: `app_private` SECURITY DEFINER, pinned search_path, EXECUTE to psu_worker only,
+  re-checks owner + current session nonce (`cms_actor`), audit row per mutation.
+
+### Slices (rough dev days, excluding approval waits)
+- [ ] **C0 (0.5)** Paper validation fix (D29 conflict) + STUDY/OTHER kinds + description/sort — validation.mjs,
+      SQL CHECKs. Tests: vitest validation cases; SQL constraint tests.
+- [ ] **C1 (1.5)** Migration 0008 `cms_catalog_edit`: course edit/status/archive/thumbnail, course_subjects,
+      subject/chapter edit/archive/reorder, asset edit/reorder/archive/hard-delete-draft, asset_files + replace.
+      Tests: SQL (owner-only, stale session PSU01, student 42501, version conflict, archive hides, replace
+      serves new key, hard delete refused when published/linked); vitest router + service.
+- [ ] **C2 (1)** Migration 0009 `cms_pricing`: price_plans + owner CRUD + `price_for_order`; catalogue shows
+      "From ₹…" and validity. Tests: browser amount ignored; off-sale plan refused; price change leaves orders alone.
+- [ ] **C3 (1.5)** Migration 0010 `cms_questions_mocks`: question CRUD (practice/mock scope), mock-test editor
+      data, course links; practice payload function (entitled, practice scope only) + practice page with the
+      Django feedback behavior. Tests: mock keys absent from every student-reachable function (hostile SQL),
+      practice feedback parity with Django cases.
+- [ ] **C4 (1)** Migration 0011 `cms_access_blog`: student lookup, access view, grant/revoke/adjust
+      (course + mock, expiry), blog CRUD + public blog pages. Tests: student cannot look up anyone; expired
+      grant denies; audit rows written.
+- [ ] **C5 (1.5)** Admin UI rebuild (`/admin/`): sections Courses (edit, price plans, subjects order,
+      publish), Library (chapters, resources, upload/replace/archive), Papers, Questions, Mock tests, Blog,
+      Students & access, with a publish-status board. Bootstrap + plain JS (NFR-02). Tests: DOM tests honoring
+      real form semantics (lessons 2026-09-27, 2026-09-29).
+- [ ] **C6 (0.5)** Student side: library order/archived/replacement, catalogue price, practice entry.
+- [ ] **C7 (1)** REQ-CMS-10 hosted journey on `cms-dev`: scripted with `/browse` (exact refs only, lessons
+      2026-09-28), a client-style owner account and a test student; evidence under `tasks/evidence/cms-journey-*`.
+      Then a CMS security review (student token against every `/api/admin/*` route) and a checklist update.
+
+### Questions for the check-in
+1. D22 says the public catalogue is static and rebuilt on publish; today's `/api/catalog` is dynamic. Pick:
+   (a) keep D22: publish triggers a Pages deploy hook automatically (a few minutes' delay; counts toward
+   Pages build quota), or (b) amend D22: dynamic public catalogue read with a short edge cache.
+2. Replacing a published resource: keep it published if the owner re-confirms the rights attestation in the
+   replace dialog (the student sees the new file at once), or unpublish until re-approved (the current CL-14 rule)?
+3. Approval to apply 0008–0011 to `phase9-development` and redeploy `cms-dev` slice by slice.

@@ -408,7 +408,25 @@ It is never a production runtime.
   - backups (D26).
 - **Supabase holds** compact relational metadata and all authoritative transactional state: accounts, profiles, catalog metadata, entitlements, orders, attempts and scores, progress.
 - **No file bytes are ever stored in Postgres.**
-- **Public catalog content** is served from static Pages output built at deploy time. Publishing a content change triggers a rebuild.
+- **Public catalog content** is served from static Pages output built at deploy time. Publishing a content change triggers a rebuild. *[Amended by D22.1 (2026-09-30): live database-backed catalogue with a short edge cache; no rebuild.]*
+
+### D22.1 — Live public catalogue with a short edge cache [Client decision, 2026-09-30; mechanism = Resolved implementation baseline]
+
+**Amends:** the last D22 bullet ("static Pages output built at deploy time; publishing triggers a rebuild"). The owner CMS (D25.1) must make publishing and unpublishing visible **without a deployment or developer action**.
+
+**Decision:**
+- The public, non-personalised catalogue (published courses/packages with their price plans and content outline, published mock tests, published blog posts) is read **live from Postgres** and may be cached briefly.
+- Publishing or unpublishing becomes visible **automatically**, by cache expiry. There is no rebuild, purge or other manual step.
+- Authenticated or personalised responses (the owner CMS, "My Courses", readable-resource lists, PDF bytes) stay `Cache-Control: private, no-store`.
+- Checkout never trusts cached or browser price data. Razorpay order creation always reads the current authoritative server-side price record (REQ-PAY-02, REQ-CMS-07).
+
+**Implementation (resolved baseline):**
+- `GET /api/catalog` (Pages Function, `psu_worker`, one published-only `SECURITY DEFINER` read) answers with `Cache-Control: public, max-age=30, s-maxage=60` and is stored in the Cloudflare edge cache through the Workers Cache API (`caches.default`), keyed by URL. A cached copy is served without touching Postgres.
+- **Invalidation is time-based only:** an edge copy lives at most 60 s and a browser copy at most 30 s, so a publish or unpublish is visible to everyone within **about 90 s** at worst. The owner's own CMS views read live (`no-store`), so the owner sees the change at once.
+- Course thumbnails are served by `GET /api/thumbs/<object id>` with `Cache-Control: public, max-age=31536000, immutable`. A new image always gets a new object id, and therefore a new URL, so no purge is ever needed. Only the thumbnail of a **published** course is served.
+- Postgres load from anonymous catalogue traffic is bounded to about one query per edge location per minute, whatever the traffic volume.
+- **Limit (to verify):** the Workers Cache API only takes effect on a custom domain. On `*.pages.dev` (`cms-dev`) it may be a no-op. Responses stay correct, just uncached. Each response carries `x-psu-cache: hit|miss` so staging (custom domain) can show the hit rate.
+- **Relation to D18.2 ("Workers never for ordinary reads"):** this one public, non-personalised, edge-cached endpoint is the approved exception. It exists so that Postgres is not hit per page view. Every other ordinary read keeps D18.2.
 
 ## D23 — Practice security [Client decision]
 
@@ -509,8 +527,8 @@ D32 approval and planning continue in parallel, but they do not delay the CMS wo
 - **Rights and editorial attestation** (current CMS publish rule): kept as an owner-performed step inside the CMS publish flow. The client may choose to simplify it.
 
 **Still open (client):**
-- A1: mock-test rule values and semantics. The editor stores them; the engine applies them once decided.
-- A4: previous-paper access tier (fails closed until decided).
+- ~~A1: mock-test rule values and semantics.~~ Resolved by D25.2 item 4: per-test owner data.
+- ~~A4: previous-paper access tier.~~ Resolved by D25.2 item 3: per-resource Public / Signed-in / Entitled, default Unpublished + Entitled.
 - A5: real content and names.
 
 **Resolved by this decision:**
@@ -518,6 +536,54 @@ D32 approval and planning continue in parallel, but they do not delay the CMS wo
 - A3 as a blocker: prices are owner-entered data now, not developer constants. Real prices are still the client's to enter.
 
 **Supersedes:** D25's "final approach = Open", and the REQUIREMENTS.md §5 CMS exclusion.
+
+### D25.2 — Owner CMS resolved decisions [Client decisions, 2026-09-30]
+
+**Source:** the project lead's instruction of 2026-09-30, relaying client decisions.
+
+1. **File replacement of a published resource:**
+   1. the owner uploads the replacement;
+   2. the server validates it completely (signature, type, size);
+   3. the owner re-confirms the content-rights statement;
+   4. it is stored under a **new, collision-safe, immutable object key** (never the old key);
+   5. **only after** the object is stored, one database transaction switches the resource to the new key and records the rights re-confirmation.
+   - The resource may stay published throughout.
+   - If validation, upload or the database switch fails, the published resource is unchanged, and a new object left behind by a failed switch is deleted.
+   - The currently good object is **never overwritten or deleted** by a replacement. Every previous object is kept as a version, for rollback and archive, until a client-confirmed retention policy says otherwise (same rule as D28/D29).
+2. **Pricing (REQ-CMS-07):** no client price is hard-coded. The owner creates and edits, in the CMS:
+   - the course/package price plans (validity with a price for each);
+   - the standalone mock-test price plans;
+   - each plan's sale status;
+   - the product's publish status.
+
+   Razorpay reads these server-side records only.
+3. **Previous-paper and resource access (removes A4 as a development blocker):** each resource, previous papers included, has an owner-editable access policy:
+   - **Public**: anyone, without signing in;
+   - **Signed-in**: any signed-in student;
+   - **Entitled**: students with active access to a course that contains the resource.
+
+   A new upload defaults to **Unpublished + Entitled**. Nothing becomes visible until the owner publishes it, and nothing becomes broader than Entitled unless the owner chooses so explicitly.
+4. **Mock-test configuration (A1 is now owner data, not a build blocker):** there is no single hard-coded marking scheme. Each mock test stores and validates:
+   - its question membership and count;
+   - its duration;
+   - marks for a correct answer;
+   - the negative marks deducted for a wrong answer;
+   - the marks for an unanswered question;
+   - the allowed attempts;
+   - when results become visible;
+   - when solutions and explanations become visible.
+
+   Scoring is server-authoritative (D21, D23). Formal mock answer keys never reach an unfinished attempt or any practice payload. Mock questions are therefore kept separate from practice questions, whose answers may be delivered (D23).
+5. **Development migrations 0008–0011:** approved for `phase9-development` **only**, with `cms-dev` redeployed slice by slice. Before each migration:
+   - confirm the development target;
+   - take and verify a backup or rollback point;
+   - run the migration tests;
+   - apply;
+   - verify the invariants;
+   - rehearse the rollback where the plan requires it;
+   - then redeploy.
+
+   **Not** approved for production.
 
 ## D26 — Backups [Client decision]
 
@@ -718,3 +784,18 @@ NFR-03 portability is re-stated:
 **Supersedes:** every Supabase-specific mechanism in D18–D30 and in `/docs` sections derived from them, as listed above. Supabase is no longer part of the approved stack.
 
 **Not superseded:** D1's rejection of the Next.js/Vercel/Neon draft. Neon is adopted here as a direct client decision for D18's identity/data layer. Nothing from that draft (Next.js, Vercel, its schema or its flows) is carried in.
+
+## D32 — Per-account authentication limiter [Client decision, approved 2026-09-30]
+
+**Specification:** `tasks/reviews/D32-security-spec-rev4.md` (revision 4, with amendments A1–A3), approved for implementation on 2026-09-30. Revision 3 (`D32-security-spec-rev3.md`) is kept unchanged as historical evidence.
+
+| # | Decision | Approved |
+|---|---|---|
+| D32-1 | Proxy Worker plus the five granted server-only functions (rev 4 §6); HMAC keys; 16-shard exact cap with full-shard recovery; fixed overflow state; no new services | **Approved** |
+| D32-2 | A limiter database error or timeout on a covered action | **Fail closed, 503** (Google sign-in unaffected) |
+| D32-3 | Limits and the §7 state machine: 5 forwarded attempts per 15 min per account and per trusted device; cool-down 60 → 120 → 240 → 480 → 900 s with one recovery attempt after each; strikes decay after 24 h; e-mail 3 per hour and 10 per day per recipient; global 250 plus a 50 reset-only reserve (Brevo Free); exactly 1,000,000 stored rows; overflow 20 per 10 s per shard | **Approved as specified** |
+| D32-4 | Response when capped | **429 with an accurate `Retry-After`** (sign-in ≤ 900 s; e-mail exact and unclamped) |
+| D32-5 | Trusted device (epoch looked up by the account key; success clears that device's budget) and verified reset (epoch upsert; device rows expire naturally), with the documented residuals (§9 D32-5 (a) and (b)) | **Approved** |
+| D32-6 | Turnstile | **Deferred** |
+
+**Scope:** development and testing only (migration **0011**, `phase9-development`, `cms-dev`). Production deployment is separately gated. The P-3 page parser is widened for D32's longer e-mail waits. The proxy's 0–3600 s validation of `Retry-After` headers **relayed from Neon Auth** is unchanged.
