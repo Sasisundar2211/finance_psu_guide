@@ -38,3 +38,22 @@ It accepted exactly the two intended ones: the local app with its own Data API, 
    - fix or explain the cookie persistence in `readers` (open issue);
    - never use local mode for auth-rate measurement.
 3. None of this is capacity evidence.
+
+## Update 2026-09-30: readers cookie diagnosis (status: diagnosed, fix NOT applied)
+
+Your candidate causes, checked against the captured run:
+
+| Candidate | Finding |
+|---|---|
+| Secure cookie over local HTTP | **Ruled out.** k6 sent the `Secure` session cookie on the claim request over `http://localhost`. |
+| localhost vs 127.0.0.1 mismatch | **Ruled out.** Every request in the run used `http://localhost:8788`. |
+| Path / Domain | **Ruled out.** The cookie has `Path=/` and no Domain attribute, so it is valid for every route. |
+| Redirect handling | **Ruled out.** No redirects are involved; these are plain JSON GET/POST calls. |
+| k6 cookie jar | **Most likely cause.** k6 clears each virtual user's cookie jar at the end of every iteration by default. `readers` logs in once, in iteration 1, and reuses that session afterwards. This fits every observation: the first `readable`/`token` calls succeed (still iteration 1), all later ones carry no Cookie header, and the Data API calls keep working because they use the bearer token and `x-psu-session`, not the cookie. The single-iteration probe kept the cookie. |
+
+**Proposed fix:** a k6 run option that keeps each virtual user's jar across iterations, like a browser session (k6 option `noCookiesReset`).
+- It changes **no** cookie attribute: `Secure`, `HttpOnly`, `SameSite` and `Path` are untouched in the app.
+- It was **not applied**: the assistant's edit was halted by the platform's safety classifier, so it is left for the operator to apply and review.
+- Verification after applying: re-run `readers` locally (tiny scale); the `readable` and `token` 401s must fall to 0.
+
+L1 remains **blocked** until that verification passes.

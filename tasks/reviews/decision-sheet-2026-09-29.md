@@ -3,7 +3,7 @@
 **How to use this:** mark each row Approved, Amended (with your values) or Rejected.
 - Rows marked **client content** have no recommendation from us. We do not invent commercial or academic requirements.
 - Nothing here is approved until you mark it.
-- Background documents: `release-gate-audit-2026-09-29.md`, `D32-security-spec-rev3.md`, `capacity-plan-5000.md`, `incident-runbook-and-recovery-objectives.md`, `rate-limiting-proposal.md`.
+- Background documents: `release-gate-audit-2026-09-29.md`, `D32-security-spec-rev4.md` (supersedes rev 3), `capacity-plan-5000.md`, `incident-runbook-and-recovery-objectives.md`, `rate-limiting-proposal.md`.
 
 ## 0. The smallest set needed to finish implementation (update 2026-09-30)
 
@@ -14,7 +14,7 @@ Everything else in this sheet can follow later. These items alone unblock **all 
 | 1 | **A1: mock-test specification** (types, count, duration, marking incl. negative, unanswered, attempts, result/solution display) | Mock engine, My Mock Tests, question/test admin, M1/M2 oracle | Filled table or a sample paper with its rules |
 | 2 | **A2: practice feedback rule** (per-question correct answer and explanation shown: yes/no) + question upload format | Practice MCQs | One line + a sample file |
 | 3 | **A3: pricing model** (per course and per mock test; validity period; what a course includes) | Orders, payments, catalogue/detail, entitlement expiry | A price table; placeholder numbers are fine for development |
-| 4 | **B1: D32 rev 3** (six decisions) | The per-account limiter | Approve/amend rows |
+| 4 | **B1: D32 rev 4** (six decisions, `D32-security-spec-rev4.md` §9) | The per-account limiter | Approve/amend rows |
 
 Credentials (created by the client in their own accounts; none go in the repo or in chat):
 
@@ -40,7 +40,7 @@ Staging and production accounts, budgets and the Neon request (B4, C, E) are nee
 
 | # | Decision | Recommendation | Options |
 |---|---|---|---|
-| B1 | **D32 rev 3**, six decisions (`D32-security-spec-rev3.md` §7) | D32-1 approve; D32-2 **fail closed**; D32-3 limits as proposed (5 per 15 min, cool-down up to 15 min, e-mail 3/h and 10/day, global 250 + 50 reset reserve, cap 1 M); D32-4 **429**; D32-5 approve trusted device + verified reset; D32-6 Turnstile **not now** | Amend any value |
+| B1 | **D32 rev 4**, six decisions (`D32-security-spec-rev4.md` §9; supersedes rev 3) | D32-1 approve; D32-2 **fail closed**; D32-3 limits as proposed (5 forwarded attempts per 15 min; cool-down 60 → 120 → 240 → 480 → 900 s with one recovery attempt after each; strikes decay after 24 h; e-mail 3/h and 10/day; global 250 + 50 reset reserve; exact logical cap 1,000,000 rows; overflow 20 per 10 s per shard); D32-4 **429**; D32-5 approve trusted device (epoch looked up by account key) + verified reset (epoch upsert, device rows expire naturally); D32-6 Turnstile **not now** | Amend any value |
 | B2 | **Largest supported shared-IP classroom** | **300** students logging in within 30 s. The P-1 rule is 300 per 10 s per IP (rate-limiting proposal rev 3) | 100 / 300 / higher: above about 300, the model requires raising P-1 and re-running SH |
 | B3 | **P-1 zone rule** (the single Free rule, path-only) | Enable at 9I with 300 per 10 s per IP, Block | Different threshold |
 | B4 | **Send the Neon support request** and authorize its **test rates** (`neon-support-question.md` Q5) | Send. Rates: up to 17 sign-ins/s in 2-min steps, 6/s for 15 min, a 300-student single-IP check, and 5,000 test users created at ≤ 5/s | Lower rates. The report then states the lower proven limit; criteria are not lowered |
