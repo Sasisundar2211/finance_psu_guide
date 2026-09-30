@@ -14,7 +14,31 @@ import { CmsError } from "./validation.mjs";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const R2_PREFIXES = Object.freeze(["dev", "prod"]);
 
-/** Postgres error → CmsError (SQLSTATEs defined by migration 0003). Unknown → rethrow (500). */
+// PSU09 decisions raised by migrations 0003 and 0008, in words the owner can act on.
+const PSU09_TEXT = Object.freeze({
+  CONFLICT: "This item changed in the meantime. Reload and try again.",
+  NOT_DRAFT: "Only drafts can be changed. Unpublish first.",
+  NOT_APPROVED: "Rights and editorial approval are required first.",
+  ACCESS_POLICY_PENDING: "Choose an approved access rule before publishing.",
+  NOT_PUBLISHED: "This item is not published.",
+  PAPER_METADATA_REQUIRED: "Previous papers need paper details.",
+  IN_USE: "It is still in use. Archive it instead, or remove what refers to it first.",
+  INVALID_ORDER: "The list changed in the meantime. Reload and reorder again.",
+  ARCHIVED: "This item is archived. Restore it first.",
+  ATTEST_REQUIRED: "Confirm that you hold the rights to publish this file.",
+  EVER_PUBLISHED: "Items that were ever published can only be archived, not deleted.",
+  NO_CHANGE: "Nothing to change.",
+  ALREADY_CURRENT: "That file version is already the current one.",
+  INVALID_STATUS: "Invalid status.",
+  INVALID_KIND: "Invalid item type.",
+  QUERY_TOO_SHORT: "Type at least 2 characters of the e-mail or name.",
+  REASON_REQUIRED: "Give a short reason (3–500 characters).",
+  INVALID_EXPIRY: "The end date must be in the future.",
+});
+const PSU09_INPUT = new Set(["ATTEST_REQUIRED", "INVALID_ORDER", "INVALID_STATUS", "INVALID_KIND",
+  "QUERY_TOO_SHORT", "REASON_REQUIRED", "INVALID_EXPIRY"]);
+
+/** Postgres error → CmsError (SQLSTATEs defined by migrations 0003/0008). Unknown → rethrow (500). */
 export function mapDbError(err) {
   const code = err && err.code;
   const msg = String((err && err.message) || "");
@@ -23,17 +47,8 @@ export function mapDbError(err) {
   if (code === "42501") return new CmsError("FORBIDDEN", 403, "Owner access required");
   if (code === "PSU04" || code === "23503") return new CmsError("NOT_FOUND", 404, "Not found");
   if (code === "PSU09") {
-    const known = ["CONFLICT", "NOT_DRAFT", "NOT_APPROVED", "ACCESS_POLICY_PENDING", "NOT_PUBLISHED", "PAPER_METADATA_REQUIRED"];
-    const c = known.find((k) => msg === k) || "CONFLICT";
-    const text = {
-      CONFLICT: "This item changed in the meantime. Reload and try again.",
-      NOT_DRAFT: "Only drafts can be changed. Unpublish first.",
-      NOT_APPROVED: "Rights and editorial approval are required first.",
-      ACCESS_POLICY_PENDING: "Choose an approved access rule before publishing.",
-      NOT_PUBLISHED: "This item is not published.",
-      PAPER_METADATA_REQUIRED: "Previous papers need paper details.",
-    }[c];
-    return new CmsError(c, 409, text);
+    const c = Object.hasOwn(PSU09_TEXT, msg) ? msg : "CONFLICT";
+    return new CmsError(c, PSU09_INPUT.has(c) ? 422 : 409, PSU09_TEXT[c]);
   }
   if (code === "23505") return new CmsError("CONFLICT", 409, "Already exists");
   if (code === "23514" || code === "22P02" || code === "23502") return new CmsError("INVALID_INPUT", 422, "Invalid input");
@@ -149,31 +164,79 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
       return { storageKey: key, canRead: true, state: "published", rightsStatus: "cleared",
                editorialApproved: true, accessPolicy: "authenticated-free" };
     },
+
+    // ---- 0008 (lib/cms/service.mjs documents each; the SQL functions re-check everything)
+    getCourse: (id) => call("cms_admin_course", [id]),
+    updateCourse: (id, version, fields) => call("cms_update_course", [id, version, JSON.stringify(fields)]),
+    setCourseStatus: (id, version, status) => call("cms_set_course_status", [id, version, status]),
+    setCourseThumbnail: (id, version, img) => call("cms_set_course_thumbnail", [id, version, JSON.stringify(img)]),
+    linkSubject: (courseId, subjectId) => call("cms_link_subject", [courseId, subjectId]),
+    unlinkSubject: (courseId, subjectId) => call("cms_unlink_subject", [courseId, subjectId]),
+    createPlan: (courseId, plan) => call("cms_create_plan", [courseId, JSON.stringify(plan)]),
+    updatePlan: (id, version, plan) => call("cms_update_plan", [id, version, JSON.stringify(plan)]),
+    setPlanArchived: (id, version, archived) => call("cms_set_plan_archived", [id, version, archived]),
+    updateNode: (kind, id, fields) => call("cms_update_node", [kind, id, JSON.stringify(fields)]),
+    setNodeArchived: (kind, id, archived) => call("cms_set_node_archived", [kind, id, archived]),
+    deleteNode: (kind, id) => call("cms_delete_node", [kind, id]),
+    reorder: (kind, parentId, ids) => call("cms_reorder", [kind, parentId, JSON.stringify(ids)]),
+    createResource: (row) => call("cms_create_resource", [JSON.stringify(row)]),
+    updateResource: (id, version, fields) => call("cms_update_resource", [id, version, JSON.stringify(fields)]),
+    replaceFile: (id, version, file) => call("cms_replace_file", [id, version, JSON.stringify(file)]),
+    restoreVersion: (id, version, objectId, rights) =>
+      call("cms_restore_object", [id, version, objectId, JSON.stringify(rights)]),
+    listVersions: (id) => call("cms_asset_objects", [id]),
+    setAssetArchived: (id, version, archived) => call("cms_set_asset_archived", [id, version, archived]),
+    deleteAsset: (id, version) => call("cms_delete_asset", [id, version]),
+    searchStudents: (q) => call("cms_student_search", [q]),
+    studentAccess: (studentId) => call("cms_student_access", [studentId]),
+    grantAccess: (studentId, a) => call("cms_grant_access", [studentId, a.courseId, a.expiresAt, a.reason]),
+    adjustAccess: (studentId, a) => call("cms_adjust_access", [studentId, a.courseId, a.expiresAt, a.reason]),
+    revokeAccess: (studentId, a) => call("cms_revoke_access", [studentId, a.courseId, a.reason]),
+    // Public (no session): the SQL returns published data only.
+    publicCatalog: () => call("cms_public_catalog", [], { proof: false }),
+    publicImage: (id) => call("cms_public_image", [id], { proof: false }),
+    publicAssetKey: (id) => call("cms_public_asset_key", [id], { proof: false }),
   };
 
   return { identity, db, r2: createR2Adapter(env) };
 }
 
-/** Private R2 through the Pages binding only; keys are `<CMS_R2_PREFIX>/assets/<uuid>.pdf`. */
+/**
+ * Private R2 through the Pages binding only. Every key is server-generated and must match one of
+ * `<CMS_R2_PREFIX>/assets/<uuid>.pdf` (0003), `<prefix>/assets/<asset uuid>/<object uuid>.pdf`
+ * (0008 file versions) or `<prefix>/images/<uuid>.(jpg|png|webp)` (thumbnails), exactly.
+ */
+const U36 = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 export function createR2Adapter(env) {
   const bucket = env.CMS_BUCKET;
   const prefix = env.CMS_R2_PREFIX;
   const ready = bucket && typeof bucket.get === "function" && R2_PREFIXES.includes(prefix);
   const notConfigured = () => { throw new CmsError("NOT_CONFIGURED", 503, "Content storage is not configured"); };
-  const own = (key) => {
-    if (typeof key !== "string" || !key.startsWith(`${prefix}/assets/`)) {
-      throw new CmsError("NOT_FOUND", 404, "Not found"); // never touch another environment's objects
+  const pdfKey = new RegExp(`^${prefix}/assets/${U36}(/${U36})?\\.pdf$`);
+  const imageKey = new RegExp(`^${prefix}/images/${U36}\\.(jpg|png|webp)$`);
+  const guard = (re) => (key) => {
+    if (typeof key !== "string" || !re.test(key)) {
+      throw new CmsError("NOT_FOUND", 404, "Not found"); // never touch another environment's (or a foreign) object
     }
     return key;
   };
-  if (!ready) return { keyFor: notConfigured, put: notConfigured, get: notConfigured, head: notConfigured, delete: notConfigured };
+  const own = (key) => (imageKey.test(String(key)) ? key : guard(pdfKey)(key));
+  const image = guard(imageKey);
+  const id = (v) => {
+    if (!UUID.test(String(v))) throw new CmsError("INVALID_INPUT", 422, "Invalid id");
+    return String(v).toLowerCase();
+  };
+  if (!ready) {
+    return { keyFor: notConfigured, objectKey: notConfigured, imageKey: notConfigured, put: notConfigured,
+             get: notConfigured, getImage: notConfigured, head: notConfigured, delete: notConfigured };
+  }
   return {
-    keyFor: (id) => {
-      if (!UUID.test(String(id))) throw new CmsError("INVALID_INPUT", 422, "Invalid id");
-      return `${prefix}/assets/${id}.pdf`;
-    },
+    keyFor: (assetId) => `${prefix}/assets/${id(assetId)}.pdf`,
+    objectKey: (assetId, objectId) => `${prefix}/assets/${id(assetId)}/${id(objectId)}.pdf`,
+    imageKey: (imageId, ext) => image(`${prefix}/images/${id(imageId)}.${ext}`),
     put: (key, body, opts) => bucket.put(own(key), body, opts),
     get: (key) => bucket.get(own(key)),
+    getImage: (key) => bucket.get(image(key)),
     head: async (key) => Boolean(await bucket.head(own(key))),
     delete: (key) => bucket.delete(own(key)),
   };

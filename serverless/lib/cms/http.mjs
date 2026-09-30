@@ -1,17 +1,92 @@
 // Ported from the supplied finance_psu_cms_starter/src/http.mjs (2026-09-27). Added
 // 2026-09-28: GET /api/assets/readable (library access labels, finding F3). Added 2026-09-29:
-// declared-length check before multipart parsing (security review).
+// declared-length check before multipart parsing (security review). Added 2026-09-30 (0008,
+// REQ-CMS-01..04/07/08): the owner content routes below, the public course catalogue and
+// thumbnails, and the short public edge cache for catalogue reads (DECISIONS.md D22.1).
 import { CmsError, PDF_MAX_BYTES } from './validation.mjs';
 
 // formData() buffers the whole body (Worker memory 128 MB; Cloudflare accepts up to 100 MB),
 // so an upload whose DECLARED length cannot hold a valid PDF is refused before parsing. The
 // allowance covers the metadata part and multipart boundaries. A body without Content-Length
-// falls through to the per-file check after parsing (assertPdf, 15 MB).
+// falls through to the per-file check after parsing (assertPdf, 15 MB; assertImage, 2 MB).
 export const UPLOAD_MAX_BODY_BYTES = PDF_MAX_BYTES + 1024 * 1024;
 
+// D22.1: public, non-personalised catalogue reads. Edge copy ≤ 60 s, browser copy ≤ 30 s, so a
+// publish/unpublish is visible to everyone within ~90 s with no purge or rebuild.
+export const PUBLIC_CATALOG_CACHE = 'public, max-age=30, s-maxage=60';
+
+const ID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
+
 /** Same-origin JSON/multipart router. Mount ONLY after implementing secure adapters. */
-export function createCmsHttp(cms) {
+export function createCmsHttp(cms, deps = {}) {
   if (!cms || typeof cms.owner !== 'function') throw new CmsError('NOT_CONFIGURED', 503, 'CMS must be configured');
+
+  // Owner routes: [method, pattern, handler(request, match, url)]. The router runs the owner gate
+  // (cms.owner) BEFORE reading any body; the service asks again (memoised) and the SQL re-checks.
+  const body = (request) => safeJson(request);
+  const upload = async (request) => {
+    if (!request.headers.get('content-type')?.startsWith('multipart/form-data')) throw new CmsError('INVALID_INPUT', 415, 'Multipart upload required');
+    const declared = request.headers.get('content-length');
+    if (declared !== null && !(/^\d{1,12}$/.test(declared) && Number(declared) <= UPLOAD_MAX_BODY_BYTES)) {
+      throw new CmsError('INVALID_PDF', 413, 'PDF is empty or exceeds the initial 15 MB limit');
+    }
+    const form = await request.formData();
+    let metadata;
+    try { metadata = JSON.parse(form.get('metadata')); } catch { throw new CmsError('INVALID_INPUT', 422, 'Invalid metadata JSON'); }
+    return { metadata, file: form.get('file') };
+  };
+  const node = { subjects: 'subject', chapters: 'chapter' };
+  const ownerRoutes = [
+    ['GET', re('/api/admin/catalog'), (r) => cms.adminCatalog(r)],
+    ['POST', re('/api/admin/courses'), async (r) => [await cms.createCourse(r, await body(r)), 201]],
+    ['GET', re(`/api/admin/courses/${ID}`), (r, m) => cms.getCourse(r, m[1])],
+    ['PATCH', re(`/api/admin/courses/${ID}`), async (r, m) => cms.updateCourse(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/courses/${ID}/status`), async (r, m) => cms.setCourseStatus(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/courses/${ID}/thumbnail`), async (r, m) => {
+      const u = await upload(r);
+      return cms.setCourseThumbnail(r, m[1], u.metadata, u.file);
+    }],
+    ['POST', re(`/api/admin/courses/${ID}/subjects/${ID}`), (r, m) => cms.linkSubject(r, m[1], m[2])],
+    ['DELETE', re(`/api/admin/courses/${ID}/subjects/${ID}`), (r, m) => cms.unlinkSubject(r, m[1], m[2])],
+    ['POST', re(`/api/admin/courses/${ID}/assets/${ID}`), (r, m) => cms.linkAssetToCourse(r, m[1], m[2])],
+    ['POST', re(`/api/admin/courses/${ID}/plans`), async (r, m) => [await cms.createPlan(r, m[1], await body(r)), 201]],
+    ['PATCH', re(`/api/admin/plans/${ID}`), async (r, m) => cms.updatePlan(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/plans/${ID}/archive`), async (r, m) => cms.setPlanArchived(r, m[1], await body(r))],
+    ['POST', re('/api/admin/subjects'), async (r) => [await cms.createSubject(r, await body(r)), 201]],
+    ['POST', re('/api/admin/chapters'), async (r) => [await cms.createChapter(r, await body(r)), 201]],
+    ['PATCH', re(`/api/admin/(subjects|chapters)/${ID}`), async (r, m) => cms.updateNode(r, node[m[1].toLowerCase()], m[2], await body(r))],
+    ['POST', re(`/api/admin/(subjects|chapters)/${ID}/archive`),
+      async (r, m) => cms.setNodeArchived(r, node[m[1].toLowerCase()], m[2], await body(r))],
+    ['DELETE', re(`/api/admin/(subjects|chapters)/${ID}`), (r, m) => cms.deleteNode(r, node[m[1].toLowerCase()], m[2])],
+    ['POST', re('/api/admin/reorder'), async (r) => cms.reorder(r, await body(r))],
+    ['POST', re('/api/admin/resources'), async (r) => {
+      const u = await upload(r);
+      return [await cms.createResource(r, u.metadata, u.file), 201];
+    }],
+    ['PATCH', re(`/api/admin/resources/${ID}`), async (r, m) => cms.updateResource(r, m[1], await body(r))],
+    ['DELETE', re(`/api/admin/resources/${ID}`), (r, m, url) => cms.deleteResource(r, m[1], url.searchParams.get('version'))],
+    ['POST', re(`/api/admin/resources/${ID}/replace`), async (r, m) => {
+      const u = await upload(r);
+      return cms.replaceFile(r, m[1], u.metadata, u.file);
+    }],
+    ['GET', re(`/api/admin/resources/${ID}/versions`), (r, m) => cms.listVersions(r, m[1])],
+    ['POST', re(`/api/admin/resources/${ID}/restore`), async (r, m) => cms.restoreVersion(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/resources/${ID}/archive`), async (r, m) => cms.setAssetArchived(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/resources/${ID}/publish`), async (r, m) => cms.publishResource(r, m[1], await body(r))],
+    // 0003 draft routes (kept for compatibility; the owner page uses /resources)
+    ['POST', re('/api/admin/assets'), async (r) => {
+      const u = await upload(r);
+      return [await cms.uploadDraft(r, u.metadata, u.file), 201];
+    }],
+    ['PATCH', re(`/api/admin/assets/${ID}`), async (r, m) => cms.updateDraft(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/assets/${ID}/clearance`), async (r, m) => cms.clearForPublishing(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/assets/${ID}/publish`), (r, m) => cms.publish(r, m[1])],
+    ['POST', re(`/api/admin/assets/${ID}/unpublish`), (r, m) => cms.unpublish(r, m[1])],
+    ['GET', re('/api/admin/students'), (r, m, url) => cms.searchStudents(r, url.searchParams.get('q'))],
+    ['GET', re(`/api/admin/students/${ID}`), (r, m) => cms.studentAccess(r, m[1])],
+    ['POST', re(`/api/admin/students/${ID}/access`), async (r, m) => cms.changeAccess(r, m[1], await body(r))],
+  ];
+
   return async function handle(request) {
     try {
       const url = new URL(request.url);
@@ -21,56 +96,30 @@ export function createCmsHttp(cms) {
         // CSRF defence for cookie-bearing requests; existing app's CSRF/session
         // protection must ALSO remain in force in integration.
         if (request.headers.get('origin') !== url.origin) throw new CmsError('INVALID_ORIGIN', 403, 'Same-origin request required');
-        if (!request.headers.get('content-type')) throw new CmsError('INVALID_INPUT', 415, 'Content type required');
+        // A body-carrying write must declare its type (a DELETE carries none).
+        if (method !== 'DELETE' && !request.headers.get('content-type')) throw new CmsError('INVALID_INPUT', 415, 'Content type required');
       }
-      const match = regex => path.match(regex);
-      if (method === 'GET' && path === '/api/catalog') return json(await cms.publishedCatalog());
-      if (method === 'GET' && path === '/api/admin/catalog') return json(await cms.adminCatalog(request));
-      if (method === 'POST' && path === '/api/admin/courses') {
-        await cms.owner(request);
-        return json(await cms.createCourse(request, await safeJson(request)), 201);
-      }
-      const linking = match(/^\/api\/admin\/courses\/([a-f0-9-]{36})\/assets\/([a-f0-9-]{36})$/i);
-      if (method === 'POST' && linking) {
-        await cms.owner(request);
-        return json(await cms.linkAssetToCourse(request, linking[1], linking[2]));
-      }
-      if (method === 'POST' && path === '/api/admin/subjects') {
-        await cms.owner(request);
-        return json(await cms.createSubject(request, await safeJson(request)), 201);
-      }
-      if (method === 'POST' && path === '/api/admin/chapters') {
-        await cms.owner(request);
-        return json(await cms.createChapter(request, await safeJson(request)), 201);
-      }
-      if (method === 'POST' && path === '/api/admin/assets') {
-        await cms.owner(request); // authorize before reading multipart PDF bytes
-        if (!request.headers.get('content-type')?.startsWith('multipart/form-data')) throw new CmsError('INVALID_INPUT', 415, 'Multipart upload required');
-        const declared = request.headers.get('content-length');
-        if (declared !== null && !(/^\d{1,12}$/.test(declared) && Number(declared) <= UPLOAD_MAX_BODY_BYTES)) {
-          throw new CmsError('INVALID_PDF', 413, 'PDF is empty or exceeds the initial 15 MB limit');
-        }
-        const form = await request.formData();
-        let metadata;
-        try { metadata = JSON.parse(form.get('metadata')); } catch { throw new CmsError('INVALID_INPUT', 422, 'Invalid metadata JSON'); }
-        return json(await cms.uploadDraft(request, metadata, form.get('file')), 201);
-      }
+
+      // ---- public (no session)
+      if (method === 'GET' && path === '/api/catalog') return await cachedPublic(request, deps, () => cms.publishedCatalog());
+      if (method === 'GET' && path === '/api/courses') return await cachedPublic(request, deps, () => cms.publicCourses());
+      const thumb = path.match(re(`/api/thumbs/${ID}`));
+      if (method === 'GET' && thumb) return await cms.thumbnail(thumb[1]);
+
+      // ---- student (current session; a Public PDF also opens without one)
       if (method === 'GET' && path === '/api/assets/readable') return json(await cms.readableAssets(request));
-      const resource = match(/^\/api\/assets\/([a-f0-9-]{36})\/pdf$/i);
+      const resource = path.match(re(`/api/assets/${ID}/pdf`));
       if (method === 'GET' && resource) return await cms.studentPdf(request, resource[1]);
-      const preview = match(/^\/api\/admin\/assets\/([a-f0-9-]{36})\/preview$/i);
+      const preview = path.match(re(`/api/admin/assets/${ID}/preview`));
       if (method === 'GET' && preview) return await cms.previewPdf(request, preview[1]);
-      const change = match(/^\/api\/admin\/assets\/([a-f0-9-]{36})\/(clearance|publish|unpublish)$/i);
-      if (method === 'POST' && change) {
-        await cms.owner(request);
-        if (change[2] === 'clearance') return json(await cms.clearForPublishing(request, change[1], await safeJson(request)));
-        if (change[2] === 'publish') return json(await cms.publish(request, change[1]));
-        return json(await cms.unpublish(request, change[1]));
-      }
-      const edit = match(/^\/api\/admin\/assets\/([a-f0-9-]{36})$/i);
-      if (method === 'PATCH' && edit) {
-        await cms.owner(request);
-        return json(await cms.updateDraft(request, edit[1], await safeJson(request)));
+
+      // ---- owner
+      for (const [m, pattern, handler] of ownerRoutes) {
+        const match = method === m && path.match(pattern);
+        if (!match) continue;
+        await cms.owner(request); // authorize before reading any body (multipart files included)
+        const out = await handler(request, match, url);
+        return Array.isArray(out) ? json(out[0], out[1]) : json(out);
       }
       return json({ error: 'NOT_FOUND' }, 404);
     } catch (error) {
@@ -80,6 +129,44 @@ export function createCmsHttp(cms) {
     }
   };
 }
+
+function re(path) {
+  return new RegExp(`^${path}$`, 'i');
+}
+
+/**
+ * D22.1 edge cache for public catalogue JSON. Keyed by origin + path only (query strings,
+ * cookies and headers never split or personalise it). A failure is never cached. `deps.cache`
+ * is injectable for tests; in Workers it is `caches.default` (effective on a custom domain).
+ */
+async function cachedPublic(request, deps, produce) {
+  const url = new URL(request.url);
+  const key = new Request(`${url.origin}${url.pathname}`, { method: 'GET' });
+  const cache = deps.cache ?? globalThis.caches?.default;
+  if (cache) {
+    const hit = await cache.match(key);
+    if (hit) {
+      const res = new Response(hit.body, hit);
+      res.headers.set('x-psu-cache', 'hit');
+      return res;
+    }
+  }
+  const res = new Response(JSON.stringify(await produce()), {
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': PUBLIC_CATALOG_CACHE,
+      'X-Content-Type-Options': 'nosniff',
+      'x-psu-cache': 'miss',
+    },
+  });
+  if (cache) {
+    const stored = cache.put(key, res.clone()).catch(() => { /* a miss next time is harmless */ });
+    if (typeof deps.waitUntil === 'function') deps.waitUntil(stored);
+    else await stored;
+  }
+  return res;
+}
+
 function json(value, status = 200) {
   return new Response(JSON.stringify(value), {
     status,

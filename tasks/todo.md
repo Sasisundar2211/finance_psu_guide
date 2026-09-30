@@ -21,7 +21,7 @@ Order: A docs → B CMS C0–C7 → C cms-dev owner journey → D D32 (0011) →
       optional paper metadata (name only required, D29); course price plans (validity, price, on-sale);
       entitlements with source `owner-grant`/`payment`, validity, reason, audit; one visibility/readability
       rule used by every student read; owner student search/access/grant/revoke/adjust; public catalogue read.
-- [ ] **C1 — Worker API** for 0008 (owner routes, replacement flow, thumbnails with image signature checks, public cached catalogue per D22.1) + vitest
+- [x] **C1 — Worker API** (vitest 326/326 incl. 71 new) for 0008 (owner routes, replacement flow, thumbnails with image signature checks, public cached catalogue per D22.1) + vitest
 - [ ] **C2 — Owner UI** part 1: courses + pricing + thumbnail, subjects/chapters (reorder/archive), resources (upload/replace/publish/order/archive), previous papers, students/access
 - [ ] **C3 — Student/public side**: courses list + detail (plans), library by course → subject → chapter → resource, exact entitlement rule
 - [ ] **C4 — migration 0009**: practice MCQs (chapter), mock tests (per-test rules, mock-only questions, course links, standalone price plans, mock entitlements), blog; + API + owner UI

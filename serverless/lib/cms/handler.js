@@ -19,5 +19,6 @@ export function handleCms(request, env, deps = {}) {
     sql: deps.sql || neonWorkerSql(env),
     fetchSession: deps.fetchSession || neonAuthSession,
   });
-  return createCmsHttp(createCmsService(adapters))(request);
+  // cache / waitUntil: the D22.1 edge cache for public catalogue reads (injectable for tests).
+  return createCmsHttp(createCmsService(adapters), { cache: deps.cache, waitUntil: deps.waitUntil })(request);
 }

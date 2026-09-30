@@ -1,4 +1,8 @@
-import { CmsError, assertPdf, assetInput, assertPublishable, chapterInput, checkName, clearanceInput, courseInput, safePublicAsset, uuid } from './validation.mjs';
+import {
+  CmsError, LAUNCH_POLICIES, accessInput, assertImage, assertPdf, assetInput, assertPublishable, chapterInput, checkName,
+  clearanceInput, courseEdit, courseInput, courseStatus, flag, nodeEdit, planInput, reorderInput, resourceEdit, resourceInput,
+  rightsInput, safePublicAsset, sha256Hex, studentQuery, uuid, version,
+} from './validation.mjs';
 
 // Ported from the supplied finance_psu_cms_starter/src/service.mjs (2026-09-27);
 // adapters: lib/cms/neon-adapters.js. Changes: r2.keyFor() prefix, File to r2.put.
@@ -134,7 +138,19 @@ export function createCmsService({ identity, db, r2, randomUUID = () => crypto.r
       return Array.isArray(ids) ? ids : [];
     },
     async studentPdf(request, assetId) {
-      const actor = await student(request);
+      let actor;
+      try {
+        actor = await student(request);
+      } catch (err) {
+        // Not signed in (401 only; a displaced session's 409 never falls through): a
+        // Public-policy resource still opens (D25.2 item 3); anything else keeps the 401.
+        if (!(err instanceof CmsError) || err.status !== 401 || typeof db.publicAssetKey !== 'function') throw err;
+        const key = await db.publicAssetKey(uuid(assetId, 'assetId'));
+        if (!key) throw err;
+        const object = await r2.get(key);
+        if (!object) throw new CmsError('NOT_FOUND', 404, 'PDF is missing');
+        return privatePdfResponse(object);
+      }
       const row = await db.findStudentReadableAsset(actor.id, uuid(assetId, 'assetId'));
       if (!row || row.canRead !== true || row.state !== 'published' || row.rightsStatus !== 'cleared' || row.editorialApproved !== true || !['authenticated-free','entitled'].includes(row.accessPolicy)) {
         throw new CmsError('NOT_FOUND', 404, 'Document unavailable');
@@ -142,6 +158,202 @@ export function createCmsService({ identity, db, r2, randomUUID = () => crypto.r
       const object = await r2.get(row.storageKey);
       if (!object) throw new CmsError('NOT_FOUND', 404, 'PDF is missing');
       return privatePdfResponse(object);
+    },
+
+    // -----------------------------------------------------------------------
+    // 0008 owner operations (REQ-CMS-01..04, 07, 08). Each asks the owner gate first; the SQL
+    // function re-checks owner + current session and every business rule in its transaction.
+    // -----------------------------------------------------------------------
+    async getCourse(request, courseId) {
+      await owner(request);
+      return db.getCourse(uuid(courseId, 'courseId'));
+    },
+    async updateCourse(request, courseId, raw) {
+      await owner(request);
+      const { version: v, fields } = courseEdit(raw);
+      return db.updateCourse(uuid(courseId, 'courseId'), v, fields);
+    },
+    async setCourseStatus(request, courseId, raw) {
+      await owner(request);
+      const s = courseStatus(raw);
+      return db.setCourseStatus(uuid(courseId, 'courseId'), s.version, s.status);
+    },
+    /** Thumbnail: image checked by its bytes, stored under a new server key, then recorded. */
+    async setCourseThumbnail(request, courseId, raw, file) {
+      await owner(request);
+      const cid = uuid(courseId, 'courseId');
+      const v = version(raw?.version);
+      const { contentType, ext } = await assertImage(file);
+      const imageId = randomUUID();
+      const storageKey = r2.imageKey(imageId, ext);
+      await r2.put(storageKey, file, { httpMetadata: { contentType } });
+      try {
+        return await db.setCourseThumbnail(cid, v, { imageId, storageKey, contentType, byteSize: file.size });
+      } catch (err) {
+        try { await r2.delete(storageKey); } catch { /* reconciled by the storage report */ }
+        throw err;
+      }
+    },
+    async linkSubject(request, courseId, subjectId) {
+      await owner(request);
+      return db.linkSubject(uuid(courseId, 'courseId'), uuid(subjectId, 'subjectId'));
+    },
+    async unlinkSubject(request, courseId, subjectId) {
+      await owner(request);
+      return db.unlinkSubject(uuid(courseId, 'courseId'), uuid(subjectId, 'subjectId'));
+    },
+    async createPlan(request, courseId, raw) {
+      await owner(request);
+      return db.createPlan(uuid(courseId, 'courseId'), planInput(raw));
+    },
+    async updatePlan(request, planId, raw) {
+      await owner(request);
+      return db.updatePlan(uuid(planId, 'planId'), version(raw?.version), planInput(raw, true));
+    },
+    async setPlanArchived(request, planId, raw) {
+      await owner(request);
+      return db.setPlanArchived(uuid(planId, 'planId'), version(raw?.version), flag(raw, 'archived'));
+    },
+    async updateNode(request, kind, id, raw) {
+      await owner(request);
+      return db.updateNode(kind, uuid(id), nodeEdit(raw));
+    },
+    async setNodeArchived(request, kind, id, raw) {
+      await owner(request);
+      return db.setNodeArchived(kind, uuid(id), flag(raw, 'archived'));
+    },
+    async deleteNode(request, kind, id) {
+      await owner(request);
+      return db.deleteNode(kind, uuid(id));
+    },
+    async reorder(request, raw) {
+      await owner(request);
+      const r = reorderInput(raw);
+      return db.reorder(r.kind, r.parentId, r.ids);
+    },
+    /** New resource: validated PDF stored at <env>/assets/<id>/<objectId>.pdf, then recorded as a draft. */
+    async createResource(request, raw, file) {
+      await owner(request);
+      const meta = resourceInput(raw);
+      await assertPdf(file);
+      const id = randomUUID();
+      const objectId = randomUUID();
+      const storageKey = r2.objectKey(id, objectId);
+      const sha256 = await sha256Hex(file);
+      await r2.put(storageKey, file, { httpMetadata: { contentType: 'application/pdf' } });
+      try {
+        return await db.createResource({ id, objectId, ...meta, storageKey, byteSize: file.size, sha256 });
+      } catch (err) {
+        try { await r2.delete(storageKey); } catch { /* reconciled by the storage report */ }
+        throw err;
+      }
+    },
+    async updateResource(request, assetId, raw) {
+      await owner(request);
+      const e = resourceEdit(raw);
+      return db.updateResource(uuid(assetId, 'assetId'), e.version, e.fields);
+    },
+    /**
+     * Replacement (D25.2 item 1): rights re-confirmed and the file fully validated BEFORE anything
+     * is stored; the new object gets a new key; the database switches atomically (lock + version).
+     * The current object is never written or deleted here. If the switch fails, only the new
+     * object is removed, so the published resource is exactly as it was.
+     */
+    async replaceFile(request, assetId, raw, file) {
+      await owner(request);
+      const id = uuid(assetId, 'assetId');
+      const v = version(raw?.version);
+      const rights = rightsInput(raw);
+      const current = await db.getAsset(id);
+      if (!current) throw new CmsError('NOT_FOUND', 404, 'Resource not found');
+      await assertPdf(file);
+      const objectId = randomUUID();
+      const storageKey = r2.objectKey(id, objectId);
+      if (storageKey === current.storageKey) throw new CmsError('CONFLICT', 409, 'Try again');
+      const sha256 = await sha256Hex(file);
+      await r2.put(storageKey, file, { httpMetadata: { contentType: 'application/pdf' } });
+      try {
+        return await db.replaceFile(id, v, { objectId, storageKey, byteSize: file.size, sha256, ...rights });
+      } catch (err) {
+        try { await r2.delete(storageKey); } catch { /* reconciled by the storage report */ }
+        throw err;
+      }
+    },
+    async listVersions(request, assetId) {
+      await owner(request);
+      return db.listVersions(uuid(assetId, 'assetId'));
+    },
+    async restoreVersion(request, assetId, raw) {
+      await owner(request);
+      const rights = rightsInput(raw);
+      return db.restoreVersion(uuid(assetId, 'assetId'), version(raw?.version), uuid(raw?.objectId, 'objectId'), rights);
+    },
+    async setAssetArchived(request, assetId, raw) {
+      await owner(request);
+      return db.setAssetArchived(uuid(assetId, 'assetId'), version(raw?.version), flag(raw, 'archived'));
+    },
+    /** Publish in one owner step: record rights + editorial approval + access, then publish. */
+    async publishResource(request, assetId, raw) {
+      const actor = await owner(request);
+      const id = uuid(assetId, 'assetId');
+      const v = version(raw?.version);
+      const rights = rightsInput(raw);
+      if (raw.editorialApproved !== true) throw new CmsError('NOT_APPROVED', 422, 'Confirm you checked the file and its details');
+      if (!LAUNCH_POLICIES.includes(raw.accessPolicy)) throw new CmsError('INVALID_INPUT', 422, 'Choose who may open it');
+      const current = await db.getAsset(id);
+      if (!current) throw new CmsError('NOT_FOUND', 404, 'Resource not found');
+      if (!(await r2.head(current.storageKey))) throw new CmsError('MISSING_FILE', 409, 'The file is missing from storage');
+      const cleared = await db.approveDraft(id, { ...rights, accessPolicy: raw.accessPolicy }, actor.id, v);
+      return db.publishDraft(id, actor.id, cleared.version);
+    },
+    /** Permanent deletion of a never-published, unlinked draft; its private files go after the commit. */
+    async deleteResource(request, assetId, versionText) {
+      await owner(request);
+      const v = version(/^\d{1,15}$/.test(String(versionText)) ? Number(versionText) : NaN);
+      const out = await db.deleteAsset(uuid(assetId, 'assetId'), v);
+      let removed = 0;
+      let left = 0;
+      for (const key of out?.storageKeys || []) {
+        try { await r2.delete(key); removed += 1; } catch { left += 1; }
+      }
+      return { deleted: true, filesRemoved: removed, filesLeft: left };
+    },
+    async searchStudents(request, q) {
+      await owner(request);
+      return db.searchStudents(studentQuery(q));
+    },
+    async studentAccess(request, studentId) {
+      await owner(request);
+      return db.studentAccess(uuid(studentId, 'studentId'));
+    },
+    async changeAccess(request, studentId, raw) {
+      await owner(request);
+      const sid = uuid(studentId, 'studentId');
+      const a = accessInput(raw);
+      if (a.action === 'grant') return db.grantAccess(sid, a);
+      if (a.action === 'adjust') return db.adjustAccess(sid, a);
+      return db.revokeAccess(sid, a);
+    },
+
+    // ---- public (no session; D22.1)
+    async publicCourses() {
+      const out = await db.publicCatalog();
+      return { courses: Array.isArray(out?.courses) ? out.courses : [] };
+    },
+    /** A published course's current thumbnail, else 404 (never another kind of object). */
+    async thumbnail(imageId) {
+      const img = await db.publicImage(uuid(imageId, 'imageId'));
+      if (!img || !['image/jpeg', 'image/png', 'image/webp'].includes(img.contentType)) throw new CmsError('NOT_FOUND', 404, 'Not found');
+      const object = await r2.getImage(img.storageKey);
+      if (!object) throw new CmsError('NOT_FOUND', 404, 'Not found');
+      return new Response(object.body, {
+        headers: {
+          'Content-Type': img.contentType,
+          'Cache-Control': 'public, max-age=31536000, immutable',
+          'X-Content-Type-Options': 'nosniff',
+          'Content-Security-Policy': "default-src 'none'",
+        },
+      });
     },
   };
 }

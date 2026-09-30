@@ -73,7 +73,7 @@ The status column reflects the code on `build/owner-cms-dev` as of 2026-09-30.
 | RLS, grants, SECURITY DEFINER placement | PASS (dev) | FAIL (no prod DB) | SQL structure and hostile-privileges tests |
 | HSTS, `allow_localhost` off | — | BLOCKED | Decision sheet B5 |
 | Review of mock, payments and admin code | — | — | Not built |
-| Owner-CMS boundary: student cannot reach any CMS endpoint or private data; upload type, size and key rules (REQ-CMS-09) | PARTIAL | — | Existing owner functions tested (0003 SQL tests); new endpoints need the same hostile tests |
+| Owner-CMS boundary: student cannot reach any CMS endpoint or private data; upload type, size and key rules (REQ-CMS-09) | PARTIAL | — | 0003 + 0008 owner functions tested in SQL; C1: every 0008 owner route refuses a student before any body is read (vitest); PDF/image signature, size, server keys. Residual: an anonymous Public-PDF request costs 1 DB lookup (D22.1) |
 
 ## 4. Operations
 

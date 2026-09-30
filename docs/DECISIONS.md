@@ -421,11 +421,12 @@ It is never a production runtime.
 - Checkout never trusts cached or browser price data. Razorpay order creation always reads the current authoritative server-side price record (REQ-PAY-02, REQ-CMS-07).
 
 **Implementation (resolved baseline):**
-- `GET /api/catalog` (Pages Function, `psu_worker`, one published-only `SECURITY DEFINER` read) answers with `Cache-Control: public, max-age=30, s-maxage=60` and is stored in the Cloudflare edge cache through the Workers Cache API (`caches.default`), keyed by URL. A cached copy is served without touching Postgres.
+- `GET /api/courses` (course catalogue) and `GET /api/catalog` (library resource listing), each a Pages Function (`psu_worker`, one published-only `SECURITY DEFINER` read), answer with `Cache-Control: public, max-age=30, s-maxage=60` and is stored in the Cloudflare edge cache through the Workers Cache API (`caches.default`), keyed by URL. A cached copy is served without touching Postgres.
 - **Invalidation is time-based only:** an edge copy lives at most 60 s and a browser copy at most 30 s, so a publish or unpublish is visible to everyone within **about 90 s** at worst. The owner's own CMS views read live (`no-store`), so the owner sees the change at once.
 - Course thumbnails are served by `GET /api/thumbs/<object id>` with `Cache-Control: public, max-age=31536000, immutable`. A new image always gets a new object id, and therefore a new URL, so no purge is ever needed. Only the thumbnail of a **published** course is served.
 - Postgres load from anonymous catalogue traffic is bounded to about one query per edge location per minute, whatever the traffic volume.
 - **Limit (to verify):** the Workers Cache API only takes effect on a custom domain. On `*.pages.dev` (`cms-dev`) it may be a no-op. Responses stay correct, just uncached. Each response carries `x-psu-cache: hit|miss` so staging (custom domain) can show the hit rate.
+- **Residual (Public resources):** a Public-policy PDF opens without signing in, so an anonymous PDF request costs one database lookup (it cannot be answered from the cookie alone, unlike the R1 rule for signed-in routes). It is bounded by the per-IP Cloudflare rate rule (P-1).
 - **Relation to D18.2 ("Workers never for ordinary reads"):** this one public, non-personalised, edge-cached endpoint is the approved exception. It exists so that Postgres is not hit per page view. Every other ordinary read keeps D18.2.
 
 ## D23 — Practice security [Client decision]
