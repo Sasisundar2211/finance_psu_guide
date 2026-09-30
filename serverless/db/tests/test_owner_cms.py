@@ -120,7 +120,8 @@ class PublicationTests(CmsTestCase):
 
     def test_upload_is_private_draft_pending_rights(self):
         a = self.draft(self.owner, self.chapter["id"])
-        self.assertEqual((a["state"], a["rightsStatus"], a["accessPolicy"]), ("draft", "pending", "private-preview"))
+        # Default access for a new upload is Entitled since 0008 (D25.2 item 3); it is still an unpublished draft.
+        self.assertEqual((a["state"], a["rightsStatus"], a["accessPolicy"]), ("draft", "pending", "entitled"))
         self.assertNotIn("storageKey", a, "draft response must not echo the private key")
 
     def test_storage_key_must_be_generated_from_row_id(self):

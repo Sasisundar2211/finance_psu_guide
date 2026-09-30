@@ -12,7 +12,7 @@ Order: A docs → B CMS C0–C7 → C cms-dev owner journey → D D32 (0011) →
 - [x] D22.1 live catalogue, D25.2 CMS decisions, D32 approval recorded
 
 ## B. Owner CMS (REQ-CMS-01…10)
-- [ ] **C0 — content model, migration 0008** (SQL + tests + rollback; no UI):
+- [x] **C0 — content model, migration 0008** (SQL 134/134 incl. 40 new; rollback down/up + refusal tested) (SQL + tests + rollback; no UI):
       courses (edit, thumbnail key, publish/unpublish/archive, order); course↔subject many-to-many (ordered);
       subject/chapter edit, reorder, archive, hard-delete only if never used; resources: types
       Study Material / Summary / Mind Map / Previous Paper / Other (+ legacy MCQ/Model kept), description,
