@@ -25,7 +25,11 @@ Required everywhere:
 Pass variables with k6's own `-e NAME=value`. `k6 inspect` does not read container environment variables.
 
 ## Safety rails (tested, see below)
-- The target must be a staging `*.pages.dev` host plus a Neon Data API URL, or `127.0.0.1` with `LOCAL_MOCK=1`. Anything containing `financepsuguide.com`, and any other host, is refused before the first request.
+- The target must be one of these. Anything containing `financepsuguide.com`, and any other host, is refused before the first request.
+  - Staging: a `*.pages.dev` host plus a Neon Data API URL.
+  - `LOCAL=1`: the real app under `wrangler pages dev` at `http://localhost:<port>` (Neon Auth trusts only `localhost` origins). The Data API must be local, or **exactly** the `dataApiUrl` in the local app's own `config.js` (`-e LOCAL_APP_CONFIG=<path>`), so a local run can never be pointed at another database.
+- **Never measure auth rates in LOCAL mode.** The local app calls Neon Auth from your own IP, so Neon's direct per-IP limit (5 per ~10 s, T0) applies, which does not happen through the hosted proxy.
+- Engine-specific mock calls live only in `lib/mock-contract.js`.
 - Every request is made once. A 429 or 5xx is counted (`rate_limited_429`, `server_errors_5xx`) and never retried.
 - `handleSummary` prints aggregates only: no URLs, tokens or e-mails, because the repository is public and so are the Actions logs.
 - Stop conditions are k6 `thresholds` with `abortOnFail`.
@@ -51,10 +55,14 @@ Pass variables with k6's own `-e NAME=value`. `k6 inspect` does not read contain
 
 Refused as intended:
 - a production hostname;
-- a local URL without `LOCAL_MOCK`;
+- a local URL without `LOCAL=1`;
+- `LOCAL=1` with another Neon Data API, without `LOCAL_APP_CONFIG`, or with a remote app URL (re-verified 2026-09-30);
 - an arbitrary host;
 - a mock scenario without a fixture.
 
 A staging-shaped host was accepted.
 
-**Not yet validated:** running the journeys end to end. That needs a stand-in or the staging environment. It is the first step of stage L0, after approval.
+**Local contract run against the real app (2026-09-30):** see `tasks/evidence/k6-local-2026-09-30/local-contract-run.md`.
+- `smoke` (L0): 8 real requests, **0 failed**.
+- **Open harness issue:** in `readers`, the Neon Auth session cookie stops being sent after the claim, so `/api/auth/token` and `/api/assets/readable` return 401. This must be resolved before L1.
+- Auth stages are not measurable locally (see Safety rails).

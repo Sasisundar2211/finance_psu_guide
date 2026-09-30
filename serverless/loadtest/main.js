@@ -19,6 +19,7 @@ import { check, sleep } from "k6";
 import { Counter, Trend } from "k6/metrics";
 import { SCENARIO, num } from "./lib/config.js";
 import { apiGet, catalog, login, openPdf, refreshToken, rpc } from "./lib/client.js";
+import { checkpointAttempt, scoreOf, startAttempt, submitAttempt } from "./lib/mock-contract.js";
 
 const users = new SharedArray("users", () => JSON.parse(open(__ENV.USERS_FILE))); // [{email,password}], never committed
 const loginTime = new Trend("login_duration", true);
@@ -195,15 +196,11 @@ function oracle(answers) {
   }
   return score;
 }
-function startAttempt(s) {
-  const r = rpc(s, "start_attempt", { p_mock_test_id: MOCK.mockTestId });
-  return r.status === 200 ? r.json() : null;
-}
 
 export function mockAttempt() {
   const s = ensureSession();
   if (!s) return;
-  const attempt = startAttempt(s);
+  const attempt = startAttempt(s, MOCK.mockTestId);
   if (!check(attempt, { "mock: attempt started": (a) => a !== null })) return;
   const vu = exec.vu.idInTest;
   const answers = {};
@@ -215,7 +212,7 @@ export function mockAttempt() {
     if ((i + 1) % num("ANSWERS_PER_CHECKPOINT", 5) === 0) {
       seq += 1;
       const t0 = Date.now();
-      const r = rpc(s, "checkpoint_attempt", { p_attempt_id: attempt.attempt_id, p_answers: answers, p_seq: seq });
+      const r = checkpointAttempt(s, attempt.id, answers, seq);
       checkpointTime.add(Date.now() - t0);
       if (r.status === 200) acknowledged = { ...answers };
       sleep(every);
@@ -223,15 +220,15 @@ export function mockAttempt() {
   }
   // Submit with NO snapshot: the score must equal the oracle over what the server acknowledged.
   const t0 = Date.now();
-  const r = rpc(s, "submit_attempt", { p_attempt_id: attempt.attempt_id, p_answers: {} });
+  const r = submitAttempt(s, attempt.id, {});
   submitTime.add(Date.now() - t0);
-  if (r.status !== 200 || r.json("score") !== oracle(acknowledged)) lostAcknowledged.add(1);
+  if (scoreOf(r) !== oracle(acknowledged)) lostAcknowledged.add(1);
 }
 
 export function mockBurst(data) {
   const s = ensureSession();
   if (!s) return;
-  const attempt = startAttempt(s);
+  const attempt = startAttempt(s, MOCK.mockTestId);
   if (!check(attempt, { "mock: attempt started": (a) => a !== null })) return;
   const vu = exec.vu.idInTest;
   const answers = {};
@@ -240,13 +237,13 @@ export function mockBurst(data) {
   const wait = (data.submitAt - Date.now()) / 1000 + Math.random() * num("SUBMIT_WINDOW_S", 1);
   if (wait > 0) sleep(wait);
   const t0 = Date.now();
-  const first = rpc(s, "submit_attempt", { p_attempt_id: attempt.attempt_id, p_answers: answers });
+  const first = submitAttempt(s, attempt.id, answers);
   submitTime.add(Date.now() - t0);
   const expected = oracle(answers);
-  if (first.status !== 200 || first.json("score") !== expected) scoreMismatch.add(1);
+  if (scoreOf(first) !== expected) scoreMismatch.add(1);
   // Duplicate submit (double click / retry by a student): must return the stored result, unchanged.
-  const again = rpc(s, "submit_attempt", { p_attempt_id: attempt.attempt_id, p_answers: {} });
-  if (again.status !== 200 || again.json("score") !== first.json("score")) duplicateMismatch.add(1);
+  const again = submitAttempt(s, attempt.id, {});
+  if (scoreOf(again) === null || scoreOf(again) !== scoreOf(first)) duplicateMismatch.add(1);
 }
 
 // Aggregate summary only (public-repo rule, capacity plan §4A item 6): no URLs, tokens or e-mails.

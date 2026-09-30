@@ -5,6 +5,27 @@
 - Nothing here is approved until you mark it.
 - Background documents: `release-gate-audit-2026-09-29.md`, `D32-security-spec-rev3.md`, `capacity-plan-5000.md`, `incident-runbook-and-recovery-objectives.md`, `rate-limiting-proposal.md`.
 
+## 0. The smallest set needed to finish implementation (update 2026-09-30)
+
+Everything else in this sheet can follow later. These items alone unblock **all remaining feature code and its development tests**:
+
+| # | Needed | Unblocks | Form |
+|---|---|---|---|
+| 1 | **A1: mock-test specification** (types, count, duration, marking incl. negative, unanswered, attempts, result/solution display) | Mock engine, My Mock Tests, question/test admin, M1/M2 oracle | Filled table or a sample paper with its rules |
+| 2 | **A2: practice feedback rule** (per-question correct answer and explanation shown: yes/no) + question upload format | Practice MCQs | One line + a sample file |
+| 3 | **A3: pricing model** (per course and per mock test; validity period; what a course includes) | Orders, payments, catalogue/detail, entitlement expiry | A price table; placeholder numbers are fine for development |
+| 4 | **B1: D32 rev 3** (six decisions) | The per-account limiter | Approve/amend rows |
+
+Credentials (created by the client in their own accounts; none go in the repo or in chat):
+
+| # | Credential | Where it goes | Unblocks |
+|---|---|---|---|
+| 5 | **Razorpay test-mode** key id, key secret, webhook secret | Pages Preview secrets for cms-dev | Hosted payment correctness tests (the webhook verification core is already built and unit-tested, `lib/razorpay-webhook.js`) |
+| 6 | `D32_KEY_SECRET` and `D32_DEVICE_SECRET` (random, 32+ bytes) | Pages Preview secrets | D32 hosted test T-12 |
+| 7 | (Optional) a temporary **owner grant** on dev | `neon_dev.py grant-owner`, recorded approver | Hosted checks of populated My Courses and the owner-upload 413 path |
+
+Staging and production accounts, budgets and the Neon request (B4, C, E) are needed later, for the capacity stages. They are not needed for feature implementation.
+
 ## A. Academic and product content (client content: no defaults proposed)
 
 | # | Decision | What we need from you | Blocks |

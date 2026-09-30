@@ -5,7 +5,7 @@ Maintained per the client directive of 2026-09-29.
 **Status values:** PASS (dev) · PASS (prod) · PARTIAL · FAIL (missing) · BLOCKED (decision or approval) · UNVERIFIED.
 - A row may say **PASS (prod)** only with production evidence.
 - Development evidence never upgrades a production row.
-- Last updated 2026-09-29 23:30 IST. Branch `build/owner-cms-dev`, development build `2ec3edd`.
+- Last updated 2026-09-30 12:30 IST. Branch `build/owner-cms-dev`, development build `2ec3edd`.
 
 **Launch status: NOT READY. No public launch.** No production deployment, production migration, paid resource, DNS change or live payment has been made or authorized.
 
@@ -42,7 +42,7 @@ Maintained per the client directive of 2026-09-29.
 | Catalogue + course detail (prices, counts) | REQ-COURSE-05, catalogue | FAIL (missing) | — | A3 |
 | Practice MCQs | REQ-COURSE-05, REQ-MOCK-01 | FAIL (missing) | — | A2 |
 | Timed mock tests | REQ-MOCK-01..05, D11.2, D21, D23 | FAIL (missing) | API.md §10.4 contract only | A1 |
-| Payments (Razorpay order + webhook, idempotent) | REQ-PAY-01..03, D11.1 | FAIL (missing) | Django reference only | A3 + Razorpay test keys |
+| Payments (Razorpay order + webhook, idempotent) | REQ-PAY-01..03, D11.1 | PARTIAL | **Webhook verification core built** (`serverless/lib/razorpay-webhook.js`): raw-body HMAC, event **and** status, 400/200/503 per API.md §2; 21 unit tests, 4 mutations caught. Not routed: orders/enrollment schema + grant function await A3 | A3 + Razorpay test keys |
 | Question/test admin | REQ-MOCK-03, D25 | FAIL (missing) | — | A1 |
 | Previous papers | D29 | BLOCKED | Metadata only; fails closed | A4 |
 
@@ -72,7 +72,7 @@ Maintained per the client directive of 2026-09-29.
 | Item | Status | Evidence |
 |---|---|---|
 | Capacity contract and targets | BLOCKED | C1/C2 |
-| k6 implementation | READY (tooling) | `serverless/loadtest/`, `k6 inspect` 7/7 stages; safety rails verified |
+| k6 implementation | READY (tooling), 1 open issue | `serverless/loadtest/`, `k6 inspect` 7/7. Real-app local contract run: smoke 8/8 OK; **readers cookie-persistence issue open**; auth stages not measurable locally (`tasks/evidence/k6-local-2026-09-30/`) |
 | Staging environment | BLOCKED | Separate Cloudflare account, Neon project, R2 bucket (E1) |
 | L0–M2 and the 60-min 5,000 hold | NOT RUN | — |
 
