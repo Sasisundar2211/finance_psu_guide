@@ -156,4 +156,32 @@ docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp
 [ "$(q "$idx")" = "1" ] || die "0005 re-apply incomplete"
 echo "   after re-apply: index present"
 
+step "8 rollback rehearsal on the copy: 0008 (owner CMS content model) on real dev data"
+has8="SELECT (to_regclass('cms.asset_objects') IS NOT NULL)::int"
+inv8="SELECT (SELECT count(*) FROM cms.assets WHERE current_object_id IS NULL)
+      + (SELECT count(*) FROM cms.assets a JOIN cms.asset_objects o ON o.id = a.current_object_id
+         WHERE o.storage_key <> a.storage_key OR o.asset_id <> a.id)"
+docker cp "$ROOT/db/migrations/0008_cms_content.sql" "$TARGET:/tmp/up8.sql" >/dev/null
+docker cp "$ROOT/db/rollback/0008_cms_content.down.sql" "$TARGET:/tmp/down8.sql" >/dev/null
+if [ "$(q "$has8")" = "0" ]; then
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up8.sql || die "0008 up on real data"
+  [ "$(q "$inv8")" = "0" ] || die "0008 backfill invariant"
+  echo "   applied on the copy: $(q "SELECT count(*) FROM cms.assets") assets, $(q "SELECT count(*) FROM cms.asset_objects") file versions, invariant mismatches 0"
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down8.sql || die "0008 down"
+  [ "$(q "$has8")" = "0" ] || die "0008 down left objects"
+  echo "   after down: 0008 objects gone; 0003 catalog still answers: $(q "SELECT jsonb_array_length(app_private.cms_published_catalog())") items"
+  if docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down8.sql >/dev/null 2>&1; then die "second 0008 down should refuse"; fi
+  echo "   second down: refused"
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up8.sql || die "0008 re-apply"
+  [ "$(q "$inv8")" = "0" ] || die "0008 re-apply invariant"
+  echo "   after re-apply: invariant mismatches 0"
+else
+  [ "$(q "$inv8")" = "0" ] || die "0008 invariant on the source copy"
+  echo "   0008 already applied at the source: invariant mismatches 0"
+  if [ "$(q "SELECT (EXISTS (SELECT 1 FROM cms.course_subjects) OR EXISTS (SELECT 1 FROM cms.price_plans))::int")" = "1" ]; then
+    if docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down8.sql >/dev/null 2>&1; then die "0008 down must refuse once 0008 data exists"; fi
+    echo "   down refused: 0008 data exists (expected)"
+  fi
+fi
+
 step "REHEARSAL PASSED (disposable target removed on exit; nothing written to Neon/R2/Cloudflare)"
