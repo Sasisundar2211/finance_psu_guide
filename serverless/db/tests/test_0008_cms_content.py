@@ -257,9 +257,15 @@ class ResourceTests(C0Case):
         signed = self.publish(self.resource(chapter=chapter, title="Signed"), access="authenticated-free")
         ent = self.publish(self.resource(chapter=chapter, title="Entitled"), access="entitled")
         anon = lambda a: self.worker("cms_public_asset_key", a["id"])
-        self.assertEqual(anon(pub), self.row("SELECT storage_key FROM cms.assets WHERE id=%s", pub["id"])[0])
-        self.assertIsNone(anon(signed))
-        self.assertIsNone(anon(ent))
+        self.assertEqual(anon(pub), {"storageKey": self.row("SELECT storage_key FROM cms.assets WHERE id=%s", pub["id"])[0],
+                                     "visible": True})
+        # Published but needs sign-in / access → no key, visible (the Worker answers 401).
+        self.assertEqual(anon(signed), {"storageKey": None, "visible": True})
+        self.assertEqual(anon(ent), {"storageKey": None, "visible": True})
+        # Not published (draft), archived or unknown → no key, not visible (the Worker answers 404).
+        draft = self.resource(chapter=chapter, title="Draft", accessPolicy="public")
+        self.assertEqual(anon(draft), {"storageKey": None, "visible": False})
+        self.assertEqual(self.worker("cms_public_asset_key", str(uuid.uuid4())), {"storageKey": None, "visible": False})
         student = self.login()
         self.assertEqual([self.key(student, a) is not None for a in (pub, signed, ent)], [True, True, False])
         self.grant(student, course)

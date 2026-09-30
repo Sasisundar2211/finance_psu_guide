@@ -1300,12 +1300,17 @@ AS $$
       AND EXISTS (SELECT 1 FROM cms.courses c WHERE c.thumbnail_image_id = i.id AND c.status = 'published')
 $$;
 
+-- Signed-out open: {storageKey} when anyone may read it (Public policy); otherwise storageKey NULL
+-- and `visible` says whether it is a published item that needs sign-in/access (→ 401) or not
+-- published at all / archived / unknown (→ 404). Published ids are public catalogue data already.
 CREATE FUNCTION app_private.cms_public_asset_key(p_id uuid)
-RETURNS text
+RETURNS jsonb
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 AS $$
-    SELECT a.storage_key FROM cms.assets a WHERE a.id = p_id AND app_private.cms_can_read(NULL, a.id)
+    SELECT jsonb_build_object(
+        'storageKey', (SELECT a.storage_key FROM cms.assets a WHERE a.id = p_id AND app_private.cms_can_read(NULL, a.id)),
+        'visible', app_private.cms_is_visible(p_id))
 $$;
 
 -- ---------------------------------------------------------------------------

@@ -143,11 +143,15 @@ export function createCmsService({ identity, db, r2, randomUUID = () => crypto.r
         actor = await student(request);
       } catch (err) {
         // Not signed in (401 only; a displaced session's 409 never falls through): a
-        // Public-policy resource still opens (D25.2 item 3); anything else keeps the 401.
+        // Public-policy resource still opens (D25.2 item 3); a published item that needs sign-in
+        // or access keeps the 401; anything not published (draft, archived, unknown) is a 404.
         if (!(err instanceof CmsError) || err.status !== 401 || typeof db.publicAssetKey !== 'function') throw err;
-        const key = await db.publicAssetKey(uuid(assetId, 'assetId'));
-        if (!key) throw err;
-        const object = await r2.get(key);
+        const found = await db.publicAssetKey(uuid(assetId, 'assetId'));
+        if (!found?.storageKey) {
+          if (found?.visible === true) throw err;
+          throw new CmsError('NOT_FOUND', 404, 'Document unavailable');
+        }
+        const object = await r2.get(found.storageKey);
         if (!object) throw new CmsError('NOT_FOUND', 404, 'PDF is missing');
         return privatePdfResponse(object);
       }

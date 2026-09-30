@@ -426,21 +426,42 @@ describe("public reads (D22.1): course catalogue, thumbnails, Public PDFs", () =
     expect(sneaky.env.CMS_BUCKET.get).not.toHaveBeenCalled();
   });
 
-  it("Public-policy PDF opens without signing in; anything else stays 401 (log in) without a session", async () => {
-    const t = setup({ results: { cms_public_asset_key: OLD_KEY } });
+  it("Public-policy PDF opens without signing in; a published protected item stays 401 (log in)", async () => {
+    const t = setup({ results: { cms_public_asset_key: { storageKey: OLD_KEY, visible: true } } });
     t.env.CMS_BUCKET.objects.set(OLD_KEY, "pdf");
     const res = await t.send(`/api/assets/${A}/pdf`, { nonce: null, cookie: null });
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toMatch(/no-store/);
     expect(t.fns()).toEqual(["cms_public_asset_key"]);
     expect(t.fetchSession).not.toHaveBeenCalled();
-    const closed = setup({ results: { cms_public_asset_key: null } });
+    const closed = setup({ results: { cms_public_asset_key: { storageKey: null, visible: true } } });
     expect((await closed.send(`/api/assets/${A}/pdf`, { nonce: null, cookie: null })).status).toBe(401);
     expect(closed.env.CMS_BUCKET.get).not.toHaveBeenCalled();
     // A displaced session is told so (409); it never falls back to the public path.
-    const displaced = setup({ session: null, results: { cms_nonce_superseded: true, cms_public_asset_key: OLD_KEY } });
+    const displaced = setup({ session: null, results: { cms_nonce_superseded: true, cms_public_asset_key: { storageKey: OLD_KEY, visible: true } } });
     expect((await displaced.send(`/api/assets/${A}/pdf`)).status).toBe(409);
     expect(displaced.fns()).not.toContain("cms_public_asset_key");
+  });
+
+  it("unpublished / archived / unknown content is 404 on the student route, signed out or in — never 409", async () => {
+    const out = setup({ results: { cms_public_asset_key: { storageKey: null, visible: false } } });
+    const res = await out.send(`/api/assets/${A}/pdf`, { nonce: null, cookie: null });
+    expect(res.status).toBe(404);
+    expect((await res.json()).error).toBe("NOT_FOUND");
+    expect(out.env.CMS_BUCKET.get).not.toHaveBeenCalled();
+    // Signed in: the database returns no key for a draft (and for content the student is not
+    // entitled to — the existing "Document unavailable" 404 is kept).
+    const signedIn = setup({ results: { cms_student_asset_key: null } });
+    const r2 = await signedIn.send(`/api/assets/${A}/pdf`);
+    expect(r2.status).toBe(404);
+    expect((await r2.json()).message).toBe("Document unavailable");
+    expect(signedIn.fns()).not.toContain("cms_public_asset_key");
+  });
+
+  it("the owner API still reports the real state of an unpublished resource", async () => {
+    const t = setup({ results: { cms_get_asset: { id: A, state: "draft", version: 2, storageKey: OLD_KEY } } });
+    const res = await t.send(`/api/admin/resources/${A}/replace`, form({ version: 2, ...RIGHTS }, "not a pdf"));
+    expect(res.status).toBe(422); // validation, not a hidden 404: the owner sees the draft exists
   });
 
   it("with a session header the signed-in path decides (it also covers Public items)", async () => {
