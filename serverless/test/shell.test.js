@@ -53,9 +53,9 @@ describe.each(pages)("page $path", ({ path, html }) => {
     const srcs = [...html.matchAll(/<script\b([^>]*)>/g)].map((m) => m[1]);
     for (const attrs of srcs) expect(attrs).toMatch(/\bsrc="/);
     const base = ["bootstrap.bundle.min.js", "/static/js/config.js", "/static/js/psu-auth.js", "/static/js/nav.js"];
-    // The owner CMS page: the auth bridge must exist before the (deferred) module runs.
+    // The owner CMS page: psu-auth.js (PSU.apiFetch) must exist before the (deferred) module runs.
     // The reader: pinned PDF.js (a module) must precede the reader module that uses it.
-    const order = path === "/admin/" ? [...base, "/admin/bridge.js", "/admin/app.js"]
+    const order = path === "/admin/" ? [...base, "/admin/app.js"]
       : path === "/library/read/" ? [...base, "/static/vendor/pdfjs-6.3.289/pdf.min.mjs", "/static/js/reader.js"]
       : [...base, "/static/js/pages.js"];
     const at = order.map((s) => html.indexOf(s));
