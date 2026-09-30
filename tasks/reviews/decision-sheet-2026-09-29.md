@@ -12,8 +12,8 @@ Everything else in this sheet can follow later. These items alone unblock **all 
 | # | Needed | Unblocks | Form |
 |---|---|---|---|
 | 1 | **A1: mock-test specification** (types, count, duration, marking incl. negative, unanswered, attempts, result/solution display) | Mock engine, My Mock Tests, question/test admin, M1/M2 oracle | Filled table or a sample paper with its rules |
-| 2 | **A2: practice feedback rule** (per-question correct answer and explanation shown: yes/no) + question upload format | Practice MCQs | One line + a sample file |
-| 3 | **A3: pricing model** (per course and per mock test; validity period; what a course includes) | Orders, payments, catalogue/detail, entitlement expiry | A price table; placeholder numbers are fine for development |
+| 2 | ~~A2: practice feedback rule~~ **Resolved by D25.1 (2026-09-30):** existing immediate feedback (correct/incorrect + explanation); questions entered manually in the owner CMS | — | — |
+| 3 | ~~A3: pricing model~~ **No longer a build blocker (D25.1):** the owner enters prices, validity and sale status in the CMS. Real values are still the client's to enter; whether a course includes its mock tests stays per-link (REQ-MOCK-05) | — | — |
 | 4 | **B1: D32 rev 4** (six decisions, `D32-security-spec-rev4.md` §9) | The per-account limiter | Approve/amend rows |
 
 Credentials (created by the client in their own accounts; none go in the repo or in chat):

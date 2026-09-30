@@ -280,7 +280,11 @@ This is recorded here purely as a future maintenance planning note — it does n
 ### 10.5 Handover (replaces §7 — D30)
 
 1. Every account is owned by the client, with 2FA enabled where the provider supports it. Developer access is removed or reduced to what the client explicitly chooses.
-2. The client-operable admin workflow is decided and documented (D25).
+2. The client-operable admin workflow is decided and documented (D25). **Decided (D25.1): the owner CMS, REQ-CMS-01…10.** Handover is blocked until:
+   - (a) the REQ-CMS-10 browser owner journey has passed on hosted `cms-dev`, with evidence recorded;
+   - (b) it has passed again on production, with the client's own owner account;
+   - (c) the client's account holds owner status, and no step of the journey needs SQL, a shell, Git, the R2 console or developer action;
+   - (d) a short owner guide for the CMS is handed over.
 3. Usage/quota visibility is available to the client: Cloudflare and Supabase dashboards plus alert notifications. The quota figures are re-verified against current provider pricing (D27).
 4. Runbooks are written for the exceptional events: quota approaching or exceeded, provider pricing/limit change, security incident, failed backup or restore rehearsal, and Razorpay webhook replay.
 5. A restore rehearsal has passed (D26), and the SECURITY.md §10 + §11.8 checklist is complete.

@@ -5,7 +5,7 @@ Maintained per the client directive of 2026-09-29.
 **Status values:** PASS (dev) · PASS (prod) · PARTIAL · FAIL (missing) · BLOCKED (decision or approval) · UNVERIFIED.
 - A row may say **PASS (prod)** only with production evidence.
 - Development evidence never upgrades a production row.
-- Last updated 2026-09-30 12:30 IST. Branch `build/owner-cms-dev`, development build `2ec3edd`.
+- Last updated 2026-09-30 15:30 IST (D25.1 owner-CMS requirement recorded). Branch `build/owner-cms-dev`, development build `2ec3edd`.
 
 **Launch status: NOT READY. No public launch.** No production deployment, production migration, paid resource, DNS change or live payment has been made or authorized.
 
@@ -13,7 +13,8 @@ Maintained per the client directive of 2026-09-29.
 
 | # | Condition | Dev | Prod | Evidence / blocker |
 |---|---|---|---|---|
-| G1 | All required functionality in the production codebase | FAIL | FAIL | Missing: mock tests, practice MCQs, payments, catalogue/detail, My Mock Tests, question admin, D32 (audit §1) |
+| G0 | **Owner CMS: REQ-CMS-10 browser journey passes (D25.1, release-blocking, first priority)** | FAIL | FAIL | Only part of REQ-CMS-01/02/03 exists (§2a). CRUD/API existence is not a pass |
+| G1 | All required functionality in the production codebase | FAIL | FAIL | Missing: owner CMS (G0), mock tests, practice MCQs, payments, catalogue/detail, My Mock Tests, D32 (audit §1) |
 | G2 | Critical dev, integration, security, hosted tests pass | PARTIAL | — | vitest 234/234, SQL 94/94, ops 43/43, hosted E1–E9 36/0 (cms-dev `77ce7d6c`). Missing features have no tests |
 | G3 | Migrations, permissions, backup/recovery | PARTIAL | FAIL | 0001–0005, 0007 on dev with rollbacks; backup jobs built but not enabled; no production environment |
 | G4 | D32 and final Cloudflare config approved and verified | BLOCKED | BLOCKED | Decision sheet B1–B3 |
@@ -43,8 +44,25 @@ Maintained per the client directive of 2026-09-29.
 | Practice MCQs | REQ-COURSE-05, REQ-MOCK-01 | FAIL (missing) | — | A2 |
 | Timed mock tests | REQ-MOCK-01..05, D11.2, D21, D23 | FAIL (missing) | API.md §10.4 contract only | A1 |
 | Payments (Razorpay order + webhook, idempotent) | REQ-PAY-01..03, D11.1 | PARTIAL | **Webhook verification core built** (`serverless/lib/razorpay-webhook.js`): raw-body HMAC, event **and** status, 400/200/503 per API.md §2; 21 unit tests, 4 mutations caught. Not routed: orders/enrollment schema + grant function await A3 | A3 + Razorpay test keys |
-| Question/test admin | REQ-MOCK-03, D25 | FAIL (missing) | — | A1 |
-| Previous papers | D29 | BLOCKED | Metadata only; fails closed | A4 |
+| Question/test admin | REQ-MOCK-03, REQ-CMS-05/06 | FAIL (missing) | — | CMS plan (`tasks/todo.md`); rule values A1 |
+| Previous papers | D29, REQ-CMS-04 | BLOCKED | Metadata only; fails closed | CMS upload/edit (REQ-CMS-04); access tier A4 |
+
+## 2a. Owner CMS (REQ-CMS-01…10, D25.1): gap against the requirement
+
+The status column reflects the code on `build/owner-cms-dev` as of 2026-09-30.
+
+| REQ | Requirement | Dev status | What exists / what is missing |
+|---|---|---|---|
+| CMS-01 | Courses/packages | PARTIAL | Exists: create (title, description, generic/exam-specific). Missing: edit/rename, thumbnail, price, validity, course publish/unpublish, archive |
+| CMS-02 | Hierarchy | PARTIAL | Exists: create subject and chapter. Missing: course↔subject link, edit, delete/archive, reorder |
+| CMS-03 | Document resources | PARTIAL | Exists: upload draft PDF, rights clearance, publish/unpublish, link to course. Missing: Study Material and Other types, description, display order, replace file, archive/delete, metadata edit after publish |
+| CMS-04 | Previous papers | PARTIAL | Exists: `PAPER_PDF` upload. Its validation requires a paper number and company/exam, which conflicts with D29's "invent nothing". Missing: optional fields, edit, replace, archive; student access A4 |
+| CMS-05 | Practice MCQs | FAIL (missing) | No question tables, editor or serverless practice |
+| CMS-06 | Mock-test editor | FAIL (missing) | — |
+| CMS-07 | Pricing | FAIL (missing) | No price/plan data; no create-order |
+| CMS-08 | Blog, student lookup, access grant/revoke, status | FAIL (missing) | Grants are operator-only (`neon_dev.py grant-entitlement`) |
+| CMS-09 | Security boundary and uploads | PARTIAL | Exists: owner and session check in every SQL function; PDF signature/size; server keys. Missing: image validation; per-type limits |
+| CMS-10 | Browser owner journey | FAIL | Not runnable until 01–09 exist |
 
 ## 3. Security
 
@@ -55,6 +73,7 @@ Maintained per the client directive of 2026-09-29.
 | RLS, grants, SECURITY DEFINER placement | PASS (dev) | FAIL (no prod DB) | SQL structure and hostile-privileges tests |
 | HSTS, `allow_localhost` off | — | BLOCKED | Decision sheet B5 |
 | Review of mock, payments and admin code | — | — | Not built |
+| Owner-CMS boundary: student cannot reach any CMS endpoint or private data; upload type, size and key rules (REQ-CMS-09) | PARTIAL | — | Existing owner functions tested (0003 SQL tests); new endpoints need the same hostile tests |
 
 ## 4. Operations
 
@@ -76,12 +95,13 @@ Maintained per the client directive of 2026-09-29.
 | Staging environment | BLOCKED | Separate Cloudflare account, Neon project, R2 bucket (E1) |
 | L0–M2 and the 60-min 5,000 hold | NOT RUN | — |
 
-## 6. Next actionable blockers (in order of impact)
+## 6. Current release blockers (CMS-first order, D25.1; updated 2026-09-30)
 
-1. **Mock-test specification (A1).** It blocks the largest missing feature and the M1/M2 tests.
-2. **Pricing and Razorpay test keys (A3).** They block payments, the catalogue and entitlement purchase.
-3. **D32 rev 3 approval (B1).** It closes the only medium security gap; implementation is ready to start test-first.
-4. **Send the Neon request (B4).** Its answer gates every authentication stage.
-5. **Capacity contract, targets and k6 approval (C1–C4)**, plus the one-time **$20 budget** and staging accounts (E1).
-6. **Recurring hosting costs (E2)** and **alerts (D2)** for production at 9I.
-7. **An owner grant on dev** (optional), to verify the populated My Courses and the owner-upload 413 path on the hosted site.
+1. **Owner CMS (G0, REQ-CMS-01…10).** Build the missing CMS parts (§2a) and pass the REQ-CMS-10 browser owner journey on hosted `cms-dev`, with evidence. Engineering work; the dev owner account is provisioned once as a setup step (REQ-CMS-09 note).
+2. **Mock-test engine (REQ-MOCK-01..05, D21, D23).** Timed attempts, autosave, lock-first submit and server-side scoring, driven by the per-test rules the owner enters in the CMS.
+3. **Razorpay test mode end-to-end (REQ-PAY-01..03, REQ-CMS-07).** Needs owner-entered prices (item 1) and the client's Razorpay **test** keys as Pages Preview secrets.
+4. **D32 implementation (T-1…T-12).** Needs `D32_KEY_SECRET` and `D32_DEVICE_SECRET` as Pages Preview secrets (client) for the hosted T-12.
+5. **k6:** fix the readers cookie harness, then L0/L1. Authentication stages still wait on the Neon request (B4).
+6. **Capacity contract, targets and k6 approval (C1–C4)**, plus the one-time **$20 budget** and staging accounts (E1).
+7. **Production environment (9I):** recurring hosting costs (E2), alerts (D2), HSTS and `allow_localhost` off (B5).
+8. **Production acceptance:** security checks and the REQ-CMS-10 journey again with the client's own owner account (DEPLOYMENT.md §10.5), then the 5,000-active-user validation before scale launch.

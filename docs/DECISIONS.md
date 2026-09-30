@@ -446,7 +446,7 @@ Scoring happens only in the database.
 
 **Supersedes:** API.md §3's Django endpoint shape. D11.4's loading model and D15's print policy are unchanged.
 
-## D25 — Admin and content operations [Client decision; final approach = Open, gated before handover]
+## D25 — Admin and content operations [Client decision; final approach decided 2026-09-30 — see D25.1]
 
 **Decision:**
 - **Production must require no routine server administration** (D30).
@@ -465,6 +465,59 @@ Scoring happens only in the database.
 **Supersedes:** D6 and REQUIREMENTS.md §7 item 4's "Django Admin Dashboard" as the production admin interface.
 
 **Not superseded:** §7 item 5 (manual MCQ entry, no bulk importer). D29's importer is a one-off migration and provenance tool for previous-paper files, not a question-bank importer.
+
+### D25.1 — Final admin approach: client-operable owner CMS [2026-09-30; release-blocking]
+
+**Source:** relayed on 2026-09-30 by the project lead as a client-confirmed requirement from a client call transcript. The transcript is not stored in this repo.
+
+**Decision:**
+- The D25 "final admin approach" is an **in-app owner CMS**, used in a browser, specified as REQUIREMENTS.md §3.9, **REQ-CMS-01…10**. The existing owner CMS on `build/owner-cms-dev` (migrations 0003/0004, `/admin/`) is its starting point, not its completion.
+- The owner must be able to run the content business **without developer help, SQL, Git, a shell, the R2 console or manual database edits**. That covers courses and packages, the content hierarchy, document resources, ongoing previous-paper uploads, practice MCQs, mock tests, pricing, the blog, student lookup and access adjustments.
+- REQUIREMENTS.md §5's "content authoring tooling beyond basic admin CRUD" exclusion **does not exclude this workflow**. Bulk/AI question import stays excluded unless separately approved.
+- **Completion gate:** the browser acceptance journey (REQ-CMS-10) must pass on hosted `cms-dev`, and again at production acceptance. APIs or database functions existing on their own are not completion.
+- **Release-blocking:** it comes before production handover (DEPLOYMENT.md §10.5).
+
+**Priority order** (as instructed on 2026-09-30):
+1. The owner CMS, functional on `cms-dev` (REQ-CMS-10 passes).
+2. The mock-test engine.
+3. Razorpay test-mode end-to-end.
+4. The approved D32.
+5. Fixing and running the k6 stages.
+6. Production Cloudflare/R2/DB/secrets/alerts.
+7. Production acceptance and security checks.
+8. The approved 5,000-active-user capacity validation, before scale launch.
+
+D32 approval and planning continue in parallel, but they do not delay the CMS work.
+
+**Guarantees carried in unchanged:**
+- private R2 with no permanent or public file URL (D11.4, D22, D24);
+- metadata and object keys only in Postgres;
+- formal mock keys server-side only (D23);
+- the server-authoritative price, with the browser amount never trusted (REQ-PAY-02, D11.1);
+- the single-session nonce on every protected call (D20/D31.2);
+- CMS tables in the non-exposed `cms` schema with RLS on and no direct grants, reached only through pinned-`search_path` `SECURITY DEFINER` functions that re-check the owner and the current session;
+- D29 provenance and no invented paper metadata;
+- no destructive deletion of attempt detail (D28).
+
+**Resolved implementation baselines** (engineering choices, labeled per the guardrails; the client may change them):
+- **Hierarchy:** subjects are linked to courses (many-to-many, ordered), keeping the CL-09 "link, not copy" reuse rule.
+- **Safe delete:** archive (hidden and restorable) for anything ever published or linked. Hard delete only for a never-published, unlinked draft, which also removes its private object.
+- **Replace:** a replacement file gets a new server-generated key; the previous object is kept, never overwritten, and reported like D29 superseded objects.
+- **Upload types:** PDF for resources; JPEG, PNG or WebP for thumbnails. Types are checked by content signature. Size limits are configured server-side and checked both before and after parsing.
+- **Manual access grants:** a distinct entitlement source (`owner-grant`), with validity, reason and the acting owner recorded in the audit log. Never derived from a browser payment signal.
+- **Owner provisioning:** the client's owner status is granted once at environment setup. It is a setup step, not routine work.
+- **Rights and editorial attestation** (current CMS publish rule): kept as an owner-performed step inside the CMS publish flow. The client may choose to simplify it.
+
+**Still open (client):**
+- A1: mock-test rule values and semantics. The editor stores them; the engine applies them once decided.
+- A4: previous-paper access tier (fails closed until decided).
+- A5: real content and names.
+
+**Resolved by this decision:**
+- A2 behavior: practice keeps the existing immediate feedback, with correct/incorrect plus the explanation, and the source is manual CMS entry.
+- A3 as a blocker: prices are owner-entered data now, not developer constants. Real prices are still the client's to enter.
+
+**Supersedes:** D25's "final approach = Open", and the REQUIREMENTS.md §5 CMS exclusion.
 
 ## D26 — Backups [Client decision]
 
@@ -603,7 +656,7 @@ NFR-03 portability is re-stated:
 | D3 mechanism (middleware + `active_session_key`) | Superseded; PostgreSQL-only reasoning stands | D20 |
 | D4 per-answer server autosave | Superseded in granularity | D21 |
 | D5 Nginx/Gunicorn/Full-Strict origin | Superseded (Cloudflare TLS to Pages/Workers/Supabase) | D18 |
-| D6 Django Admin as production admin | Superseded | D25 |
+| D6 Django Admin as production admin | Superseded | D25, D25.1 (owner CMS) |
 | D9.4, D10.6, D11.3, D12.1 SSH/Compose backup | Superseded; format/encryption rules stand | D26 |
 | D11.4 Django presign endpoint | Endpoint superseded; loading model stands | D24 |
 | D13 username login | Superseded | D19 |
@@ -665,6 +718,3 @@ NFR-03 portability is re-stated:
 **Supersedes:** every Supabase-specific mechanism in D18–D30 and in `/docs` sections derived from them, as listed above. Supabase is no longer part of the approved stack.
 
 **Not superseded:** D1's rejection of the Next.js/Vercel/Neon draft. Neon is adopted here as a direct client decision for D18's identity/data layer. Nothing from that draft (Next.js, Vercel, its schema or its flows) is carried in.
-[INFO] Recording command outcome: cat
-
-[OK] Command outcome recorded
