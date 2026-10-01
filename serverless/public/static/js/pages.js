@@ -305,8 +305,11 @@
       const info = el("div");
       info.append(el("div", "fw-semibold", c.title));
       const n = Array.isArray(c.assetIds) ? c.assetIds.length : 0;
+      const until = c.expiresAt
+        ? `Access until ${new Date(c.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`
+        : "";
       info.append(el("div", "small text-body-secondary",
-        [c.examTag, `${n} ${n === 1 ? "material" : "materials"}`].filter(Boolean).join(" · ")));
+        [c.examTag, `${n} ${n === 1 ? "material" : "materials"}`, until].filter(Boolean).join(" · ")));
       const go = el("a", "btn btn-primary btn-sm", "Continue Learning");
       go.href = `/library/?course=${encodeURIComponent(c.id)}`;
       li.append(info, go);

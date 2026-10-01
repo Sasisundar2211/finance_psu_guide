@@ -48,8 +48,11 @@ export function createOrder(b, db, mode) {
   if (!product) return { status: 404, body: { error: 'NOT_FOUND' } };
   const plan = product.plans.find((p) => p.id === b.planId);
   if (product.status !== 'published' || !plan.onSale || plan.archivedAt) return { status: 409, body: { error: 'NOT_PURCHASABLE' } };
-  const has = course ? me.access.some((e) => e.courseId === course.id && active(e))
-    : (db.mockGrants || []).some((g) => g.studentId === me.id && g.mockId === mock.id && active(g));
+  // D33 (0011): an active FINITE entitlement may be renewed; permanent or course-included access is not sold again.
+  const permanent = (g) => active(g) && !g.expiresAt;
+  const has = course ? me.access.some((e) => e.courseId === course.id && permanent(e))
+    : (db.mockGrants || []).some((g) => g.studentId === me.id && g.mockId === mock.id && permanent(g))
+      || (mock.courseIds || []).some((id) => me.access.some((e) => e.courseId === id && active(e)));
   if (has) return { status: 409, body: { error: 'ALREADY_ENTITLED' } };
   const o = { orderId: crypto.randomUUID(), razorpayOrderId: `order_MOCK${db.orders.length + 1}`, status: 'created',
     amountPaise: plan.pricePaise, currency: 'INR', keyId: 'rzp_test_UIMOCK', title: product.title, validityDays: plan.validityDays,
@@ -65,8 +68,14 @@ export function pay(razorpayOrderId, db, now) {
   if (!o || o.status === 'verified') return false;
   o.status = 'verified';
   const me = db.students[0];
-  if (o.targetType === 'course') me.access.push({ courseId: o.targetId, source: 'payment', grantedAt: now(), expiresAt: null, revokedAt: null });
-  else (db.mockGrants ||= []).push({ studentId: me.id, mockId: o.targetId, source: 'payment', grantedAt: now(), expiresAt: null, revokedAt: null });
+  const list = o.targetType === 'course' ? me.access : (db.mockGrants ||= []);
+  const g = list.find((x) => (o.targetType === 'course' ? x.courseId === o.targetId : x.studentId === me.id && x.mockId === o.targetId));
+  // D33 (0011): permanent stays permanent; otherwise max(current end, now) + validity.
+  const base = g && !g.revokedAt && g.expiresAt && Date.parse(g.expiresAt) > Date.now() ? Date.parse(g.expiresAt) : Date.now();
+  const expiresAt = g && !g.revokedAt && !g.expiresAt ? null : new Date(base + o.validityDays * 86400000).toISOString();
+  const entry = { source: 'payment', grantedAt: now(), expiresAt, revokedAt: null };
+  if (g) Object.assign(g, entry);
+  else list.push(o.targetType === 'course' ? { courseId: o.targetId, ...entry } : { studentId: me.id, mockId: o.targetId, ...entry });
   return true;
 }
 
@@ -113,7 +122,7 @@ export function rpc(name, args, db, now = () => new Date().toISOString()) {
     case 'my_profile': return { body: [{ username: 'student_one', email: me.email }] };
     case 'my_courses': return { body: me.access.filter(active).map((e) => {
       const c = db.courses.find((x) => x.id === e.courseId);
-      return { id: c.id, title: c.title, examTag: '', grantedAt: e.grantedAt, assetIds: [] };
+      return { id: c.id, title: c.title, examTag: '', grantedAt: e.grantedAt, expiresAt: e.expiresAt ?? null, assetIds: [] };
     }) };
     case 'practice_questions': {
       const ch = db.chapters.find((x) => x.id === args.p_chapter && !x.archivedAt);

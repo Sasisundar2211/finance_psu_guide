@@ -47,7 +47,20 @@ check "$($B js "document.querySelector('[data-checkout-status] a').getAttribute(
 open /my/courses/
 check "$($B js "!!document.querySelector('#my-courses [data-course-id=\"$C\"]')")" "true" "purchased course appears in My Courses"
 open "/courses/detail/?id=$C"
-check "$($B js "[...document.querySelectorAll('#course a')].some(a=>a.textContent==='Continue Learning') && !document.querySelector('tr[data-plan-id] button')")" "true" "after purchase: Continue Learning, no Buy"
+check "$($B js "[...document.querySelectorAll('#course a')].some(a=>a.textContent==='Continue Learning') && [...document.querySelectorAll('tr[data-plan-id] button')].map(b=>b.textContent).join()")" "Renew" "after purchase: Continue Learning, Renew (no Buy)"
+check "$($B js "/You have access to this course until /.test(document.querySelector('#course').textContent)")" "true" "after purchase: end date shown"
+
+# ---- D33 renewal while still active: the new period starts at the current end date (server-decided)
+stub
+$B click "xpath=//tr[@data-plan-id='$PLAN']//button[normalize-space()='Renew']" >/dev/null; sleep 2
+check "$($B js "window.__rzp.amount")" "49900" "renewal: the server's current price"
+RZR=$($B js "window.__rzp.order_id")
+$B js "window.__rzp.handler({}); 1" >/dev/null
+curl -s "$M/__mock/pay?order=$RZR" >/dev/null; sleep 5
+check "$($B js "document.querySelector('[data-checkout-status]').dataset.confirmed")" "true" "renewal: confirmed after the verified webhook"
+check "$(st "import time,datetime as t; e=d['students'][0]['access']; print(len(e), round((t.datetime.fromisoformat(e[0]['expiresAt'].replace('Z','+00:00')).timestamp()-time.time())/86400))")" "1 360" "renewal: one entitlement, 180 + 180 days"
+open /my/courses/
+check "$($B js "/Access until /.test(document.querySelector('#my-courses [data-course-id=\"$C\"]').textContent)")" "true" "My Courses shows the access end date"
 
 # ---- standalone mock purchase, with a dismissed first try
 open "/mock-tests/detail/?id=$MK"; stub

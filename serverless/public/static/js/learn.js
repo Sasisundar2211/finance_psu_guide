@@ -82,7 +82,8 @@
     return `${plans.length > 1 ? "From " : ""}${money(cheapest.pricePaise)} for ${validity(cheapest.validityDays)}`;
   }
   // `buy`: (plan, button, statusBox) → starts checkout for that plan; omitted → price list only.
-  function plansTable(plans, buy) {
+  // `label`: the button text ("Buy", or "Renew" for a student whose access has an end date — D33).
+  function plansTable(plans, buy, label = "Buy") {
     const table = el("table", "table table-sm w-auto align-middle");
     const head = el("thead");
     const hr = el("tr");
@@ -100,7 +101,7 @@
       if (buy) {
         const td = el("td");
         if (signedIn()) {
-          const b = el("button", "btn btn-primary btn-sm", "Buy");
+          const b = el("button", "btn btn-primary btn-sm", label);
           b.type = "button";
           b.addEventListener("click", () => buy(p, b, status));
           td.append(b);
@@ -201,13 +202,14 @@
     say(box, "warning", "We have not received the payment confirmation yet. If money was deducted, your access will appear automatically once Razorpay confirms it — check My Courses or My Mock Tests in a few minutes.");
   }
 
-  async function myCourseIds() {
-    if (!signedIn()) return new Set();
+  // id → the student's active course entry (my_courses: server-decided, includes expiresAt).
+  async function myCourses() {
+    if (!signedIn()) return new Map();
     try {
       const mine = await api.rpc("my_courses");
-      return new Set(Array.isArray(mine) ? mine.map((c) => c.id) : []);
+      return new Map(Array.isArray(mine) ? mine.map((c) => [c.id, c]) : []);
     } catch {
-      return new Set();
+      return new Map();
     }
   }
 
@@ -298,10 +300,15 @@
 
       const buy = el("section", "panel");
       buy.append(el("h2", "", "Access and price"));
-      const mine = await myCourseIds();
-      if (mine.has(c.id)) {
-        buy.append(el("p", "", "You have access to this course."),
+      const own = (await myCourses()).get(c.id);
+      if (own) {
+        buy.append(el("p", "", own.expiresAt ? `You have access to this course until ${date(own.expiresAt)}.` : "You have access to this course."),
           link(`/library/?course=${encodeURIComponent(c.id)}`, "Continue Learning", "btn btn-primary"));
+        // D33: renewing early adds the new period to the current end date (the server decides).
+        if (own.expiresAt && c.plans && c.plans.length) {
+          buy.append(el("p", "mt-3 mb-1", "Renew now — the new period starts when your current access ends:"),
+            plansTable(c.plans, startCheckout({ targetType: "course", id: c.id }), "Renew"));
+        }
       } else if (c.plans && c.plans.length) {
         buy.append(plansTable(c.plans, startCheckout({ targetType: "course", id: c.id })));
       } else {
@@ -456,8 +463,10 @@
       for (const c of mine) {
         const li = el("li", "list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap");
         li.dataset.courseId = c.id;
-        li.append(el("span", "fw-semibold", c.title),
-          link(`/library/?course=${encodeURIComponent(c.id)}`, "Continue Learning", "btn btn-primary btn-sm"));
+        const info = el("div");
+        info.append(el("div", "fw-semibold", c.title));
+        if (c.expiresAt) info.append(el("div", "small text-body-secondary", `Access until ${date(c.expiresAt)}`));
+        li.append(info, link(`/library/?course=${encodeURIComponent(c.id)}`, "Continue Learning", "btn btn-primary btn-sm"));
         ul.append(li);
       }
       root.append(ul);
