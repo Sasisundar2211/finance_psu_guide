@@ -34,6 +34,9 @@ const PSU09_TEXT = Object.freeze({
   QUERY_TOO_SHORT: "Type at least 2 characters of the e-mail or name.",
   ARCHIVE_INSTEAD: "This was published before, so it cannot be deleted. Unpublish or archive it instead.",
   NO_QUESTIONS: "Add at least one question before publishing.",
+  NOT_PURCHASABLE: "This item is not on sale right now.",
+  ALREADY_ENTITLED: "You already have access to this. Open it from My Courses or My Mock Tests.",
+  TOO_MANY_ORDERS: "Too many checkout attempts in the last hour. Please try again later.",
   MOCK_HAS_ATTEMPTS: "Students have already taken this test, so its questions, options and answers are locked. You can still fix wording.",
   INVALID_INPUT: "Invalid input.",
   REASON_REQUIRED: "Give a short reason (3–500 characters).",
@@ -232,6 +235,10 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     publicMocks: () => call("cms_public_mocks", [], { proof: false }),
     publicBlogList: () => call("cms_public_blog_list", [], { proof: false }),
     publicBlogPost: (slug) => call("cms_public_blog_post", [slug], { proof: false }),
+    // ---- 0010: checkout (student proof); the grant itself is the webhook's (lib/checkout.js)
+    createOrder: (targetType, planId) => call("cms_create_order", [targetType, planId]),
+    attachRazorpayOrder: (orderId, razorpayOrderId) => call("cms_attach_razorpay_order", [orderId, razorpayOrderId]),
+    failOrder: (orderId) => call("cms_fail_order", [orderId]),
   };
 
   return { identity, db, r2: createR2Adapter(env) };

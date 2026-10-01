@@ -1,0 +1,198 @@
+// P3: create-order Worker + the routed webhook (REQ-PAY-01..03, API.md §2/§10.2, D11.1, D12).
+// Real handler + adapters; stubbed edges only: Neon Auth get-session, SQL, Razorpay Orders API.
+// The database rules (snapshot, purchasable, already entitled, lock-first grant, idempotency,
+// anomalies) are proven in db/tests/test_0010_orders_payments.py.
+import { createHmac } from "node:crypto";
+import { describe, expect, it, vi } from "vitest";
+import { createRazorpayOrder, handleCreateOrder, paymentCapturedStep, razorpayConfig } from "../lib/checkout.js";
+import { handleRazorpayWebhook } from "../lib/razorpay-webhook.js";
+
+const ORIGIN = "https://cms-dev.finance-psu-guide.pages.dev";
+const U = "11111111-1111-4111-8111-111111111111";
+const S = "22222222-2222-4222-8222-222222222222";
+const N = "33333333-3333-4333-8333-333333333333";
+const PLAN = "44444444-4444-4444-8444-444444444444";
+const ORDER = "55555555-5555-4555-8555-555555555555";
+const COURSE = "66666666-6666-4666-8666-666666666666";
+const SECRET = "test-only-key-secret-not-real";
+const ENV = { RAZORPAY_KEY_ID: "rzp_test_ABC123", RAZORPAY_KEY_SECRET: SECRET, RAZORPAY_WEBHOOK_SECRET: "test-only-webhook-secret" };
+const PENDING = { orderId: ORDER, status: "pending", targetType: "course", targetId: COURSE, title: "Course A",
+  validityDays: 180, amountPaise: 49900, currency: "INR", razorpayOrderId: null };
+const dbErr = (code, message = "x") => Object.assign(new Error(message), { code });
+
+function setup({ results = {}, razorpay } = {}) {
+  const calls = [];
+  const sql = vi.fn(async (text, params) => {
+    const fn = /app_private\.(\w+)\(/.exec(text)[1];
+    calls.push({ fn, params });
+    const r = fn in results ? results[fn] : fn === "cms_actor" ? U
+      : fn === "cms_create_order" ? PENDING
+      : fn === "cms_attach_razorpay_order" ? { ...PENDING, status: "created", razorpayOrderId: params[4] }
+      : fn === "cms_fail_order" ? { ...PENDING, status: "failed" } : {};
+    if (r instanceof Error) throw r;
+    return [{ r: typeof r === "function" ? r(params) : r }];
+  });
+  const fetch = vi.fn(razorpay || (async (url, init) => new Response(JSON.stringify(
+    { id: "order_RZP123", amount: JSON.parse(init.body).amount, currency: "INR", status: "created" }), { status: 200 })));
+  const fetchSession = vi.fn(async () => ({ user: { id: U }, session: { id: S, userId: U } }));
+  const send = (body, { env = ENV, origin = ORIGIN, nonce = N, type = "application/json", method = "POST" } = {}) => {
+    const headers = new Headers({ cookie: "__Secure-neon-auth.session_token=tok.sig" });
+    if (origin) headers.set("origin", origin);
+    if (nonce) headers.set("x-psu-session", nonce);
+    if (type) headers.set("content-type", type);
+    const req = new Request(`${ORIGIN}/api/checkout/create-order`, { method, headers, body: method === "POST" ? JSON.stringify(body) : undefined });
+    return handleCreateOrder(req, env, { sql, fetchSession, fetch });
+  };
+  return { calls, fetch, send, fns: () => calls.map((c) => c.fn), params: (fn) => calls.find((c) => c.fn === fn)?.params };
+}
+
+describe("create-order: refusals before any database call", () => {
+  it.each([
+    ["GET", {}, 405], ["POST no origin", { origin: null }, 403], ["POST cross-site", { origin: "https://evil.example" }, 403],
+    ["POST text/plain", { type: "text/plain" }, 415],
+  ])("%s → %i", async (_n, opts, status) => {
+    const t = setup();
+    const res = await t.send({ targetType: "course", planId: PLAN }, { method: opts.method || "POST", ...opts, ...(_n === "GET" ? { method: "GET" } : {}) });
+    expect(res.status).toBe(status);
+    expect(t.calls).toEqual([]);
+    expect(t.fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([[{}], [{ targetType: "bundle", planId: PLAN }], [{ targetType: "course", planId: "1" }], [{ targetType: "course" }]])(
+    "invalid product %j → 422", async (body) => {
+      const t = setup();
+      expect((await t.send(body)).status).toBe(422);
+      expect(t.calls).toEqual([]);
+    });
+
+  it("missing keys or a live key → 503 and no local order is ever created", async () => {
+    for (const env of [{}, { ...ENV, RAZORPAY_KEY_SECRET: "" }, { ...ENV, RAZORPAY_KEY_ID: "rzp_live_ABC" }]) {
+      const t = setup();
+      expect((await t.send({ targetType: "course", planId: PLAN }, { env })).status).toBe(503);
+      expect(t.calls).toEqual([]);
+    }
+    expect(razorpayConfig({ ...ENV, RAZORPAY_KEY_ID: "rzp_live_ABC", RAZORPAY_ALLOW_LIVE: "true" })).not.toBeNull();
+  });
+
+  it("no session nonce → 401 before any SQL", async () => {
+    const t = setup();
+    expect((await t.send({ targetType: "course", planId: PLAN }, { nonce: null })).status).toBe(401);
+    expect(t.calls).toEqual([]);
+  });
+});
+
+describe("create-order: the server's price only", () => {
+  it("course order: DB amount to Razorpay (browser amount ignored), id attached, checkout-safe reply", async () => {
+    const t = setup();
+    const res = await t.send({ targetType: "course", planId: PLAN, amountPaise: 100, amount: 1, currency: "USD" });
+    expect(res.status).toBe(200);
+    expect(t.fns()).toEqual(["cms_actor", "cms_create_order", "cms_attach_razorpay_order"]);
+    expect(t.params("cms_create_order").slice(3)).toEqual(["course", PLAN]);
+    const sent = JSON.parse(t.fetch.mock.calls[0][1].body);
+    expect(sent).toEqual({ amount: 49900, currency: "INR", receipt: ORDER, payment_capture: 1, notes: { order_id: ORDER, target_type: "course" } });
+    expect(t.fetch.mock.calls[0][1].headers.authorization).toBe(`Basic ${btoa(`rzp_test_ABC123:${SECRET}`)}`);
+    const body = await res.json();
+    expect(body).toEqual({ orderId: ORDER, razorpayOrderId: "order_RZP123", amountPaise: 49900, currency: "INR", keyId: "rzp_test_ABC123",
+      title: "Course A", validityDays: 180, targetType: "course", targetId: COURSE });
+    expect(JSON.stringify(body)).not.toContain(SECRET);
+    expect(res.headers.get("cache-control")).toBe("private, no-store, max-age=0");
+  });
+
+  it("standalone mock order uses the same path", async () => {
+    const t = setup({ results: { cms_create_order: { ...PENDING, targetType: "mock_test", amountPaise: 9900, validityDays: 30 } } });
+    expect((await t.send({ targetType: "mock_test", planId: PLAN })).status).toBe(200);
+    expect(t.params("cms_create_order").slice(3)).toEqual(["mock_test", PLAN]);
+    expect(JSON.parse(t.fetch.mock.calls[0][1].body).amount).toBe(9900);
+  });
+
+  it.each([
+    ["NOT_PURCHASABLE", 409], ["ALREADY_ENTITLED", 409], ["TOO_MANY_ORDERS", 409],
+  ])("database refusal %s → %i, Razorpay never called", async (code, status) => {
+    const t = setup({ results: { cms_create_order: dbErr("PSU09", code) } });
+    const res = await t.send({ targetType: "course", planId: PLAN });
+    expect(res.status).toBe(status);
+    expect((await res.json()).error).toBe(code);
+    expect(t.fetch).not.toHaveBeenCalled();
+  });
+
+  it("unknown plan → 404; displaced session → 409; never a Razorpay call", async () => {
+    const a = setup({ results: { cms_create_order: dbErr("PSU04") } });
+    expect((await a.send({ targetType: "course", planId: PLAN })).status).toBe(404);
+    const b = setup({ results: { cms_actor: dbErr("PSU01") } });
+    expect((await b.send({ targetType: "course", planId: PLAN })).status).toBe(409);
+    expect(a.fetch).not.toHaveBeenCalled();
+    expect(b.fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("create-order: Razorpay failure never opens checkout", () => {
+  const cases = [
+    ["HTTP 500", async () => new Response("{}", { status: 500 })],
+    ["network error", async () => { throw new TypeError("fetch failed"); }],
+    ["no order id", async () => new Response(JSON.stringify({ amount: 49900, currency: "INR" }), { status: 200 })],
+    ["malformed id", async () => new Response(JSON.stringify({ id: "x; drop", amount: 49900, currency: "INR" }), { status: 200 })],
+    ["amount differs", async () => new Response(JSON.stringify({ id: "order_A", amount: 100, currency: "INR" }), { status: 200 })],
+    ["currency differs", async () => new Response(JSON.stringify({ id: "order_A", amount: 49900, currency: "USD" }), { status: 200 })],
+  ];
+  it.each(cases)("%s → 503, order marked failed, nothing attached", async (_n, razorpay) => {
+    const t = setup({ razorpay });
+    const res = await t.send({ targetType: "course", planId: PLAN });
+    expect(res.status).toBe(503);
+    expect(t.fns()).toEqual(["cms_actor", "cms_create_order", "cms_fail_order"]);
+    const text = JSON.stringify(await res.json());
+    expect(text).not.toMatch(/drop|fetch failed|order_A/);
+  });
+
+  it("the Orders API call is bounded by a timeout signal", async () => {
+    const t = setup();
+    await t.send({ targetType: "course", planId: PLAN });
+    expect(t.fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("createRazorpayOrder never invents an id", async () => {
+    expect(await createRazorpayOrder({ keyId: "k", keySecret: "s" }, PENDING, async () => new Response("not json", { status: 200 }))).toBeNull();
+  });
+});
+
+describe("webhook route: HMAC → captured → one database step", () => {
+  const WH = ENV.RAZORPAY_WEBHOOK_SECRET;
+  const body = (event = "payment.captured", status = "captured", amount = 49900) => JSON.stringify(
+    { event, payload: { payment: { entity: { id: "pay_X1", order_id: "order_RZP123", amount, currency: "INR", status } } } });
+  const deliver = async (raw, outcome = "granted", sig = createHmac("sha256", WH).update(raw).digest("hex")) => {
+    const sql = vi.fn(async () => [{ r: outcome }]);
+    const req = new Request(`${ORIGIN}/api/razorpay/webhook`, { method: "POST", headers: { "x-razorpay-signature": sig, "content-type": "application/json" }, body: raw });
+    const res = await handleRazorpayWebhook(req, ENV, { processCaptured: paymentCapturedStep(ENV, { sql }) });
+    return { status: res.status, json: await res.json(), sql };
+  };
+
+  it("valid captured payment → one call with the exact values → 200 granted", async () => {
+    const r = await deliver(body());
+    expect([r.status, r.json.status]).toEqual([200, "granted"]);
+    expect(r.sql).toHaveBeenCalledTimes(1);
+    expect(r.sql.mock.calls[0]).toEqual(["SELECT app_private.cms_payment_captured($1, $2, $3, $4) AS r", ["order_RZP123", "pay_X1", 49900, "INR"]]);
+  });
+
+  it.each([
+    ["invalid signature", () => deliver(body(), "granted", "0".repeat(64)), 400],
+    ["payment.authorized", () => deliver(body("payment.authorized", "captured")), 200],
+    ["order.paid", () => deliver(body("order.paid")), 200],
+    ["captured event, authorized status", () => deliver(body("payment.captured", "authorized")), 400],
+  ])("%s → %i and no database call", async (_n, run, status) => {
+    const r = await run();
+    expect(r.status).toBe(status);
+    expect(r.sql).not.toHaveBeenCalled();
+  });
+
+  it.each([["duplicate", 200], ["anomaly", 200], ["mismatch", 400], ["unknown_order", 400]])(
+    "database outcome %s → %i", async (outcome, status) => {
+      expect((await deliver(body(), outcome)).status).toBe(status);
+    });
+
+  it("database down → 503 so Razorpay retries", async () => {
+    const raw = body();
+    const req = new Request(`${ORIGIN}/api/razorpay/webhook`, { method: "POST",
+      headers: { "x-razorpay-signature": createHmac("sha256", WH).update(raw).digest("hex") }, body: raw });
+    const res = await handleRazorpayWebhook(req, ENV, { processCaptured: paymentCapturedStep(ENV, { sql: async () => { throw new Error("down"); } }) });
+    expect(res.status).toBe(503);
+  });
+});

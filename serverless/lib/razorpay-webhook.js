@@ -1,8 +1,8 @@
 // Razorpay webhook: the canonical verification sequence of docs/API.md §2 (D12) and §10.2, and
 // D11.1 (grant only for event == "payment.captured" AND entity.status == "captured").
 //
-// NOT ROUTED YET: the order/enrollment tables and the server-only grant function depend on the
-// pricing and validity decisions (decision sheet A3). The database step is injected as
+// Routed by functions/api/razorpay/webhook.js; the database step is app_private.cms_payment_captured
+// (migration 0010), injected as
 // `processCaptured`. It must, in ONE transaction, lock the order by razorpay_order_id (FOR UPDATE),
 // check amount and currency against the stored order, and return one of:
 //   "granted" | "duplicate" | "anomaly" | "unknown_order" | "mismatch".
