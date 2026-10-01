@@ -40,3 +40,11 @@
 - **What happened:** `bash courses.browse.sh | grep … | tail -2 && git commit …` committed the Resources tab although the script had failed: the pipeline's exit status was `tail`'s. The failure was a fragile test selector (first `.badge` on the page, which changed once a second course existed), not an app bug, but that was only known afterwards.
 - **Rule:** run each check to a file, test `$?` of the check itself (or `set -o pipefail`), and only then commit. Never chain a commit after a pipe that ends in `grep`/`tail`/`head`.
 - **Rule:** browser-test selectors must be scoped to the component under test (e.g. the editor column), not "first match on the page"; run each tab script after the others on the same mock state to catch it.
+
+## 2026-10-01 — A deploy ran after its build failed
+- **What happened:** `npm run build …; wrangler pages deploy …` deployed although the config step had failed (public Data API URL not set in the local shell). Functions bundle from source and the served `config.js` was unchanged, so nothing broke — by luck.
+- **Rule:** deploy only through `serverless/scripts/deploy-cms-dev.sh` (guard → clean tree → tests → build → deploy, `set -e`); never hand-chain build and deploy.
+
+## 2026-10-01 — The mock UI server hid a router defect
+- **What happened:** all owner-tab browser tests passed against `test/ui-mock/server.mjs`, but the real router read every array as `[body, status]`, so student search broke on cms-dev.
+- **Rule:** a UI slice is not done until one hosted run goes through the real Worker router; give list endpoints a 0/1/2-row router test.
