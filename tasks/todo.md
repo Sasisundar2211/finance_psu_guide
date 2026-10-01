@@ -52,7 +52,8 @@ superseded: pricing and access shipped in 0008.)
   - [ ] attempt start/resume, answer save/autosave (IndexedDB + server checkpoint), submit, scoring/results, visibility rules, attempt limit
   - [ ] `/blog/` listing + post detail (unpublished → 404)
   - [ ] dashboard: My Courses and My Mock Tests link to the real pages
-- [ ] **P2 gate**: local ✅ 2026-10-01 (`tasks/evidence/local-2026-10-01-p2/`) → STOP for approval → dev apply 0009 → cms-dev deploy → hosted owner + student journeys
+- [x] **P2 gate**: local ✅ 2026-10-01 (`tasks/evidence/local-2026-10-01-p2/`) → approved → dev 0009 ✅ → cms-dev `5cd3a732` ✅ → hosted owner + student ✅ (`tasks/evidence/cms-dev-2026-10-01-p2/`). Original line:
+  STOP for approval → dev apply 0009 → cms-dev deploy → hosted owner + student journeys
 
 ## P6 — production integration (existing phase; items placed here 2026-10-01)
 - [ ] **D29 previous-paper importer**: Drive dry-run; byte verification; idempotent import; no invented metadata;

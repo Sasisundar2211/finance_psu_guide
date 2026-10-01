@@ -1,0 +1,10 @@
+ok   signed out: GET /api/admin/mocks → 401
+ok   signed out: GET /api/admin/blog → 401
+ok   signed out: GET /api/admin/practice?chapterId=x → 401
+ok   signed out: GET /api/admin/students/00000000-0000-4000-8000-000000000000/mocks → 401
+ok   cross-site write refused
+ok   unknown post 404
+ok   malformed slug 404
+ok   public mock catalogue: no questions or keys
+ok   Data API without a JWT refused (Neon: 400 missing credentials)
+security: all checks passed

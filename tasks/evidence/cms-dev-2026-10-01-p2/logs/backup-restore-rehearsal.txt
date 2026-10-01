@@ -1,0 +1,35 @@
+[18:42:42] 1 guard: target must be phase9-development
+[18:42:46] 2 dump (read-only session, custom format, no owner, no acl)
+pg_dump (PostgreSQL) 18.6
+   dump bytes: 164388
+[18:43:04] 3 encrypt (AES-256-CBC, PBKDF2), remove plaintext, decrypt, wrong passphrase refused
+   kept (encrypted): E:/DevData/financepsu-dev-backups/phase9-development-20261001T184305.dump.enc
+   sha256 encrypted 8647ecbfe9b60f3eea8fa646d152c30eb80d14527e458e0b1be091eb726a0904; plaintext c9f7401600375cc195a9415cb95ac7c8090e93ce9be3437c57cccb0c205c2b78 (restore-verified by steps 4–5 below)
+   wrong passphrase: refused
+   decrypted sha256 matches the dump
+[18:43:05] 4 restore into a NEW disposable PostgreSQL 18 (psu-rehearsal-1790860362, 127.0.0.1:55433)
+   excluded TOC entries: 2 (pg_session_jwt + its comment)
+[18:43:11] 5 verify the restored copy
+   25 tables: row counts and content digests identical
+   sample entitlement query: 1 active grants
+   sample identity query (users with a claimed session): 4
+   published catalog function: 2 items
+   migration ledger: 0001_profiles_session.sql,0002_request_uid.sql,0003_owner_cms.sql,0004_cms_reader_access.sql,0005_superseded_nonces_index.sql,0007_my_courses.sql,0008_cms_content.sql
+[18:43:13] 6 rollback rehearsal on the copy: 0004 down → up
+   before: 4/4 objects
+   after down: 0/4 objects; ledger: 0001_profiles_session.sql,0002_request_uid.sql,0003_owner_cms.sql,0005_superseded_nonces_index.sql,0007_my_courses.sql,0008_cms_content.sql
+   0003 still works after down: 2 catalog items
+   second down: refused
+   after re-apply: 4/4 objects
+[18:43:16] 7 rollback rehearsal on the copy: 0005 (index on superseded_at)
+   after down: index absent; 0004 still answers: f
+   second down: refused
+   after re-apply: index present
+[18:43:20] 8 rollback rehearsal on the copy: 0008 (owner CMS content model) on real dev data
+   0008 already applied at the source: invariant mismatches 0
+   down refused: 0008 data exists (expected)
+[18:43:22] 9 rollback rehearsal on the copy: 0009 (practice, mock tests, blog) on real dev data
+   applied on the copy: 8 tables + Data API wrappers present; 0008 catalogue still answers: 1 courses
+   after down: 0009 objects gone; second down refused
+   after re-apply: present; public mock catalogue answers
+[18:43:26] REHEARSAL PASSED (disposable target removed on exit; nothing written to Neon/R2/Cloudflare)

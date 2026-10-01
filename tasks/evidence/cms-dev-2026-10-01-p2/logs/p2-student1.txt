@@ -1,0 +1,44 @@
+ok   /courses/ lists the real published course
+ok   course detail lists the included mock test
+ok   course detail: enrolled → Continue Learning
+ok   My Courses lists the course
+ok   library follows the course outline
+ok   Study Material listed (P1 notes)
+ok   practice: only the published question (archived/deleted absent)
+ok   practice: immediate feedback
+ok   practice: explanation shown
+ok   cross-course practice refused (published question, not entitled)
+ok   server refuses it (42501)
+ok   /mock-tests/ lists both mocks
+ok   course-linked mock: attempt started
+ok   questions in the owner's order
+ok   no explanation/key on the running attempt page
+ok   before 120 s: nothing on the server yet (IndexedDB only)
+...  waiting 130 s for the periodic checkpoint (D21)
+ok   120-second autosave stored the snapshot on the server
+ok   resume after reload keeps the answers
+ok   scored by the configured rules (+2, −0.5, 0)
+ok   DB: 1 right, 1 wrong, 1 blank → 1.50
+ok   solutions shown (on_submit rule)
+ok   attempt limit reached: no new start
+ok   server refuses a new attempt (limit)
+...  waiting for the 1-minute deadline
+ok   time up: the page submitted by itself
+ok   owner-release: result hidden
+ok   owner-release: no score shown
+ok   DB: finalized no later than the server deadline
+ok   late checkpoint ignored; no score or key leaks
+ok   finished attempt: no key before release
+ok   /blog/ lists the published post only
+ok   post detail
+ok   unpublished post: 404
+ok   My Mock Tests: course-linked + standalone
+ok   student refused: GET /api/admin/mocks
+ok   student refused: GET /api/admin/mocks/546a3dc3-fbbe-4747-8f4e-35ffc3ff0eaf
+ok   student refused: GET /api/admin/practice?chapterId=bcaea53c-cced-49e4-b9aa-93e6988eb0e7
+ok   student refused: GET /api/admin/blog
+ok   student refused: GET /api/admin/students/00000000-0000-4000-8000-000000000000/mocks
+ok   student refused: POST release
+ok   student refused: POST practice
+ok   student1: no script errors
+student1: all checks passed

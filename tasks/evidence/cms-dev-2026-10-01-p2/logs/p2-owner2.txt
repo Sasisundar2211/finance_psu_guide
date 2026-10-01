@@ -1,0 +1,5 @@
+ok   DB: owner released mock B results
+ok   owner page shows the release
+ok   DB: standalone access revoked
+ok   owner2: no script errors
+owner2: all checks passed

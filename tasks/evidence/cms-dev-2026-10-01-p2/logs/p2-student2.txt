@@ -1,0 +1,7 @@
+ok   released: score visible (1 right of 2)
+ok   solutions stay hidden ('never')
+ok   no key in the released result (solutions never)
+ok   revoked: the test is no longer available to take
+ok   revoked: server refuses a new attempt
+ok   student2: no script errors
+student2: all checks passed

@@ -1,0 +1,10 @@
+ok   DB: mock B standalone, priced ₹99, published
+ok   public /api/mock-tests lists mock B (edge cache ≤ 90 s)
+ok   public catalogue carries no keys or questions
+ok   DB: blog edited, published; second post published then unpublished
+ok   DB: standalone access revoked with its reason
+ok   DB: standalone access granted again for the student journey
+ok   audit: grant, revoke, grant
+ok   DB: course still published
+ok   owner1: no script errors
+owner1b: all checks passed

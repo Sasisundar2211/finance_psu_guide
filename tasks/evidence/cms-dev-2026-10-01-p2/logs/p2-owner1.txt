@@ -1,0 +1,15 @@
+ok   owner: CMS tabs visible
+ok   DB: three practice questions saved unpublished on the chapter
+ok   DB: chapter association
+ok   DB: practice edited (version 2)
+ok   DB: published, archived (not deleted), never-published draft deleted
+ok   DB: a published question on a chapter outside the course
+ok   practice: no script errors
+ok   DB: mock A created with every rule
+ok   DB: mock A linked to the course
+ok   DB: three questions, reordered
+ok   DB: question edited
+ok   DB: rules edited
+ok   DB: unpublished
+ok   DB: published again
+FAIL DB: mock B standalone, priced ₹99, published (got: true/owner_release/never/9900/true)
