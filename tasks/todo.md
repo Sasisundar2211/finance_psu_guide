@@ -32,6 +32,40 @@ Order: A docs → B CMS C0–C7 → C cms-dev owner journey → D D32 (0011) →
 - [x] **P1 (2026-10-01) — real cms-dev owner journey** PASS (owner + student, real Worker/Neon/R2); fixed list-route
       router defect (`b88bf8f`); deploy order enforced (`749c712`). Evidence: `tasks/evidence/cms-dev-2026-10-01-p1/`.
 
+## Release phases (client directive 2026-10-01) — P2 is ONE phase, split only for implementation
+
+**P2 passes only when BOTH the owner authoring and the student consumption journeys work on cms-dev.**
+Migration numbering in force (2026-09-30 plan): **0009** practice/mocks/blog · **0010** Razorpay · **0011** D32.
+(The older C-slice numbering further down — 0009 pricing, 0010 questions/mocks, 0011 access/blog — is
+superseded: pricing and access shipped in 0008.)
+
+- [ ] **P2a — migration 0009 + owner authoring/persistence** (REQ-CMS-05, 06, 07, 08; D23, D25.2 item 4)
+  - [ ] Practice MCQ authoring/persistence (per chapter; options, correct answer, explanation; publish/unpublish; delete/archive)
+  - [ ] Mock Test authoring/persistence (rules, questions + order, attempts, result/solution visibility, price plans, publish, course links)
+  - [ ] Blog authoring/persistence (create, edit, publish/unpublish)
+  - [ ] migration 0009 (+ rollback, up/down/up, SQL tests)
+- [ ] **P2b — student-facing experience** (REQ-WEB-03/04/05, REQ-DASH-02/03, REQ-COURSE-01/04/05, REQ-MOCK-01/02/04/05; D21, D22.1, D23)
+  - [ ] `/courses/` catalogue + course detail (name, description, price/validity from the DB)
+  - [ ] student library navigation: course → subject/book → chapter/topic, resources by type (incl. Study Material), entitlement-checked
+  - [ ] Practice MCQ student experience (immediate feedback + explanation; no mock key leakage)
+  - [ ] `/mock-tests/` listing + mock-test detail (course-linked + standalone, price, entitlement state)
+  - [ ] attempt start/resume, answer save/autosave (IndexedDB + server checkpoint), submit, scoring/results, visibility rules, attempt limit
+  - [ ] `/blog/` listing + post detail (unpublished → 404)
+  - [ ] dashboard: My Courses and My Mock Tests link to the real pages
+- [ ] **P2 gate**: local (vitest, SQL, guards, build, API, browser, 0009 up/down/up) → STOP for approval → dev apply 0009 → cms-dev deploy → hosted owner + student journeys
+
+## P6 — production integration (existing phase; items placed here 2026-10-01)
+- [ ] **D29 previous-paper importer**: Drive dry-run; byte verification; idempotent import; no invented metadata;
+      owner-entered metadata preserved; R2 upload; DB metadata creation; reconciliation counts/bytes; zero-failure
+      report; production execution only with explicit production approval.
+- [ ] Production dry-run / reconciliation / import of previous papers (needs the importer above)
+- [ ] Production runbook/docs correction (production-integration blockers, resolve before P6):
+  - docs bodies still describe Supabase where the implementation uses Neon (D31 added only banners)
+  - obsolete `supabase db push` production instructions (DEPLOYMENT.md)
+  - obsolete OCI/SSH `.github/workflows/nightly-backup.yml` (D18 removed the VPS)
+  - conflicting migration-number references (resolved above for 0009–0011; old C-slice list kept only as history)
+- [ ] Production deployment workflow + production `wrangler.toml` environment/config (none in repo yet)
+
 ## D–H (after the CMS gate)
 - [ ] D32 rev 4 → migration **0011** test-first (T-1…T-11, mutations T-12, hosted T-12); widened P-3 parser; vitest failure reporting
 - [ ] k6 `noCookiesReset: true`; tiny LOCAL readers run (401 = 0, cookie persists, 8/8 refusals, users deleted)
