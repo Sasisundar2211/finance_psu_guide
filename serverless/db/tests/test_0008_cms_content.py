@@ -12,6 +12,7 @@ from pathlib import Path
 
 import psycopg
 
+from rollback_support import rewind, unwind
 from test_owner_cms import CmsTestCase
 from test_profiles_session import OWNER, OWNER_PW, _dsn
 
@@ -605,6 +606,7 @@ class Rollback0008Tests(CmsTestCase):
         owner = self.login(owner=True)
         _, chapter = self.tree(owner)
         legacy = self.draft(owner, chapter["id"])  # made through the 0003 path: still compatible
+        later = unwind(self.run_as_owner, "0008")  # newer migrations depend on 0008: roll them back first
         self.run_as_owner(DOWN)
         self.assertEqual(self.present(), (False, False))
         # 0003/0004/0007 behave exactly as before 0008.
@@ -621,6 +623,7 @@ class Rollback0008Tests(CmsTestCase):
             self.assertEqual(c.execute("SELECT count(*) FROM cms.assets WHERE current_object_id IS NULL").fetchone()[0], 0,
                              "re-apply backfills a version row for every existing file")
         self.assertIsNotNone(legacy)
+        rewind(self.run_as_owner, later)
 
 
 class Rollback0008RefusalTests(Rollback0008Tests):

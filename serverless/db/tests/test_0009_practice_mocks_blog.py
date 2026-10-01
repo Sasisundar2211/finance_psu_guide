@@ -18,6 +18,7 @@ from pathlib import Path
 
 import psycopg
 
+from rollback_support import rewind, unwind
 from test_0008_cms_content import C0Case
 from test_profiles_session import OWNER, OWNER_PW, _dsn
 
@@ -565,6 +566,7 @@ class Rollback0009Tests(LearnCase):
 
     def test_down_then_up_on_a_fresh_apply(self):
         self.assertEqual(self.present(), (True, True))
+        later = unwind(self.run_as_owner, "0009")  # 0010 depends on 0009: roll it back first
         self.run_as_owner(DOWN)
         self.assertEqual(self.present(), (False, False))
         course, _, _ = self.outline()   # 0008 still works without 0009
@@ -573,6 +575,7 @@ class Rollback0009Tests(LearnCase):
             self.run_as_owner(DOWN)  # nothing to roll back
         self.run_as_owner(UP)
         self.assertEqual(self.present(), (True, True))
+        rewind(self.run_as_owner, later)
 
 
 class Rollback0009RefusalTests(Rollback0009Tests):
