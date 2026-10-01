@@ -1,0 +1,7 @@
+ok   owner: /admin/ tabs visible again
+ok   DB: course still published
+ok   DB: resources/paper state unchanged
+ok   DB: student access still active
+ok   DB: unpublished Entitled draft with a stored file
+ok   owner_recheck: no script errors
+owner_recheck: all checks passed

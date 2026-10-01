@@ -1,0 +1,4 @@
+ok   student: unpublished Entitled draft refused
+ok   student: draft not listed as readable
+ok   anonymous: draft refused
+student_unpublished: all checks passed

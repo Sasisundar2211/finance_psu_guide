@@ -1,0 +1,15 @@
+ok   DB: object row has the uploaded size
+ok   R2: owner preview serves the uploaded PDF
+ok   publish needs rights confirmation
+ok   published
+ok   DB: published
+ok   replacement needs rights re-confirmation
+ok   replacement succeeded
+ok   DB: old version kept, one current
+ok   DB: stays published after replacement
+ok   R2: preview now serves the replacement
+ok   DB: unpublished
+ok   DB: archived
+ok   DB: never-published draft deleted
+ok   DB: republished for student checks
+FAIL resources: no script errors (got: 9)

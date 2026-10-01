@@ -1,0 +1,11 @@
+ok   short search refused next to the field
+ok   student access view
+ok   grant without course/reason refused
+ok   DB: owner grant, no end date
+ok   DB: end date changed
+ok   DB: revoked with its reason
+ok   shown as revoked
+ok   DB: re-granted (active) for the student checks
+ok   audit: grant, adjust, revoke, re-grant recorded
+ok   students: no script errors
+students: all checks passed

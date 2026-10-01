@@ -10,7 +10,7 @@ Accounts (both permanent, created by normal signup + email verification; never d
 The client typed every password by hand in the headed browser; the automation never read one.
 
 Script: `serverless/test/hosted/p1-owner.browse.sh` (exact text/xpath selectors; read-only SQL checks through
-the guarded `q.py`). Run tag `10011228`. Logs: `logs/`.
+the guarded `q.py`). Run tag `10011228`. Logs: `logs/*.txt`.
 
 | Section | Signed in as | Result |
 |---|---|---|

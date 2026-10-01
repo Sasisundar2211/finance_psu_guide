@@ -1,0 +1,5 @@
+ok   non-PDF refused next to the file field
+ok   DB: 3 types stored, unpublished + Entitled
+ok   DB: refused non-PDF stored nothing
+ok   DB: object row has the uploaded size
+FAIL R2: owner preview serves the uploaded PDF (got: )

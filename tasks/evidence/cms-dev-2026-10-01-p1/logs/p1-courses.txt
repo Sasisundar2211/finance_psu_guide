@@ -1,0 +1,10 @@
+ok   owner sees the CMS tabs
+ok   course created
+ok   DB: course stored unpublished
+ok   details saved
+ok   DB: course edit stored
+ok   DB: one plan (double submit), 180 days, ₹499
+ok   DB: subject + 2 chapters, reorder stored
+ok   DB: subject linked to course
+ok   DB: course published
+FAIL public catalogue lists the published course (short edge cache) (got: 0)

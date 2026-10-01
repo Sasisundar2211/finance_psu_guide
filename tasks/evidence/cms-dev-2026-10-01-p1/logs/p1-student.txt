@@ -1,0 +1,13 @@
+ok   student: entitled notes listed as readable
+ok   student: entitled notes open (current replacement file, real R2)
+ok   student: Public paper opens
+ok   student: archived summary refused
+ok   student refused: GET /api/admin/catalog
+ok   student refused: GET /api/admin/students?q=hardinmr96
+ok   student refused: GET /api/admin/resources/4992c7f1-e634-4bf0-82ca-dddb26c335d7/versions
+ok   student refused: GET /api/admin/assets/4992c7f1-e634-4bf0-82ca-dddb26c335d7/preview
+ok   student refused: POST /api/admin/courses
+ok   student: owner page shows no CMS tabs
+ok   DB: student write created nothing
+ok   student: no script errors
+student: all checks passed

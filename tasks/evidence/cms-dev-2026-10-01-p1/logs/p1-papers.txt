@@ -1,0 +1,10 @@
+ok   bad year shown next to the field
+ok   DB: name-only paper, nothing invented, unpublished + Entitled
+ok   R2: paper stored and previewable
+ok   DB: details + Public access saved
+ok   DB: paper published
+ok   DB: paper added to the course
+ok   course shown on the paper row
+ok   Public paper opens without login (real R2)
+ok   papers: no script errors
+papers: all checks passed
