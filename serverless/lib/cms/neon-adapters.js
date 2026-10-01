@@ -32,11 +32,15 @@ const PSU09_TEXT = Object.freeze({
   INVALID_STATUS: "Invalid status.",
   INVALID_KIND: "Invalid item type.",
   QUERY_TOO_SHORT: "Type at least 2 characters of the e-mail or name.",
+  ARCHIVE_INSTEAD: "This was published before, so it cannot be deleted. Unpublish or archive it instead.",
+  NO_QUESTIONS: "Add at least one question before publishing.",
+  MOCK_HAS_ATTEMPTS: "Students have already taken this test, so its questions, options and answers are locked. You can still fix wording.",
+  INVALID_INPUT: "Invalid input.",
   REASON_REQUIRED: "Give a short reason (3–500 characters).",
   INVALID_EXPIRY: "The end date must be in the future.",
 });
 const PSU09_INPUT = new Set(["ATTEST_REQUIRED", "INVALID_ORDER", "INVALID_STATUS", "INVALID_KIND",
-  "QUERY_TOO_SHORT", "REASON_REQUIRED", "INVALID_EXPIRY"]);
+  "QUERY_TOO_SHORT", "REASON_REQUIRED", "INVALID_EXPIRY", "INVALID_INPUT"]);
 
 /** Postgres error → CmsError (SQLSTATEs defined by migrations 0003/0008). Unknown → rethrow (500). */
 export function mapDbError(err) {
@@ -196,6 +200,38 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     publicCatalog: () => call("cms_public_catalog", [], { proof: false }),
     publicImage: (id) => call("cms_public_image", [id], { proof: false }),
     publicAssetKey: (id) => call("cms_public_asset_key", [id], { proof: false }),
+
+    // ---- 0009: practice MCQs, mock tests, blog (the SQL functions re-check everything)
+    practiceList: (chapterId) => call("cms_practice_list", [chapterId]),
+    createPractice: (q) => call("cms_create_practice", [JSON.stringify(q)]),
+    updatePractice: (id, version, q) => call("cms_update_practice", [id, version, JSON.stringify(q)]),
+    setPracticeState: (id, version, state) => call("cms_set_practice_state", [id, version, state]),
+    deletePractice: (id, version) => call("cms_delete_practice", [id, version]),
+    mockList: () => call("cms_mock_list"),
+    getMock: (id) => call("cms_admin_mock", [id]),
+    createMock: (m) => call("cms_create_mock", [JSON.stringify(m)]),
+    updateMock: (id, version, m) => call("cms_update_mock", [id, version, JSON.stringify(m)]),
+    setMockStatus: (id, version, status) => call("cms_set_mock_status", [id, version, status]),
+    setMockCourses: (id, ids) => call("cms_set_mock_courses", [id, JSON.stringify(ids)]),
+    releaseMockResults: (id, version) => call("cms_release_mock_results", [id, version]),
+    addMockQuestion: (mockId, q) => call("cms_add_mock_question", [mockId, JSON.stringify(q)]),
+    updateMockQuestion: (id, q) => call("cms_update_mock_question", [id, JSON.stringify(q)]),
+    deleteMockQuestion: (id) => call("cms_delete_mock_question", [id]),
+    reorderMockQuestions: (mockId, ids) => call("cms_reorder_mock_questions", [mockId, JSON.stringify(ids)]),
+    createMockPlan: (mockId, plan) => call("cms_create_mock_plan", [mockId, JSON.stringify(plan)]),
+    updateMockPlan: (id, version, plan) => call("cms_update_mock_plan", [id, version, JSON.stringify(plan)]),
+    setMockPlanArchived: (id, version, archived) => call("cms_set_mock_plan_archived", [id, version, archived]),
+    studentMockAccess: (studentId) => call("cms_student_mock_access", [studentId]),
+    grantMockAccess: (studentId, a) => call("cms_grant_mock_access", [studentId, a.mockId, a.expiresAt, a.reason]),
+    revokeMockAccess: (studentId, a) => call("cms_revoke_mock_access", [studentId, a.mockId, a.reason]),
+    blogList: () => call("cms_blog_list"),
+    createBlog: (b) => call("cms_create_blog", [JSON.stringify(b)]),
+    updateBlog: (id, version, b) => call("cms_update_blog", [id, version, JSON.stringify(b)]),
+    setBlogStatus: (id, version, status) => call("cms_set_blog_status", [id, version, status]),
+    deleteBlog: (id, version) => call("cms_delete_blog", [id, version]),
+    publicMocks: () => call("cms_public_mocks", [], { proof: false }),
+    publicBlogList: () => call("cms_public_blog_list", [], { proof: false }),
+    publicBlogPost: (slug) => call("cms_public_blog_post", [slug], { proof: false }),
   };
 
   return { identity, db, r2: createR2Adapter(env) };

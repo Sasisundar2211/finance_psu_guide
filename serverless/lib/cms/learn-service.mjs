@@ -1,0 +1,155 @@
+// Owner + public service methods for practice MCQs, mock tests and the blog (migration 0009).
+// Mixed into createCmsService (service.mjs). Every owner method authorizes first (`owner`),
+// validates second, and the SQL function re-checks owner + current session in its transaction.
+// Student practice/mock calls do NOT pass through here: they are Data API RPCs (D18.2).
+import { CmsError, uuid } from './validation.mjs';
+import {
+  BLOG_STATUSES, MOCK_STATUSES, PRACTICE_STATES, blogInput, idList, mcqInput, mockAccessInput, mockInput,
+  slugOf, stateInput, versionOf,
+} from './learn-validation.mjs';
+import { planInput } from './validation.mjs';
+
+const need = (db, name) => {
+  if (typeof db[name] !== 'function') throw new CmsError('NOT_CONFIGURED', 503, 'CMS must be configured');
+  return db[name];
+};
+
+export function learnMethods(owner, db) {
+  const call = (name, ...args) => need(db, name)(...args);
+  return {
+    // ---- practice (REQ-CMS-05)
+    async practiceList(request, chapterId) {
+      await owner(request);
+      return call('practiceList', uuid(chapterId, 'chapterId'));
+    },
+    async createPractice(request, raw) {
+      await owner(request);
+      return call('createPractice', mcqInput(raw, { kind: 'practice' }));
+    },
+    async updatePractice(request, id, raw) {
+      await owner(request);
+      return call('updatePractice', uuid(id), versionOf(raw), mcqInput(raw, { kind: 'practice', partial: true }));
+    },
+    async setPracticeState(request, id, raw) {
+      await owner(request);
+      const s = stateInput(raw, PRACTICE_STATES, 'state');
+      return call('setPracticeState', uuid(id), s.version, s.value);
+    },
+    async deletePractice(request, id, versionText) {
+      await owner(request);
+      return call('deletePractice', uuid(id), versionOf({ version: Number(versionText) }));
+    },
+
+    // ---- mock tests (REQ-CMS-06/07, D25.2 item 4)
+    async mockList(request) {
+      await owner(request);
+      return call('mockList');
+    },
+    async getMock(request, id) {
+      await owner(request);
+      return call('getMock', uuid(id));
+    },
+    async createMock(request, raw) {
+      await owner(request);
+      return call('createMock', mockInput(raw));
+    },
+    async updateMock(request, id, raw) {
+      await owner(request);
+      const v = versionOf(raw);
+      const { version: _v, ...rest } = raw;
+      return call('updateMock', uuid(id), v, mockInput(rest, true));
+    },
+    async setMockStatus(request, id, raw) {
+      await owner(request);
+      const s = stateInput(raw, MOCK_STATUSES);
+      return call('setMockStatus', uuid(id), s.version, s.value);
+    },
+    async setMockCourses(request, id, raw) {
+      await owner(request);
+      return call('setMockCourses', uuid(id), idList(raw?.courseIds, 'courseIds'));
+    },
+    async releaseMockResults(request, id, raw) {
+      await owner(request);
+      return call('releaseMockResults', uuid(id), versionOf(raw));
+    },
+    async addMockQuestion(request, mockId, raw) {
+      await owner(request);
+      return call('addMockQuestion', uuid(mockId, 'mockId'), mcqInput(raw, { kind: 'mock' }));
+    },
+    async updateMockQuestion(request, id, raw) {
+      await owner(request);
+      return call('updateMockQuestion', uuid(id), mcqInput(raw, { kind: 'mock', partial: true }));
+    },
+    async deleteMockQuestion(request, id) {
+      await owner(request);
+      return call('deleteMockQuestion', uuid(id));
+    },
+    async reorderMockQuestions(request, mockId, raw) {
+      await owner(request);
+      return call('reorderMockQuestions', uuid(mockId, 'mockId'), idList(raw?.ids));
+    },
+    async createMockPlan(request, mockId, raw) {
+      await owner(request);
+      return call('createMockPlan', uuid(mockId, 'mockId'), planInput(raw));
+    },
+    async updateMockPlan(request, id, raw) {
+      await owner(request);
+      return call('updateMockPlan', uuid(id), versionOf(raw), planInput(raw, true));
+    },
+    async setMockPlanArchived(request, id, raw) {
+      await owner(request);
+      if (typeof raw?.archived !== 'boolean') throw new CmsError('INVALID_INPUT', 422, 'Invalid archived flag');
+      return call('setMockPlanArchived', uuid(id), versionOf(raw), raw.archived);
+    },
+    async studentMockAccess(request, studentId) {
+      await owner(request);
+      return call('studentMockAccess', uuid(studentId, 'studentId'));
+    },
+    async changeMockAccess(request, studentId, raw) {
+      await owner(request);
+      const sid = uuid(studentId, 'studentId');
+      const a = mockAccessInput(raw);
+      return a.action === 'grant' ? call('grantMockAccess', sid, a) : call('revokeMockAccess', sid, a);
+    },
+
+    // ---- blog (REQ-WEB-05, REQ-CMS-08)
+    async blogList(request) {
+      await owner(request);
+      return call('blogList');
+    },
+    async createBlog(request, raw) {
+      await owner(request);
+      return call('createBlog', blogInput(raw));
+    },
+    async updateBlog(request, id, raw) {
+      await owner(request);
+      const v = versionOf(raw);
+      const { version: _v, ...rest } = raw;
+      return call('updateBlog', uuid(id), v, blogInput(rest, true));
+    },
+    async setBlogStatus(request, id, raw) {
+      await owner(request);
+      const s = stateInput(raw, BLOG_STATUSES);
+      return call('setBlogStatus', uuid(id), s.version, s.value);
+    },
+    async deleteBlog(request, id, versionText) {
+      await owner(request);
+      return call('deleteBlog', uuid(id), versionOf({ version: Number(versionText) }));
+    },
+
+    // ---- public (no session; D22.1 edge cache). A missing post is a 404 (never cached).
+    async publicMocks() {
+      const out = await call('publicMocks');
+      return { mocks: Array.isArray(out?.mocks) ? out.mocks : [] };
+    },
+    async publicBlogList() {
+      const out = await call('publicBlogList');
+      return Array.isArray(out) ? out : [];
+    },
+    async publicBlogPost(slug) {
+      const post = await call('publicBlogPost', slugOf(slug));
+      if (!post) throw new CmsError('NOT_FOUND', 404, 'Not found');
+      return post;
+    },
+  };
+}

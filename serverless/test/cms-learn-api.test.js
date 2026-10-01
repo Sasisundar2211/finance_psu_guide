@@ -1,0 +1,197 @@
+// P2a: owner + public Worker routes for practice MCQs, mock tests and the blog (migration 0009;
+// REQ-CMS-05/06/07/08, REQ-WEB-05, D22.1, D23, D25.2 item 4). Real adapters + router + service;
+// only the network edges are stubbed (Neon Auth get-session, SQL, edge cache). The database rules
+// themselves are proven in db/tests/test_0009_practice_mocks_blog.py.
+import { describe, expect, it, vi } from "vitest";
+import { handleCms } from "../lib/cms/handler.js";
+
+const ORIGIN = "https://phase9-dev.finance-psu-guide.pages.dev";
+const U = "11111111-1111-4111-8111-111111111111";
+const S = "22222222-2222-4222-8222-222222222222";
+const N = "33333333-3333-4333-8333-333333333333";
+const Q = "44444444-4444-4444-8444-444444444444";
+const CH = "55555555-5555-4555-8555-555555555555";
+const C = "66666666-6666-4666-8666-666666666666";
+const M = "77777777-7777-4777-8777-777777777777";
+const SESSION = { user: { id: U }, session: { id: S, userId: U } };
+
+function setup({ results = {}, cache } = {}) {
+  const calls = [];
+  const sql = vi.fn(async (text, params) => {
+    const fn = /app_private\.(\w+)\(/.exec(text)[1];
+    calls.push({ fn, params });
+    const r = fn in results ? results[fn] : fn === "cms_actor" ? U : {};
+    if (r instanceof Error) throw r;
+    return [{ r: typeof r === "function" ? r(params) : r }];
+  });
+  const env = { CMS_BUCKET: {}, CMS_R2_PREFIX: "dev" };
+  const deps = { sql, fetchSession: vi.fn(async () => SESSION), cache, waitUntil: () => {} };
+  const send = (path, { method = "GET", body, type, nonce = N, origin = ORIGIN } = {}) => {
+    const headers = new Headers({ cookie: "__Secure-neon-auth.session_token=tok.sig" });
+    if (nonce) headers.set("x-psu-session", nonce);
+    if (origin) headers.set("origin", origin);
+    if (type) headers.set("content-type", type);
+    return handleCms(new Request(ORIGIN + path, { method, headers, body }), env, deps);
+  };
+  return { calls, send, fns: () => calls.map((c) => c.fn), params: (fn) => calls.find((c) => c.fn === fn)?.params };
+}
+const dbErr = (code, message = "x") => Object.assign(new Error(message), { code });
+const J = (method, body) => ({ method, type: "application/json", body: JSON.stringify(body) });
+const MCQ = { stem: "What is goodwill?", options: ["A", "B", "C", "D"], correctIndex: 1, explanation: "Because." };
+const RULES = { title: "Mock 1", classification: "exam-wise", durationMinutes: 30, marksCorrect: 2, negativeMarks: 0.5,
+  unansweredMarks: 0, maxAttempts: 2, resultVisibility: "on_submit", solutionVisibility: "never", closeAt: null };
+
+const OWNER_ROUTES = [
+  ["GET", `/api/admin/practice?chapterId=${CH}`],
+  ["POST", "/api/admin/practice", { chapterId: CH, ...MCQ }],
+  ["PATCH", `/api/admin/practice/${Q}`, { version: 1, stem: "Edited stem" }],
+  ["POST", `/api/admin/practice/${Q}/state`, { version: 1, state: "published" }],
+  ["DELETE", `/api/admin/practice/${Q}?version=1`],
+  ["GET", "/api/admin/mocks"],
+  ["POST", "/api/admin/mocks", RULES],
+  ["GET", `/api/admin/mocks/${M}`],
+  ["PATCH", `/api/admin/mocks/${M}`, { version: 1, durationMinutes: 45 }],
+  ["POST", `/api/admin/mocks/${M}/status`, { version: 1, status: "published" }],
+  ["POST", `/api/admin/mocks/${M}/courses`, { courseIds: [C] }],
+  ["POST", `/api/admin/mocks/${M}/release`, { version: 1 }],
+  ["POST", `/api/admin/mocks/${M}/questions`, MCQ],
+  ["POST", `/api/admin/mocks/${M}/questions/order`, { ids: [Q] }],
+  ["PATCH", `/api/admin/mock-questions/${Q}`, { stem: "Fixed" }],
+  ["DELETE", `/api/admin/mock-questions/${Q}`],
+  ["POST", `/api/admin/mocks/${M}/plans`, { validityDays: 30, pricePaise: 9900, onSale: true }],
+  ["PATCH", `/api/admin/mock-plans/${Q}`, { version: 1, pricePaise: 19900 }],
+  ["POST", `/api/admin/mock-plans/${Q}/archive`, { version: 1, archived: true }],
+  ["GET", `/api/admin/students/${U}/mocks`],
+  ["POST", `/api/admin/students/${U}/mock-access`, { action: "grant", mockId: M, reason: "Topper" }],
+  ["GET", "/api/admin/blog"],
+  ["POST", "/api/admin/blog", { title: "T", slug: "t", body: "B" }],
+  ["PATCH", `/api/admin/blog/${Q}`, { version: 1, title: "T2" }],
+  ["POST", `/api/admin/blog/${Q}/status`, { version: 1, status: "published" }],
+  ["DELETE", `/api/admin/blog/${Q}?version=1`],
+];
+
+describe("owner gate on every 0009 owner route", () => {
+  it.each(OWNER_ROUTES)("%s %s → a student gets 403 and only the owner check runs", async (method, path, body) => {
+    const t = setup({ results: { cms_actor: dbErr("42501") } });
+    const res = await t.send(path, body ? J(method, body) : { method });
+    expect(res.status).toBe(403);
+    expect(t.fns()).toEqual(["cms_actor"]);
+  });
+
+  it.each(OWNER_ROUTES)("%s %s → no session nonce is 401 before any SQL", async (method, path, body) => {
+    const t = setup();
+    const res = await t.send(path, { ...(body ? J(method, body) : { method }), nonce: null });
+    expect(res.status).toBe(401);
+    expect(t.calls).toEqual([]);
+  });
+
+  it.each(OWNER_ROUTES.filter(([m]) => m !== "GET"))("%s %s → a cross-site write is refused (403) before any SQL", async (method, path, body) => {
+    const t = setup();
+    const res = await t.send(path, { ...(body ? J(method, body) : { method }), origin: "https://evil.example" });
+    expect(res.status).toBe(403);
+    expect(t.calls).toEqual([]);
+  });
+});
+
+describe("owner practice / mock / blog mapping", () => {
+  it("practice create → 201 with the validated question; list answers the array", async () => {
+    const t = setup({ results: { cms_create_practice: (p) => ({ id: Q, ...JSON.parse(p[3]) }), cms_practice_list: [] } });
+    const res = await t.send("/api/admin/practice", J("POST", { chapterId: CH, ...MCQ, stem: "  What is goodwill?  " }));
+    expect(res.status).toBe(201);
+    expect(JSON.parse(t.params("cms_create_practice")[3])).toEqual({ chapterId: CH, ...MCQ });
+    const list = await t.send(`/api/admin/practice?chapterId=${CH}`);
+    expect(await list.json()).toEqual([]);
+  });
+
+  it.each([
+    [{ ...MCQ, options: ["only"] }], [{ ...MCQ, options: ["a", " "] }], [{ ...MCQ, correctIndex: 4 }],
+    [{ ...MCQ, explanation: "" }], [{ ...MCQ, stem: "ab" }], [{ ...MCQ, chapterId: "nope" }],
+  ])("invalid practice question is a 422 before any content SQL (%#)", async (bad) => {
+    const t = setup();
+    const res = await t.send("/api/admin/practice", J("POST", { chapterId: CH, ...bad }));
+    expect(res.status).toBe(422);
+    expect(t.fns()).toEqual(["cms_actor"]);
+  });
+
+  it("mock create passes every per-test rule; invalid rules are 422", async () => {
+    const t = setup({ results: { cms_create_mock: (p) => ({ id: M, ...JSON.parse(p[3]) }) } });
+    expect((await t.send("/api/admin/mocks", J("POST", { ...RULES, courseIds: [C] }))).status).toBe(201);
+    expect(JSON.parse(t.params("cms_create_mock")[3])).toEqual({ ...RULES, description: "", courseIds: [C] });
+    for (const bad of [{ durationMinutes: 0 }, { marksCorrect: 0 }, { negativeMarks: -1 }, { maxAttempts: 0 },
+                       { resultVisibility: "x" }, { solutionVisibility: "after_close", closeAt: null }, { marksCorrect: 0.333 }]) {
+      const u = setup();
+      expect((await u.send("/api/admin/mocks", J("POST", { ...RULES, ...bad }))).status, JSON.stringify(bad)).toBe(422);
+    }
+  });
+
+  it("mock edit sends the id, the version and only the changed fields", async () => {
+    const t = setup({ results: { cms_update_mock: {} } });
+    expect((await t.send(`/api/admin/mocks/${M}`, J("PATCH", { version: 3, durationMinutes: 45, maxAttempts: null }))).status).toBe(200);
+    expect(t.params("cms_update_mock").slice(3)).toEqual([M, 3, JSON.stringify({ durationMinutes: 45, maxAttempts: null })]);
+    const u = setup();
+    expect((await u.send(`/api/admin/mocks/${M}`, J("PATCH", { durationMinutes: 45 }))).status).toBe(422);  // no version
+  });
+
+  it("locked questions surface as a 409 with a plain message", async () => {
+    const t = setup({ results: { cms_add_mock_question: dbErr("PSU09", "MOCK_HAS_ATTEMPTS") } });
+    const res = await t.send(`/api/admin/mocks/${M}/questions`, J("POST", MCQ));
+    expect(res.status).toBe(409);
+    expect((await res.json()).message).toMatch(/already taken this test/);
+  });
+
+  it("blog slug must be lowercase-dash; delete passes the version from the query", async () => {
+    for (const slug of ["Has Space", "UPPER", "-x", "a/b"]) {
+      const t = setup();
+      expect((await t.send("/api/admin/blog", J("POST", { title: "T", slug, body: "B" }))).status, slug).toBe(422);
+    }
+    const t = setup({ results: { cms_delete_blog: { deleted: true } } });
+    expect((await t.send(`/api/admin/blog/${Q}?version=4`, { method: "DELETE" })).status).toBe(200);
+    expect(t.params("cms_delete_blog").slice(3)).toEqual([Q, 4]);
+  });
+
+  it("mock access grant/revoke need a reason and a mock id", async () => {
+    const t = setup({ results: { cms_grant_mock_access: {} } });
+    expect((await t.send(`/api/admin/students/${U}/mock-access`, J("POST", { action: "grant", mockId: M, reason: "Topper" }))).status).toBe(200);
+    expect(t.params("cms_grant_mock_access").slice(3)).toEqual([U, M, null, "Topper"]);
+    const u = setup();
+    expect((await u.send(`/api/admin/students/${U}/mock-access`, J("POST", { action: "grant", mockId: M, reason: "x" }))).status).toBe(422);
+  });
+});
+
+describe("public mock-test and blog reads (D22.1)", () => {
+  function memoryCache() {
+    const store = new Map();
+    return { store, match: vi.fn(async (k) => store.get(k.url)?.clone()), put: vi.fn(async (k, r) => { store.set(k.url, r); }) };
+  }
+
+  it("GET /api/mock-tests is public, short-cached and needs no session", async () => {
+    const cache = memoryCache();
+    const t = setup({ cache, results: { cms_public_mocks: { mocks: [{ id: M, title: "Mock 1" }] } } });
+    const res = await t.send("/api/mock-tests", { nonce: null });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("public, max-age=30, s-maxage=60");
+    expect(await res.json()).toEqual({ mocks: [{ id: M, title: "Mock 1" }] });
+    expect(t.fns()).toEqual(["cms_public_mocks"]);
+    const again = await t.send("/api/mock-tests", { nonce: null });
+    expect(again.headers.get("x-psu-cache")).toBe("hit");
+    expect(t.fns()).toEqual(["cms_public_mocks"]);
+  });
+
+  it("GET /api/blog/<slug>: a published post; an unknown or unpublished slug is 404 and never cached", async () => {
+    const cache = memoryCache();
+    const t = setup({ cache, results: { cms_public_blog_post: (p) => (p[0] === "aai-2026" ? { slug: "aai-2026", body: "B" } : null) } });
+    expect((await t.send("/api/blog/aai-2026", { nonce: null })).status).toBe(200);
+    const miss = await t.send("/api/blog/unpublished-one", { nonce: null });
+    expect(miss.status).toBe(404);
+    expect(miss.headers.get("cache-control")).toBe("private, no-store, max-age=0");
+    expect(cache.store.has(`${ORIGIN}/api/blog/unpublished-one`)).toBe(false);
+    const n = t.calls.length;
+    expect((await t.send("/api/blog/Bad%20Slug", { nonce: null })).status).toBe(404);
+    expect(t.calls.length).toBe(n);  // refused before any SQL
+  });
+
+  it("GET /api/blog lists published posts", async () => {
+    const t = setup({ results: { cms_public_blog_list: [{ slug: "a", title: "A" }] } });
+    expect(await (await t.send("/api/blog", { nonce: null })).json()).toEqual([{ slug: "a", title: "A" }]);
+  });
+});

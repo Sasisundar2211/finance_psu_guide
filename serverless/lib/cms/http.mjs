@@ -77,6 +77,33 @@ export function createCmsHttp(cms, deps = {}) {
     ['POST', re(`/api/admin/resources/${ID}/restore`), async (r, m) => cms.restoreVersion(r, m[1], await body(r))],
     ['POST', re(`/api/admin/resources/${ID}/archive`), async (r, m) => cms.setAssetArchived(r, m[1], await body(r))],
     ['POST', re(`/api/admin/resources/${ID}/publish`), async (r, m) => cms.publishResource(r, m[1], await body(r))],
+    // 0009: practice MCQs, mock tests, blog (lib/cms/learn-service.mjs)
+    ['GET', re('/api/admin/practice'), (r, m, url) => cms.practiceList(r, url.searchParams.get('chapterId'))],
+    ['POST', re('/api/admin/practice'), async (r) => created(await cms.createPractice(r, await body(r)))],
+    ['PATCH', re(`/api/admin/practice/${ID}`), async (r, m) => cms.updatePractice(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/practice/${ID}/state`), async (r, m) => cms.setPracticeState(r, m[1], await body(r))],
+    ['DELETE', re(`/api/admin/practice/${ID}`), (r, m, url) => cms.deletePractice(r, m[1], url.searchParams.get('version'))],
+    ['GET', re('/api/admin/mocks'), (r) => cms.mockList(r)],
+    ['POST', re('/api/admin/mocks'), async (r) => created(await cms.createMock(r, await body(r)))],
+    ['GET', re(`/api/admin/mocks/${ID}`), (r, m) => cms.getMock(r, m[1])],
+    ['PATCH', re(`/api/admin/mocks/${ID}`), async (r, m) => cms.updateMock(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/mocks/${ID}/status`), async (r, m) => cms.setMockStatus(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/mocks/${ID}/courses`), async (r, m) => cms.setMockCourses(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/mocks/${ID}/release`), async (r, m) => cms.releaseMockResults(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/mocks/${ID}/questions`), async (r, m) => created(await cms.addMockQuestion(r, m[1], await body(r)))],
+    ['POST', re(`/api/admin/mocks/${ID}/questions/order`), async (r, m) => cms.reorderMockQuestions(r, m[1], await body(r))],
+    ['PATCH', re(`/api/admin/mock-questions/${ID}`), async (r, m) => cms.updateMockQuestion(r, m[1], await body(r))],
+    ['DELETE', re(`/api/admin/mock-questions/${ID}`), (r, m) => cms.deleteMockQuestion(r, m[1])],
+    ['POST', re(`/api/admin/mocks/${ID}/plans`), async (r, m) => created(await cms.createMockPlan(r, m[1], await body(r)))],
+    ['PATCH', re(`/api/admin/mock-plans/${ID}`), async (r, m) => cms.updateMockPlan(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/mock-plans/${ID}/archive`), async (r, m) => cms.setMockPlanArchived(r, m[1], await body(r))],
+    ['GET', re(`/api/admin/students/${ID}/mocks`), (r, m) => cms.studentMockAccess(r, m[1])],
+    ['POST', re(`/api/admin/students/${ID}/mock-access`), async (r, m) => cms.changeMockAccess(r, m[1], await body(r))],
+    ['GET', re('/api/admin/blog'), (r) => cms.blogList(r)],
+    ['POST', re('/api/admin/blog'), async (r) => created(await cms.createBlog(r, await body(r)))],
+    ['PATCH', re(`/api/admin/blog/${ID}`), async (r, m) => cms.updateBlog(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/blog/${ID}/status`), async (r, m) => cms.setBlogStatus(r, m[1], await body(r))],
+    ['DELETE', re(`/api/admin/blog/${ID}`), (r, m, url) => cms.deleteBlog(r, m[1], url.searchParams.get('version'))],
     // 0003 draft routes (kept for compatibility; the owner page uses /resources)
     ['POST', re('/api/admin/assets'), async (r) => {
       const u = await upload(r);
@@ -107,6 +134,10 @@ export function createCmsHttp(cms, deps = {}) {
       // ---- public (no session)
       if (method === 'GET' && path === '/api/catalog') return await cachedPublic(request, deps, () => cms.publishedCatalog());
       if (method === 'GET' && path === '/api/courses') return await cachedPublic(request, deps, () => cms.publicCourses());
+      if (method === 'GET' && path === '/api/mock-tests') return await cachedPublic(request, deps, () => cms.publicMocks());
+      if (method === 'GET' && path === '/api/blog') return await cachedPublic(request, deps, () => cms.publicBlogList());
+      const post = path.match(/^\/api\/blog\/([^/]+)$/);
+      if (method === 'GET' && post) return await cachedPublic(request, deps, () => cms.publicBlogPost(post[1]));
       const thumb = path.match(re(`/api/thumbs/${ID}`));
       if (method === 'GET' && thumb) return await cms.thumbnail(thumb[1]);
 

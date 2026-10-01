@@ -3,6 +3,7 @@ import {
   clearanceInput, courseEdit, courseInput, courseStatus, flag, nodeEdit, planInput, reorderInput, resourceEdit, resourceInput,
   rightsInput, safePublicAsset, sha256Hex, studentQuery, uuid, version,
 } from './validation.mjs';
+import { learnMethods } from './learn-service.mjs';
 
 // Ported from the supplied finance_psu_cms_starter/src/service.mjs (2026-09-27);
 // adapters: lib/cms/neon-adapters.js. Changes: r2.keyFor() prefix, File to r2.put.
@@ -36,6 +37,8 @@ export function createCmsService({ identity, db, r2, randomUUID = () => crypto.r
   return {
     // Exposed to HTTP router so authorization runs BEFORE expensive multipart parsing.
     owner,
+    // Practice MCQs, mock tests and the blog (migration 0009): lib/cms/learn-service.mjs.
+    ...learnMethods(owner, db),
     async createCourse(request, raw) {
       const actor = await owner(request);
       return db.createCourse(courseInput(raw), actor.id);
