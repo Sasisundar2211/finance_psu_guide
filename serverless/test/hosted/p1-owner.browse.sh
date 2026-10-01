@@ -216,5 +216,33 @@ student() {
   noerr student
 }
 
+# Owner again: P1 state unchanged, then one unpublished Entitled draft for the student refusal check.
+owner_recheck() {
+  load courses
+  check "$($B js "document.getElementById('tabs').hidden")" "false" "owner: /admin/ tabs visible again"
+  check "$(q "SELECT status FROM cms.courses WHERE title=%s" "$COURSE")" "published" "DB: course still published"
+  check "$(q "SELECT string_agg(title||'='||state, ',' ORDER BY title) FROM cms.assets WHERE title LIKE %s" "P1 % $TAG")" \
+        "P1 notes $TAG=published,P1 paper $TAG=published,P1 summary $TAG=archived" "DB: resources/paper state unchanged"
+  check "$(q "SELECT (e.revoked_at IS NULL)::text FROM cms.entitlements e JOIN neon_auth.\"user\" u ON u.id=e.user_id WHERE lower(u.email)='hardinmr96@gmail.com' AND e.course_id=%s" "$(course_id)")" "true" "DB: student access still active"
+  local CH; CH=$(q "SELECT c.id FROM cms.chapters c JOIN cms.subjects s ON s.id=c.subject_id WHERE s.title=%s AND c.title='P1 Chapter One'" "P1 Accounts $TAG")
+  load resources
+  $B select 'select[name="where"]' "$CH" >/dev/null; sleep 2
+  $B fill 'input[name="title"]' "P1 draft $TAG" >/dev/null
+  $B select 'select[name="kind"]' STUDY_PDF >/dev/null
+  $B upload 'input[name="file"]' "$F/summary.pdf" >/dev/null
+  $B click 'xpath=//button[normalize-space()="Upload as unpublished"]' >/dev/null; sleep 6
+  check "$(asset "P1 draft $TAG" "state||'/'||access_policy||'/'||(current_object_id IS NOT NULL)")" "draft/entitled/true" "DB: unpublished Entitled draft with a stored file"
+  noerr owner_recheck
+}
+
+# Student again: the unpublished draft in the student's entitled chapter is refused.
+student_unpublished() {
+  local D; D=$(asset "P1 draft $TAG" id)
+  $B goto "$APP/dashboard/" >/dev/null; sleep 4
+  check "$($B js "(async()=>{const r=await PSU.apiFetch('/api/assets/$D/pdf'); return String(r.status)})()")" "404" "student: unpublished Entitled draft refused"
+  check "$($B js "(async()=>{const r=await PSU.apiFetch('/api/assets/readable'); return String(JSON.stringify(await r.json()).includes('$D'))})()")" "false" "student: draft not listed as readable"
+  check "$(curl -s -o /dev/null -w '%{http_code}' "$APP/api/assets/$D/pdf")" "404" "anonymous: draft refused"
+}
+
 "$1"
 echo "$1: all checks passed"

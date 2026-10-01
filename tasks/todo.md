@@ -22,12 +22,15 @@ Order: A docs → B CMS C0–C7 → C cms-dev owner journey → D D32 (0011) →
       entitlements with source `owner-grant`/`payment`, validity, reason, audit; one visibility/readability
       rule used by every student read; owner student search/access/grant/revoke/adjust; public catalogue read.
 - [x] **C1 — Worker API** (vitest 326/326 incl. 71 new) for 0008 (owner routes, replacement flow, thumbnails with image signature checks, public cached catalogue per D22.1) + vitest
-- [ ] **C2 — Owner UI** part 1: courses + pricing + thumbnail, subjects/chapters (reorder/archive), resources (upload/replace/publish/order/archive), previous papers, students/access
+- [x] **C2 — Owner UI** part 1: courses + pricing + thumbnail, subjects/chapters (reorder/archive), resources (upload/replace/publish/order/archive), previous papers, students/access
 - [ ] **C3 — Student/public side**: courses list + detail (plans), library by course → subject → chapter → resource, exact entitlement rule
 - [ ] **C4 — migration 0009**: practice MCQs (chapter), mock tests (per-test rules, mock-only questions, course links, standalone price plans, mock entitlements), blog; + API + owner UI
 - [ ] **C5 — blog pages** (list + permalink) and mock-test catalogue pages
 - [ ] **C6 — hostile/security pass**: student cannot reach any owner route; key/answer leakage tests; upload limits
 - [ ] **C7 — acceptance automation** (API-level journey + DOM tests) → dev apply 0008/0009 with backup → cms-dev deploy → hosted browser owner journey (REQ-CMS-10) with evidence
+
+- [x] **P1 (2026-10-01) — real cms-dev owner journey** PASS (owner + student, real Worker/Neon/R2); fixed list-route
+      router defect (`b88bf8f`); deploy order enforced (`749c712`). Evidence: `tasks/evidence/cms-dev-2026-10-01-p1/`.
 
 ## D–H (after the CMS gate)
 - [ ] D32 rev 4 → migration **0011** test-first (T-1…T-11, mutations T-12, hosted T-12); widened P-3 parser; vitest failure reporting
