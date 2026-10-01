@@ -17,6 +17,10 @@ export const PUBLIC_CATALOG_CACHE = 'public, max-age=30, s-maxage=60';
 
 const ID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
 
+// A create handler's answer (201). Lists are plain arrays, so a status is never smuggled in one.
+class Created { constructor(body) { this.body = body; } }
+const created = (body) => new Created(body);
+
 /** Same-origin JSON/multipart router. Mount ONLY after implementing secure adapters. */
 export function createCmsHttp(cms, deps = {}) {
   if (!cms || typeof cms.owner !== 'function') throw new CmsError('NOT_CONFIGURED', 503, 'CMS must be configured');
@@ -38,7 +42,7 @@ export function createCmsHttp(cms, deps = {}) {
   const node = { subjects: 'subject', chapters: 'chapter' };
   const ownerRoutes = [
     ['GET', re('/api/admin/catalog'), (r) => cms.adminCatalog(r)],
-    ['POST', re('/api/admin/courses'), async (r) => [await cms.createCourse(r, await body(r)), 201]],
+    ['POST', re('/api/admin/courses'), async (r) => created(await cms.createCourse(r, await body(r)))],
     ['GET', re(`/api/admin/courses/${ID}`), (r, m) => cms.getCourse(r, m[1])],
     ['PATCH', re(`/api/admin/courses/${ID}`), async (r, m) => cms.updateCourse(r, m[1], await body(r))],
     ['POST', re(`/api/admin/courses/${ID}/status`), async (r, m) => cms.setCourseStatus(r, m[1], await body(r))],
@@ -49,11 +53,11 @@ export function createCmsHttp(cms, deps = {}) {
     ['POST', re(`/api/admin/courses/${ID}/subjects/${ID}`), (r, m) => cms.linkSubject(r, m[1], m[2])],
     ['DELETE', re(`/api/admin/courses/${ID}/subjects/${ID}`), (r, m) => cms.unlinkSubject(r, m[1], m[2])],
     ['POST', re(`/api/admin/courses/${ID}/assets/${ID}`), (r, m) => cms.linkAssetToCourse(r, m[1], m[2])],
-    ['POST', re(`/api/admin/courses/${ID}/plans`), async (r, m) => [await cms.createPlan(r, m[1], await body(r)), 201]],
+    ['POST', re(`/api/admin/courses/${ID}/plans`), async (r, m) => created(await cms.createPlan(r, m[1], await body(r)))],
     ['PATCH', re(`/api/admin/plans/${ID}`), async (r, m) => cms.updatePlan(r, m[1], await body(r))],
     ['POST', re(`/api/admin/plans/${ID}/archive`), async (r, m) => cms.setPlanArchived(r, m[1], await body(r))],
-    ['POST', re('/api/admin/subjects'), async (r) => [await cms.createSubject(r, await body(r)), 201]],
-    ['POST', re('/api/admin/chapters'), async (r) => [await cms.createChapter(r, await body(r)), 201]],
+    ['POST', re('/api/admin/subjects'), async (r) => created(await cms.createSubject(r, await body(r)))],
+    ['POST', re('/api/admin/chapters'), async (r) => created(await cms.createChapter(r, await body(r)))],
     ['PATCH', re(`/api/admin/(subjects|chapters)/${ID}`), async (r, m) => cms.updateNode(r, node[m[1].toLowerCase()], m[2], await body(r))],
     ['POST', re(`/api/admin/(subjects|chapters)/${ID}/archive`),
       async (r, m) => cms.setNodeArchived(r, node[m[1].toLowerCase()], m[2], await body(r))],
@@ -61,7 +65,7 @@ export function createCmsHttp(cms, deps = {}) {
     ['POST', re('/api/admin/reorder'), async (r) => cms.reorder(r, await body(r))],
     ['POST', re('/api/admin/resources'), async (r) => {
       const u = await upload(r);
-      return [await cms.createResource(r, u.metadata, u.file), 201];
+      return created(await cms.createResource(r, u.metadata, u.file));
     }],
     ['PATCH', re(`/api/admin/resources/${ID}`), async (r, m) => cms.updateResource(r, m[1], await body(r))],
     ['DELETE', re(`/api/admin/resources/${ID}`), (r, m, url) => cms.deleteResource(r, m[1], url.searchParams.get('version'))],
@@ -76,7 +80,7 @@ export function createCmsHttp(cms, deps = {}) {
     // 0003 draft routes (kept for compatibility; the owner page uses /resources)
     ['POST', re('/api/admin/assets'), async (r) => {
       const u = await upload(r);
-      return [await cms.uploadDraft(r, u.metadata, u.file), 201];
+      return created(await cms.uploadDraft(r, u.metadata, u.file));
     }],
     ['PATCH', re(`/api/admin/assets/${ID}`), async (r, m) => cms.updateDraft(r, m[1], await body(r))],
     ['POST', re(`/api/admin/assets/${ID}/clearance`), async (r, m) => cms.clearForPublishing(r, m[1], await body(r))],
@@ -119,7 +123,7 @@ export function createCmsHttp(cms, deps = {}) {
         if (!match) continue;
         await cms.owner(request); // authorize before reading any body (multipart files included)
         const out = await handler(request, match, url);
-        return Array.isArray(out) ? json(out[0], out[1]) : json(out);
+        return out instanceof Created ? json(out.body, 201) : json(out); // arrays are list bodies
       }
       return json({ error: 'NOT_FOUND' }, 404);
     } catch (error) {

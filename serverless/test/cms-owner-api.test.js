@@ -335,6 +335,26 @@ describe("pricing, hierarchy, access (REQ-CMS-02/07/08)", () => {
     expect((await bad.send("/api/admin/reorder", jsonBody("POST", { kind: "planets", parentId: CH, ids: [A] }))).status).toBe(422);
   });
 
+  it("list routes answer the JSON array itself, for 0, 1 and 2+ rows (P1 hosted defect)", async () => {
+    const one = { id: U, email: "a@example.com" };
+    const two = { id: C, email: "b@example.com" };
+    for (const rows of [[], [one], [one, two]]) {
+      const t = setup({ results: { cms_student_search: rows, cms_asset_objects: rows } });
+      for (const path of ["/api/admin/students?q=ab", `/api/admin/resources/${A}/versions`]) {
+        const res = await t.send(path);
+        expect(res.status, path).toBe(200);
+        expect(await res.json(), path).toEqual(rows);
+      }
+    }
+  });
+
+  it("create routes still answer 201 with the created object", async () => {
+    const t = setup({ results: { cms_create_course: { id: C, title: "X" } } });
+    const res = await t.send("/api/admin/courses", jsonBody("POST", { title: "X", offeringKind: "generic" }));
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ id: C, title: "X" });
+  });
+
   it("student search needs 2+ characters; grant/adjust/revoke map to their functions with a reason", async () => {
     const t = setup({ results: { cms_student_search: [] } });
     expect((await t.send("/api/admin/students?q=a")).status).toBe(422);
