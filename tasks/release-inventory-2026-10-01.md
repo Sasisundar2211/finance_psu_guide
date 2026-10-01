@@ -38,3 +38,10 @@ Legend: ✅ present and exercised · 🟡 partial · ❌ missing · ⚠️ stale
 5. **Django reference** (`core/`, `templates/`, `tests/`, Docker, nginx) is still in the tree — allowed as the
    non-production reference until the 9J gate (D25/D29); it implements the student practice/mock/blog/checkout
    flows that the serverless app still lacks.
+
+## Placement (client decision 2026-10-01)
+- Student catalogue/course detail, practice, mock attempts/results, blog pages, dashboard links → **P2b** (P2 is one
+  phase; it passes only when owner AND student journeys work on cms-dev). Library: `STUDY_PDF` (Study Material) is not
+  listed by `/library/` today (only MCQ/Summary/Mind map) — fixed in P2b.
+- D29 importer, production docs/runbook correction, OCI backup workflow removal, production deploy workflow/config →
+  **P6** (see `tasks/todo.md`, "P6 — production integration").
