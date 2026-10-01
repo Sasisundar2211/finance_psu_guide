@@ -800,3 +800,20 @@ NFR-03 portability is re-stated:
 | D32-6 | Turnstile | **Deferred** |
 
 **Scope:** development and testing only (migration **0011**, `phase9-development`, `cms-dev`). Production deployment is separately gated. The P-3 page parser is widened for D32's longer e-mail waits. The proxy's 0–3600 s validation of `Retry-After` headers **relayed from Neon Auth** is unchanged.
+
+## D33 — Automatic entitlement renewal after a new verified purchase [Client decision, 2026-10-02; mechanisms = Resolved implementation choices]
+
+**Client requirement (final release directive, 2026-10-02):** a successful renewal purchase extends access automatically, with no owner action. This is **not** recurring auto-debit: no Razorpay Subscriptions or mandates.
+
+| # | Rule | Where |
+|---|---|---|
+| D33-1 | A renewal is an ordinary order paid through the same verified `payment.captured` + `status == "captured"` webhook (D11.1). Failed, authorized-only, mismatched or unverified payments renew nothing. | 0010 webhook, unchanged |
+| D33-2 | New expiry = **max(current end, verification time) + purchased validity**. Expired, revoked or no entitlement → active from verification time. | `cms_grant_payment` (0010) |
+| D33-3 | A permanent (no end date) entitlement is never replaced by finite access, and is not sold again (`ALREADY_ENTITLED`). | 0011 `cms_create_order` |
+| D33-4 | An active **finite** course or standalone-mock entitlement may be bought again before it ends. A mock the student can already take through an active course is not sold again. *[Resolved implementation choice: selling it would charge for nothing.]* | 0011 `cms_create_order` |
+| D33-5 | Price and validity are the owner's current plan values at order creation (REQ-CMS-07). | 0010, unchanged |
+| D33-6 | A duplicate delivery extends exactly once (order row lock + guarded transition). Parallel renewals serialise on the entitlement row and each extends from where the last ended. | 0011 `cms_payment_captured` |
+| D33-7 | The audit row for each grant keeps `previousState` (none/active/expired/revoked/permanent), `oldExpiresAt`, `newExpiresAt`, `validityDays`, Razorpay order and payment. | 0011 |
+| D33-8 | Students see "Access until <date>" in My Courses and a **Renew** button on the course page when their access has an end date. | site, commit 0a5fdd9 |
+
+**Numbering note:** migration **0011** is this renewal slice. The D32 limiter migration, not yet written when D33 landed, takes the next free number (**0012**). D32's approved behaviour is unchanged.
