@@ -1,0 +1,7 @@
+-- fields lib/checkout.js reads from the request body:
+raw && raw.planId
+raw && raw.targetType
+-- browser createOrder body:
+72:        method: "POST", headers: { "content-type": "application/json" }, body: JSON.str
+-- live keys / secret values in tracked files:
+none

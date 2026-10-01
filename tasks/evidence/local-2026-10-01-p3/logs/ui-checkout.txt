@@ -1,0 +1,19 @@
+ok   signed out: Log in to buy, no Buy button
+ok   the browser sends the plan only (no amount)
+ok   checkout opened with the server's order, amount and test key
+ok   checkout success alone: still confirming
+ok   no access before the verified webhook
+ok   verified webhook → confirmed on the page
+ok   confirmed: Start learning link to the course library
+ok   purchased course appears in My Courses
+ok   after purchase: Continue Learning, no Buy
+ok   dismissed checkout: honest message
+ok   dismissed checkout: Buy enabled again
+ok   standalone mock: the server's price
+ok   standalone mock confirmed: Take the test link
+ok   purchased mock can be started
+ok   purchased mock appears in My Mock Tests
+ok   Razorpay down: plain message
+ok   Razorpay down: checkout never opened
+ok   no script errors
+checkout UI: all checks passed

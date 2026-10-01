@@ -70,7 +70,7 @@ superseded: pricing and access shipped in 0008.)
 ## D–H (after the CMS gate)
 - [ ] D32 rev 4 → migration **0011** test-first (T-1…T-11, mutations T-12, hosted T-12); widened P-3 parser; vitest failure reporting
 - [ ] k6 `noCookiesReset: true`; tiny LOCAL readers run (401 = 0, cookie persists, 8/8 refusals, users deleted)
-- [ ] Razorpay test mode, migration **0010** (orders from owner prices, webhook grant, 9 cases)
+- [ ] Razorpay test mode, migration **0010** (orders from owner prices, webhook grant, 9 cases) — LOCAL ✅ 2026-10-01 (`tasks/evidence/local-2026-10-01-p3/`) → STOP for approval (dev apply + cms-dev)
 - [ ] cms-dev regression (E1–E9, CMS journey, k6 L0; L1 only once readers are proven)
 - [ ] Staging/capacity preparation (no high-volume runs without approval)
 

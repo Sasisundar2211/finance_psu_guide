@@ -31,20 +31,23 @@ const dataCalls = (calls) => calls.filter((c) => c.url.startsWith("https://data.
 
 describe("JWT cache", () => {
   it("uses the JWT returned by the claim, without a token request", async () => {
-    const b = load({ claimToken: jwt("from-claim") });
+    // One token: jwt() stamps `exp` from the current second, so building it twice could differ.
+    const token = jwt("from-claim");
+    const b = load({ claimToken: token });
     await b.PSU.signIn({ email: "a@x", password: "p" });
     await b.PSU.rpc("my_profile");
     expect(b.calls.some((c) => c.url === "/api/auth/token")).toBe(false);
-    expect(dataCalls(b.calls)[0].auth).toContain(jwt("from-claim").split(".")[1]);
+    expect(dataCalls(b.calls)[0].auth).toContain(token.split(".")[1]);
   });
 
   it("never reuses a cached JWT after the session nonce changes", async () => {
-    const b = load({ claimToken: jwt("old-session") });
+    const old = jwt("old-session");
+    const b = load({ claimToken: old });
     await b.PSU.signIn({ email: "a@x", password: "p" });
     b.window.localStorage.setItem("psu.session", "a-different-nonce"); // newer login in another tab
     await b.PSU.rpc("my_profile");
     expect(b.calls.filter((c) => c.url === "/api/auth/token")).toHaveLength(1);
-    expect(dataCalls(b.calls)[0].auth).not.toContain(jwt("old-session").split(".")[1]);
+    expect(dataCalls(b.calls)[0].auth).not.toContain(old.split(".")[1]);
   });
 
   it("refetches an expired JWT and clears everything on sign-out and session conflict", async () => {
