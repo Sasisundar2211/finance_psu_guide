@@ -196,5 +196,25 @@ students() {
   noerr students
 }
 
+# Run while signed in as the STUDENT (hardinmr96@gmail.com), after `students` left an active grant.
+student() {
+  local N P SUM
+  N=$(asset "P1 notes $TAG" id); P=$(asset "P1 paper $TAG" id); SUM=$(asset "P1 summary $TAG" id)
+  get() { $B js "(async()=>{const r=await PSU.apiFetch('$1'); if(!r) return 'null'; const t=new TextDecoder('latin1').decode(await r.arrayBuffer()); return r.status+' '+t.startsWith('%PDF')+' '+t.includes('$2')})()"; }
+  $B goto "$APP/dashboard/" >/dev/null; sleep 4
+  check "$($B js "(async()=>{const r=await PSU.apiFetch('/api/assets/readable'); const j=await r.json(); return r.status+' '+JSON.stringify(j).includes('$N')})()")" "200 true" "student: entitled notes listed as readable"
+  check "$(get "/api/assets/$N/pdf" 'notes v2')" "200 true true" "student: entitled notes open (current replacement file, real R2)"
+  check "$(get "/api/assets/$P/pdf" 'previous paper')" "200 true true" "student: Public paper opens"
+  check "$(get "/api/assets/$SUM/pdf" 'summary' | cut -d' ' -f1)" "404" "student: archived summary refused"
+  for path in "/api/admin/catalog" "/api/admin/students?q=hardinmr96" "/api/admin/resources/$N/versions" "/api/admin/assets/$N/preview"; do
+    check "$($B js "(async()=>{const r=await PSU.apiFetch('$path'); return String(r.status)})()")" "403" "student refused: GET $path"
+  done
+  check "$($B js "(async()=>{const r=await PSU.apiFetch('/api/admin/courses',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({title:'x',offeringKind:'generic'})}); return String(r.status)})()")" "403" "student refused: POST /api/admin/courses"
+  load courses
+  check "$($B js "document.getElementById('tabs').hidden")" "true" "student: owner page shows no CMS tabs"
+  check "$(q "SELECT count(*) FROM cms.courses WHERE title='x'")" "0" "DB: student write created nothing"
+  noerr student
+}
+
 "$1"
 echo "$1: all checks passed"
