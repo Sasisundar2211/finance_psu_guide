@@ -448,8 +448,12 @@ class StructureTests(MigrationTestCase):
     def test_public_wrappers_are_security_invoker(self):
         wrappers = self.rows("""SELECT p.proname, p.prosecdef FROM pg_proc p
                                 WHERE p.pronamespace = 'public'::regnamespace""")
-        # The exposed Data API surface is an explicit allow-list; 0007 adds my_courses (REQ-DASH-02).
-        self.assertEqual(sorted(wrappers), [("my_courses", False), ("my_profile", False), ("set_username", False)])
+        # The exposed Data API surface is an explicit allow-list; 0007 adds my_courses (REQ-DASH-02);
+        # 0009 adds practice and the mock-test attempt functions (REQ-COURSE-05, REQ-MOCK-*, D18.2/D21).
+        self.assertEqual(sorted(wrappers), [
+            ("mock_attempt", False), ("mock_checkpoint", False), ("mock_start", False), ("mock_submit", False),
+            ("mock_test_detail", False), ("my_courses", False), ("my_mock_tests", False), ("my_profile", False),
+            ("practice_questions", False), ("set_username", False)])
 
     def test_worker_role_attributes(self):
         attrs = self.rows("""SELECT rolsuper, rolinherit, rolcreaterole, rolcreatedb, rolbypassrls, rolreplication
