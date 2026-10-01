@@ -1,47 +1,97 @@
-// Owner page — Blog tab (REQ-WEB-05, REQ-CMS-08): list, create, edit, publish/unpublish.
-// The body is plain text (paragraphs separated by blank lines) and is shown escaped to readers.
-// The blog API arrives with migration 0009; until then list/save report PENDING_0009.
-import { ApiError, blogPayload } from '../model.js';
-import { clear, field, node, showErrors, values } from './common.js';
+// Owner page — Blog tab (REQ-WEB-05, REQ-CMS-08): list, create, edit, publish/unpublish, delete a
+// never-published draft. The body is plain text (paragraphs separated by blank lines) and is shown
+// escaped to readers. Published posts appear on /blog/ within about 90 s (D22.1 edge cache).
+import { blogPayload } from '../model.js';
+import { badge, button, clear, confirmAction, field, formatDate, node, showErrors, values } from './common.js';
 
 export async function render(ctx, view) {
   const listBox = node('div', 'panel');
   const editor = node('div', 'panel');
   view.append(listBox, editor);
 
-  listBox.append(node('h2', 'h5', 'Blog posts'), node('p', 'text-body-secondary', 'Loading…'));
-  try {
-    const posts = await ctx.api.blogList();
+  async function drawList() {
+    clear(listBox).append(node('h2', 'h5', 'Blog posts'), node('p', 'text-body-secondary', 'Loading…'));
+    let posts;
+    try {
+      posts = await ctx.api.blogList();
+    } catch (err) {
+      clear(listBox).append(node('h2', 'h5', 'Blog posts'), node('div', 'alert alert-danger mb-0', err.message || 'Could not load blog posts.'));
+      return;
+    }
     clear(listBox).append(node('h2', 'h5', `Blog posts (${posts.length})`));
-    const ul = node('ul');
-    for (const p of posts) ul.append(node('li', '', `${p.title} — ${p.status === 'published' ? 'Published' : 'Unpublished'}`));
+    const ul = node('ul', 'list-group');
+    for (const p of posts) ul.append(row(p));
+    if (!posts.length) ul.append(node('li', 'list-group-item text-body-secondary', 'No posts yet.'));
     listBox.append(ul);
-  } catch (err) {
-    clear(listBox).append(node('h2', 'h5', 'Blog posts'), node('div',
-      err instanceof ApiError && err.code === 'PENDING_0009' ? 'alert alert-secondary mb-0' : 'alert alert-danger mb-0',
-      err instanceof ApiError ? err.message : 'Could not load blog posts.'));
   }
 
-  const form = node('form');
-  form.noValidate = true;
-  form.append(node('h2', 'h5', 'New post'),
-    field({ label: 'Title', name: 'title', attrs: { maxlength: '160' } }),
-    field({ label: 'Web address (optional; made from the title if blank)', name: 'slug', attrs: { maxlength: '80' },
-      help: 'Letters, digits and dashes, e.g. aai-junior-executive-2026-pattern' }),
-    field({ label: 'Short summary for the list (optional)', name: 'excerpt', rows: 2, attrs: { maxlength: '300' } }),
-    field({ label: 'Article', name: 'body', rows: 10, help: 'Plain text. Leave a blank line between paragraphs.' }));
-  const save = node('button', 'btn btn-primary', 'Save as unpublished');
-  save.type = 'submit';
-  form.append(save);
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const { errors, payload } = blogPayload(values(form));
-    if (!showErrors(form, errors)) return;
-    ctx.submit(form, 'blog-new', async () => {
-      await ctx.api.saveBlog(null, payload);
-      form.reset();
-      return `Saved "${payload.title}" (unpublished).`;
+  function row(p) {
+    const li = node('li', 'list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap');
+    li.dataset.slug = p.slug;
+    const info = node('div');
+    info.append(node('strong', '', p.title), ' ',
+      p.status === 'published' ? badge('Published', 'success') : badge('Unpublished', 'secondary'),
+      node('div', 'small text-body-secondary', `/blog/post/?slug=${p.slug}${p.publishedAt ? ` · first published ${formatDate(p.publishedAt)}` : ''}`));
+    const bar = node('div', 'd-flex gap-1');
+    bar.append(button('Edit', () => { drawEditor(p); editor.scrollIntoView(); }));
+    const publishing = p.status !== 'published';
+    const toggle = button(publishing ? 'Publish' : 'Unpublish', () => {
+      if (!publishing && !confirmAction(`Unpublish "${p.title}"? Readers will no longer find it.`)) return;
+      ctx.submit(toggle, `blog-${p.id}`, async () => {
+        await ctx.api.setBlogStatus(p.id, p.version, publishing ? 'published' : 'draft');
+        await drawList();
+        return publishing ? `"${p.title}" is published.` : `"${p.title}" is unpublished.`;
+      });
+    }, 'outline-primary');
+    bar.append(toggle);
+    if (!p.firstPublishedAt) {
+      const del = button('Delete', () => {
+        if (!confirmAction(`Delete the draft "${p.title}"?`)) return;
+        ctx.submit(del, `blog-${p.id}`, async () => {
+          await ctx.api.deleteBlog(p.id, p.version);
+          await drawList();
+          return 'Draft deleted.';
+        });
+      }, 'outline-danger');
+      bar.append(del);
+    }
+    li.append(info, bar);
+    return li;
+  }
+
+  function drawEditor(edit = null) {
+    const form = node('form');
+    form.noValidate = true;
+    form.append(node('h2', 'h5', edit ? `Edit "${edit.title}"` : 'New post'),
+      field({ label: 'Title', name: 'title', value: edit?.title || '', attrs: { maxlength: '160' } }),
+      field({ label: 'Web address (optional; made from the title if blank)', name: 'slug', value: edit?.slug || '', attrs: { maxlength: '80' },
+        help: 'Letters, digits and dashes, e.g. aai-junior-executive-2026-pattern' }),
+      field({ label: 'Short summary for the list (optional)', name: 'excerpt', rows: 2, value: edit?.excerpt || '', attrs: { maxlength: '300' } }),
+      field({ label: 'Article', name: 'body', rows: 10, value: edit?.body || '', help: 'Plain text. Leave a blank line between paragraphs.' }));
+    const save = node('button', 'btn btn-primary', edit ? 'Save changes' : 'Save as unpublished');
+    save.type = 'submit';
+    form.append(save);
+    if (edit) {
+      const cancel = node('button', 'btn btn-link', 'Cancel');
+      cancel.type = 'button';
+      cancel.addEventListener('click', () => drawEditor());
+      form.append(cancel);
+    }
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const { errors, payload } = blogPayload(values(form));
+      if (!showErrors(form, errors)) return;
+      ctx.submit(form, edit ? `blog-${edit.id}` : 'blog-new', async () => {
+        if (edit) await ctx.api.updateBlog(edit.id, { version: edit.version, ...payload });
+        else await ctx.api.createBlog(payload);
+        drawEditor();
+        await drawList();
+        return edit ? `Saved "${payload.title}".` : `Saved "${payload.title}" (unpublished).`;
+      });
     });
-  });
-  editor.append(form);
+    clear(editor).append(form);
+  }
+
+  drawEditor();
+  await drawList();
 }

@@ -196,7 +196,8 @@ export function validateAccessChange(v, now = Date.now()) {
 /** Practice MCQ (REQ-CMS-05): 2–6 non-empty options, exactly one correct, an explanation. */
 export function mcqPayload(v) {
   const options = (v.options || []).map(trimmed).filter(Boolean);
-  const correct = Number(v.correctIndex);
+  // An unticked answer arrives as '' — Number('') is 0, which would silently mark option A correct.
+  const correct = v.correctIndex === '' || v.correctIndex == null ? NaN : Number(v.correctIndex);
   const e = {};
   need(e, 'chapterId', trimmed(v.chapterId), 'Choose the chapter / topic.');
   need(e, 'stem', trimmed(v.stem).length >= 3, 'Write the question.');
@@ -204,6 +205,19 @@ export function mcqPayload(v) {
   need(e, 'correctIndex', Number.isInteger(correct) && correct >= 0 && correct < options.length, 'Mark the correct option.');
   need(e, 'explanation', trimmed(v.explanation).length >= 1, 'Add the explanation students see after answering.');
   return { errors: e, payload: { chapterId: v.chapterId, stem: trimmed(v.stem), options, correctIndex: correct, explanation: trimmed(v.explanation) } };
+}
+
+/** Formal mock question (REQ-CMS-06): 2–6 options, exactly one correct; explanation optional. */
+export function mockQuestionPayload(v) {
+  const options = (v.options || []).map(trimmed).filter(Boolean);
+  // An unticked answer arrives as '' — Number('') is 0, which would silently mark option A correct.
+  const correct = v.correctIndex === '' || v.correctIndex == null ? NaN : Number(v.correctIndex);
+  const e = {};
+  need(e, 'stem', trimmed(v.stem).length >= 1 && trimmed(v.stem).length <= 4000, 'Write the question.');
+  need(e, 'options', options.length >= 2 && options.length <= 6, 'Give 2 to 6 options.');
+  need(e, 'correctIndex', Number.isInteger(correct) && correct >= 0 && correct < options.length, 'Mark the correct option.');
+  need(e, 'explanation', trimmed(v.explanation).length <= 4000, 'The explanation is too long (4,000 characters at most).');
+  return { errors: e, payload: { stem: trimmed(v.stem), options, correctIndex: correct, explanation: trimmed(v.explanation) } };
 }
 
 export const RESULT_VISIBILITY = Object.freeze([
@@ -282,8 +296,6 @@ export function describeFailure(status, body) {
   return FRIENDLY[status] || `The request was refused (${status}).`;
 }
 
-/** Endpoints that arrive with migration 0009 (practice, mock tests, blog). */
-export const PENDING_0009 = 'Not available in this development build yet: practice questions, mock tests and the blog need database migration 0009. Nothing was saved.';
 
 export function createApi(fetchFn) {
   async function call(method, path, body) {
@@ -311,14 +323,6 @@ export function createApi(fetchFn) {
     fd.set('metadata', JSON.stringify(metadata));
     if (file) fd.set('file', file);
     return call('POST', path, fd);
-  };
-  const pending0009 = async (method, path, body) => {
-    try {
-      return await call(method, path, body);
-    } catch (err) {
-      if (err.status === 404 && err.code === 'NOT_FOUND') throw new ApiError(404, 'PENDING_0009', PENDING_0009);
-      throw err;
-    }
   };
   return {
     call,
@@ -356,14 +360,33 @@ export function createApi(fetchFn) {
     searchStudents: (q) => call('GET', `/api/admin/students?q=${id(q)}`),
     studentAccess: (s) => call('GET', `/api/admin/students/${id(s)}`),
     changeAccess: (s, b) => call('POST', `/api/admin/students/${id(s)}/access`, b),
-    // arrive with migration 0009: a 404 from the router says "not built yet", never success
-    practiceList: (chapterId) => pending0009('GET', `/api/admin/practice?chapterId=${id(chapterId)}`),
-    savePractice: (q, b) => pending0009(q ? 'PATCH' : 'POST', q ? `/api/admin/practice/${id(q)}` : '/api/admin/practice', b),
-    deletePractice: (q) => pending0009('DELETE', `/api/admin/practice/${id(q)}`),
-    mockList: () => pending0009('GET', '/api/admin/mocks'),
-    saveMock: (m, b) => pending0009(m ? 'PATCH' : 'POST', m ? `/api/admin/mocks/${id(m)}` : '/api/admin/mocks', b),
-    blogList: () => pending0009('GET', '/api/admin/blog'),
-    saveBlog: (p, b) => pending0009(p ? 'PATCH' : 'POST', p ? `/api/admin/blog/${id(p)}` : '/api/admin/blog', b),
+    // practice MCQs, mock tests, blog (migration 0009)
+    practiceList: (chapterId) => call('GET', `/api/admin/practice?chapterId=${id(chapterId)}`),
+    createPractice: (b) => call('POST', '/api/admin/practice', b),
+    updatePractice: (q, b) => call('PATCH', `/api/admin/practice/${id(q)}`, b),
+    setPracticeState: (q, version, state) => call('POST', `/api/admin/practice/${id(q)}/state`, { version, state }),
+    deletePractice: (q, version) => call('DELETE', `/api/admin/practice/${id(q)}?version=${id(version)}`),
+    mockList: () => call('GET', '/api/admin/mocks'),
+    getMock: (m) => call('GET', `/api/admin/mocks/${id(m)}`),
+    createMock: (b) => call('POST', '/api/admin/mocks', b),
+    updateMock: (m, b) => call('PATCH', `/api/admin/mocks/${id(m)}`, b),
+    setMockStatus: (m, version, status) => call('POST', `/api/admin/mocks/${id(m)}/status`, { version, status }),
+    setMockCourses: (m, courseIds) => call('POST', `/api/admin/mocks/${id(m)}/courses`, { courseIds }),
+    releaseMockResults: (m, version) => call('POST', `/api/admin/mocks/${id(m)}/release`, { version }),
+    addMockQuestion: (m, b) => call('POST', `/api/admin/mocks/${id(m)}/questions`, b),
+    updateMockQuestion: (q, b) => call('PATCH', `/api/admin/mock-questions/${id(q)}`, b),
+    deleteMockQuestion: (q) => call('DELETE', `/api/admin/mock-questions/${id(q)}`),
+    reorderMockQuestions: (m, ids) => call('POST', `/api/admin/mocks/${id(m)}/questions/order`, { ids }),
+    createMockPlan: (m, b) => call('POST', `/api/admin/mocks/${id(m)}/plans`, b),
+    updateMockPlan: (p, b) => call('PATCH', `/api/admin/mock-plans/${id(p)}`, b),
+    archiveMockPlan: (p, version, archived) => call('POST', `/api/admin/mock-plans/${id(p)}/archive`, { version, archived }),
+    studentMocks: (s) => call('GET', `/api/admin/students/${id(s)}/mocks`),
+    changeMockAccess: (s, b) => call('POST', `/api/admin/students/${id(s)}/mock-access`, b),
+    blogList: () => call('GET', '/api/admin/blog'),
+    createBlog: (b) => call('POST', '/api/admin/blog', b),
+    updateBlog: (p, b) => call('PATCH', `/api/admin/blog/${id(p)}`, b),
+    setBlogStatus: (p, version, status) => call('POST', `/api/admin/blog/${id(p)}/status`, { version, status }),
+    deleteBlog: (p, version) => call('DELETE', `/api/admin/blog/${id(p)}?version=${id(version)}`),
   };
 }
 

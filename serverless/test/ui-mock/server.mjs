@@ -3,6 +3,7 @@
 //   node test/ui-mock/server.mjs [port]      (default 8799, binds 127.0.0.1 only)
 //   GET /__mock/mode?role=owner|student|none&fail=0|1   switch behaviour (403 / 401 / 500)
 //   GET /__mock/state                        inspect the fake data
+//   GET /__mock/attempted                    mark every mock test as already taken (question lock)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -124,6 +125,8 @@ async function api(req, res, url) {
     if (b.kind === 'resources') b.ids.forEach((id, i) => { const a = db.assets.find((x) => x.id === id); if (a) a.sortOrder = i; });
     return send(res, 200, { ok: true });
   }
+  (await import('./learn.mjs')).handle({ res, M, p, b, db, send, fail, find, bump, now, randomUUID, url });
+  if (res.headersSent) return;  // a practice / mock / blog route answered
   return (await import('./resources.mjs')).handle({ req, res, M, p, b, db, send, fail, find, bump, now, randomUUID });
 }
 
@@ -136,6 +139,7 @@ createServer(async (req, res) => {
       return send(res, 200, mode);
     }
     if (url.pathname === '/__mock/state') return send(res, 200, db);
+    if (url.pathname === '/__mock/attempted') { for (const m of db.mocks || []) m.attemptCount = 1; return send(res, 200, { ok: true }); }
     if (url.pathname === '/__mock/reset') {
       db = fresh();
       Object.assign(mode, { role: 'owner', fail: false });

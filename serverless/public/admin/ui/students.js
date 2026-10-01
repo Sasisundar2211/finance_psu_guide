@@ -65,7 +65,63 @@ export async function render(ctx, view) {
     }
     for (const e of data.courses) body.append(accessRow(e));
     table.append(head, body);
-    detail.append(table, grantForm(data));
+    const mockBox = node('div', 'mt-4');
+    detail.append(table, grantForm(data), mockBox);
+    await showMocks(mockBox);
+  }
+
+  // Standalone mock-test access (owner grant / revoke; migration 0009). Course-linked tests come
+  // with the course access above and are not listed here.
+  async function showMocks(box) {
+    clear(box).append(node('h3', 'h6', 'Mock tests bought separately'));
+    let grants;
+    let mocks;
+    try {
+      [grants, mocks] = await Promise.all([ctx.api.studentMocks(current), ctx.api.mockList()]);
+    } catch (err) {
+      box.append(node('div', 'alert alert-danger', err.message || 'Could not load mock-test access.'));
+      return;
+    }
+    const ul = node('ul', 'list-group mb-2');
+    if (!grants.length) ul.append(node('li', 'list-group-item text-body-secondary', 'No separate mock-test access.'));
+    for (const g of grants) {
+      const li = node('li', 'list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap');
+      li.dataset.mockId = g.mockId;
+      const info = node('div');
+      info.append(node('span', '', g.mockTitle || g.mockId), ' ',
+        g.active ? badge('Active', 'success') : badge(g.revokedAt ? 'Revoked' : 'Expired', 'secondary'),
+        node('div', 'small text-body-secondary', `${SOURCE[g.source] || g.source} · ${g.expiresAt ? `ends ${formatDate(g.expiresAt)}` : 'no end date'}${g.revokeReason || g.reason ? ` · ${g.revokeReason || g.reason}` : ''}`));
+      li.append(info);
+      if (g.active) {
+        const rv = button('Revoke', () => li.append(smallForm([field({ label: 'Reason', name: 'reason', attrs: { maxlength: '500' } })],
+          'Revoke mock access', 'danger', (f) => changeMock(f, { action: 'revoke', mockId: g.mockId }, `Revoke access to "${g.mockTitle}"?`))), 'outline-danger');
+        li.append(rv);
+      }
+      ul.append(li);
+    }
+    const have = new Set(grants.filter((g) => g.active).map((g) => g.mockId));
+    const options = mocks.filter((m) => m.status !== 'archived' && !have.has(m.id)).map((m) => ({ value: m.id, label: m.title }));
+    box.append(ul, smallForm([
+      field({ label: 'Mock test', name: 'mockId', value: '', options: [{ value: '', label: 'Choose a mock test…' }, ...options] }),
+      field({ label: 'Access ends on (blank = no end date)', name: 'expiresOn', type: 'date' }),
+      field({ label: 'Reason (kept in the audit log)', name: 'reason', attrs: { maxlength: '500' } }),
+    ], 'Grant mock access', 'success', (f) => changeMock(f, { action: 'grant' })));
+  }
+
+  function changeMock(f, body, question) {
+    const v = { ...values(f), ...body };
+    const errors = {};
+    if (!v.mockId) errors.mockId = 'Choose a mock test.';
+    if ((v.reason || '').trim().length < 3) errors.reason = 'Give a short reason (3–500 characters).';
+    const expiresAt = v.action === 'grant' && v.expiresOn ? endOfDayIso(v.expiresOn) : null;
+    if (v.action === 'grant' && v.expiresOn && !(expiresAt && Date.parse(expiresAt) > Date.now())) errors.expiresOn = 'The end date must be in the future (or leave blank).';
+    if (!showErrors(f, errors)) return;
+    if (question && !confirmAction(question)) return;
+    ctx.submit(f, `mock-access-${current}-${v.mockId}`, async () => {
+      await ctx.api.changeMockAccess(current, { action: v.action, mockId: v.mockId, expiresAt, reason: v.reason.trim() });
+      await showStudent();
+      return 'Mock-test access updated.';
+    });
   }
 
   function accessRow(e) {

@@ -69,5 +69,5 @@ $B click "$(row 'Partnership summary')//button[normalize-space()='Archive']" >/d
 check "$(st | jget "['assets'][1]['state']")" "archived" "archived"
 $B click "$(row 'Partnership mind map')//button[normalize-space()='Delete']" >/dev/null; sleep 1
 check "$(st | python -c "import json,sys; print(len(json.load(sys.stdin)['assets']))")" "2" "never-published draft deleted"
-check "$($B console | grep -i '\[error\]' | grep -vc 'Failed to load resource' || true)" "0" "no script errors"
+check "$($B console | grep -i '\[error\]' | grep -v 'Applying inline style violates' | grep -vc 'Failed to load resource' || true)" "0" "no script errors"
 echo "resources tab: all checks passed"

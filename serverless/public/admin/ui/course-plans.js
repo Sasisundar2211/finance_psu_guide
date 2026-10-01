@@ -3,7 +3,13 @@
 import { formatPaise, formatValidity, rupeesToPaise, validatePlan } from '../model.js';
 import { badge, button, confirmAction, field, node, showErrors, values } from './common.js';
 
-export function renderPlans(ctx, course, redraw) {
+// `ops` lets a mock test reuse this editor with its own plan endpoints (migration 0009).
+export function renderPlans(ctx, course, redraw, ops = null) {
+  const api = ops || {
+    create: (id, b) => ctx.api.createPlan(id, b),
+    update: (id, b) => ctx.api.updatePlan(id, b),
+    archive: (id, version, archived) => ctx.api.archivePlan(id, version, archived),
+  };
   const panel = node('div', 'panel');
   panel.append(node('h3', 'h5', 'Prices and validity'),
     node('p', 'small text-body-secondary', 'Students can buy only plans marked "on sale". Changing a price never changes an order already placed.'));
@@ -22,13 +28,13 @@ export function renderPlans(ctx, course, redraw) {
     tr.append(td);
     body.append(tr);
   }
-  for (const p of live) body.append(planRow(ctx, p, redraw));
+  for (const p of live) body.append(planRow(ctx, p, redraw, api));
   table.append(head, body);
-  panel.append(table, addForm(ctx, course, redraw));
+  panel.append(table, addForm(ctx, course, redraw, api));
   return panel;
 }
 
-function planRow(ctx, p, redraw) {
+function planRow(ctx, p, redraw, api) {
   const tr = node('tr');
   tr.append(node('td', '', formatValidity(p.validityDays)), node('td', '', formatPaise(p.pricePaise)));
   const st = node('td');
@@ -36,7 +42,7 @@ function planRow(ctx, p, redraw) {
   const actions = node('td', 'text-end');
   const toggle = button(p.onSale ? 'Stop selling' : 'Put on sale', () => {
     ctx.submit(toggle, `plan-${p.id}`, async () => {
-      await ctx.api.updatePlan(p.id, { version: p.version, onSale: !p.onSale });
+      await api.update(p.id, { version: p.version, onSale: !p.onSale });
       await redraw();
       return p.onSale ? 'Plan taken off sale.' : 'Plan is on sale.';
     });
@@ -50,7 +56,7 @@ function planRow(ctx, p, redraw) {
       return;
     }
     ctx.submit(edit, `plan-${p.id}`, async () => {
-      await ctx.api.updatePlan(p.id, { version: p.version, pricePaise: paise });
+      await api.update(p.id, { version: p.version, pricePaise: paise });
       await redraw();
       return `Price set to ${formatPaise(paise)}.`;
     });
@@ -58,7 +64,7 @@ function planRow(ctx, p, redraw) {
   const archive = button('Remove', () => {
     if (!confirmAction(`Remove the ${formatValidity(p.validityDays)} plan? Existing orders are not affected.`)) return;
     ctx.submit(archive, `plan-${p.id}`, async () => {
-      await ctx.api.archivePlan(p.id, p.version, true);
+      await api.archive(p.id, p.version, true);
       await redraw();
       return 'Plan removed.';
     });
@@ -68,7 +74,7 @@ function planRow(ctx, p, redraw) {
   return tr;
 }
 
-function addForm(ctx, course, redraw) {
+function addForm(ctx, course, redraw, api) {
   const form = node('form', 'row g-2 align-items-end');
   form.noValidate = true;
   const days = field({ label: 'Validity (days)', name: 'validityDays', type: 'number', attrs: { min: '1', max: '3650', step: '1', placeholder: 'e.g. 180' } });
@@ -86,7 +92,7 @@ function addForm(ctx, course, redraw) {
     const v = values(form);
     if (!showErrors(form, validatePlan(v))) return;
     ctx.submit(form, `plan-new-${course.id}`, async () => {
-      await ctx.api.createPlan(course.id, { validityDays: Number(v.validityDays), pricePaise: rupeesToPaise(v.price), onSale: v.onSale });
+      await api.create(course.id, { validityDays: Number(v.validityDays), pricePaise: rupeesToPaise(v.price), onSale: v.onSale });
       form.reset();
       await redraw();
       return 'Plan added.';

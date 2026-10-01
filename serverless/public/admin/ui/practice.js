@@ -1,11 +1,12 @@
 // Owner page — Practice MCQs tab (REQ-CMS-05): manual questions per chapter/topic with options,
-// the correct option and an explanation. Practice questions are kept apart from formal mock
-// questions (D23/D25.2): their answers may be shown to students; mock answer keys never are.
-// The server side arrives with migration 0009; until then list/save report PENDING_0009.
-import { ApiError, mcqPayload } from '../model.js';
-import { clear, field, node, showErrors, values } from './common.js';
+// the correct option and an explanation; save as unpublished, then publish. Practice questions
+// are kept apart from formal mock questions (D23/D25.2): their answers reach entitled students
+// for immediate feedback; mock answer keys never do. Ever-published questions are archived,
+// never deleted (D25.1 safe delete).
+import { mcqPayload } from '../model.js';
+import { badge, button, clear, confirmAction, field, node } from './common.js';
+import { mcqForm } from './mcq-form.js';
 
-const MAX_OPTIONS = 6;
 let chapterId = '';
 
 function chapterOptions(cat) {
@@ -15,10 +16,7 @@ function chapterOptions(cat) {
   }).sort((a, b) => a.label.localeCompare(b.label));
 }
 
-function notice(box, err) {
-  clear(box).append(node('div', err instanceof ApiError && err.code === 'PENDING_0009' ? 'alert alert-secondary' : 'alert alert-danger',
-    err instanceof ApiError ? err.message : 'Could not load the questions.'));
-}
+const STATE = { draft: ['Unpublished', 'secondary'], published: ['Published', 'success'], archived: ['Archived', 'dark'] };
 
 export async function render(ctx, view) {
   const pick = node('div', 'panel');
@@ -30,74 +28,90 @@ export async function render(ctx, view) {
     options: [{ value: '', label: 'Choose a chapter…' }, ...chapterOptions(ctx.catalog)] });
   f.querySelector('select').addEventListener('change', (e) => { chapterId = e.target.value; drawEditor(); drawList(); });
   pick.append(node('h2', 'h5', 'Practice questions'),
-    node('p', 'small text-body-secondary', 'Students answer these per chapter and see right/wrong plus your explanation immediately. Formal mock-test questions are managed separately.'), f);
+    node('p', 'small text-body-secondary', 'Students of a course that contains this chapter answer these and see right/wrong plus your explanation immediately. New questions are saved unpublished. Formal mock-test questions are managed in the Mock tests tab.'), f);
 
-  function drawEditor() {
+  function drawEditor(edit = null) {
     clear(editor);
     if (!chapterId) return editor.append(node('p', 'text-body-secondary mb-0', 'Choose a chapter to add questions.'));
-    const form = node('form');
-    form.noValidate = true;
-    form.append(node('h3', 'h5', 'New question'), field({ label: 'Question', name: 'stem', rows: 3, attrs: { maxlength: '2000' } }));
-    const opts = node('fieldset', 'mb-2');
-    opts.append(node('legend', 'form-label fs-6', 'Options (fill 2 to 6) — tick the correct one'));
-    for (let i = 0; i < MAX_OPTIONS; i += 1) {
-      const row = node('div', 'input-group mb-1');
-      const mark = node('div', 'input-group-text');
-      const radio = node('input', 'form-check-input mt-0');
-      radio.type = 'radio';
-      radio.name = 'correctIndex';
-      radio.value = String(i);
-      radio.setAttribute('aria-label', `Option ${i + 1} is correct`);
-      mark.append(radio);
-      const text = node('input', 'form-control');
-      text.name = `option${i}`;
-      text.maxLength = 500;
-      text.setAttribute('aria-label', `Option ${i + 1}`);
-      row.append(mark, text);
-      opts.append(row);
-    }
-    for (const name of ['options', 'correctIndex']) {
-      const err = node('div', 'invalid-feedback');
-      err.dataset.error = name;
-      opts.append(err);
-    }
-    form.append(opts, field({ label: 'Explanation shown after answering', name: 'explanation', rows: 3, attrs: { maxlength: '4000' } }));
-    const save = node('button', 'btn btn-primary', 'Save question');
-    save.type = 'submit';
-    form.append(save);
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const v = values(form);
-      const picked = form.querySelector('input[name=correctIndex]:checked');
-      // Keep the option numbering the owner sees: blanks are removed, so re-index the tick.
-      const texts = [...Array(MAX_OPTIONS).keys()].map((i) => v[`option${i}`] || '');
-      const kept = texts.map((t, i) => [t.trim(), i]).filter(([t]) => t);
-      const correct = picked ? kept.findIndex(([, i]) => String(i) === picked.value) : -1;
-      const { errors, payload } = mcqPayload({ chapterId, stem: v.stem, options: texts, correctIndex: correct < 0 ? '' : correct, explanation: v.explanation });
-      if (!showErrors(form, errors)) return;
-      ctx.submit(form, `mcq-new-${chapterId}`, async () => {
-        await ctx.api.savePractice(null, payload);
-        form.reset();
+    editor.append(mcqForm(ctx, {
+      heading: edit ? 'Edit question' : 'New question',
+      initial: edit || {},
+      explanationLabel: 'Explanation shown after answering',
+      submitLabel: edit ? 'Save changes' : 'Save as unpublished',
+      lockKey: edit ? `mcq-${edit.id}` : `mcq-new-${chapterId}`,
+      validate: (v) => mcqPayload({ ...v, chapterId }),
+      onCancel: edit ? () => drawEditor() : null,
+      async onSave(payload) {
+        if (edit) {
+          const { chapterId: _c, ...changes } = payload;
+          await ctx.api.updatePractice(edit.id, { version: edit.version, ...changes });
+        } else {
+          await ctx.api.createPractice(payload);
+        }
+        drawEditor();
         await drawList();
-        return 'Question saved.';
-      });
-    });
-    editor.append(form);
+        return edit ? 'Question updated.' : 'Question saved (unpublished).';
+      },
+    }));
   }
 
   async function drawList() {
     clear(listBox);
     if (!chapterId) return;
     listBox.append(node('p', 'text-body-secondary', 'Loading questions…'));
+    let items;
     try {
-      const items = await ctx.api.practiceList(chapterId);
-      clear(listBox).append(node('h3', 'h5', `Questions (${items.length})`));
-      const ol = node('ol');
-      for (const q of items) ol.append(node('li', 'mb-1', q.stem));
-      listBox.append(ol);
+      items = await ctx.api.practiceList(chapterId);
     } catch (err) {
-      notice(listBox, err);
+      clear(listBox).append(node('div', 'alert alert-danger', err.message || 'Could not load the questions.'));
+      return;
     }
+    const live = items.filter((q) => q.state !== 'archived');
+    const archived = items.length - live.length;
+    clear(listBox).append(node('h3', 'h5', `Questions (${live.length}${archived ? `, ${archived} archived` : ''})`));
+    const ol = node('ol', 'list-unstyled');
+    for (const q of items) ol.append(row(q));
+    listBox.append(ol);
+  }
+
+  function row(q) {
+    const li = node('li', 'border rounded p-2 mb-2');
+    li.dataset.questionId = q.id;
+    const head = node('div', 'd-flex justify-content-between gap-2');
+    head.append(node('strong', '', q.stem), badge(...STATE[q.state]));
+    const opts = node('ol', 'small mb-1');
+    opts.type = 'A';
+    q.options.forEach((o, i) => opts.append(node('li', i === q.correctIndex ? 'fw-semibold text-success' : '', i === q.correctIndex ? `${o} ✓` : o)));
+    const bar = node('div', 'd-flex flex-wrap gap-1');
+    if (q.state !== 'archived') bar.append(button('Edit', () => { drawEditor(q); editor.scrollIntoView(); }));
+    const setState = (label, state, ask) => {
+      const b = button(label, () => {
+        if (ask && !confirmAction(ask)) return;
+        ctx.submit(b, `mcq-${q.id}`, async () => {
+          await ctx.api.setPracticeState(q.id, q.version, state);
+          await drawList();
+          return { published: 'Question published.', draft: 'Question unpublished.', archived: 'Question archived.' }[state];
+        });
+      }, state === 'archived' ? 'outline-danger' : 'outline-primary');
+      bar.append(b);
+    };
+    if (q.state === 'draft') setState('Publish', 'published');
+    if (q.state === 'published') setState('Unpublish', 'draft', 'Hide this question from students?');
+    if (q.state === 'archived') setState('Restore as unpublished', 'draft');
+    if (q.state !== 'archived' && q.firstPublishedAt) setState('Archive', 'archived', 'Archive this question? Students will no longer see it.');
+    if (!q.firstPublishedAt) {
+      const del = button('Delete', () => {
+        if (!confirmAction('Delete this never-published question?')) return;
+        ctx.submit(del, `mcq-${q.id}`, async () => {
+          await ctx.api.deletePractice(q.id, q.version);
+          await drawList();
+          return 'Question deleted.';
+        });
+      }, 'outline-danger');
+      bar.append(del);
+    }
+    li.append(head, opts, node('p', 'small text-body-secondary mb-1', `Explanation: ${q.explanation}`), bar);
+    return li;
   }
 
   drawEditor();

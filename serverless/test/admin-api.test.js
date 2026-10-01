@@ -1,7 +1,7 @@
 // Owner page API client + validators (public/admin/model.js): the only server boundary of the UI.
 import { describe, expect, it, vi } from "vitest";
 import {
-  ApiError, PENDING_0009, blogPayload, createApi, createLocks, mcqPayload, mockPayload, validateAccessChange,
+  ApiError, blogPayload, createApi, createLocks, mcqPayload, mockPayload, mockQuestionPayload, validateAccessChange,
   validateCourse, validatePaper, validatePlan, validateResource, validateRights,
 } from "../public/admin/model.js";
 
@@ -58,15 +58,21 @@ describe("API client error handling", () => {
     expect(fetchFn.mock.calls[0][0]).toBe("/api/admin/courses/..%2Fstudents");
   });
 
-  it("practice / mock / blog endpoints not built yet → PENDING_0009, never a fake success", async () => {
-    const api = createApi(async () => reply(404, { error: "NOT_FOUND" }));
-    for (const call of [() => api.practiceList("c"), () => api.savePractice(null, {}), () => api.mockList(),
-                        () => api.saveMock(null, {}), () => api.blogList(), () => api.saveBlog(null, {})]) {
-      const err = await call().catch((e) => e);
-      expect([err.code, err.message]).toEqual(["PENDING_0009", PENDING_0009]);
-    }
-    const forbidden = createApi(async () => reply(403, { error: "FORBIDDEN" }));
-    expect((await forbidden.mockList().catch((e) => e)).code).toBe("FORBIDDEN"); // real refusals stay real
+  it("practice / mock / blog calls hit the real routes with encoded ids; a 404 stays a real error", async () => {
+    const fetchFn = vi.fn(async () => reply(200, []));
+    const api = createApi(fetchFn);
+    await api.practiceList("a/b");
+    await api.deletePractice("../x", 3);
+    await api.setMockStatus("m?1", 2, "published");
+    await api.deleteBlog("p", "4&x=1");
+    expect(fetchFn.mock.calls.map((c) => [c[1].method, c[0]])).toEqual([
+      ["GET", "/api/admin/practice?chapterId=a%2Fb"],
+      ["DELETE", "/api/admin/practice/..%2Fx?version=3"],
+      ["POST", "/api/admin/mocks/m%3F1/status"],
+      ["DELETE", "/api/admin/blog/p?version=4%26x%3D1"],
+    ]);
+    const missing = createApi(async () => reply(404, { error: "NOT_FOUND" }));
+    expect((await missing.mockList().catch((e) => e)).code).toBe("NOT_FOUND"); // never a fake success
   });
 });
 
@@ -135,6 +141,16 @@ describe("validators (messages shown next to the field)", () => {
     expect(good.payload).toEqual({ chapterId: "c", stem: "What is 2+2?", options: ["3", "4", "5"], correctIndex: 1, explanation: "Basic addition." });
     expect(Object.keys(mcqPayload({ options: ["only"], correctIndex: "3" }).errors).sort())
       .toEqual(["chapterId", "correctIndex", "explanation", "options", "stem"]);
+    // Options filled but nothing ticked: never defaults to option A.
+    expect(mcqPayload({ chapterId: "c", stem: "What is 2+2?", options: ["3", "4"], correctIndex: "", explanation: "x" }).errors)
+      .toEqual({ correctIndex: "Mark the correct option." });
+  });
+
+  it("mock question: explanation optional, no chapter; 2–6 options and a correct one", () => {
+    const good = mockQuestionPayload({ stem: "Q", options: ["a", "", "b"], correctIndex: 1, explanation: "" });
+    expect(good).toEqual({ errors: {}, payload: { stem: "Q", options: ["a", "b"], correctIndex: 1, explanation: "" } });
+    expect(Object.keys(mockQuestionPayload({ stem: "", options: ["a"], correctIndex: "" }).errors).sort())
+      .toEqual(["correctIndex", "options", "stem"]);
   });
 
   it("mock test: every rule is configurable per test and validated", () => {

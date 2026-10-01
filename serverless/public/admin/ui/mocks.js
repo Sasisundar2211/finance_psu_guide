@@ -1,10 +1,17 @@
-// Owner page — Mock tests tab (REQ-CMS-06, D25.2 item 4): every rule is set per test. Formal
-// answer keys are held server-side only (D23). The mock-test API arrives with migration 0009;
-// until then saving, questions and publishing report PENDING_0009 and nothing is claimed saved.
-import { ApiError, RESULT_VISIBILITY, SOLUTION_VISIBILITY, mockPayload } from '../model.js';
-import { clear, field, node, showErrors, values } from './common.js';
+// Owner page — Mock tests tab (REQ-CMS-06/07, D25.2 item 4): every rule is set per test
+// (duration, marks, negative marks, unanswered marks, attempts, when results and solutions show),
+// questions are added and ordered here (kept apart from practice questions so answer keys never
+// reach a student before the rules allow), plus standalone price plans and course links.
+// Once students have taken a test its questions, options and answers are locked (scores stay
+// true); wording can still be fixed. Formal answer keys are held server-side only (D23).
+import { RESULT_VISIBILITY, SOLUTION_VISIBILITY, mockPayload, mockQuestionPayload } from '../model.js';
+import { badge, button, clear, confirmAction, field, node, showErrors, values } from './common.js';
+import { renderPlans } from './course-plans.js';
+import { mcqForm } from './mcq-form.js';
 
 const CLASSES = [{ value: 'exam-wise', label: 'Exam-wise (full paper)' }, { value: 'subject-wise', label: 'Subject-wise' }];
+const STATUS = { draft: ['Unpublished', 'secondary'], published: ['Published', 'success'], archived: ['Archived', 'dark'] };
+let selected = null;
 
 function row(...cols) {
   const r = node('div', 'row g-2');
@@ -16,71 +23,235 @@ function row(...cols) {
   return r;
 }
 
+const dateOnly = (iso) => (iso ? new Date(iso).toISOString().slice(0, 10) : '');
+
 export async function render(ctx, view) {
   const listBox = node('div', 'panel');
-  const editor = node('div', 'panel');
+  const editor = node('div');
   view.append(listBox, editor);
+  const courses = ctx.catalog.courses.filter((c) => c.status !== 'archived');
 
-  listBox.append(node('h2', 'h5', 'Mock tests'), node('p', 'text-body-secondary', 'Loading…'));
-  try {
-    const items = await ctx.api.mockList();
+  async function drawList() {
+    clear(listBox).append(node('h2', 'h5', 'Mock tests'), node('p', 'text-body-secondary', 'Loading…'));
+    let items;
+    try {
+      items = await ctx.api.mockList();
+    } catch (err) {
+      clear(listBox).append(node('h2', 'h5', 'Mock tests'), node('div', 'alert alert-danger mb-0', err.message || 'Could not load mock tests.'));
+      return;
+    }
     clear(listBox).append(node('h2', 'h5', `Mock tests (${items.length})`));
-    const ul = node('ul');
-    for (const m of items) ul.append(node('li', '', m.title));
-    listBox.append(ul);
-  } catch (err) {
-    clear(listBox).append(node('h2', 'h5', 'Mock tests'), node('div',
-      err instanceof ApiError && err.code === 'PENDING_0009' ? 'alert alert-secondary mb-0' : 'alert alert-danger mb-0',
-      err instanceof ApiError ? err.message : 'Could not load mock tests.'));
+    const ul = node('ul', 'list-group');
+    if (!items.length) ul.append(node('li', 'list-group-item text-body-secondary', 'No mock tests yet. Create one below.'));
+    for (const m of items) {
+      const li = node('li', `list-group-item d-flex justify-content-between align-items-center gap-2${m.id === selected ? ' active-row' : ''}`);
+      li.dataset.mockId = m.id;
+      const info = node('div');
+      info.append(node('strong', '', m.title), ' ', badge(...STATUS[m.status]),
+        node('div', 'small text-body-secondary', `${m.questionCount} question${m.questionCount === 1 ? '' : 's'} · ${m.durationMinutes} min · ${m.attemptCount} attempt${m.attemptCount === 1 ? '' : 's'} so far`));
+      li.append(info, button('Open', () => { selected = m.id; drawEditor(); drawList(); }, 'outline-primary'));
+      ul.append(li);
+    }
+    const create = button('New mock test', () => { selected = null; drawEditor(); }, 'primary');
+    listBox.append(ul, node('div', 'mt-2'));
+    listBox.lastChild.append(create);
   }
 
-  const form = node('form');
-  form.noValidate = true;
-  const closeWrap = field({ label: 'Test closes on (for "after the test closes")', name: 'closeOn', type: 'date' });
-  closeWrap.hidden = true;
-  form.append(
-    node('h2', 'h5', 'New mock test'),
-    row([field({ label: 'Title', name: 'title', attrs: { maxlength: '140' } }), 'col-md-8'],
-      [field({ label: 'Type', name: 'classification', value: 'exam-wise', options: CLASSES }), 'col-md-4']),
-    row([field({ label: 'Duration (minutes)', name: 'durationMinutes', type: 'number', value: '60', attrs: { min: '1', max: '600', step: '1' } }), 'col-md-3'],
-      [field({ label: 'Marks per correct answer', name: 'marksCorrect', type: 'number', value: '1', attrs: { min: '0', step: '0.25' } }), 'col-md-3'],
-      [field({ label: 'Marks deducted per wrong answer', name: 'negativeMarks', type: 'number', value: '0', attrs: { min: '0', step: '0.25' } }), 'col-md-3'],
-      [field({ label: 'Marks for unanswered', name: 'unansweredMarks', type: 'number', value: '0', attrs: { step: '0.25' } }), 'col-md-3']),
-    row([field({ label: 'Attempts allowed (blank = unlimited)', name: 'maxAttempts', type: 'number', value: '1', attrs: { min: '1', max: '100', step: '1' } }), 'col-md-4'],
-      [field({ label: 'Show results', name: 'resultVisibility', value: 'on_submit', options: RESULT_VISIBILITY }), 'col-md-4'],
-      [field({ label: 'Show solutions / explanations', name: 'solutionVisibility', value: 'after_close', options: SOLUTION_VISIBILITY }), 'col-md-4']),
-    closeWrap);
-
-  const courses = ctx.catalog.courses.filter((c) => c.status !== 'archived');
-  const links = node('fieldset', 'mb-3');
-  links.append(node('legend', 'form-label fs-6', 'Include in courses (students of these courses get the test)'));
-  if (!courses.length) links.append(node('p', 'small text-body-secondary', 'No courses yet.'));
-  for (const c of courses) links.append(field({ label: c.title, name: `course_${c.id}`, type: 'checkbox' }));
-  form.append(links,
-    node('p', 'small text-body-secondary', 'Next, after saving: add the questions (kept separate from practice questions so answer keys are never sent to students before they finish), then publish. Standalone price plans are set after saving.'));
-  const save = node('button', 'btn btn-primary', 'Save mock test');
-  save.type = 'submit';
-  form.append(save);
-
-  const syncClose = () => {
-    const v = values(form);
-    closeWrap.hidden = ![v.resultVisibility, v.solutionVisibility].includes('after_close');
-  };
-  form.addEventListener('change', syncClose);
-  syncClose();
-
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const v = values(form);
-    const { errors, payload } = mockPayload(v);
-    if (!showErrors(form, errors)) return;
-    payload.courseIds = courses.filter((c) => v[`course_${c.id}`]).map((c) => c.id);
-    ctx.submit(form, 'mock-new', async () => {
-      await ctx.api.saveMock(null, payload);
-      form.reset();
-      syncClose();
-      return 'Mock test saved.';
+  function rulesForm(m, onSave) {
+    const form = node('form');
+    form.noValidate = true;
+    const closeWrap = field({ label: 'Test closes on (for "after the test closes")', name: 'closeOn', type: 'date', value: dateOnly(m?.closeAt) });
+    form.append(
+      node('h2', 'h5', m ? 'Rules' : 'New mock test'),
+      row([field({ label: 'Title', name: 'title', value: m?.title || '', attrs: { maxlength: '140' } }), 'col-md-8'],
+        [field({ label: 'Type', name: 'classification', value: m?.classification || 'exam-wise', options: CLASSES }), 'col-md-4']),
+      field({ label: 'Description (optional)', name: 'description', rows: 2, value: m?.description || '', attrs: { maxlength: '5000' } }),
+      row([field({ label: 'Duration (minutes)', name: 'durationMinutes', type: 'number', value: String(m?.durationMinutes ?? 60), attrs: { min: '1', max: '600', step: '1' } }), 'col-md-3'],
+        [field({ label: 'Marks per correct answer', name: 'marksCorrect', type: 'number', value: String(m?.marksCorrect ?? 1), attrs: { min: '0', step: '0.25' } }), 'col-md-3'],
+        [field({ label: 'Marks deducted per wrong answer', name: 'negativeMarks', type: 'number', value: String(m?.negativeMarks ?? 0), attrs: { min: '0', step: '0.25' } }), 'col-md-3'],
+        [field({ label: 'Marks for unanswered', name: 'unansweredMarks', type: 'number', value: String(m?.unansweredMarks ?? 0), attrs: { step: '0.25' } }), 'col-md-3']),
+      row([field({ label: 'Attempts allowed (blank = unlimited)', name: 'maxAttempts', type: 'number', value: m ? (m.maxAttempts ?? '') : '1', attrs: { min: '1', max: '100', step: '1' } }), 'col-md-4'],
+        [field({ label: 'Show results', name: 'resultVisibility', value: m?.resultVisibility || 'on_submit', options: RESULT_VISIBILITY }), 'col-md-4'],
+        [field({ label: 'Show solutions / explanations', name: 'solutionVisibility', value: m?.solutionVisibility || 'after_close', options: SOLUTION_VISIBILITY }), 'col-md-4']),
+      closeWrap);
+    const links = node('fieldset', 'mb-3');
+    links.append(node('legend', 'form-label fs-6', 'Include in courses (students of these courses get the test)'));
+    if (!courses.length) links.append(node('p', 'small text-body-secondary', 'No courses yet.'));
+    for (const c of courses) links.append(field({ label: c.title, name: `course_${c.id}`, type: 'checkbox', value: (m?.courseIds || []).includes(c.id) }));
+    form.append(links);
+    if (m?.attemptCount) form.append(node('p', 'small text-body-secondary', 'Rule changes apply to attempts started after you save; finished and running attempts keep the rules they started with.'));
+    const save = node('button', 'btn btn-primary', m ? 'Save rules' : 'Create as unpublished');
+    save.type = 'submit';
+    form.append(save);
+    const syncClose = () => {
+      const v = values(form);
+      closeWrap.hidden = ![v.resultVisibility, v.solutionVisibility].includes('after_close');
+    };
+    form.addEventListener('change', syncClose);
+    syncClose();
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = values(form);
+      const { errors, payload } = mockPayload(v);
+      if (!showErrors(form, errors)) return;
+      payload.description = (v.description || '').trim();
+      payload.courseIds = courses.filter((c) => v[`course_${c.id}`]).map((c) => c.id);
+      ctx.submit(form, m ? `mock-${m.id}` : 'mock-new', () => onSave(payload));
     });
-  });
-  editor.append(form);
+    return form;
+  }
+
+  async function drawEditor() {
+    clear(editor);
+    if (!selected) {
+      const panel = node('div', 'panel');
+      panel.append(rulesForm(null, async (payload) => {
+        const m = await ctx.api.createMock(payload);
+        selected = m.id;
+        await drawList();
+        await drawEditor();
+        return `Created "${m.title}" (unpublished). Add questions, then publish.`;
+      }), node('p', 'small text-body-secondary mt-2', 'After creating: add the questions, set standalone prices if it is sold on its own, then publish.'));
+      editor.append(panel);
+      return;
+    }
+    editor.append(node('p', 'text-body-secondary', 'Loading…'));
+    let m;
+    try {
+      m = await ctx.api.getMock(selected);
+    } catch (err) {
+      clear(editor).append(node('div', 'alert alert-danger', err.message || 'Could not load the mock test.'));
+      return;
+    }
+    const redraw = async () => { await drawList(); await drawEditor(); };
+    clear(editor).append(statusPanel(m, redraw),
+      (() => { const p = node('div', 'panel'); p.append(rulesForm(m, async (payload) => {
+        await ctx.api.updateMock(m.id, { version: m.version, ...payload });
+        await redraw();
+        return 'Rules saved.';
+      })); return p; })(),
+      questionsPanel(m, redraw),
+      renderPlans(ctx, { id: m.id, plans: m.plans }, redraw, {
+        create: (id, b) => ctx.api.createMockPlan(id, b),
+        update: (id, b) => ctx.api.updateMockPlan(id, b),
+        archive: (id, version, archived) => ctx.api.archiveMockPlan(id, version, archived),
+      }));
+  }
+
+  function statusPanel(m, redraw) {
+    const panel = node('div', 'panel');
+    panel.dataset.mockEditor = m.id;
+    const head = node('div', 'd-flex justify-content-between align-items-center gap-2 flex-wrap');
+    head.append(node('h2', 'h5 mb-0', m.title), badge(...STATUS[m.status]));
+    const bar = node('div', 'd-flex flex-wrap gap-1 mt-2');
+    const act = (label, status, ask, variant = 'outline-primary') => {
+      const b = button(label, () => {
+        if (ask && !confirmAction(ask)) return;
+        ctx.submit(b, `mock-${m.id}`, async () => {
+          await ctx.api.setMockStatus(m.id, m.version, status);
+          await redraw();
+          return { published: 'Mock test published.', draft: 'Mock test unpublished.', archived: 'Mock test archived.' }[status];
+        });
+      }, variant);
+      bar.append(b);
+    };
+    if (m.status !== 'published') act('Publish', 'published', null, 'primary');
+    if (m.status === 'published') act('Unpublish', 'draft', 'Hide this test from students? Running attempts can still be submitted.');
+    if (m.status !== 'archived') act('Archive', 'archived', 'Archive this test? Students can no longer start it; past results are kept.', 'outline-danger');
+    const releaseRule = [m.resultVisibility, m.solutionVisibility].includes('owner_release');
+    if (releaseRule) {
+      if (m.resultsReleasedAt) bar.append(node('span', 'small text-success align-self-center', 'Results released'));
+      else {
+        const rel = button('Release results now', () => {
+          if (!confirmAction('Release results to every student who has finished this test?')) return;
+          ctx.submit(rel, `mock-${m.id}`, async () => {
+            await ctx.api.releaseMockResults(m.id, m.version);
+            await redraw();
+            return 'Results released.';
+          });
+        }, 'outline-success');
+        bar.append(rel);
+      }
+    }
+    panel.append(head, node('p', 'small text-body-secondary mb-0', `${m.questionCount} question${m.questionCount === 1 ? '' : 's'} · ${m.attemptCount} attempt${m.attemptCount === 1 ? '' : 's'} so far`), bar);
+    return panel;
+  }
+
+  function questionsPanel(m, redraw) {
+    const panel = node('div', 'panel');
+    const locked = m.attemptCount > 0;
+    panel.append(node('h3', 'h5', `Questions (${m.questions.length})`));
+    if (locked) panel.append(node('p', 'small alert alert-secondary', 'Students have already taken this test, so its questions, options and correct answers are locked. You can still fix the wording of a question or its explanation.'));
+    const ol = node('ol', 'list-unstyled');
+    const editSlot = node('div');
+    m.questions.forEach((q, idx) => {
+      const li = node('li', 'border rounded p-2 mb-2');
+      li.dataset.questionId = q.id;
+      li.append(node('strong', '', `${idx + 1}. ${q.stem}`));
+      const opts = node('ol', 'small mb-1');
+      opts.type = 'A';
+      q.options.forEach((o, i) => opts.append(node('li', i === q.correctIndex ? 'fw-semibold text-success' : '', i === q.correctIndex ? `${o} ✓` : o)));
+      li.append(opts);
+      if (q.explanation) li.append(node('p', 'small text-body-secondary mb-1', `Explanation: ${q.explanation}`));
+      const bar = node('div', 'd-flex flex-wrap gap-1');
+      bar.append(button('Edit', () => {
+        clear(editSlot).append(mcqForm(ctx, {
+          heading: `Edit question ${idx + 1}`, initial: q, explanationLabel: 'Explanation (shown when solutions are visible)',
+          submitLabel: 'Save question', lockKey: `mockq-${q.id}`, lockAnswers: locked, validate: mockQuestionPayload,
+          onCancel: () => clear(editSlot),
+          async onSave(payload) {
+            await ctx.api.updateMockQuestion(q.id, locked ? { stem: payload.stem, explanation: payload.explanation } : payload);
+            await redraw();
+            return 'Question saved.';
+          },
+        }));
+        editSlot.scrollIntoView();
+      }));
+      if (!locked) {
+        const move = (delta, label) => {
+          const b = button(label, () => {
+            const ids = m.questions.map((x) => x.id);
+            const j = idx + delta;
+            [ids[idx], ids[j]] = [ids[j], ids[idx]];
+            ctx.submit(b, `mock-${m.id}`, async () => {
+              await ctx.api.reorderMockQuestions(m.id, ids);
+              await redraw();
+              return 'Order saved.';
+            });
+          });
+          b.setAttribute('aria-label', `${label === '↑' ? 'Move up' : 'Move down'} question ${idx + 1}`);
+          return b;
+        };
+        if (idx > 0) bar.append(move(-1, '↑'));
+        if (idx < m.questions.length - 1) bar.append(move(1, '↓'));
+        const del = button('Delete', () => {
+          if (!confirmAction(`Delete question ${idx + 1}?`)) return;
+          ctx.submit(del, `mock-${m.id}`, async () => {
+            await ctx.api.deleteMockQuestion(q.id);
+            await redraw();
+            return 'Question deleted.';
+          });
+        }, 'outline-danger');
+        bar.append(del);
+      }
+      li.append(bar);
+      ol.append(li);
+    });
+    panel.append(ol, editSlot);
+    if (!locked) {
+      panel.append(mcqForm(ctx, {
+        heading: 'Add a question', explanationLabel: 'Explanation (optional; shown when solutions are visible)',
+        submitLabel: 'Add question', lockKey: `mockq-new-${m.id}`, validate: mockQuestionPayload,
+        async onSave(payload) {
+          await ctx.api.addMockQuestion(m.id, payload);
+          await redraw();
+          return 'Question added.';
+        },
+      }));
+    }
+    return panel;
+  }
+
+  await drawList();
+  await drawEditor();
 }

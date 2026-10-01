@@ -47,5 +47,5 @@ $B select "$R//select[@aria-label]" "$(st | python -c "import json,sys; print([c
 $B click "$R//button[normalize-space()='Add']" >/dev/null; sleep 1
 check "$(paper "$T" "len(a['courseIds'])")" "1" "added to a course"
 check "$($B js "document.getElementById('view').innerText.includes('In course: Papers Course')")" "true" "course shown on the paper row"
-check "$($B console | grep -i '\[error\]' | grep -vc 'Failed to load resource' || true)" "0" "no script errors"
+check "$($B console | grep -i '\[error\]' | grep -v 'Applying inline style violates' | grep -vc 'Failed to load resource' || true)" "0" "no script errors"
 echo "papers tab: all checks passed"

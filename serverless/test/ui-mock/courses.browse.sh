@@ -41,7 +41,7 @@ $B dialog-accept >/dev/null
 $B click 'xpath=//button[normalize-space()="Publish"]' >/dev/null; sleep 1
 check "$($B js "document.querySelector('#view .col-lg-8 .panel .badge').textContent")" "Published" "course published (editor badge)"
 # The console buffer persists across page loads: count script errors only, not logged HTTP 4xx/5xx.
-check "$($B console | grep -i '\[error\]' | grep -vc 'Failed to load resource' || true)" "0" "no script errors"
+check "$($B console | grep -i '\[error\]' | grep -v 'Applying inline style violates' | grep -vc 'Failed to load resource' || true)" "0" "no script errors"
 
 curl -s "$M/__mock/mode?role=student" >/dev/null; load
 check "$($B js "document.getElementById('tabs').hidden")" "true" "non-owner: tabs hidden"

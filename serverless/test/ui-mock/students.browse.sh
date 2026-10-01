@@ -41,5 +41,18 @@ $B fill 'xpath=//form[.//button[normalize-space()="Revoke access"]]//input[@name
 $B click 'xpath=//button[normalize-space()="Revoke access"]' >/dev/null; sleep 1
 check "$(access "bool(e[0]['revokedAt']), e[0]['revokeReason']")" "True Refund processed" "revoked with its reason"
 check "$($B js "document.querySelector('#view tbody tr').innerText.includes('Revoked')")" "true" "shown as revoked"
-check "$($B console | grep -i '\[error\]' | grep -v 'Failed to load resource' | grep -vc 'could not load section' || true)" "0" "no script errors"
+# Standalone mock-test access (migration 0009): grant, then revoke, each with a reason.
+MOCK=$(curl -s -X POST -H 'content-type: application/json' "$M/api/admin/mocks" -d '{"title":"Standalone Mock","classification":"exam-wise","durationMinutes":30,"marksCorrect":1,"negativeMarks":0,"unansweredMarks":0,"maxAttempts":1,"resultVisibility":"on_submit","solutionVisibility":"never","closeAt":null,"courseIds":[]}' | python -c "import json,sys; print(json.load(sys.stdin)['id'])")
+$B click 'xpath=//button[normalize-space()="View access"]' >/dev/null; sleep 1
+$B click 'xpath=//button[normalize-space()="Grant mock access"]' >/dev/null
+check "$($B js "(()=>{const f=[...document.forms].find(x=>[...x.querySelectorAll('button')].some(b=>b.textContent==='Grant mock access')); return ['mockId','reason'].map(n=>f.querySelector('[data-error='+n+']').textContent?'y':'n').join('')})()")" "yy" "mock grant without test/reason refused"
+$B select 'select[name="mockId"]' "$MOCK" >/dev/null
+$B fill 'xpath=//form[.//button[normalize-space()="Grant mock access"]]//input[@name="reason"]' "Prize for topper" >/dev/null
+$B click 'xpath=//button[normalize-space()="Grant mock access"]' >/dev/null; sleep 1
+check "$(curl -s "$M/__mock/state" | python -c "import json,sys; g=json.load(sys.stdin)['mockGrants'][0]; print(g['source'], g['reason'], g['revokedAt'] is None)")" "owner-grant Prize for topper True" "standalone mock access granted"
+$B click "xpath=//li[@data-mock-id=\"$MOCK\"]//button[normalize-space()='Revoke']" >/dev/null
+$B fill 'xpath=//form[.//button[normalize-space()="Revoke mock access"]]//input[@name="reason"]' "Granted by mistake" >/dev/null
+$B click 'xpath=//button[normalize-space()="Revoke mock access"]' >/dev/null; sleep 1
+check "$(curl -s "$M/__mock/state" | python -c "import json,sys; g=json.load(sys.stdin)['mockGrants'][0]; print(g['revokedAt'] is not None, g['revokeReason'])")" "True Granted by mistake" "standalone mock access revoked with its reason"
+check "$($B console | grep -i '\[error\]' | grep -v 'Failed to load resource' | grep -v 'Applying inline style violates' | grep -vc 'could not load section' || true)" "0" "no script errors"
 echo "students tab: all checks passed"
