@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Practice MCQs — Finance PSU Guide</title>
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+          crossorigin="anonymous">
+    <link rel="stylesheet" href="/static/css/site.css">
+</head>
+<body class="d-flex flex-column min-vh-100" data-page="practice">
+<!-- psu:header -->
+    <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
+    <header>
+        <nav class="navbar navbar-expand-lg site-nav sticky-top" aria-label="Main navigation">
+            <div class="container">
+                <a class="navbar-brand" href="/"><span class="brand-mark" aria-hidden="true">FP</span>Finance PSU Guide</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#main-nav" aria-controls="main-nav"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="main-nav">
+                    <ul class="navbar-nav ms-lg-3 me-auto mb-2 mb-lg-0">
+                        <li class="nav-item"><a class="nav-link" href="/courses/">Courses</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/mock-tests/">Mock Tests</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/blog/">Blog</a></li>
+                        <li class="nav-item"><a class="nav-link active" href="/library/" aria-current="page">Study Materials</a></li>
+                        <li class="nav-item" data-auth="in" hidden><a class="nav-link" href="/dashboard/">Dashboard</a></li>
+                        <li class="nav-item" data-auth="in" hidden><a class="nav-link" href="/my/courses/">My Courses</a></li>
+                        <li class="nav-item" data-auth="in" hidden><a class="nav-link" href="/my/mock-tests/">My Mock Tests</a></li>
+                    </ul>
+                    <ul class="navbar-nav nav-actions mb-2 mb-lg-0 align-items-lg-center gap-lg-1">
+                        <li class="nav-item" data-auth="in" hidden>
+                            <button class="btn btn-outline-secondary btn-sm ms-lg-1" type="button" id="nav-signout">Log out</button>
+                        </li>
+                        <li class="nav-item" data-auth="out">
+                            <a class="nav-link" href="/accounts/login/">Log in</a>
+                        </li>
+                        <li class="nav-item" data-auth="out">
+                            <a class="btn btn-primary btn-sm ms-lg-1" href="/accounts/signup/">Create account</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+<!-- /psu:header -->
+    <main id="main" class="flex-grow-1" tabindex="-1">
+        <header class="page-header">
+            <div class="container">
+                <h1 id="page-title">Practice MCQs</h1>
+                <p class="lead-sm" id="page-lead">Answer each question to see whether you were right, with the explanation.</p>
+            </div>
+        </header>
+        <div class="container page-body">
+            <div id="message" class="alert" role="status" hidden></div>
+            <div id="practice" aria-live="polite"></div>
+        </div>
+    </main>
+<!-- psu:footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-5">
+                    <p class="footer-brand mb-2">Finance PSU Guide</p>
+                    <p class="mb-0">Courses, chapter-wise practice questions and timed mock tests for PSU and government finance and accounting examinations.</p>
+                </div>
+                <nav class="col-6 col-md-3 offset-md-1" aria-label="Footer: explore">
+                    <h2>Explore</h2>
+                    <ul>
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/courses/">Courses</a></li>
+                        <li><a href="/mock-tests/">Mock Tests</a></li>
+                        <li><a href="/blog/">Blog</a></li>
+                    </ul>
+                </nav>
+                <nav class="col-6 col-md-3" aria-label="Footer: account">
+                    <h2>Account</h2>
+                    <ul>
+                        <li data-auth="in" hidden><a href="/dashboard/">Dashboard</a></li>
+                        <li data-auth="out"><a href="/accounts/login/">Log in</a></li>
+                        <li data-auth="out"><a href="/accounts/signup/">Create account</a></li>
+                    </ul>
+                </nav>
+            </div>
+            <p class="footer-bottom mb-0">&copy; 2026 Finance PSU Guide</p>
+        </div>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+            crossorigin="anonymous"></script>
+<!-- /psu:footer -->
+    <script src="/static/js/config.js"></script>
+    <script src="/static/js/psu-auth.js"></script>
+    <script src="/static/js/nav.js"></script>
+    <script src="/static/js/learn.js"></script>
+</body>
+</html>

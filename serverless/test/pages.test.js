@@ -21,6 +21,7 @@ function load(page, forms, psu, search = "") {
   };
   const els = {
     "#my-courses": make("div"),
+    "#my-mocks": make("div"),
     "#message": { className: "", textContent: "", hidden: true },
     // Like a real <button>: it has querySelectorAll (every Element does), with no descendants.
     "#resend": { hidden: true, disabled: false, tagName: "BUTTON", querySelectorAll: () => [] },
@@ -127,7 +128,8 @@ describe("dashboard shows errors instead of a blank page (fix 3)", () => {
   });
 
   // REQ-DASH-02 "My Courses" (0007 public.my_courses).
-  const byName = (courses) => async (name) => (name === "my_profile" ? [{ username: "Asha_1" }] : courses);
+  // One answer per RPC: my_profile, my_courses (the list under test) and my_mock_tests (none).
+  const byName = (courses) => async (name) => (name === "my_profile" ? [{ username: "Asha_1" }] : name === "my_courses" ? courses : []);
   const texts = (made) => made.map((n) => n.textContent);
 
   it("My Courses lists the student's courses with Continue Learning links to the course library", async () => {

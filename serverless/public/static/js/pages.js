@@ -199,6 +199,7 @@
       $("#email").textContent = p.email || "";
       $("#content").hidden = false;
       renderMyCourses($("#my-courses")); // REQ-DASH-02; a failure here never hides the profile
+      renderMyMocks($("#my-mocks")); // REQ-DASH-03
       // Duplicate/invalid signup username → the account works; the student picks another.
       const form = $("#username-form");
       form.hidden = Boolean(p.username);
@@ -239,7 +240,10 @@
   // Study Materials: published metadata from /api/catalog (never keys or drafts), grouped
   // subject → chapter; every PDF open is authorized by the Worker + database for the
   // CURRENT session.
-  const STUDY_KINDS = [["MCQ_PDF", "MCQs"], ["SUMMARY_PDF", "Summary"], ["MIND_MAP_PDF", "Mind map"]];
+  // Study Material, Summary and Mind Map are the D25.1 chapter resources; "MCQs (PDF)" and Other are
+  // listed only when present. Interactive practice is linked per chapter (REQ-COURSE-05).
+  const STUDY_KINDS = [["STUDY_PDF", "Study material"], ["SUMMARY_PDF", "Summary"], ["MIND_MAP_PDF", "Mind map"]];
+  const EXTRA_KINDS = [["MCQ_PDF", "MCQs (PDF)"], ["OTHER_PDF", "Other"]];
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -311,6 +315,32 @@
     root.append(list);
   }
 
+  // REQ-DASH-03: only mock tests the student may take (server-decided by public.my_mock_tests).
+  async function renderMyMocks(root) {
+    let mocks;
+    try {
+      mocks = await PSU.rpc("my_mock_tests");
+    } catch (err) {
+      return root.append(el("p", "text-danger mb-0", loadError(err)));
+    }
+    if (!mocks) return;
+    if (!Array.isArray(mocks) || !mocks.length) {
+      return root.append(el("p", "empty-state mb-0", "You have no mock tests yet. Tests included in your courses or bought separately appear here."));
+    }
+    const list = el("ul", "list-group mb-2");
+    for (const m of mocks) {
+      const li = el("li", "list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap");
+      li.append(el("span", "fw-semibold", m.title));
+      const go = el("a", "btn btn-sm " + (m.runningAttemptId ? "btn-primary" : "btn-outline-primary"), m.runningAttemptId ? "Resume" : "Open");
+      go.href = m.runningAttemptId ? `/mock-tests/attempt/?id=${encodeURIComponent(m.runningAttemptId)}` : `/mock-tests/detail/?id=${encodeURIComponent(m.id)}`;
+      li.append(go);
+      list.append(li);
+    }
+    const all = el("a", "small", "All my mock tests");
+    all.href = "/my/mock-tests/";
+    root.append(list, all);
+  }
+
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   // ?course=<id> narrows the library to one of the student's courses (display only; every
   // open is still authorized server-side). Unknown, foreign or signed-out → everything.
@@ -335,7 +365,17 @@
     return li;
   }
 
-  function renderLibrary(root, assets, readable) {
+  function practiceLink(chapterId) {
+    const li = el("li", "list-group-item d-flex justify-content-between align-items-center gap-2");
+    const a = el("a", "btn btn-outline-primary btn-sm", "Practice MCQs");
+    a.href = `/library/practice/?chapter=${encodeURIComponent(chapterId)}`;
+    li.append(el("span", "", "Practice questions"), a);
+    return li;
+  }
+
+  // `outline`: a course's subjects → chapters (owner order) from /api/courses when the library is
+  // opened for one course; otherwise chapters are grouped from the published material itself.
+  function renderLibrary(root, assets, readable, outline = null) {
     const section = (title) => {
       const s = el("section", "panel");
       s.append(el("h2", "", title));
@@ -343,24 +383,36 @@
       return s;
     };
     const study = section("Subject-wise material");
+    const kinds = [...STUDY_KINDS, ...EXTRA_KINDS].map(([k]) => k);
     const chapters = new Map();
-    for (const a of assets.filter((x) => STUDY_KINDS.some(([k]) => k === x.kind))) {
-      if (!chapters.has(a.chapterId)) chapters.set(a.chapterId, { subject: a.subjectTitle, chapter: a.chapterTitle, items: [] });
+    if (outline) {
+      for (const sub of outline.subjects || []) {
+        for (const ch of sub.chapters || []) chapters.set(ch.id, { subject: sub.title, chapter: ch.title, items: [] });
+      }
+    }
+    for (const a of assets.filter((x) => kinds.includes(x.kind))) {
+      if (!chapters.has(a.chapterId)) {
+        if (outline) continue;  // not part of this course's outline
+        chapters.set(a.chapterId, { subject: a.subjectTitle, chapter: a.chapterTitle, items: [] });
+      }
       chapters.get(a.chapterId).items.push(a);
     }
-    if (!chapters.size) study.append(el("p", "empty-state", "Subject-wise MCQs, summaries and mind maps are coming soon."));
+    if (!chapters.size) study.append(el("p", "empty-state", "Subject-wise study material, summaries and mind maps are coming soon."));
     let lastSubject = null;
-    for (const { subject, chapter, items } of chapters.values()) {
+    for (const [chapterId, { subject, chapter, items }] of chapters) {
       if (subject !== lastSubject) study.append(el("h3", "h6 mt-3", subject));
       lastSubject = subject;
       const list = el("ul", "list-group mb-2");
       list.setAttribute("aria-label", `${subject}: ${chapter}`);
+      list.dataset.chapterId = chapterId;
       list.append(el("li", "list-group-item fw-semibold", chapter));
       for (const [kind, label] of STUDY_KINDS) {
         const found = items.filter((a) => a.kind === kind);
         if (found.length) for (const a of found) list.append(assetItem(a, label, readable));
         else list.append(comingSoon(label));
       }
+      for (const [kind, label] of EXTRA_KINDS) for (const a of items.filter((x) => x.kind === kind)) list.append(assetItem(a, label, readable));
+      if (chapterId && chapterId !== "null") list.append(practiceLink(chapterId));
       study.append(list);
     }
     for (const [kind, title, empty] of [
@@ -391,17 +443,23 @@
     assets = Array.isArray(assets) ? assets : [];
     const root = $("#library");
     const filter = await courseFilter();
+    let outline = null;
     if (filter && filter.missing) {
       show("info", "That course is not in your courses, so all materials are shown.");
     } else if (filter) {
       assets = assets.filter((a) => filter.ids.has(a.id));
+      try {
+        const res = await fetch("/api/courses", { credentials: "same-origin" });
+        const list = res.ok ? (await res.json()).courses : [];
+        outline = (Array.isArray(list) && list.find((c) => c.id === params.get("course"))) || null;
+      } catch { /* outline is only ordering: fall back to grouping by material */ }
       const bar = el("p", "mb-3");
       const all = el("a", "ms-2", "Show all materials");
       all.href = "/library/";
       bar.append(el("strong", "", `Course: ${filter.title}`), all);
       root.append(bar);
     }
-    renderLibrary(root, assets, await readableIds());
+    renderLibrary(root, assets, await readableIds(), outline);
   };
 
   const page = document.body.dataset.page;

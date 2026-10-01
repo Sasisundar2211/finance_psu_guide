@@ -1,0 +1,148 @@
+// LOCAL UI TEST TOOL ONLY: the student side of the fake — public catalogue reads and the Data API
+// RPCs of migration 0009 (practice, my mock tests, attempt start/checkpoint/submit). The student is
+// db.students[0]; access comes from the owner-side fake grants. The real rules (locks, deadline,
+// visibility, keys) are proven in SQL (db/tests/test_0009_practice_mocks_blog.py); this keeps the
+// shapes and the obvious refusals so the student pages can be driven in a real browser.
+const active = (g) => g && !g.revokedAt && (!g.expiresAt || Date.parse(g.expiresAt) > Date.now());
+
+export function publicRead(p, db) {
+  const courses = db.courses.filter((c) => c.status === 'published');
+  if (p === '/api/courses') {
+    return { courses: courses.map((c) => ({
+      id: c.id, title: c.title, description: c.description, thumbnailId: c.thumbnailId,
+      plans: c.plans.filter((x) => x.onSale && !x.archivedAt).map(({ id, validityDays, pricePaise }) => ({ id, validityDays, pricePaise })),
+      subjects: c.subjectIds.map((sid) => db.subjects.find((s) => s.id === sid)).filter(Boolean).map((s) => ({
+        id: s.id, title: s.title, chapters: db.chapters.filter((ch) => ch.subjectId === s.id && !ch.archivedAt).map((ch) => ({ id: ch.id, title: ch.title, resources: 0 })) })),
+      counts: { subjects: c.subjectIds.length, chapters: db.chapters.filter((ch) => c.subjectIds.includes(ch.subjectId)).length, resources: 0 },
+    })) };
+  }
+  if (p === '/api/mock-tests') {
+    return { mocks: (db.mocks || []).filter((m) => m.status === 'published').map((m) => ({
+      id: m.id, title: m.title, description: m.description || '', classification: m.classification, durationMinutes: m.durationMinutes,
+      marksCorrect: m.marksCorrect, negativeMarks: m.negativeMarks, unansweredMarks: m.unansweredMarks, maxAttempts: m.maxAttempts,
+      questionCount: m.questions.length,
+      plans: m.plans.filter((x) => x.onSale && !x.archivedAt).map(({ id, validityDays, pricePaise }) => ({ id, validityDays, pricePaise })),
+      courses: (m.courseIds || []).map((id) => courses.find((c) => c.id === id)).filter(Boolean).map(({ id, title }) => ({ id, title })),
+    })) };
+  }
+  if (p === '/api/blog') return (db.blog || []).filter((b) => b.status === 'published').map(({ slug, title, excerpt, publishedAt }) => ({ slug, title, excerpt, publishedAt }));
+  const post = p.match(/^\/api\/blog\/([^/]+)$/);
+  if (post) {
+    const b = (db.blog || []).find((x) => x.slug === post[1] && x.status === 'published');
+    return b ? { slug: b.slug, title: b.title, excerpt: b.excerpt, body: b.body, publishedAt: b.publishedAt } : null;
+  }
+  if (p === '/api/catalog') return db.assets.filter((a) => a.state === 'published').map((a) => ({ ...a, storageKey: undefined }));
+  return undefined;
+}
+
+const err = (code, message = code) => ({ status: code === '42501' ? 403 : 400, body: { code, message } });
+
+export function rpc(name, args, db, now = () => new Date().toISOString()) {
+  const me = db.students[0];
+  db.attempts ||= [];
+  const courseGrants = me.access.filter(active).map((e) => e.courseId);
+  const canMock = (m) => m && m.status === 'published' && (
+    active((db.mockGrants || []).find((g) => g.studentId === me.id && g.mockId === m.id))
+    || (m.courseIds || []).some((id) => courseGrants.includes(id)));
+  const running = (a, m) => ({
+    attemptId: a.id, attemptNo: a.attemptNo, status: 'running', mock: { id: m.id, title: m.title }, startedAt: a.startedAt,
+    deadlineAt: a.deadlineAt, remainingSeconds: Math.max(0, Math.ceil((Date.parse(a.deadlineAt) - Date.now()) / 1000)),
+    durationMinutes: m.durationMinutes, seq: a.seq, answers: a.answers,
+    questions: a.questionIds.map((id) => m.questions.find((q) => q.id === id)).map(({ id, stem, options }) => ({ id, stem, options })),
+  });
+  const finalize = (a, m, by, at) => {
+    const qs = a.questionIds.map((id) => m.questions.find((q) => q.id === id));
+    const correct = qs.filter((q) => a.answers[q.id] === q.correctIndex).length;
+    const unanswered = qs.filter((q) => a.answers[q.id] === undefined).length;
+    const wrong = qs.length - correct - unanswered;
+    Object.assign(a, { submittedAt: at, finalizedBy: by, correct, wrong, unanswered, total: qs.length,
+      score: correct * m.marksCorrect - wrong * m.negativeMarks + unanswered * m.unansweredMarks, maxScore: qs.length * m.marksCorrect });
+  };
+  const result = (a, m) => {
+    const rv = m.resultVisibility === 'on_submit' || (m.resultVisibility === 'owner_release' && m.resultsReleasedAt);
+    const sv = rv && (m.solutionVisibility === 'on_submit' || (m.solutionVisibility === 'owner_release' && m.resultsReleasedAt));
+    const out = { attemptId: a.id, attemptNo: a.attemptNo, status: 'submitted', mock: { id: m.id, title: m.title }, startedAt: a.startedAt,
+      submittedAt: a.submittedAt, finalizedBy: a.finalizedBy, total: a.total, resultVisible: Boolean(rv), solutionsVisible: Boolean(sv) };
+    if (rv) Object.assign(out, { score: a.score, maxScore: a.maxScore, correct: a.correct, wrong: a.wrong, unanswered: a.unanswered });
+    if (sv) out.review = a.questionIds.map((id) => m.questions.find((q) => q.id === id)).map((q) => ({
+      id: q.id, stem: q.stem, options: q.options, yourAnswer: a.answers[q.id] ?? null, correctIndex: q.correctIndex, explanation: q.explanation }));
+    return out;
+  };
+  const mine = (id) => db.attempts.find((a) => a.id === id && a.userId === me.id);
+  const mockOf = (a) => db.mocks.find((m) => m.id === a.mockId);
+
+  switch (name) {
+    case 'my_profile': return { body: [{ username: 'student_one', email: me.email }] };
+    case 'my_courses': return { body: me.access.filter(active).map((e) => {
+      const c = db.courses.find((x) => x.id === e.courseId);
+      return { id: c.id, title: c.title, examTag: '', grantedAt: e.grantedAt, assetIds: [] };
+    }) };
+    case 'practice_questions': {
+      const ch = db.chapters.find((x) => x.id === args.p_chapter && !x.archivedAt);
+      if (!ch) return err('PSU04', 'NOT_FOUND');
+      const ok = db.courses.some((c) => courseGrants.includes(c.id) && c.subjectIds.includes(ch.subjectId));
+      if (!ok) return err('42501', 'not_entitled');
+      return { body: { chapter: { id: ch.id, title: ch.title, subjectTitle: db.subjects.find((s) => s.id === ch.subjectId)?.title },
+        questions: (db.practice || []).filter((q) => q.chapterId === ch.id && q.state === 'published')
+          .map(({ id, stem, options, correctIndex, explanation }) => ({ id, stem, options, correctIndex, explanation })) } };
+    }
+    case 'my_mock_tests': return { body: (db.mocks || []).filter(canMock).map((m) => ({
+      id: m.id, title: m.title, classification: m.classification, durationMinutes: m.durationMinutes, maxAttempts: m.maxAttempts,
+      questionCount: m.questions.length, attemptsUsed: db.attempts.filter((a) => a.mockId === m.id && a.userId === me.id).length,
+      runningAttemptId: db.attempts.find((a) => a.mockId === m.id && a.userId === me.id && !a.submittedAt)?.id ?? null })) };
+    case 'mock_test_detail': {
+      const m = (db.mocks || []).find((x) => x.id === args.p_mock && x.status === 'published');
+      if (!m) return err('PSU04', 'NOT_FOUND');
+      const mineAll = db.attempts.filter((a) => a.mockId === m.id && a.userId === me.id);
+      return { body: { id: m.id, title: m.title, maxAttempts: m.maxAttempts, questionCount: m.questions.length, access: Boolean(canMock(m)),
+        attemptsUsed: mineAll.length,
+        attempts: mineAll.map((a) => (a.submittedAt ? result(a, m) : { attemptId: a.id, attemptNo: a.attemptNo,
+          status: Date.now() >= Date.parse(a.deadlineAt) ? 'expired' : 'running', startedAt: a.startedAt, deadlineAt: a.deadlineAt })) } };
+    }
+    case 'mock_start': {
+      const m = (db.mocks || []).find((x) => x.id === args.p_mock);
+      if (!canMock(m)) return err('42501', 'not_entitled');
+      const open = db.attempts.find((a) => a.mockId === m.id && a.userId === me.id && !a.submittedAt);
+      if (open && Date.now() < Date.parse(open.deadlineAt)) return { body: running(open, m) };
+      if (open) finalize(open, m, 'deadline', open.deadlineAt);
+      const used = db.attempts.filter((a) => a.mockId === m.id && a.userId === me.id).length;
+      if (m.maxAttempts && used >= m.maxAttempts) return err('PSU09', 'ATTEMPT_LIMIT');
+      const start = Date.now();
+      const a = { id: crypto.randomUUID(), mockId: m.id, userId: me.id, attemptNo: used + 1, startedAt: new Date(start).toISOString(),
+        deadlineAt: new Date(start + (db.durationOverrideSeconds ?? m.durationMinutes * 60) * 1000).toISOString(),
+        questionIds: m.questions.map((q) => q.id), answers: {}, seq: 0, checkpoints: 0 };
+      db.attempts.push(a);
+      return { body: running(a, m) };
+    }
+    case 'mock_attempt': {
+      const a = mine(args.p_attempt);
+      if (!a) return err('42501', 'access_denied');
+      return { body: a.submittedAt ? result(a, mockOf(a)) : running(a, mockOf(a)) };
+    }
+    case 'mock_checkpoint':
+    case 'mock_submit': {
+      const a = mine(args.p_attempt);
+      if (!a) return err('42501', 'access_denied');
+      const m = mockOf(a);
+      if (a.submittedAt) return { body: name === 'mock_submit' ? result(a, m) : { ...result(a, m), status: 'finalized' } };
+      if (Date.now() >= Date.parse(a.deadlineAt)) {
+        finalize(a, m, 'deadline', a.deadlineAt);
+        return { body: name === 'mock_submit' ? result(a, m) : { ...result(a, m), status: 'deadline_passed' } };
+      }
+      const clean = {};
+      for (const [k, v] of Object.entries(args.p_answers || {})) {
+        if (!a.questionIds.includes(k)) return err('PSU09', 'INVALID_ANSWERS');
+        if (v !== null) clean[k] = v;
+      }
+      if (name === 'mock_checkpoint') {
+        if (args.p_seq <= a.seq) return { body: { status: 'stale', seq: a.seq } };
+        Object.assign(a, { answers: clean, seq: args.p_seq, checkpoints: a.checkpoints + 1 });
+        return { body: { status: 'saved', seq: a.seq, savedAt: now() } };
+      }
+      if (args.p_seq >= a.seq) Object.assign(a, { answers: clean, seq: args.p_seq });
+      finalize(a, m, 'student', now());
+      return { body: result(a, m) };
+    }
+    default: return { status: 404, body: { code: 'PGRST202', message: 'unknown function' } };
+  }
+}

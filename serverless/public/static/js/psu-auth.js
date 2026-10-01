@@ -161,11 +161,13 @@
     // Protected read through the Neon Data API (ordinary read, never via a Worker: D18.2).
     // Only the database's PSU01 confirms displacement (D20). A missing login session is
     // "session ended"; network and server failures throw a typed error and keep local state.
-    async rpc(name, args = {}) {
+    // `keepalive` (D21): a mock-test checkpoint sent while the page is being hidden/unloaded.
+    async rpc(name, args = {}, { keepalive = false } = {}) {
       const nonce = localStorage.getItem(NONCE_KEY);
       if (!nonce) return toLogin(null);
       const call = (token) => fetch(`${window.PSU_CONFIG.dataApiUrl}/rpc/${name}`, {
         method: "POST",
+        keepalive,
         headers: { authorization: `Bearer ${token}`, "x-psu-session": nonce, "content-type": "application/json" },
         body: JSON.stringify(args),
       }).catch(() => { throw serviceError("network"); });
@@ -182,7 +184,10 @@
       if (res.ok) return data;
       if (data && data.code === "PSU01") return toSessionConflict();
       if (data && data.code === "28000") return toLogin("session_ended");
-      throw serviceError("server", `HTTP_${res.status}`);
+      // The database's own code (e.g. 42501 not entitled, PSU04 not found, PSU09 ATTEMPT_LIMIT)
+      // lets the page say what happened; it never changes the session handling above.
+      throw Object.assign(serviceError("server", `HTTP_${res.status}`),
+        { code: data && data.code, reason: data && data.message, status: res.status });
     },
 
     // Same-origin call to a secret-bearing Worker route (/api/admin/*, /api/assets/*).

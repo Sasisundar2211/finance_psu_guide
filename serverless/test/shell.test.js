@@ -11,6 +11,9 @@ import { build, listPages, pagePath, renderPartial } from "../scripts/build-page
 const publicDir = fileURLToPath(new URL("../public/", import.meta.url));
 const pages = listPages().map((file) => ({ file, path: pagePath(file), html: readFileSync(file, "utf8") }));
 const byPath = Object.fromEntries(pages.map((p) => [p.path, p.html]));
+// Student catalogue / practice / mock / blog pages (P2b, migration 0009) run static/js/learn.js.
+const LEARN_PAGES = ["/courses/", "/courses/detail/", "/mock-tests/", "/mock-tests/detail/", "/mock-tests/attempt/",
+  "/my/courses/", "/my/mock-tests/", "/blog/", "/blog/post/", "/library/practice/"];
 
 // IDs each page script reads (public/static/js/pages.js); a restyle must keep them.
 const REQUIRED_IDS = {
@@ -57,6 +60,7 @@ describe.each(pages)("page $path", ({ path, html }) => {
     // The reader: pinned PDF.js (a module) must precede the reader module that uses it.
     const order = path === "/admin/" ? [...base, "/admin/app.js"]
       : path === "/library/read/" ? [...base, "/static/vendor/pdfjs-6.3.289/pdf.min.mjs", "/static/js/reader.js"]
+      : LEARN_PAGES.includes(path) ? [...base, "/static/js/learn.js"]   // P2b student pages (0009)
       : [...base, "/static/js/pages.js"];
     const at = order.map((s) => html.indexOf(s));
     expect(at.every((i) => i >= 0)).toBe(true);

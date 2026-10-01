@@ -4,6 +4,7 @@
 //   GET /__mock/mode?role=owner|student|none&fail=0|1   switch behaviour (403 / 401 / 500)
 //   GET /__mock/state                        inspect the fake data
 //   GET /__mock/attempted                    mark every mock test as already taken (question lock)
+//   GET /__mock/short-attempts?seconds=N     new attempts last N seconds (deadline tests)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -145,6 +146,29 @@ createServer(async (req, res) => {
       Object.assign(mode, { role: 'owner', fail: false });
       return send(res, 200, { reset: true });
     }
+    // Student side (P2b): test config pointing the Data API here, a token, the RPCs, public reads.
+    const student = await import('./student.mjs');
+    if (url.pathname === '/static/js/config.js') {
+      res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
+      return res.end(`window.PSU_CONFIG = Object.freeze({ dataApiUrl: "http://${req.headers.host}/data" });
+`);
+    }
+    if (url.pathname === '/api/auth/token') {
+      if (mode.role === 'none') return send(res, 401, { error: 'UNAUTHORIZED' });
+      const claims = Buffer.from(JSON.stringify({ sub: db.students[0].id, exp: Math.floor(Date.now() / 1000) + 900 })).toString('base64url');
+      return send(res, 200, { token: `e30.${claims}.sig` });
+    }
+    if (url.pathname.startsWith('/data/rpc/') && req.method === 'POST') {
+      if (mode.role === 'none') return send(res, 401, { code: '28000', message: 'not_authenticated' });
+      const out = student.rpc(url.pathname.slice('/data/rpc/'.length), await body(req), db);
+      return send(res, out.status || 200, out.body);
+    }
+    if (req.method === 'GET' && !url.pathname.startsWith('/api/admin/') && url.pathname.startsWith('/api/')) {
+      const pub = student.publicRead(url.pathname, db);
+      if (pub === null) return send(res, 404, { error: 'NOT_FOUND' });
+      if (pub !== undefined) return send(res, 200, pub);
+    }
+    if (url.pathname === '/__mock/short-attempts') { db.durationOverrideSeconds = Number(url.searchParams.get('seconds') || 20); return send(res, 200, { ok: true }); }
     if (url.pathname.startsWith('/api/auth/')) return send(res, 200, mode.role === 'none' ? null : { user: { id: 'u', email: 'owner@example.com', name: 'Owner' } });
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     let file = normalize(join(root, decodeURIComponent(url.pathname)));
