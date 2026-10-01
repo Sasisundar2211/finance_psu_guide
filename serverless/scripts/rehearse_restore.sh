@@ -16,7 +16,8 @@
 # Nothing is written to Neon, R2 or Cloudflare. Connection strings and the passphrase
 # are passed through the environment only and never printed.
 #
-# 8. Rollback rehearsal on the copy for 0008; 9. the same for 0009 (practice, mocks, blog).
+# 8. Rollback rehearsal on the copy for 0008; 9. the same for 0009 (practice, mocks, blog);
+# 10. the same for 0010 (orders, verified-webhook grant).
 # KEEP_DUMP_DIR=<dir outside the repo>: keep the ENCRYPTED dump that steps 4–5 restored and verified
 # (a verified pre-change backup, e.g. before a migration) with the SHA-256 of both the encrypted and
 # the plaintext bytes; its passphrase goes to <dir>/keys/<name>.pass (owner-only file, never printed).
@@ -214,6 +215,29 @@ else
   if [ "$(q "SELECT (EXISTS (SELECT 1 FROM cms.mock_tests) OR EXISTS (SELECT 1 FROM cms.blog_posts) OR EXISTS (SELECT 1 FROM cms.practice_questions))::int")" = "1" ]; then
     if docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down9.sql >/dev/null 2>&1; then die "0009 down must refuse once 0009 data exists"; fi
     echo "   down refused: 0009 data exists (expected)"
+  fi
+fi
+
+step "10 rollback rehearsal on the copy: 0010 (orders, verified-webhook grant) on real dev data"
+has10="SELECT (to_regclass('cms.orders') IS NOT NULL)::int + (to_regprocedure('public.my_order(uuid)') IS NOT NULL)::int"
+docker cp "$ROOT/db/migrations/0010_orders_payments.sql" "$TARGET:/tmp/up10.sql" >/dev/null
+docker cp "$ROOT/db/rollback/0010_orders_payments.down.sql" "$TARGET:/tmp/down10.sql" >/dev/null
+if [ "$(q "$has10")" = "0" ]; then
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up10.sql || die "0010 up on real data"
+  [ "$(q "$has10")" = "2" ] || die "0010 up incomplete"
+  echo "   applied on the copy: orders + payment_anomalies + my_order present; existing entitlements: $(q "SELECT count(*) FROM cms.entitlements") (order_id NULL: $(q "SELECT count(*) FROM cms.entitlements WHERE order_id IS NULL"))"
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down10.sql || die "0010 down"
+  [ "$(q "$has10")" = "0" ] || die "0010 down left objects"
+  if docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down10.sql >/dev/null 2>&1; then die "second 0010 down should refuse"; fi
+  echo "   after down: 0010 objects gone; second down refused"
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up10.sql || die "0010 re-apply"
+  [ "$(q "$has10")" = "2" ] || die "0010 re-apply incomplete"
+  echo "   after re-apply: present"
+else
+  echo "   0010 already applied at the source"
+  if [ "$(q "SELECT EXISTS (SELECT 1 FROM cms.orders)::int")" = "1" ]; then
+    if docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down10.sql >/dev/null 2>&1; then die "0010 down must refuse once an order exists"; fi
+    echo "   down refused: 0010 data exists (expected)"
   fi
 fi
 
