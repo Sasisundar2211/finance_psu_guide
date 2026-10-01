@@ -39,12 +39,12 @@ Migration numbering in force (2026-09-30 plan): **0009** practice/mocks/blog · 
 (The older C-slice numbering further down — 0009 pricing, 0010 questions/mocks, 0011 access/blog — is
 superseded: pricing and access shipped in 0008.)
 
-- [ ] **P2a — migration 0009 + owner authoring/persistence** (REQ-CMS-05, 06, 07, 08; D23, D25.2 item 4)
+- [x] **P2a — migration 0009 + owner authoring/persistence** (LOCAL: 29ee29d, e3f20fa, 8908bfa) (REQ-CMS-05, 06, 07, 08; D23, D25.2 item 4)
   - [ ] Practice MCQ authoring/persistence (per chapter; options, correct answer, explanation; publish/unpublish; delete/archive)
   - [ ] Mock Test authoring/persistence (rules, questions + order, attempts, result/solution visibility, price plans, publish, course links)
   - [ ] Blog authoring/persistence (create, edit, publish/unpublish)
   - [ ] migration 0009 (+ rollback, up/down/up, SQL tests)
-- [ ] **P2b — student-facing experience** (REQ-WEB-03/04/05, REQ-DASH-02/03, REQ-COURSE-01/04/05, REQ-MOCK-01/02/04/05; D21, D22.1, D23)
+- [x] **P2b — student-facing experience** (LOCAL: 46dc22c) (REQ-WEB-03/04/05, REQ-DASH-02/03, REQ-COURSE-01/04/05, REQ-MOCK-01/02/04/05; D21, D22.1, D23)
   - [ ] `/courses/` catalogue + course detail (name, description, price/validity from the DB)
   - [ ] student library navigation: course → subject/book → chapter/topic, resources by type (incl. Study Material), entitlement-checked
   - [ ] Practice MCQ student experience (immediate feedback + explanation; no mock key leakage)
@@ -52,7 +52,7 @@ superseded: pricing and access shipped in 0008.)
   - [ ] attempt start/resume, answer save/autosave (IndexedDB + server checkpoint), submit, scoring/results, visibility rules, attempt limit
   - [ ] `/blog/` listing + post detail (unpublished → 404)
   - [ ] dashboard: My Courses and My Mock Tests link to the real pages
-- [ ] **P2 gate**: local (vitest, SQL, guards, build, API, browser, 0009 up/down/up) → STOP for approval → dev apply 0009 → cms-dev deploy → hosted owner + student journeys
+- [ ] **P2 gate**: local ✅ 2026-10-01 (`tasks/evidence/local-2026-10-01-p2/`) → STOP for approval → dev apply 0009 → cms-dev deploy → hosted owner + student journeys
 
 ## P6 — production integration (existing phase; items placed here 2026-10-01)
 - [ ] **D29 previous-paper importer**: Drive dry-run; byte verification; idempotent import; no invented metadata;
