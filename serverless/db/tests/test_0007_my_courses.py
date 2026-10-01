@@ -60,7 +60,7 @@ class MyCoursesTests(CmsTestCase):
         (entry,) = self.mine(student)
         self.assertEqual(entry["assetIds"], [pub["id"]])
         self.assertNotIn(unlinked["id"], entry["assetIds"])
-        self.assertEqual(set(entry), {"id", "title", "offeringKind", "examTag", "grantedAt", "assetIds"})
+        self.assertEqual(set(entry), {"id", "title", "offeringKind", "examTag", "grantedAt", "expiresAt", "assetIds"})  # expiresAt: 0011 (D33)
 
     def test_listed_material_agrees_with_the_pdf_route(self):
         course = self.course("Course A")
