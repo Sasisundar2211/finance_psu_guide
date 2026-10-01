@@ -16,8 +16,10 @@
 # Nothing is written to Neon, R2 or Cloudflare. Connection strings and the passphrase
 # are passed through the environment only and never printed.
 #
-# KEEP_DUMP_DIR=<dir outside the repo>: also keep the plaintext dump that steps 4–5 restored and
-# verified (a verified pre-change backup, e.g. before a migration), with its SHA-256.
+# 8. Rollback rehearsal on the copy for 0008; 9. the same for 0009 (practice, mocks, blog).
+# KEEP_DUMP_DIR=<dir outside the repo>: keep the ENCRYPTED dump that steps 4–5 restored and verified
+# (a verified pre-change backup, e.g. before a migration) with the SHA-256 of both the encrypted and
+# the plaintext bytes; its passphrase goes to <dir>/keys/<name>.pass (owner-only file, never printed).
 set -euo pipefail
 export MSYS_NO_PATHCONV=1   # Git Bash on Windows: do not rewrite container paths
 
@@ -71,12 +73,19 @@ if [ -n "${KEEP_DUMP_DIR:-}" ]; then
     "$REPO"|"$REPO"/*) die "KEEP_DUMP_DIR must be outside the repository";;
   esac
   mkdir -p "$KEEP_DUMP_DIR"
-  KEPT="$KEEP_DUMP_DIR/phase9-development-$(date +%Y%m%dT%H%M%S).dump"
-  cp "$WORK/dev.dump" "$KEPT" && cp "$WORK/toc.txt" "$KEPT.toc.txt"
-  echo "$PLAIN_SHA  $(basename "$KEPT")" >> "$KEEP_DUMP_DIR/SHA256SUMS"
-  echo "   kept: $KEPT (sha256 $PLAIN_SHA; verified by steps 4–5 below)"
+  KEPT="$KEEP_DUMP_DIR/phase9-development-$(date +%Y%m%dT%H%M%S).dump.enc"
 fi
 openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:BACKUP_AES_PASSPHRASE -in "$WORK/dev.dump" -out "$WORK/dev.dump.enc" || die "encrypt"
+if [ -n "${KEPT:-}" ]; then
+  mkdir -p "$KEEP_DUMP_DIR/keys" && chmod 700 "$KEEP_DUMP_DIR/keys"
+  ( umask 077; printf '%s' "$BACKUP_AES_PASSPHRASE" > "$KEEP_DUMP_DIR/keys/$(basename "$KEPT").pass" )
+  cp "$WORK/dev.dump.enc" "$KEPT" && cp "$WORK/toc.txt" "${KEPT%.dump.enc}.toc.txt"
+  ENC_SHA="$(sha256sum "$KEPT" | cut -c1-64)"
+  echo "$ENC_SHA  $(basename "$KEPT")" >> "$KEEP_DUMP_DIR/SHA256SUMS"
+  echo "$PLAIN_SHA  $(basename "${KEPT%.enc}") (plaintext inside)" >> "$KEEP_DUMP_DIR/SHA256SUMS"
+  echo "   kept (encrypted): $KEPT"
+  echo "   sha256 encrypted $ENC_SHA; plaintext $PLAIN_SHA (restore-verified by steps 4–5 below)"
+fi
 rm -f "$WORK/dev.dump"
 [ "$(head -c 8 "$WORK/dev.dump.enc")" = "Salted__" ] || die "not an openssl salted file"
 if BACKUP_AES_PASSPHRASE="wrong-$RANDOM" openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_AES_PASSPHRASE \
@@ -181,6 +190,30 @@ else
   if [ "$(q "SELECT (EXISTS (SELECT 1 FROM cms.course_subjects) OR EXISTS (SELECT 1 FROM cms.price_plans))::int")" = "1" ]; then
     if docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down8.sql >/dev/null 2>&1; then die "0008 down must refuse once 0008 data exists"; fi
     echo "   down refused: 0008 data exists (expected)"
+  fi
+fi
+
+step "9 rollback rehearsal on the copy: 0009 (practice, mock tests, blog) on real dev data"
+has9="SELECT (to_regclass('cms.mock_attempts') IS NOT NULL)::int + (to_regprocedure('public.mock_start(uuid)') IS NOT NULL)::int"
+docker cp "$ROOT/db/migrations/0009_practice_mocks_blog.sql" "$TARGET:/tmp/up9.sql" >/dev/null
+docker cp "$ROOT/db/rollback/0009_practice_mocks_blog.down.sql" "$TARGET:/tmp/down9.sql" >/dev/null
+if [ "$(q "$has9")" = "0" ]; then
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up9.sql || die "0009 up on real data"
+  [ "$(q "$has9")" = "2" ] || die "0009 up incomplete"
+  echo "   applied on the copy: 8 tables + Data API wrappers present; 0008 catalogue still answers: $(q "SELECT jsonb_array_length(app_private.cms_public_catalog() -> 'courses')") courses"
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down9.sql || die "0009 down"
+  [ "$(q "$has9")" = "0" ] || die "0009 down left objects"
+  if docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down9.sql >/dev/null 2>&1; then die "second 0009 down should refuse"; fi
+  echo "   after down: 0009 objects gone; second down refused"
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up9.sql || die "0009 re-apply"
+  [ "$(q "$has9")" = "2" ] || die "0009 re-apply incomplete"
+  q "SELECT app_private.cms_public_mocks()" >/dev/null || die "0009 public read after re-apply"
+  echo "   after re-apply: present; public mock catalogue answers"
+else
+  echo "   0009 already applied at the source"
+  if [ "$(q "SELECT (EXISTS (SELECT 1 FROM cms.mock_tests) OR EXISTS (SELECT 1 FROM cms.blog_posts) OR EXISTS (SELECT 1 FROM cms.practice_questions))::int")" = "1" ]; then
+    if docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down9.sql >/dev/null 2>&1; then die "0009 down must refuse once 0009 data exists"; fi
+    echo "   down refused: 0009 data exists (expected)"
   fi
 fi
 
