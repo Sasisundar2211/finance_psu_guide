@@ -66,6 +66,13 @@
     blog: () => api.publicJson("/api/blog").then((d) => (Array.isArray(d) ? d : [])),
     post: (slug) => api.publicJson(`/api/blog/${encodeURIComponent(slug)}`),
     rpc: (name, args, opts) => PSU.rpc(name, args, opts),
+    // P3: the server derives the amount from the plan; the browser names the plan only.
+    async createOrder(targetType, planId) {
+      const res = await PSU.apiFetch("/api/checkout/create-order", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ targetType, planId }) });
+      if (!res) return null;  // leaving for the login page
+      return { status: res.status, data: await res.json().catch(() => null) };
+    },
   };
 
   // Plans: "₹499 for 6 months"; empty → null.
@@ -74,23 +81,125 @@
     const cheapest = plans.reduce((a, b) => (b.pricePaise < a.pricePaise ? b : a));
     return `${plans.length > 1 ? "From " : ""}${money(cheapest.pricePaise)} for ${validity(cheapest.validityDays)}`;
   }
-  function plansTable(plans) {
-    const table = el("table", "table table-sm w-auto");
+  // `buy`: (plan, button, statusBox) → starts checkout for that plan; omitted → price list only.
+  function plansTable(plans, buy) {
+    const table = el("table", "table table-sm w-auto align-middle");
     const head = el("thead");
     const hr = el("tr");
     hr.append(el("th", "", "Access for"), el("th", "", "Price"));
+    if (buy) hr.append(el("th", "", ""));
     head.append(hr);
     const body = el("tbody");
+    const status = el("div", "small mt-2");
+    status.setAttribute("role", "status");
+    status.dataset.checkoutStatus = "";
     for (const p of plans) {
       const tr = el("tr");
+      tr.dataset.planId = p.id;
       tr.append(el("td", "", validity(p.validityDays)), el("td", "", money(p.pricePaise)));
+      if (buy) {
+        const td = el("td");
+        if (signedIn()) {
+          const b = el("button", "btn btn-primary btn-sm", "Buy");
+          b.type = "button";
+          b.addEventListener("click", () => buy(p, b, status));
+          td.append(b);
+        } else {
+          td.append(link("/accounts/login/", "Log in to buy", "btn btn-outline-primary btn-sm"));
+        }
+        tr.append(td);
+      }
       body.append(tr);
     }
     table.append(head, body);
-    return table;
+    const wrap = el("div");
+    wrap.append(table, status);
+    return wrap;
   }
-  // Checkout is P3 (Razorpay test mode): never a button that pretends to take payment.
-  const enrolNote = () => el("p", "small text-body-secondary mb-0", "Online enrolment opens soon. Students already enrolled can continue from My Courses.");
+
+  // ---- P3 checkout (Razorpay TEST MODE). Checkout's success callback is NOT proof of payment:
+  // access appears only when the server has verified Razorpay's signed webhook (my_order -> verified).
+  const CHECKOUT_JS = "https://checkout.razorpay.com/v1/checkout.js";
+  function loadCheckout() {
+    if (window.Razorpay) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const sc = document.createElement("script");
+      sc.src = CHECKOUT_JS;
+      sc.async = true;
+      const t = setTimeout(() => resolve(false), 15000);
+      sc.onload = () => { clearTimeout(t); resolve(Boolean(window.Razorpay)); };
+      sc.onerror = () => { clearTimeout(t); resolve(false); };
+      document.head.append(sc);
+    });
+  }
+  const ORDER_ERRORS = {
+    ALREADY_ENTITLED: "You already have access to this. Open it from My Courses or My Mock Tests.",
+    NOT_PURCHASABLE: "This is not on sale right now. Please reload the page.",
+    TOO_MANY_ORDERS: "Too many checkout attempts in the last hour. Please try again later.",
+    PAYMENT_UNAVAILABLE: "Online payment is not available right now. Please try again later.",
+  };
+  function say(box, kind, text) {
+    box.className = `small mt-2 text-${kind}`;
+    box.textContent = text;
+  }
+
+  function startCheckout(product) {
+    return async (plan, button, box) => {
+      button.disabled = true;
+      say(box, "body-secondary", "Preparing a secure checkout…");
+      let r;
+      try {
+        r = await api.createOrder(product.targetType, plan.id);
+      } catch (err) {
+        button.disabled = false;
+        return say(box, "danger", loadError(err));
+      }
+      if (!r) return;  // leaving for the login page
+      if (r.status !== 200 || !r.data || !r.data.razorpayOrderId) {
+        button.disabled = false;
+        const code = r.data && r.data.error;
+        return say(box, "danger", ORDER_ERRORS[code] || (r.data && r.data.message) || "Checkout could not start. Please try again.");
+      }
+      const order = r.data;
+      if (!(await loadCheckout())) {
+        button.disabled = false;
+        return say(box, "danger", "The payment window could not load. Check your connection and try again.");
+      }
+      const rzp = new window.Razorpay({
+        key: order.keyId, order_id: order.razorpayOrderId, amount: order.amountPaise, currency: order.currency,
+        name: "Finance PSU Guide", description: `${order.title} — ${validity(order.validityDays)}`,
+        theme: { color: "#0d6efd" },
+        handler: () => confirmOrder(order, product, box),  // payment ids from the browser are ignored
+        modal: { ondismiss: () => { button.disabled = false; say(box, "body-secondary", "Payment was not completed. You can try again."); } },
+      });
+      rzp.open();
+    };
+  }
+
+  const CONFIRM_POLLS = 40;
+  const CONFIRM_EVERY_MS = 3000;
+  async function confirmOrder(order, product, box) {
+    say(box, "body-secondary", "Payment submitted. Confirming with the server — this usually takes a few seconds…");
+    for (let i = 0; i < CONFIRM_POLLS; i += 1) {
+      await new Promise((r) => setTimeout(r, CONFIRM_EVERY_MS));
+      let o;
+      try {
+        o = await api.rpc("my_order", { p_order: order.orderId });
+      } catch {
+        continue;
+      }
+      if (o && o.status === "verified") {
+        box.className = "small mt-2 text-success";
+        box.textContent = "Payment confirmed. ";
+        box.append(product.targetType === "course"
+          ? link(`/library/?course=${encodeURIComponent(product.id)}`, "Start learning")
+          : link(`/mock-tests/detail/?id=${encodeURIComponent(product.id)}`, "Take the test"));
+        box.dataset.confirmed = "true";
+        return;
+      }
+    }
+    say(box, "warning", "We have not received the payment confirmation yet. If money was deducted, your access will appear automatically once Razorpay confirms it — check My Courses or My Mock Tests in a few minutes.");
+  }
 
   async function myCourseIds() {
     if (!signedIn()) return new Set();
@@ -194,7 +303,7 @@
         buy.append(el("p", "", "You have access to this course."),
           link(`/library/?course=${encodeURIComponent(c.id)}`, "Continue Learning", "btn btn-primary"));
       } else if (c.plans && c.plans.length) {
-        buy.append(plansTable(c.plans), enrolNote());
+        buy.append(plansTable(c.plans, startCheckout({ targetType: "course", id: c.id })));
       } else {
         buy.append(el("p", "empty-state mb-0", "Pricing will be announced soon."));
       }
@@ -494,8 +603,12 @@
       });
       box.append(p);
     }
-    if ((pub.plans || []).length) box.append(el("p", "mb-1", "Or buy this test on its own:"), plansTable(pub.plans));
-    box.append(enrolNote());
+    if ((pub.plans || []).length) {
+      box.append(el("p", "mb-1", "Or buy this test on its own:"),
+        plansTable(pub.plans, startCheckout({ targetType: "mock_test", id: pub.id })));
+    } else if (!(pub.courses || []).length) {
+      box.append(el("p", "empty-state mb-0", "This test is not on sale on its own yet."));
+    }
     root.append(box);
   }
 

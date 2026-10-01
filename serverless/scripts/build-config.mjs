@@ -25,16 +25,22 @@ writeFileSync(
 );
 
 const dataOrigin = dataApiUrl ? new URL(dataApiUrl).origin : "";
-const csp = [
+// Razorpay Checkout (P3) is allowed ONLY on the two pages that open it: its script and its frames.
+const RAZORPAY_SCRIPT = "https://checkout.razorpay.com";
+const RAZORPAY_FRAMES = "https://api.razorpay.com https://checkout.razorpay.com";
+const cspFor = ({ razorpay = false } = {}) => [
   "default-src 'self'",
-  "script-src 'self' https://cdn.jsdelivr.net",
+  `script-src 'self' https://cdn.jsdelivr.net${razorpay ? ` ${RAZORPAY_SCRIPT}` : ""}`,
   "style-src 'self' https://cdn.jsdelivr.net",
   `connect-src 'self'${dataOrigin ? ` ${dataOrigin}` : ""}`,
   "img-src 'self' data:",
+  ...(razorpay ? [`frame-src ${RAZORPAY_FRAMES}`] : []),
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
 ].join("; ");
+const csp = cspFor();
+const checkoutCsp = cspFor({ razorpay: true });
 
 writeFileSync(
   out("_headers"),
@@ -56,6 +62,16 @@ writeFileSync(
 /admin/*
   Cache-Control: private, no-store
   X-Robots-Tag: noindex, nofollow
+
+# Checkout pages (P3): the site CSP is detached and replaced by one that also allows Razorpay
+# Checkout's script and frames. Every other page keeps the strict policy above.
+/courses/detail/*
+  ! Content-Security-Policy
+  Content-Security-Policy: ${checkoutCsp}
+
+/mock-tests/detail/*
+  ! Content-Security-Policy
+  Content-Security-Policy: ${checkoutCsp}
 
 # Version-pinned, SHA-256-verified PDF.js files (P1): the folder name changes with every
 # upgrade, so its contents never change. Static files only; Pages Functions (/api/*, incl.

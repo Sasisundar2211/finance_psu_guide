@@ -37,6 +37,39 @@ export function publicRead(p, db) {
 
 const err = (code, message = code) => ({ status: code === '42501' ? 403 : 400, body: { code, message } });
 
+// P3 fake of POST /api/checkout/create-order: the price comes from the fake's plan, never the body.
+export function createOrder(b, db, mode) {
+  const me = db.students[0];
+  db.orders ||= [];
+  if (mode.razorpay === 'down') return { status: 503, body: { error: 'PAYMENT_UNAVAILABLE', message: 'Online payment is not available right now. Please try again later.' } };
+  const course = b.targetType === 'course' && db.courses.find((c) => c.plans.some((p) => p.id === b.planId));
+  const mock = b.targetType === 'mock_test' && (db.mocks || []).find((m) => m.plans.some((p) => p.id === b.planId));
+  const product = course || mock;
+  if (!product) return { status: 404, body: { error: 'NOT_FOUND' } };
+  const plan = product.plans.find((p) => p.id === b.planId);
+  if (product.status !== 'published' || !plan.onSale || plan.archivedAt) return { status: 409, body: { error: 'NOT_PURCHASABLE' } };
+  const has = course ? me.access.some((e) => e.courseId === course.id && active(e))
+    : (db.mockGrants || []).some((g) => g.studentId === me.id && g.mockId === mock.id && active(g));
+  if (has) return { status: 409, body: { error: 'ALREADY_ENTITLED' } };
+  const o = { orderId: crypto.randomUUID(), razorpayOrderId: `order_MOCK${db.orders.length + 1}`, status: 'created',
+    amountPaise: plan.pricePaise, currency: 'INR', keyId: 'rzp_test_UIMOCK', title: product.title, validityDays: plan.validityDays,
+    targetType: b.targetType, targetId: product.id, requestBody: b };
+  db.orders.push(o);
+  const { requestBody: _b, status: _s, ...reply } = o;
+  return { status: 200, body: reply };
+}
+
+// Stands in for the signature-verified webhook (the real one: lib/razorpay-webhook.js + SQL 0010).
+export function pay(razorpayOrderId, db, now) {
+  const o = (db.orders || []).find((x) => x.razorpayOrderId === razorpayOrderId);
+  if (!o || o.status === 'verified') return false;
+  o.status = 'verified';
+  const me = db.students[0];
+  if (o.targetType === 'course') me.access.push({ courseId: o.targetId, source: 'payment', grantedAt: now(), expiresAt: null, revokedAt: null });
+  else (db.mockGrants ||= []).push({ studentId: me.id, mockId: o.targetId, source: 'payment', grantedAt: now(), expiresAt: null, revokedAt: null });
+  return true;
+}
+
 export function rpc(name, args, db, now = () => new Date().toISOString()) {
   const me = db.students[0];
   db.attempts ||= [];
@@ -72,6 +105,11 @@ export function rpc(name, args, db, now = () => new Date().toISOString()) {
   const mockOf = (a) => db.mocks.find((m) => m.id === a.mockId);
 
   switch (name) {
+    case 'my_order': {
+      const o = (db.orders || []).find((x) => x.orderId === args.p_order);
+      if (!o) return err('42501', 'access_denied');
+      return { body: { orderId: o.orderId, status: o.status, targetType: o.targetType, targetId: o.targetId, title: o.title } };
+    }
     case 'my_profile': return { body: [{ username: 'student_one', email: me.email }] };
     case 'my_courses': return { body: me.access.filter(active).map((e) => {
       const c = db.courses.find((x) => x.id === e.courseId);

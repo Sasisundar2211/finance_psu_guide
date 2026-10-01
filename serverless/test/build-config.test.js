@@ -66,6 +66,21 @@ describe("_headers caching (P1)", () => {
 });
 
 describe("CSP (S6: WebAssembly stays blocked)", () => {
+  it("Razorpay Checkout is allowed only on the two checkout pages, and only its script + frames (P3)", () => {
+    const site = rules(headers).find((x) => x.path === "/*").lines.find((l) => l.startsWith("Content-Security-Policy: "))
+      .replace(/^Content-Security-Policy: /, "");
+    expect(site).not.toMatch(/razorpay|frame-src/);
+    const r = rules(headers);
+    for (const path of ["/courses/detail/*", "/mock-tests/detail/*"]) {
+      const rule = r.find((x) => x.path === path);
+      expect(rule.lines[0]).toBe("! Content-Security-Policy");
+      const csp = rule.lines[1].replace(/^Content-Security-Policy: /, "");
+      expect(csp).toBe(site.replace("script-src 'self' https://cdn.jsdelivr.net", "script-src 'self' https://cdn.jsdelivr.net https://checkout.razorpay.com")
+        .replace("; frame-ancestors", "; frame-src https://api.razorpay.com https://checkout.razorpay.com; frame-ancestors"));
+    }
+    expect(r.filter((x) => x.lines.some((l) => /razorpay/.test(l))).map((x) => x.path).sort()).toEqual(["/courses/detail/*", "/mock-tests/detail/*"]);
+  });
+
   it("script-src has no 'unsafe-eval' or 'wasm-unsafe-eval'", () => {
     const csp = headers.match(/Content-Security-Policy: (.*)/)[1];
     expect(csp).toContain("script-src 'self' https://cdn.jsdelivr.net;");

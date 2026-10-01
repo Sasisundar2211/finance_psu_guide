@@ -5,6 +5,8 @@
 //   GET /__mock/state                        inspect the fake data
 //   GET /__mock/attempted                    mark every mock test as already taken (question lock)
 //   GET /__mock/short-attempts?seconds=N     new attempts last N seconds (deadline tests)
+//   GET /__mock/pay?order=<razorpay id>      stands in for the verified webhook (grants the order)
+//   GET /__mock/mode?razorpay=down|up        the fake create-order answers 503 (Razorpay down)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -14,7 +16,7 @@ import { randomUUID } from 'node:crypto';
 const root = fileURLToPath(new URL('../../public/', import.meta.url));
 const port = Number(process.argv[2] || 8799);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
-const mode = { role: 'owner', fail: false };
+const mode = { role: 'owner', fail: false, razorpay: 'up' };
 const fresh = () => ({ courses: [], subjects: [], chapters: [], assets: [], objects: [], students: [
   { id: randomUUID(), email: 'student.one@example.com', name: 'Student One', emailVerified: true, createdAt: new Date().toISOString(), access: [] },
 ] });
@@ -137,13 +139,14 @@ createServer(async (req, res) => {
     if (url.pathname === '/__mock/mode') {
       if (url.searchParams.has('role')) mode.role = url.searchParams.get('role');
       if (url.searchParams.has('fail')) mode.fail = url.searchParams.get('fail') === '1';
+      if (url.searchParams.has('razorpay')) mode.razorpay = url.searchParams.get('razorpay');
       return send(res, 200, mode);
     }
     if (url.pathname === '/__mock/state') return send(res, 200, db);
     if (url.pathname === '/__mock/attempted') { for (const m of db.mocks || []) m.attemptCount = 1; return send(res, 200, { ok: true }); }
     if (url.pathname === '/__mock/reset') {
       db = fresh();
-      Object.assign(mode, { role: 'owner', fail: false });
+      Object.assign(mode, { role: 'owner', fail: false, razorpay: 'up' });
       return send(res, 200, { reset: true });
     }
     // Student side (P2b): test config pointing the Data API here, a token, the RPCs, public reads.
@@ -168,6 +171,11 @@ createServer(async (req, res) => {
       if (pub === null) return send(res, 404, { error: 'NOT_FOUND' });
       if (pub !== undefined) return send(res, 200, pub);
     }
+    if (url.pathname === '/api/checkout/create-order' && req.method === 'POST') {
+      const out = student.createOrder(await body(req), db, mode);
+      return send(res, out.status, out.body);
+    }
+    if (url.pathname === '/__mock/pay') return send(res, 200, { paid: student.pay(url.searchParams.get('order'), db, () => new Date().toISOString()) });
     if (url.pathname === '/__mock/short-attempts') { db.durationOverrideSeconds = Number(url.searchParams.get('seconds') || 20); return send(res, 200, { ok: true }); }
     if (url.pathname.startsWith('/api/auth/')) return send(res, 200, mode.role === 'none' ? null : { user: { id: 'u', email: 'owner@example.com', name: 'Owner' } });
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
