@@ -17,7 +17,8 @@
 # are passed through the environment only and never printed.
 #
 # 8. Rollback rehearsal on the copy for 0008; 9. the same for 0009 (practice, mocks, blog);
-# 10. the same for 0010 (orders, verified-webhook grant).
+# 10. the same for 0010 (orders, verified-webhook grant); 11. the same for 0011 (renewal; function
+# bodies only: up → down → up must leave every table's digest unchanged).
 # KEEP_DUMP_DIR=<dir outside the repo>: keep the ENCRYPTED dump that steps 4–5 restored and verified
 # (a verified pre-change backup, e.g. before a migration) with the SHA-256 of both the encrypted and
 # the plaintext bytes; its passphrase goes to <dir>/keys/<name>.pass (owner-only file, never printed).
@@ -239,6 +240,24 @@ else
     if docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down10.sql >/dev/null 2>&1; then die "0010 down must refuse once an order exists"; fi
     echo "   down refused: 0010 data exists (expected)"
   fi
+fi
+
+step "11 rollback rehearsal on the copy: 0011 (renewal; function bodies only) on real dev data"
+has11="SELECT (pg_get_functiondef('app_private.my_courses()'::regprocedure) LIKE '%expiresAt%')::int"
+docker cp "$ROOT/db/migrations/0011_renewal.sql" "$TARGET:/tmp/up11.sql" >/dev/null
+docker cp "$ROOT/db/rollback/0011_renewal.down.sql" "$TARGET:/tmp/down11.sql" >/dev/null
+q "$DIGEST_SQL" > "$WORK/pre11-digests.txt"
+if [ "$(q "$has11")" = "0" ]; then
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up11.sql || die "0011 up on real data"
+  [ "$(q "$has11")" = "1" ] || die "0011 up incomplete"
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down11.sql || die "0011 down"
+  [ "$(q "$has11")" = "0" ] || die "0011 down left the 0011 bodies"
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up11.sql || die "0011 re-apply"
+  [ "$(q "$has11")" = "1" ] || die "0011 re-apply incomplete"
+  q "$DIGEST_SQL" | diff -u "$WORK/pre11-digests.txt" - > "$WORK/digest-diff-0011.txt" || die "0011 up/down/up changed data (see digest-diff-0011.txt)"
+  echo "   up → down → up: bodies switch as expected; $(wc -l < "$WORK/pre11-digests.txt") tables unchanged (no data change)"
+else
+  echo "   0011 already applied at the source"
 fi
 
 step "REHEARSAL PASSED (disposable target removed on exit; nothing written to Neon/R2/Cloudflare)"
