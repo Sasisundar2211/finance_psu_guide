@@ -58,8 +58,13 @@ export function classify(rawBody) {
   return { kind: "captured", orderId: e.order_id, paymentId: e.id, amount: e.amount, currency: e.currency };
 }
 
-const reply = (status, body) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+// One safe log line per delivery (P3-A observability): the existing outcome enum — the reply's
+// `error` or `status` value, never anything taken from the request — and the HTTP status. Never the
+// body, signature, headers, payment / Razorpay order ids, amounts or the secret.
+const reply = (status, body) => {
+  console.log(`razorpay_webhook_outcome=${body.error || body.status} http_status=${status}`);
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+};
 
 /** The full handler. `processCaptured` is the server-only, single-transaction database step. */
 export async function handleRazorpayWebhook(request, env, { processCaptured }) {

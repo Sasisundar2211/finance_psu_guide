@@ -133,3 +133,55 @@ describe("database outcomes (idempotency and retries)", () => {
     expect(res.status).toBe(405);
   });
 });
+
+// P3-A observability: exactly one safe line per delivery — the existing outcome enum and the HTTP
+// status. Never the body, signature, headers, payment / Razorpay order ids or the secret.
+describe("safe outcome log", () => {
+  async function logged(raw, opts = {}, outcome = "granted") {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const r = await run(raw, opts, outcome);
+      const all = [...spy.mock.calls, ...err.mock.calls, ...warn.mock.calls].map((c) => c.map(String).join(" "));
+      return { ...r, lines: spy.mock.calls.map((c) => c.map(String).join(" ")), all };
+    } finally {
+      spy.mockRestore();
+      err.mockRestore();
+      warn.mockRestore();
+    }
+  }
+  const forbidden = (raw, sig) => [raw, sig, SECRET, "pay_TEST1", "order_TEST1", "x-razorpay-signature", "49900"].filter(Boolean);
+
+  it.each([
+    ["granted", 200], ["duplicate", 200], ["anomaly", 200], ["unknown_order", 400], ["mismatch", 400],
+  ])("database outcome %s → one line with that outcome and HTTP %i", async (outcome, status) => {
+    const raw = body();
+    const r = await logged(raw, {}, outcome);
+    expect(r.status).toBe(status);
+    expect(r.lines).toEqual([`razorpay_webhook_outcome=${outcome} http_status=${status}`]);
+    for (const s of forbidden(raw, sign(raw))) expect(r.all.join("\n")).not.toContain(s);
+  });
+
+  it.each([
+    ["invalid_signature", 400, () => ({ raw: body(), opts: { sig: sign("other") } })],
+    ["malformed_json", 400, () => ({ raw: "{not json", opts: {} })],
+    ["not_captured", 400, () => ({ raw: body("payment.captured", entity({ status: "authorized" })), opts: {} })],
+    ["incomplete_entity", 400, () => ({ raw: body("payment.captured", entity({ order_id: "" })), opts: {} })],
+    ["ignored", 200, () => ({ raw: body("payment.authorized"), opts: {} })],
+    ["not_configured", 500, () => ({ raw: body(), opts: { env: {} } })],
+    ["unavailable", 503, () => ({ raw: body(), opts: {}, outcome: new Error("db down pay_TEST1") })],
+    ["unexpected_outcome", 500, () => ({ raw: body(), opts: {}, outcome: "weird" })],
+  ])("%s → one safe line, HTTP %i", async (name, status, make) => {
+    const { raw, opts, outcome } = make();
+    const r = await logged(raw, opts, outcome);
+    expect(r.status).toBe(status);
+    expect(r.lines).toEqual([`razorpay_webhook_outcome=${name} http_status=${status}`]);
+    for (const s of forbidden(raw, opts.sig || sign(raw))) expect(r.all.join("\n")).not.toContain(s);
+  });
+
+  it("a non-POST is logged as method_not_allowed", async () => {
+    const r = await logged("", { method: "GET" });
+    expect(r.lines).toEqual(["razorpay_webhook_outcome=method_not_allowed http_status=405"]);
+  });
+});
