@@ -387,8 +387,11 @@
       }
       if (!d) return; // leaving for the login page
       const running = (d.attempts || []).find((a) => a.status === "running" || a.status === "expired");
+      // 0013: own standalone end date ('course' access reports none — the server refuses a standalone order then).
+      const ownEnd = d.accessSource === "standalone" ? d.accessExpiresAt : null;
+      if (ownEnd) access.append(el("p", "", `You have access to this test until ${date(ownEnd)}.`));
       if (!d.access) {
-        access.append(el("p", "", "This test is not in your courses yet."));
+        access.append(el("p", "", d.accessExpiresAt ? `Your access to this test ended on ${date(d.accessExpiresAt)}.` : "This test is not in your courses yet."));
         pubOffer(root, pub);
       } else if (running) {
         access.append(el("p", "", running.status === "expired" ? "Your time is up for this attempt. Open it to see how it was scored." : "You have an attempt in progress."),
@@ -411,6 +414,13 @@
           }
         });
         access.append(start);
+      }
+      // D33: a FINITE standalone entitlement may be renewed early; the new period starts at the current end (server-decided).
+      if (ownEnd && (pub.plans || []).length) {
+        const renew = el("section", "panel");
+        renew.append(el("h2", "", "Renew access"), el("p", "mb-1", "Renew now — the new period starts when your current access ends:"),
+          plansTable(pub.plans, startCheckout({ targetType: "mock_test", id: pub.id }), "Renew"));
+        root.append(renew);
       }
       if ((d.attempts || []).some((a) => a.status === "submitted")) {
         const past = el("section", "panel");

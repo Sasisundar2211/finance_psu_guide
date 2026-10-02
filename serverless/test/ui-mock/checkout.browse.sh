@@ -15,6 +15,9 @@ open() { $B goto about:blank >/dev/null; $B goto "$M$1" >/dev/null; sleep "${2:-
 stub() { $B js "window.__sent=[]; const f=window.fetch; window.fetch=(u,i)=>{ if(String(u).includes('/api/checkout/')) window.__sent.push(i&&i.body); return f(u,i); };
   window.Razorpay=function(o){ this.open=()=>{ window.__rzp=o; }; }; 1" >/dev/null; }
 box() { $B js "document.querySelector('[data-checkout-status]').textContent"; }
+btns() { $B js "[...document.querySelectorAll('tr[data-plan-id] button')].map(b=>b.textContent).join()"; }
+starts() { $B js "[...document.querySelectorAll('#mock button')].filter(b=>/^Start /.test(b.textContent)).length"; }
+mockexp() { st "import time,datetime as t; g=[x for x in d['mockGrants'] if x['mockId']=='$1']; print(len(g), round((t.datetime.fromisoformat(g[0]['expiresAt'].replace('Z','+00:00')).timestamp()-time.time())/86400))"; }
 RULES='"classification":"exam-wise","durationMinutes":30,"marksCorrect":1,"negativeMarks":0,"unansweredMarks":0,"maxAttempts":null,"resultVisibility":"on_submit","solutionVisibility":"never","closeAt":null,"courseIds":[]'
 
 curl -s "$M/__mock/reset" >/dev/null
@@ -64,6 +67,7 @@ check "$($B js "/Access until /.test(document.querySelector('#my-courses [data-c
 
 # ---- standalone mock purchase, with a dismissed first try
 open "/mock-tests/detail/?id=$MK"; stub
+check "$(btns)" "Buy" "no entitlement: Buy, no Renew"
 $B click "xpath=//tr[@data-plan-id='$MPLAN']//button[normalize-space()='Buy']" >/dev/null; sleep 2
 $B js "window.__rzp.modal.ondismiss(); 1" >/dev/null
 check "$(box)" "Payment was not completed. You can try again." "dismissed checkout: honest message"
@@ -78,6 +82,49 @@ open "/mock-tests/detail/?id=$MK" 3
 check "$($B js "!![...document.querySelectorAll('#mock button')].find(b=>b.textContent==='Start test')")" "true" "purchased mock can be started"
 open /my/mock-tests/
 check "$($B js "!!document.querySelector('#my-mocks [data-mock-id=\"$MK\"]')")" "true" "purchased mock appears in My Mock Tests"
+
+# ---- D33 standalone mock renewal (0013 accessSource / accessExpiresAt decide; the server still refuses)
+open "/mock-tests/detail/?id=$MK" 3
+check "$(btns)|$(starts)" "Renew|1" "active finite standalone: Renew next to (not instead of) Start test"
+check "$($B js "/You have access to this test until /.test(document.querySelector('#mock').textContent)")" "true" "active finite standalone: end date shown"
+stub
+$B click "xpath=//tr[@data-plan-id='$MPLAN']//button[normalize-space()='Renew']" >/dev/null; sleep 2
+check "$($B js "JSON.stringify(JSON.parse(window.__sent[0]))")" "{\"targetType\":\"mock_test\",\"planId\":\"$MPLAN\"}" "Renew: same create-order call, plan only"
+check "$($B js "window.__rzp.amount")" "9900" "Renew: the existing checkout opens with the server's price"
+RZM=$($B js "window.__rzp.order_id")
+$B js "window.__rzp.handler({}); 1" >/dev/null
+curl -s "$M/__mock/pay?order=$RZM" >/dev/null; sleep 5
+check "$($B js "document.querySelector('[data-checkout-status]').dataset.confirmed")" "true" "mock renewal: confirmed after the verified webhook"
+check "$(mockexp "$MK")" "1 60" "mock renewal: one entitlement, 30 + 30 days"
+
+STU=$(st "print(d['students'][0]['id'])")
+mk() { # title plan-json [course-ids-json] → "mockId planId" (the later courseIds key wins)
+  local m p; m=$(api POST /mocks "{\"title\":\"$1\",$RULES,\"courseIds\":${3:-[]}}" | id)
+  api POST "/mocks/$m/questions" '{"stem":"Q","options":["a","b"],"correctIndex":0,"explanation":""}' >/dev/null
+  p=$(api POST "/mocks/$m/plans" "$2" | id)
+  api POST "/mocks/$m/status" '{"version":2,"status":"published"}' >/dev/null
+  echo "$m $p"
+}
+mgrant() { api POST "/students/$STU/mock-access" "{\"action\":\"grant\",\"mockId\":\"$1\",\"expiresAt\":$2,\"reason\":\"Test grant\"}" >/dev/null; }
+read -r MP _ < <(mk "Permanent Mock" '{"validityDays":30,"pricePaise":9900,"onSale":true}'); mgrant "$MP" null
+open "/mock-tests/detail/?id=$MP" 3
+check "$(btns)|$(starts)" "|1" "permanent standalone: Start test, no Renew or Buy"
+read -r MCI _ < <(mk "Course Mock" '{"validityDays":30,"pricePaise":9900,"onSale":true}' "[\"$C\"]")
+open "/mock-tests/detail/?id=$MCI" 3
+check "$(btns)|$(starts)" "|1" "course-included only: Start test, no standalone Renew"
+read -r MX MXP < <(mk "Expired Mock" '{"validityDays":30,"pricePaise":9900,"onSale":true}'); mgrant "$MX" "\"$(date -u -d '-2 days' +%FT%TZ)\""
+open "/mock-tests/detail/?id=$MX" 3
+check "$(btns)|$(starts)" "Buy|0" "expired finite standalone: Buy again, no Start"
+check "$($B js "/Your access to this test ended on /.test(document.querySelector('#mock').textContent)")" "true" "expired finite standalone: end date shown"
+stub
+$B click "xpath=//tr[@data-plan-id='$MXP']//button[normalize-space()='Buy']" >/dev/null; sleep 2
+check "$($B js "window.__rzp.amount")" "9900" "expired: buying again opens the existing checkout"
+read -r MO _ < <(mk "Off-sale Mock" '{"validityDays":30,"pricePaise":9900,"onSale":false}'); mgrant "$MO" "\"$(date -u -d '+5 days' +%FT%TZ)\""
+open "/mock-tests/detail/?id=$MO" 3
+check "$(btns)|$(starts)" "|1" "off-sale plan, finite standalone: no Renew"
+read -r MO2 _ < <(mk "Off-sale Mock 2" '{"validityDays":30,"pricePaise":9900,"onSale":false}')
+open "/mock-tests/detail/?id=$MO2" 3
+check "$(btns)|$($B js "document.querySelectorAll('tr[data-plan-id]').length")" "|0" "off-sale plan, no entitlement: no purchase control"
 
 # ---- Razorpay down: checkout never opens, nothing granted
 C2=$(api POST /courses '{"title":"Second Course","offeringKind":"generic"}' | id)

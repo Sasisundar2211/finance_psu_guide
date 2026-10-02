@@ -18,7 +18,8 @@
 #
 # 8. Rollback rehearsal on the copy for 0008; 9. the same for 0009 (practice, mocks, blog);
 # 10. the same for 0010 (orders, verified-webhook grant); 11. the same for 0011 (renewal; function
-# bodies only: up → down → up must leave every table's digest unchanged).
+# bodies only: up → down → up must leave every table's digest unchanged); 12. the same for 0013
+# (mock_test_detail access metadata; function body only).
 # KEEP_DUMP_DIR=<dir outside the repo>: keep the ENCRYPTED dump that steps 4–5 restored and verified
 # (a verified pre-change backup, e.g. before a migration) with the SHA-256 of both the encrypted and
 # the plaintext bytes; its passphrase goes to <dir>/keys/<name>.pass (owner-only file, never printed).
@@ -258,6 +259,24 @@ if [ "$(q "$has11")" = "0" ]; then
   echo "   up → down → up: bodies switch as expected; $(wc -l < "$WORK/pre11-digests.txt") tables unchanged (no data change)"
 else
   echo "   0011 already applied at the source"
+fi
+
+step "12 rollback rehearsal on the copy: 0013 (mock access metadata; function body only) on real dev data"
+has13="SELECT (pg_get_functiondef('app_private.mock_test_detail(uuid)'::regprocedure) LIKE '%accessSource%')::int"
+docker cp "$ROOT/db/migrations/0013_mock_access_metadata.sql" "$TARGET:/tmp/up13.sql" >/dev/null
+docker cp "$ROOT/db/rollback/0013_mock_access_metadata.down.sql" "$TARGET:/tmp/down13.sql" >/dev/null
+q "$DIGEST_SQL" > "$WORK/pre13-digests.txt"
+if [ "$(q "$has13")" = "0" ]; then
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up13.sql || die "0013 up on real data"
+  [ "$(q "$has13")" = "1" ] || die "0013 up incomplete"
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down13.sql || die "0013 down"
+  [ "$(q "$has13")" = "0" ] || die "0013 down left the 0013 body"
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up13.sql || die "0013 re-apply"
+  [ "$(q "$has13")" = "1" ] || die "0013 re-apply incomplete"
+  q "$DIGEST_SQL" | diff -u "$WORK/pre13-digests.txt" - > "$WORK/digest-diff-0013.txt" || die "0013 up/down/up changed data (see digest-diff-0013.txt)"
+  echo "   up → down → up: body switches as expected; $(wc -l < "$WORK/pre13-digests.txt") tables unchanged (no data change)"
+else
+  echo "   0013 already applied at the source"
 fi
 
 step "REHEARSAL PASSED (disposable target removed on exit; nothing written to Neon/R2/Cloudflare)"

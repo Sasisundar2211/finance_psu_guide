@@ -799,7 +799,7 @@ NFR-03 portability is re-stated:
 | D32-5 | Trusted device (epoch looked up by the account key; success clears that device's budget) and verified reset (epoch upsert; device rows expire naturally), with the documented residuals (§9 D32-5 (a) and (b)) | **Approved** |
 | D32-6 | Turnstile | **Deferred** |
 
-**Scope:** development and testing only (migration **0011**, `phase9-development`, `cms-dev`). Production deployment is separately gated. The P-3 page parser is widened for D32's longer e-mail waits. The proxy's 0–3600 s validation of `Retry-After` headers **relayed from Neon Auth** is unchanged.
+**Scope:** development and testing only (migration **0012** — reserved; 0011 went to D33, see its numbering note — `phase9-development`, `cms-dev`). Production deployment is separately gated. The P-3 page parser is widened for D32's longer e-mail waits. The proxy's 0–3600 s validation of `Retry-After` headers **relayed from Neon Auth** is unchanged.
 
 ## D33 — Automatic entitlement renewal after a new verified purchase [Client decision, 2026-10-02; mechanisms = Resolved implementation choices]
 
@@ -815,5 +815,6 @@ NFR-03 portability is re-stated:
 | D33-6 | A duplicate delivery extends exactly once (order row lock + guarded transition). Parallel renewals serialise on the entitlement row and each extends from where the last ended. | 0011 `cms_payment_captured` |
 | D33-7 | The audit row for each grant keeps `previousState` (none/active/expired/revoked/permanent), `oldExpiresAt`, `newExpiresAt`, `validityDays`, Razorpay order and payment. | 0011 |
 | D33-8 | Students see "Access until <date>" in My Courses and a **Renew** button on the course page when their access has an end date. | site, commit 0a5fdd9 |
+| D33-9 | The standalone mock page offers **Renew** only for the student's own active **finite** standalone entitlement while an on-sale plan exists; never for permanent or course-included access; an expired one shows its end date and the ordinary Buy path; no plan on sale → no purchase control. The server reports this through two keys added to `mock_test_detail` — `accessSource` (`course` \| `standalone` \| `none`; `course` wins) and `accessExpiresAt` (own unrevoked entitlement's end; null when permanent, revoked, absent or course) — with no ids. Signature, security, `search_path` and grants unchanged; `cms_create_order` still decides. | 0013 `mock_test_detail`; site |
 
-**Numbering note:** migration **0011** is this renewal slice. The D32 limiter migration, not yet written when D33 landed, takes the next free number (**0012**). D32's approved behaviour is unchanged.
+**Numbering note:** migration **0011** is this renewal slice. **0012 stays reserved** for the D32 limiter migration (not yet written); D32's approved behaviour is unchanged. The D33-9 mock-page metadata is migration **0013** (`0013_mock_access_metadata.sql`), so 0012 is never reused or renumbered.

@@ -141,7 +141,11 @@ export function rpc(name, args, db, now = () => new Date().toISOString()) {
       const m = (db.mocks || []).find((x) => x.id === args.p_mock && x.status === 'published');
       if (!m) return err('PSU04', 'NOT_FOUND');
       const mineAll = db.attempts.filter((a) => a.mockId === m.id && a.userId === me.id);
+      // 0013: accessSource 'course' wins; accessExpiresAt = the student's own unrevoked mock grant's end (null for course).
+      const own = (db.mockGrants || []).find((g) => g.studentId === me.id && g.mockId === m.id && !g.revokedAt);
+      const accessSource = (m.courseIds || []).some((id) => courseGrants.includes(id)) ? 'course' : active(own) ? 'standalone' : 'none';
       return { body: { id: m.id, title: m.title, maxAttempts: m.maxAttempts, questionCount: m.questions.length, access: Boolean(canMock(m)),
+        accessSource, accessExpiresAt: accessSource !== 'course' && own ? own.expiresAt || null : null,
         attemptsUsed: mineAll.length,
         attempts: mineAll.map((a) => (a.submittedAt ? result(a, m) : { attemptId: a.id, attemptNo: a.attemptNo,
           status: Date.now() >= Date.parse(a.deadlineAt) ? 'expired' : 'running', startedAt: a.startedAt, deadlineAt: a.deadlineAt })) } };
