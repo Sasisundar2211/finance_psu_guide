@@ -8,24 +8,19 @@ Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-s
 
 ### 1. Plan Mode Default
 
-- Enter plan mode for ANY non-trivial task (3+ steps or architectural decisions).
-- If something goes sideways, STOP and re-plan immediately - don't keep pushing.
+- Enter plan mode before architectural decisions and before changes in the guardrail areas below (schema, payments, entitlements, auth, attempts).
+- If something goes sideways, stop and re-plan instead of pushing on. Do not re-plan decisions the user has already settled.
 - Use plan mode for verification steps, not just building.
 - Write detailed specs upfront to reduce ambiguity.
 
 ### 2. Subagent Strategy
 
-- Use subagents liberally to keep main context window clean.
-- Offload research, exploration, and parallel analysis to subagents.
-- For complex problems, throw more compute at it via subagents.
-- One task per subagent for focused execution.
+- Use subagents for broad research, exploration, or independent parallel analysis, so the main context stays focused; one task per subagent.
 
 ### 3. Self-Improvement Loop
 
-- After ANY correction from the user: update `tasks/lessons.md` with the pattern.
-- Write rules for yourself that prevent the same mistake.
-- Ruthlessly iterate on these lessons until mistake rate drops.
-- Review Lessons at session start for relevant project.
+- After a correction from the user, record the pattern in `tasks/lessons.md` when it would help future sessions on this project, not just the current one.
+- Review `tasks/lessons.md` at session start.
 
 ### 4. Verification Before Done
 
@@ -42,25 +37,20 @@ Behavioral guidelines to reduce common LLM coding mistakes. Merge with project-s
 
 ### 6. Autonomous Bug Fixing
 
-- When given a bug report: just fix it. Don't ask for hand-holding.
-- Point at logs, errors, failing tests - then resolve them.
-- Zero context switching required from the user.
-- Go fix failing CI tests without being told how.
+- Given a bug report, failing test, or red CI run, find the cause from logs and errors and fix it without waiting for step-by-step direction; ask only when the intended behavior is ambiguous (see "Think Before Coding").
 
 ## Task Management
 
 1. **Plan First**: Write plan to `tasks/todo.md` with checkable items.
-2. **Verify Plan**: Check in before starting implementation.
+2. **Verify Plan**: Check in before implementation only at an explicit approval gate (migrations, payments, deploys, production, client decisions) or when the intended behavior is ambiguous.
 3. **Track Progress**: Mark items complete as you go.
-4. **Explain Changes**: High-Level summary at each step.
+4. **Explain Changes**: Short status at each milestone; a final report in the format the user asked for.
 5. **Document Results**: Add review section to `tasks/todo.md`.
 6. **Capture Lessons**: Update `tasks/lessons.md` after corrections.
 
 ## Core Principles
 
-- **Simplicity First**: Make every change as simple as possible. Impact minimal code.
-- **No Laziness**: Find root causes. No temporary fixes. Senior developer standards.
-- **Minimal Impact**: Changes should only touch what's necessary. Avoid introducing bugs.
+- **Root Causes**: Find root causes. No temporary fixes. Senior developer standards.
 
 ## 1. Think Before Coding
 
@@ -119,6 +109,7 @@ For multi-step tasks, state a brief plan:
 1. [Step] → verify: [check]
 2. [Step] → verify: [check]
 3. [Step] → verify: [check]
+```
 
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
@@ -128,7 +119,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## Finance PSU Project Guardrails
 
-Added after the documentation freeze (DECISIONS.md D9/D10/D11); updated for the Phase 9 architecture amendment (DECISIONS.md D18–D30) and the Neon replacement of Supabase (D31). These are load-bearing for this specific project — read `/docs` first, but treat these as the rules that survive any single doc going stale.
+These rules are load-bearing for this project and cite the `DECISIONS.md` entries behind them — read `/docs` first, but treat these as the rules that survive any single doc going stale.
 
 - `/docs` is the engineering source of truth after freeze.
 - No feature without a `REQ-*` ID or an explicitly approved engineering decision (`DECISIONS.md`).
