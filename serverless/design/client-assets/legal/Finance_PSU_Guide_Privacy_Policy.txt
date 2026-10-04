@@ -1,0 +1,277 @@
+PRIVACY POLICY
+Finance PSU Guide
+Last Updated: 3 October 2026
+Welcome to Finance PSU Guide ("Finance PSU Guide", "we", "us", or "our").
+Finance PSU Guide is an educational and informational website providing resources relating to PSU
+examinations, finance and accounting, aptitude, general knowledge, study materials, practice questions,
+examination updates, and related educational content.
+This Privacy Policy explains how we collect, use, disclose, store, and protect information when you access
+or use https://financepsuguide.com.
+By creating an account, accessing our website, purchasing a product or service, or otherwise using
+Finance PSU Guide, you acknowledge that you have read and understood this Privacy Policy.
+1. Information We Collect
+We may collect information that you provide directly to us when you create an account, use our services,
+contact us, or make a purchase.
+Depending on how you use our website, this may include:
+Account Information
+When you register for an account, we may collect:
+• Name
+• Email address
+• Mobile number
+• Username or account identification information
+• Password or authentication information
+• Profile information that you choose to provide
+Passwords should be stored using appropriate security measures and should not be stored in plain text.
+Contact Information
+If you contact us, we may receive:
+• Name
+• Email address
+• Mobile number, if provided
+• Contents of your message
+• Attachments or other information you voluntarily provide
+Purchase and Transaction Information
+If you purchase a product, course, subscription, study material, or other service through Finance PSU
+Guide, we may collect information necessary to process and maintain records of the transaction, such as:
+• Customer name
+• Email address
+• Contact details
+• Product or service purchased
+• Transaction amount
+• Transaction date
+• Transaction status
+• Order or transaction identification number
+• Refund or cancellation information, where applicable
+Payment Information
+Payments may be processed through third-party payment gateways or payment service providers.
+Finance PSU Guide does not intend to store complete debit-card numbers, credit-card numbers, CVV
+numbers, UPI PINs, banking passwords, or other highly sensitive payment credentials on its own servers.
+Such payment information may be collected and processed directly by the applicable payment service
+provider in accordance with its own terms, privacy policy, security standards, and applicable laws.
+2. Automatically Collected Information
+When you visit or use Finance PSU Guide, certain technical information may be automatically collected by
+our website, hosting provider, security services, analytics services, or other technologies.
+This may include:
+• IP address
+• Browser type and version
+• Device type
+• Operating system
+• Date and time of access
+• Pages visited
+• Referring pages or websites
+• Website interaction information
+• Technical information relating to your device or connection
+This information may be used for website security, fraud prevention, troubleshooting, performance
+monitoring, and improving our services.
+3. How We Use Your Information
+We may use personal information for the following purposes:
+• Creating and managing user accounts
+• Authenticating users
+• Providing access to registered-user features
+• Providing educational content and services
+• Processing purchases and payments
+• Delivering purchased products or services
+• Maintaining purchase and transaction records
+• Processing refunds and cancellations
+• Providing customer support
+• Responding to enquiries
+• Communicating about your account or transactions
+• Improving our website and services
+• Preventing fraud, abuse, unauthorized access, and other security threats
+• Maintaining website functionality and security
+• Complying with applicable legal and regulatory requirements
+We will process personal information only for purposes that are permitted under applicable law and
+consistent with the information provided to users.
+4. Account Registration and User Accounts
+Certain features of Finance PSU Guide require users to create an account.
+When creating an account, you are responsible for providing accurate information and maintaining the
+confidentiality of your login credentials.
+You should not:
+• Share your password with another person
+• Allow unauthorized persons to access your account
+• Use another person's account without authorization
+• Provide false or misleading registration information
+You should immediately notify us if you believe that your account has been accessed without authorization.
+We may use account information to authenticate users, provide access to purchased services,
+communicate important account information, and maintain account security.
+5. Payments and Payment Processing
+Finance PSU Guide may offer paid products, services, courses, subscriptions, study materials, or other
+digital products.
+Payments may be processed through third-party payment gateways or payment service providers.
+Depending on the payment method used, the payment provider may process information such as card
+details, UPI information, bank information, or other payment credentials.
+Where payment processing is performed by a third-party provider, that provider's own terms and privacy
+policy will also apply.
+Finance PSU Guide will receive information necessary to identify and reconcile the transaction, such as
+transaction ID, amount, payment status, and order information.
+We do not intend to store complete card credentials or other sensitive payment authentication information
+on our own servers.
+Users should never provide their card PIN, UPI PIN, banking password, or OTP to Finance PSU Guide
+personnel.
+6. Cookies and Similar Technologies
+Finance PSU Guide may use cookies and similar technologies to support website functionality, security,
+account sessions, preferences, and other website features.
+Cookies may be used for purposes such as:
+• Maintaining login sessions
+• Remembering preferences
+• Supporting website functionality
+• Improving website performance
+• Security and fraud prevention
+• Understanding website usage
+• Supporting advertising or analytics, where applicable
+You may control cookies through your browser settings.
+Disabling certain cookies may affect the functionality of login, purchasing, or other website features.
+If we introduce non-essential cookies, analytics services, or advertising technologies that require consent
+under applicable law, appropriate consent mechanisms may be provided.
+7. Third-Party Services
+We may use third-party service providers to operate Finance PSU Guide.
+These may include:
+• Website hosting providers
+• Payment gateways
+• Payment processors
+• Email service providers
+• Authentication providers
+• Security and fraud-prevention providers
+• Analytics providers
+• Advertising providers, where applicable
+• Cloud storage or technology service providers
+These providers may process information on our behalf or independently in accordance with their
+respective terms and privacy policies.
+We seek to use service providers that implement appropriate security and privacy measures.
+8. Advertising
+Finance PSU Guide may display advertisements in the future.
+If advertising services such as Google AdSense are introduced, advertising providers may use cookies,
+pixels, web beacons, or similar technologies to deliver, measure, and personalize advertisements where
+permitted.
+This Privacy Policy will be updated to reflect the actual advertising services used by Finance PSU Guide.
+9. Analytics
+Finance PSU Guide may introduce analytics services such as Google Analytics or similar services.
+If analytics services are used, they may collect information about:
+• Website visits
+• Pages viewed
+• Device and browser information
+• Approximate location
+• Traffic sources
+• Website interactions
+Analytics information may be used to understand website performance and improve our content and
+services.
+This Privacy Policy will be updated when analytics services are introduced.
+10. Email and Other Communications
+We may communicate with registered users regarding:
+• Account-related matters
+• Purchases
+• Payments
+• Order confirmations
+• Refunds
+• Security notifications
+• Changes to our services
+• Customer support
+If we introduce newsletters or promotional email subscriptions, users may be provided with an opportunity
+to subscribe and unsubscribe from promotional communications, subject to applicable law.
+11. How We Share Information
+We may share personal information where reasonably necessary for the purposes described in this
+Privacy Policy.
+Information may be shared with:
+• Payment gateways and payment processors
+• Hosting and technology providers
+• Email and communication providers
+• Security and fraud-prevention providers
+• Service providers supporting our business operations
+• Professional advisers where reasonably necessary
+• Government authorities or law-enforcement agencies where required by applicable law
+We do not sell or rent users' personal information as a business practice merely because they use Finance
+PSU Guide.
+12. Data Security
+We take reasonable technical and organizational measures to protect personal information against
+unauthorized access, misuse, alteration, disclosure, loss, or destruction.
+Security measures may include:
+• Secure communication technologies
+• Access controls
+• Authentication mechanisms
+• Password protection
+• Monitoring and security measures
+• Appropriate restrictions on access to personal information
+However, no Internet transmission or electronic storage system can be guaranteed to be completely
+secure.
+Therefore, while we take reasonable steps to protect personal information, we cannot guarantee absolute
+security.
+13. Data Retention
+We retain personal information only for as long as reasonably necessary for the purposes for which it was
+collected.
+Information may be retained for purposes including:
+• Maintaining user accounts
+• Providing purchased services
+• Maintaining transaction and accounting records
+• Resolving disputes
+• Processing refunds
+• Preventing fraud
+• Maintaining security
+• Complying with applicable legal and regulatory obligations
+When personal information is no longer reasonably required, we may delete, anonymize, or otherwise
+appropriately dispose of it, subject to applicable legal requirements.
+14. User Privacy Rights
+Subject to applicable law, users may have rights concerning their personal information, including:
+• The right to request access to personal information
+• The right to request correction of inaccurate information
+• The right to request deletion of personal information where applicable
+• The right to withdraw consent where processing is based on consent
+• The right to request information regarding processing
+• The right to raise a privacy-related grievance
+• Other rights available under applicable law
+Requests may be submitted using the contact details provided below.
+We may need to verify your identity before processing certain requests.
+Where applicable, we will provide appropriate mechanisms for users to exercise their rights.
+15. Consent
+Where consent is required under applicable law, Finance PSU Guide will seek consent before processing
+personal information for the relevant purpose.
+Users may withdraw consent where the applicable processing is based on consent.
+Withdrawal of consent will not affect the lawfulness of processing carried out before withdrawal.
+Depending on the purpose for which consent is withdrawn, certain website features or services may no
+longer be available.
+16. Children's Privacy
+Finance PSU Guide is primarily intended for individuals preparing for professional, competitive, and PSU
+examinations.
+We do not knowingly seek to collect personal information from children in circumstances where such
+collection is prohibited by applicable law.
+If you believe that a child has provided personal information to us improperly, please contact us at:
+financepsuguide@gmail.com
+We will take reasonable steps to review and address the matter.
+17. Third-Party Websites
+Finance PSU Guide may contain links to third-party websites, including official government websites, PSU
+websites, examination authorities, payment providers, and other external resources.
+Third-party websites operate independently and may have their own privacy policies and terms.
+Finance PSU Guide is not responsible for the privacy practices, security, content, or policies of third-party
+websites.
+Users should review the privacy policy of any third-party website before providing personal information.
+18. Educational and Examination Information
+Finance PSU Guide provides educational and informational resources relating to PSU examinations,
+finance, accounting, aptitude, general knowledge, and related subjects.
+Information may include:
+• Examination updates
+• Recruitment information
+• Syllabus information
+• Practice questions
+• MCQs
+• Study materials
+• Educational articles
+• Examination analysis
+Although we make reasonable efforts to maintain accuracy, examination notifications, eligibility
+requirements, vacancies, examination dates, syllabi, selection procedures, and recruitment rules may
+change.
+Users should verify important information through the relevant official PSU, government department,
+recruitment authority, or examination body's official website.
+19. Changes to This Privacy Policy
+We may update this Privacy Policy from time to time to reflect:
+• Changes to our services
+• New website features
+• Changes to our data practices
+• Introduction of payment, advertising, analytics, or communication services
+• Changes in applicable laws or regulations
+When we make changes, we will update the "Last Updated" date at the beginning of this Privacy Policy.
+We encourage users to review this page periodically.
+20. Contact Us
+For questions, concerns, privacy requests, or complaints relating to this Privacy Policy, please contact us:
+Finance PSU Guide
+Website: https://financepsuguide.com
+Email: financepsuguide@gmail.com
+We will make reasonable efforts to respond to legitimate privacy-related requests within the period required
+by applicable law.

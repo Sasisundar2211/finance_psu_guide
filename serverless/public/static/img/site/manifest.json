@@ -1,0 +1,185 @@
+{
+ "aai-bundle": {
+  "height": 941,
+  "jpeg": {
+   "960": "aai-bundle-960.jpg"
+  },
+  "sha256": "c99d8f688db4437832f85b9985788e3addd1c17872832c7d5b7967892a2a1040",
+  "source": "AAI Finance Course Bundle Poster_Thumbnail.png",
+  "webp": {
+   "480": "aai-bundle-480.webp",
+   "960": "aai-bundle-960.webp",
+   "1440": "aai-bundle-1440.webp"
+  },
+  "width": 1672
+ },
+ "exam-package-poster": {
+  "height": 1536,
+  "jpeg": {
+   "700": "exam-package-poster-700.jpg"
+  },
+  "sha256": "6bb5bbd29fc39d08aaadca7d6e332400a5d6b051060499af74800a36169db48b",
+  "source": "Finance PSU Guide Exam Package Poster_Another version.png",
+  "webp": {
+   "400": "exam-package-poster-400.webp",
+   "700": "exam-package-poster-700.webp",
+   "1024": "exam-package-poster-1024.webp"
+  },
+  "width": 1024
+ },
+ "hero-banner": {
+  "height": 887,
+  "jpeg": {
+   "1200": "hero-banner-1200.jpg"
+  },
+  "sha256": "bdd66c4bc77a68b756eda7b2f0857da6865870b4e422c98313afa1a4bc771839",
+  "source": "Finance PSU Guide Hero Banner.png",
+  "webp": {
+   "640": "hero-banner-640.webp",
+   "1200": "hero-banner-1200.webp",
+   "1774": "hero-banner-1774.webp"
+  },
+  "width": 1774
+ },
+ "homepage-banner": {
+  "height": 768,
+  "jpeg": {
+   "1536": "homepage-banner-1536.jpg"
+  },
+  "sha256": "060adb8531b53c079fe2f6d4a997211a34ff463f708426bd6d20d57c825e4004",
+  "source": "Finance PSU Guide_ Homepage Banner.png",
+  "webp": {
+   "640": "homepage-banner-640.webp",
+   "1024": "homepage-banner-1024.webp",
+   "1536": "homepage-banner-1536.webp",
+   "2048": "homepage-banner-2048.webp"
+  },
+  "width": 2048
+ },
+ "mcqs": {
+  "height": 941,
+  "jpeg": {
+   "960": "mcqs-960.jpg"
+  },
+  "sha256": "ec310f107dcac45ab0e364f5de7b28d9654a431eec18cff89630f9bd3ce5abee",
+  "source": "2.1_Finance PSU Guide MCQ Study Banner.png",
+  "webp": {
+   "480": "mcqs-480.webp",
+   "960": "mcqs-960.webp",
+   "1440": "mcqs-1440.webp"
+  },
+  "width": 1672
+ },
+ "mind-maps": {
+  "height": 941,
+  "jpeg": {
+   "960": "mind-maps-960.jpg"
+  },
+  "sha256": "f2dc8fdf10a054466f7142b0c1539fa0c5b528ee10620e69ffdbaf642802f303",
+  "source": "2.3_Finance PSU Mind Maps_ Visual Exam Revision.png",
+  "webp": {
+   "480": "mind-maps-480.webp",
+   "960": "mind-maps-960.webp",
+   "1440": "mind-maps-1440.webp"
+  },
+  "width": 1672
+ },
+ "mock-tests": {
+  "height": 941,
+  "jpeg": {
+   "960": "mock-tests-960.jpg"
+  },
+  "sha256": "c18cb9934a6cecc391b4597f9c440aec51e4cb1ddb520e0dba36b1bcf9461801",
+  "source": "4_PSU Exam Mock Test Mastery.png",
+  "webp": {
+   "480": "mock-tests-480.webp",
+   "960": "mock-tests-960.webp",
+   "1440": "mock-tests-1440.webp"
+  },
+  "width": 1672
+ },
+ "model-question-sets": {
+  "height": 941,
+  "jpeg": {
+   "960": "model-question-sets-960.jpg"
+  },
+  "sha256": "2b92d79af611ff2b47df6a12e349c5d6ca1b6f8936b623ba267a05b980d2f6d8",
+  "source": "3_PSU Finance Model Question Sets.png",
+  "webp": {
+   "480": "model-question-sets-480.webp",
+   "960": "model-question-sets-960.webp",
+   "1440": "model-question-sets-1440.webp"
+  },
+  "width": 1672
+ },
+ "prepare-for-success": {
+  "height": 887,
+  "jpeg": {
+   "1200": "prepare-for-success-1200.jpg"
+  },
+  "sha256": "4d8866732137940a2690c2997236b1f205601a86c54ea945c016a9220ee5aa01",
+  "source": "Finance PSU Guide_ Prepare for Success.png",
+  "webp": {
+   "640": "prepare-for-success-640.webp",
+   "1200": "prepare-for-success-1200.webp",
+   "1774": "prepare-for-success-1774.webp"
+  },
+  "width": 1774
+ },
+ "previous-papers": {
+  "height": 941,
+  "jpeg": {
+   "960": "previous-papers-960.jpg"
+  },
+  "sha256": "6b5b750e0b648c428de1f231ad688346b9149130b00050808749d131914a158c",
+  "source": "1_130+ PSU Finance Previous Papers.png",
+  "webp": {
+   "480": "previous-papers-480.webp",
+   "960": "previous-papers-960.webp",
+   "1440": "previous-papers-1440.webp"
+  },
+  "width": 1672
+ },
+ "pricing-poster": {
+  "height": 1536,
+  "jpeg": {
+   "700": "pricing-poster-700.jpg"
+  },
+  "sha256": "839aae5067aac5a755d727c9c26f3e010272a99e899bab152c21f034ad6ad4e3",
+  "source": "Finance PSU Guide_Pricing Poster.png",
+  "webp": {
+   "400": "pricing-poster-400.webp",
+   "700": "pricing-poster-700.webp",
+   "1024": "pricing-poster-1024.webp"
+  },
+  "width": 1024
+ },
+ "study-bundle": {
+  "height": 941,
+  "jpeg": {
+   "960": "study-bundle-960.jpg"
+  },
+  "sha256": "062e92f2111d42db1d690a07125228fbe03e29d096de37255becad71d49af6ec",
+  "source": "2_Finance PSU Guide_ Complete Study Bundle.png",
+  "webp": {
+   "480": "study-bundle-480.webp",
+   "960": "study-bundle-960.webp",
+   "1440": "study-bundle-1440.webp"
+  },
+  "width": 1672
+ },
+ "summary-notes": {
+  "height": 941,
+  "jpeg": {
+   "960": "summary-notes-960.jpg"
+  },
+  "sha256": "2706cfc55a219847f0b1ce14cc3843c78318875984646eade8463b810f345f40",
+  "source": "2.2_Finance PSU Guide_ Summary Notes.png",
+  "webp": {
+   "480": "summary-notes-480.webp",
+   "960": "summary-notes-960.webp",
+   "1440": "summary-notes-1440.webp"
+  },
+  "width": 1672
+ }
+}

@@ -2,7 +2,7 @@
     <header>
         <nav class="navbar navbar-expand-lg site-nav sticky-top" aria-label="Main navigation">
             <div class="container">
-                <a class="navbar-brand" href="/"><span class="brand-mark" aria-hidden="true">FP</span>Finance PSU Guide</a>
+                <a class="navbar-brand" href="/"><span class="brand-mark" aria-hidden="true">FP</span><span class="brand-text">Finance PSU Guide<span class="brand-tagline">Learn &middot; Prepare &middot; Grow</span></span></a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                         data-bs-target="#main-nav" aria-controls="main-nav"
                         aria-expanded="false" aria-label="Toggle navigation">
@@ -10,10 +10,11 @@
                 </button>
                 <div class="collapse navbar-collapse" id="main-nav">
                     <ul class="navbar-nav ms-lg-3 me-auto mb-2 mb-lg-0">
+                        <li class="nav-item">{{link:/:Home}}</li>
                         {{nav:/courses/:Courses}}
                         {{nav:/mock-tests/:Mock Tests}}
-                        {{nav:/blog/:Blog}}
                         {{nav:/library/:Study Materials}}
+                        {{nav:/blog/:Blog}}
                         <li class="nav-item" data-auth="in" hidden>{{link:/dashboard/:Dashboard}}</li>
                         {{nav-in:/my/courses/:My Courses}}
                         {{nav-in:/my/mock-tests/:My Mock Tests}}
@@ -26,7 +27,7 @@
                             <a class="nav-link" href="/accounts/login/">Log in</a>
                         </li>
                         <li class="nav-item" data-auth="out">
-                            <a class="btn btn-primary btn-sm ms-lg-1" href="/accounts/signup/">Create account</a>
+                            <a class="btn btn-gold btn-sm ms-lg-1" href="/accounts/signup/">Create account</a>
                         </li>
                     </ul>
                 </div>

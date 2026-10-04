@@ -1,0 +1,127 @@
+// Client UI directive 2026-10-04: the homepage uses the client-supplied artwork (designated banner first),
+// every image is delivered responsively without layout shift, every link resolves, and the three policy
+// pages carry exactly the words of the supplied PDFs (design/client-assets/legal/*.txt = pypdf extraction).
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const pub = join(root, "public");
+const read = (p) => readFileSync(join(pub, p), "utf8");
+const manifest = JSON.parse(read("static/img/site/manifest.json"));
+const home = read("index.html");
+const pageExists = (href) => existsSync(join(pub, href.split(/[?#]/)[0], href.split(/[?#]/)[0].endsWith("/") ? "index.html" : ""));
+const text = (htmlFragment) => htmlFragment.replace(/<\/?(?:a|span)(?=[\s>])[^>]*>/g, "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&middot;/g, "·")
+  .replace(/&rarr;/g, "→").replace(/\s+/g, " ").trim();
+
+describe("homepage: client artwork", () => {
+  const imgs = [...home.matchAll(/<img\b([^>]*)>/g)].map((m) => m[1]);
+  const attr = (a, name) => (a.match(new RegExp(`\\b${name}="([^"]*)"`)) || [])[1];
+
+  it("the designated Homepage Banner is the first image, eager and high priority, and preloaded", () => {
+    expect(manifest["homepage-banner"].source).toBe("Finance PSU Guide_ Homepage Banner.png");
+    const first = imgs[0];
+    expect(attr(first, "src")).toMatch(/^\/static\/img\/site\/homepage-banner-\d+\.jpg$/);
+    expect(attr(first, "loading")).toBe("eager");
+    expect(attr(first, "fetchpriority")).toBe("high");
+    expect(home).toMatch(/<link rel="preload" as="image" type="image\/webp" imagesrcset="[^"]*homepage-banner-2048\.webp 2048w/);
+    expect(home.indexOf("homepage-banner")).toBeLessThan(home.indexOf("previous-papers"));
+  });
+
+  it("uses every supplied content visual once, in the directive's order", () => {
+    const order = ["previous-papers", "study-bundle", "mcqs", "summary-notes", "mind-maps", "model-question-sets",
+      "mock-tests", "aai-bundle", "prepare-for-success", "pricing-poster", "exam-package-poster", "hero-banner"];
+    const at = order.map((slug) => home.indexOf(`/static/img/site/${slug}-`));
+    expect(at.every((i) => i > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    for (const slug of Object.keys(manifest)) {
+      expect(imgs.filter((a) => attr(a, "src").includes(`/${slug}-`)), slug).toHaveLength(1);
+    }
+  });
+
+  it("every image: exact intrinsic size, alt text, lazy below the fold, WebP srcset whose files exist", () => {
+    expect(imgs).toHaveLength(Object.keys(manifest).length);
+    imgs.forEach((a, i) => {
+      const slug = attr(a, "src").match(/site\/([a-z-]+)-\d+\.jpg$/)[1];
+      const m = manifest[slug];
+      expect([Number(attr(a, "width")), Number(attr(a, "height"))], slug).toEqual([m.width, m.height]);
+      expect((attr(a, "alt") || "").length, slug).toBeGreaterThan(20);
+      if (i > 0) expect(attr(a, "loading"), slug).toBe("lazy");
+      expect(existsSync(join(pub, attr(a, "src"))), slug).toBe(true);
+    });
+    for (const [, srcset] of home.matchAll(/<source type="image\/webp" srcset="([^"]+)"/g)) {
+      for (const part of srcset.split(", ")) {
+        const [file, w] = part.split(" ");
+        expect(existsSync(join(pub, file)), file).toBe(true);
+        expect(w).toMatch(/^\d+w$/);
+      }
+    }
+  });
+
+  it("no delivered copy is larger than 300 KB, and none is upscaled", () => {
+    for (const [slug, m] of Object.entries(manifest)) {
+      for (const [w, f] of [...Object.entries(m.webp), ...Object.entries(m.jpeg)]) {
+        expect(Number(w), f).toBeLessThanOrEqual(m.width);
+        expect(readFileSync(join(pub, "static/img/site", f)).length, f).toBeLessThan(300_000);
+      }
+    }
+  });
+
+  it("every homepage link resolves to an existing page (no invented routes)", () => {
+    const hrefs = [...home.matchAll(/<a\b[^>]*\bhref="([^"#]+)"/g)].map((m) => m[1]).filter((h) => h.startsWith("/"));
+    expect(hrefs.length).toBeGreaterThan(20);
+    for (const h of hrefs) expect(pageExists(h), h).toBe(true);
+    for (const href of ["/library/", "/mock-tests/", "/courses/"]) expect(home).toContain(`class="promo-link" href="${href}"`);
+  });
+
+  it("the subjects section is the verbatim text of the supplied 'Subjects details' image", () => {
+    const section = home.slice(home.indexOf('id="subjects-heading"'), home.indexOf('id="package-heading"'));
+    expect(text(section)).toContain("Chapter-wise MCQs (E-Book) Professional Knowledge Financial Accounting Cost Accounting "
+      + "Corporate Accounting Financial Management Taxation Auditing Business Laws etc. General Aptitude English Language "
+      + "Reasoning Quantitative Aptitude GK/GS Current Affairs");
+  });
+});
+
+describe("header and footer on every page", () => {
+  const pages = ["index.html", "courses/index.html", "library/index.html", "privacy-policy/index.html", "admin/index.html"];
+  it.each(pages)("%s: nav keeps every destination; footer links the three policies and the contact e-mail", (p) => {
+    const html = read(p);
+    for (const href of ["/", "/courses/", "/mock-tests/", "/library/", "/blog/", "/dashboard/", "/my/courses/",
+      "/my/mock-tests/", "/accounts/login/", "/accounts/signup/"]) {
+      expect(html, href).toContain(`href="${href}"`);
+    }
+    for (const href of ["/privacy-policy/", "/terms-and-conditions/", "/refund-policy/"]) expect(html).toContain(`<a href="${href}">`);
+    expect(html).toContain('href="mailto:financepsuguide@gmail.com"');
+    expect(html).not.toMatch(/\+91|facebook|instagram|twitter|linkedin/i);   // nothing invented in the footer
+  });
+});
+
+describe("policy pages = the supplied PDFs, word for word", () => {
+  const fixture = (name) => readFileSync(join(root, "design/client-assets/legal", name), "utf8").replace(/\r\n/g, "\n");
+  const words = (s) => s.replace(/-\n/g, "-").replace(/\s+/g, " ").trim();
+  it.each([
+    ["privacy-policy", "Finance_PSU_Guide_Privacy_Policy.txt", "Privacy Policy", 20],
+    ["terms-and-conditions", "Finance_PSU_Guide_Terms_and_Conditions_Final.txt", "Terms &amp; Conditions", 38],
+    ["refund-policy", "Finance_PSU_Guide_Refund_Cancellation_Policy.txt", "Refund &amp; Cancellation Policy", 14],
+  ])("/%s/", (route, txt, title, sections) => {
+    const html = read(`${route}/index.html`);
+    expect(html).toContain(`<h1 id="page-title">${title}</h1>`);
+    const article = html.slice(html.indexOf("<article"), html.indexOf("</article>"));
+    const source = fixture(txt).split("\n").slice(1).join("\n");          // line 1 = the title (the page's h1)
+    const pageText = text(article);
+    expect(pageText).toBe(
+      words(source).replace(/(^| )[•-] /g, "$1").replace(/\s+/g, " ").trim());
+    expect([...article.matchAll(/<h2>/g)]).toHaveLength(sections);
+    const numbers = [...article.matchAll(/<h2>(\d+)\./g)].map((m) => Number(m[1]));
+    expect(numbers).toEqual(Array.from({ length: sections }, (_, i) => i + 1));   // order preserved, none missing
+    expect(article).not.toMatch(/lorem|placeholder|TODO|TBD/i);
+  });
+
+  it("the source PDFs are the stored originals (provenance)", () => {
+    for (const f of ["Finance_PSU_Guide_Privacy_Policy.pdf", "Finance_PSU_Guide_Terms_and_Conditions_Final.pdf",
+      "Finance_PSU_Guide_Refund_Cancellation_Policy.pdf"]) {
+      expect(readFileSync(join(root, "design/client-assets/legal", f)).subarray(0, 5).toString()).toBe("%PDF-");
+    }
+  });
+});

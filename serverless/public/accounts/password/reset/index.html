@@ -16,7 +16,7 @@
     <header>
         <nav class="navbar navbar-expand-lg site-nav sticky-top" aria-label="Main navigation">
             <div class="container">
-                <a class="navbar-brand" href="/"><span class="brand-mark" aria-hidden="true">FP</span>Finance PSU Guide</a>
+                <a class="navbar-brand" href="/"><span class="brand-mark" aria-hidden="true">FP</span><span class="brand-text">Finance PSU Guide<span class="brand-tagline">Learn &middot; Prepare &middot; Grow</span></span></a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                         data-bs-target="#main-nav" aria-controls="main-nav"
                         aria-expanded="false" aria-label="Toggle navigation">
@@ -24,10 +24,11 @@
                 </button>
                 <div class="collapse navbar-collapse" id="main-nav">
                     <ul class="navbar-nav ms-lg-3 me-auto mb-2 mb-lg-0">
+                        <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
                         <li class="nav-item"><a class="nav-link" href="/courses/">Courses</a></li>
                         <li class="nav-item"><a class="nav-link" href="/mock-tests/">Mock Tests</a></li>
-                        <li class="nav-item"><a class="nav-link" href="/blog/">Blog</a></li>
                         <li class="nav-item"><a class="nav-link" href="/library/">Study Materials</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/blog/">Blog</a></li>
                         <li class="nav-item" data-auth="in" hidden><a class="nav-link" href="/dashboard/">Dashboard</a></li>
                         <li class="nav-item" data-auth="in" hidden><a class="nav-link" href="/my/courses/">My Courses</a></li>
                         <li class="nav-item" data-auth="in" hidden><a class="nav-link" href="/my/mock-tests/">My Mock Tests</a></li>
@@ -40,7 +41,7 @@
                             <a class="nav-link" href="/accounts/login/">Log in</a>
                         </li>
                         <li class="nav-item" data-auth="out">
-                            <a class="btn btn-primary btn-sm ms-lg-1" href="/accounts/signup/">Create account</a>
+                            <a class="btn btn-gold btn-sm ms-lg-1" href="/accounts/signup/">Create account</a>
                         </li>
                     </ul>
                 </div>
@@ -67,25 +68,36 @@
     <footer class="site-footer">
         <div class="container">
             <div class="row g-4">
-                <div class="col-md-5">
-                    <p class="footer-brand mb-2">Finance PSU Guide</p>
-                    <p class="mb-0">Courses, chapter-wise practice questions and timed mock tests for PSU and government finance and accounting examinations.</p>
+                <div class="col-lg-4">
+                    <p class="footer-brand mb-1">Finance PSU Guide</p>
+                    <p class="footer-tagline">Learn &middot; Prepare &middot; Grow</p>
+                    <p class="mb-2">Courses, chapter-wise practice questions and timed mock tests for PSU and government finance and accounting examinations.</p>
+                    <p class="mb-0">Email: <a href="mailto:financepsuguide@gmail.com">financepsuguide@gmail.com</a></p>
                 </div>
-                <nav class="col-6 col-md-3 offset-md-1" aria-label="Footer: explore">
+                <nav class="col-6 col-md-4 col-lg-3 offset-lg-1" aria-label="Footer: explore">
                     <h2>Explore</h2>
                     <ul>
                         <li><a href="/">Home</a></li>
                         <li><a href="/courses/">Courses</a></li>
                         <li><a href="/mock-tests/">Mock Tests</a></li>
+                        <li><a href="/library/">Study Materials</a></li>
                         <li><a href="/blog/">Blog</a></li>
                     </ul>
                 </nav>
-                <nav class="col-6 col-md-3" aria-label="Footer: account">
+                <nav class="col-6 col-md-4 col-lg-2" aria-label="Footer: account">
                     <h2>Account</h2>
                     <ul>
                         <li data-auth="in" hidden><a href="/dashboard/">Dashboard</a></li>
                         <li data-auth="out"><a href="/accounts/login/">Log in</a></li>
                         <li data-auth="out"><a href="/accounts/signup/">Create account</a></li>
+                    </ul>
+                </nav>
+                <nav class="col-12 col-md-4 col-lg-2" aria-label="Footer: policies">
+                    <h2>Policies</h2>
+                    <ul>
+                        <li><a href="/privacy-policy/">Privacy Policy</a></li>
+                        <li><a href="/terms-and-conditions/">Terms &amp; Conditions</a></li>
+                        <li><a href="/refund-policy/">Refund &amp; Cancellation Policy</a></li>
                     </ul>
                 </nav>
             </div>

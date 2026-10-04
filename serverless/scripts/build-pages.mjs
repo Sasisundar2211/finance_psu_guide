@@ -26,7 +26,7 @@ export function pagePath(file) {
 const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export function renderPartial(partial, current, pageExists, year) {
-  const isActive = (href) => href !== "/" && current.startsWith(href);
+  const isActive = (href) => (href === "/" ? current === "/" : current.startsWith(href));
   const link = (href, label) =>
     `<a class="nav-link${isActive(href) ? " active" : ""}" href="${href}"${isActive(href) ? ' aria-current="page"' : ""}>${escape(label)}</a>`;
   return partial
