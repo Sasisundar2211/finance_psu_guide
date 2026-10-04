@@ -28,6 +28,12 @@ case "$url" in
   *) echo "refusing: PUBLIC_NEON_DATA_API_URL must be the Data API of the guarded endpoint $ep"; exit 1 ;;
 esac
 
+step "Preview secrets present (names only; D32 fails every covered sign-in closed without them)"
+names=$(npx wrangler pages secret list --project-name finance-psu-guide --env preview 2>/dev/null | sed -n 's/^  - \([A-Z0-9_]*\):.*/\1/p')
+for s in NEON_AUTH_BASE_URL NEON_WORKER_DATABASE_URL D32_KEY_SECRET D32_DEVICE_SECRET; do
+  echo "$names" | grep -qx "$s" || { echo "refusing: Preview secret $s is not set (the owner creates it, D30)"; exit 1; }
+done
+
 step "tests: vitest"
 npm test
 step "tests: SQL (throwaway local PG 18)"

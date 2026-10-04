@@ -1,0 +1,13 @@
+
+ RUN  v5.0.2 D:/financepsuguide-9b/serverless
+
+
+ Test Files  21 passed (21)
+      Tests  645 passed (645)
+   Start at  21:00:25
+   Duration  1.48s (tests 54%, transform 28%, import 15%, worker 2%)
+
+  Transform  transforming modules took 2.54s · 28% of tracked time, re-done on every run
+             persist transforms across runs with fsModuleCache: true
+             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns
+

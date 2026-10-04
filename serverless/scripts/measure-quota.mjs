@@ -22,7 +22,17 @@ const JWT_LIFETIME_S = Number(arg("--jwt-lifetime") || 900); // Neon's real valu
 
 const ORIGIN = "https://phase9-dev.finance-psu-guide.pages.dev";
 const DATA_API = "https://ep-x.apirest.example.neon.tech/neondb/rest/v1";
-const env = { NEON_AUTH_BASE_URL: "https://ep-x.neonauth.example.neon.tech/neondb/auth", ALLOWED_ORIGINS: "" };
+const env = { NEON_AUTH_BASE_URL: "https://ep-x.neonauth.example.neon.tech/neondb/auth", ALLOWED_ORIGINS: "",
+  D32_KEY_SECRET: "quota-key-local-only", D32_DEVICE_SECRET: "quota-device-local-only" };
+// D32's limiter is a database round-trip inside the same Worker request (Neon CU, not Workers quota):
+// an allow-all stand-in keeps the journeys flowing without changing any Worker-request count.
+const d32 = {
+  hit: async () => ({ allowed: true, retry_after: 0, device_valid: false }),
+  success: async () => 0,
+  emailHit: async () => ({ allowed: true, retry_after: 0 }),
+  resetIdentity: async () => null,
+  afterReset: async () => 1,
+};
 const USER = "11111111-1111-4111-8111-111111111111";
 const SESSION = "22222222-2222-4222-8222-222222222222";
 
@@ -75,7 +85,7 @@ function makeBrowser() {
     if (u.pathname.startsWith("/api/auth/")) {
       const path = u.pathname.slice("/api/auth/".length);
       bump(`/api/auth/${path}`);
-      res = await handleAuthProxy(req, env, path.split("/"));
+      res = await handleAuthProxy(req, env, path.split("/"), { d32 });
     } else if (u.pathname === "/api/session/claim") {
       bump("/api/session/claim");
       const pending = [];

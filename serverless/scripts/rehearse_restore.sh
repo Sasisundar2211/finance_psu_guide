@@ -19,7 +19,8 @@
 # 8. Rollback rehearsal on the copy for 0008; 9. the same for 0009 (practice, mocks, blog);
 # 10. the same for 0010 (orders, verified-webhook grant); 11. the same for 0011 (renewal; function
 # bodies only: up → down → up must leave every table's digest unchanged); 12. the same for 0013
-# (mock_test_detail access metadata; function body only).
+# (mock_test_detail access metadata; function body only); 13. the same for 0012 (D32 limiter: new
+# app_private tables/functions; smoke-calls d32_reset_identity against the REAL neon_auth schema).
 # KEEP_DUMP_DIR=<dir outside the repo>: keep the ENCRYPTED dump that steps 4–5 restored and verified
 # (a verified pre-change backup, e.g. before a migration) with the SHA-256 of both the encrypted and
 # the plaintext bytes; its passphrase goes to <dir>/keys/<name>.pass (owner-only file, never printed).
@@ -277,6 +278,31 @@ if [ "$(q "$has13")" = "0" ]; then
   echo "   up → down → up: body switches as expected; $(wc -l < "$WORK/pre13-digests.txt") tables unchanged (no data change)"
 else
   echo "   0013 already applied at the source"
+fi
+
+step "13 rollback rehearsal on the copy: 0012 (D32 limiter; new app_private objects only) on real dev data"
+has12="SELECT (to_regprocedure('app_private.d32_hit(bytea,text,bytea,integer)') IS NOT NULL)::int"
+docker cp "$ROOT/db/migrations/0012_d32_limiter.sql" "$TARGET:/tmp/up12.sql" >/dev/null
+docker cp "$ROOT/db/rollback/0012_d32_limiter.down.sql" "$TARGET:/tmp/down12.sql" >/dev/null
+# The limiter's own tables are new and disposable; every OTHER table must be byte-identical afterwards.
+q "$DIGEST_SQL" | grep -v '^app_private\.auth_' > "$WORK/pre12-digests.txt"
+if [ "$(q "$has12")" = "0" ]; then
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up12.sql || die "0012 up on real data"
+  [ "$(q "$has12")" = "1" ] || die "0012 up incomplete"
+  [ "$(q "SELECT count(*) FROM app_private.auth_throttle_shard WHERE rows = 0")" = "16" ] || die "0012: 16 empty shard rows expected"
+  # Pins the REAL neon_auth.verification schema (a dump of dev): an unknown token is NULL, not an error.
+  [ "$(q "SELECT coalesce(app_private.d32_reset_identity('rehearsal-unknown-token'), 'NULL')")" = "NULL" ] || die "0012: d32_reset_identity on the real schema"
+  [ "$(q "SELECT allowed::text || retry_after || device_valid::text FROM app_private.d32_hit(decode(repeat('ab', 32), 'hex'), 'signin')")" = "true0false" ] || die "0012: d32_hit smoke"
+  [ "$(q "SELECT count(*) FROM app_private.d32_reconcile WHERE rows <> actual")" = "0" ] || die "0012: shard counter mismatch"
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down12.sql || die "0012 down"
+  [ "$(q "$has12")" = "0" ] || die "0012 down left the limiter"
+  [ "$(q "SELECT count(*) FROM pg_class WHERE relnamespace = 'app_private'::regnamespace AND relname IN ('auth_throttle','auth_throttle_shard','auth_device_epoch','auth_email_budget','d32_reconcile')")" = "0" ] || die "0012 down left tables"
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up12.sql || die "0012 re-apply"
+  [ "$(q "$has12")" = "1" ] || die "0012 re-apply incomplete"
+  q "$DIGEST_SQL" | grep -v '^app_private\.auth_' | diff -u "$WORK/pre12-digests.txt" - > "$WORK/digest-diff-0012.txt" || die "0012 up/down/up changed other data (see digest-diff-0012.txt)"
+  echo "   up → smoke (reset identity on the real schema, hit, reconcile) → down → up; $(wc -l < "$WORK/pre12-digests.txt") other tables unchanged"
+else
+  echo "   0012 already applied at the source"
 fi
 
 step "REHEARSAL PASSED (disposable target removed on exit; nothing written to Neon/R2/Cloudflare)"

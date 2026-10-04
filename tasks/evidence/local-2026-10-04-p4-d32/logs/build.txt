@@ -1,0 +1,6 @@
+
+> build
+> node scripts/build-pages.mjs && node scripts/build-config.mjs
+
+pages rendered (0 updated)
+config written (data API origin: https://ep-twilight-voice-b3jjivst.apirest.c-4.ap-southeast-1.aws.neon.tech)

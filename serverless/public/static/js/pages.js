@@ -23,7 +23,8 @@
     else locked.delete(target);
   }
 
-  const waitText = (s) => (s > 90 ? `about ${Math.ceil(s / 60)} minutes` : `${s} second${s === 1 ? "" : "s"}`);
+  const waitText = (s) => (s > 5400 ? `about ${Math.ceil(s / 3600)} hours`
+    : s > 90 ? `about ${Math.ceil(s / 60)} minutes` : `${s} second${s === 1 ? "" : "s"}`);
   // HTTP 429 (Neon Auth or Cloudflare): count the server's Retry-After down in the message
   // box with `target` disabled, then re-enable it.
   function rateLimited(target, seconds, hint = "") {
@@ -50,6 +51,7 @@
     USER_ALREADY_EXISTS: "An account with this email already exists. Try logging in.",
     PASSWORD_TOO_SHORT: "Password is too short (at least 8 characters).",
     session_unavailable: "Login succeeded but your session could not be started. Please try again.",
+    limiter_unavailable: "Sign-in is briefly unavailable. Please try again in a moment.",
   };
   const message = (code) => MESSAGES[code] || "Something went wrong. Please try again.";
   // Failures of a protected data call (psu-auth.js serviceError). Never a displacement message:

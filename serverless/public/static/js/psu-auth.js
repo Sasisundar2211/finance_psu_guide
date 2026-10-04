@@ -27,14 +27,16 @@
     return r;
   }
 
-  // Seconds to wait after a 429. The proxy relays only whole seconds 0..3600; a
+  // Seconds to wait after a 429. The proxy relays Neon's hints only as whole seconds 0..3600;
+  // D32's own 429 carries the exact wait, up to a day for the e-mail caps (A3). A
   // Cloudflare-generated 429 may carry no header, hence the 10 s default (the Free
   // rule's mitigation timeout).
   const DEFAULT_RETRY_SECONDS = 10;
+  const MAX_RETRY_SECONDS = 86400;
   function retryAfterSeconds(headers) {
     for (const h of ["retry-after", "x-retry-after"]) {
       const v = String((headers && headers.get(h)) || "").trim();
-      if (/^\d{1,4}$/.test(v) && Number(v) <= 3600) return Math.max(1, Number(v));
+      if (/^\d{1,5}$/.test(v) && Number(v) <= MAX_RETRY_SECONDS) return Math.max(1, Number(v));
     }
     return DEFAULT_RETRY_SECONDS;
   }

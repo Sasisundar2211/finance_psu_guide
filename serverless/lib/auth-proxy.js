@@ -10,6 +10,17 @@
 // Next.js peers (REQ-WEB-06: no SPA framework). Beyond the SDK, this proxy only
 // exposes an explicit path allow-list, rejects cross-origin writes, allows Google
 // as the only social provider (D19), and never lets responses be cached.
+//
+// D32 (rev 4 + clarification C1; lib/d32.js): sign-in and the three e-mail actions are counted per account
+// BEFORE forwarding (one limiter call, never retried); denied → 429 {"code":"TOO_MANY_ATTEMPTS"} with the
+// exact Retry-After; any limiter error, timeout or missing secret → 503 fail-closed. A 2xx sign-in runs
+// d32_success once and sets only the short-lived handoff cookie; the trusted-device cookie itself is
+// issued by the claim. A verified reset (2xx, account from the token) runs d32_after_reset. Malformed
+// e-mails are not counted and go to Neon unchanged; Google sign-in is never counted.
+import {
+  D32_COOKIE, accountKey, deviceKey, handoffCookie, newDeviceId, normaliseEmail, nowSec, readCookie,
+  validUserId, verifyDeviceCookie,
+} from "./d32.js";
 
 export const NEON_AUTH_COOKIE_PREFIX = "__Secure-neon-auth";
 export const AUTH_UPSTREAM_TIMEOUT_MS = 10_000;
@@ -118,7 +129,115 @@ export function relayResponse(upstream) {
   return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers });
 }
 
-export async function handleAuthProxy(request, env, pathParts) {
+const EMAIL_KINDS = { "sign-up/email": "signup", "send-verification-email": "verification", "request-password-reset": "reset" };
+
+async function readJson(request) {
+  const text = await request.text();
+  let data = null;
+  try {
+    data = JSON.parse(text);
+  } catch { /* not JSON: forwarded unchanged, Neon rejects it */ }
+  return { text, data: data && typeof data === "object" ? data : null };
+}
+
+// Logs carry only the action, the outcome and the wait: never the e-mail, a key or a secret (rev 1 §6).
+const d32Log = (action, outcome, retryAfter) =>
+  console.log(JSON.stringify({ event: "d32", action, outcome, ...(retryAfter ? { retryAfter } : {}) }));
+
+function limiterUnavailable(action) {
+  d32Log(action, "unavailable");
+  return json(503, { error: "limiter_unavailable" });
+}
+
+/** A limiter verdict, or null when it is not one (treated like an error: fail closed). */
+function verdictOf(v, maxWait) {
+  if (!v || typeof v.allowed !== "boolean") return null;
+  if (v.allowed) return v;
+  return Number.isInteger(v.retry_after) && v.retry_after >= 1 && v.retry_after <= maxWait ? v : null;
+}
+
+function tooMany(action, retryAfter) {
+  d32Log(action, "limited", retryAfter);
+  return json(429, { code: "TOO_MANY_ATTEMPTS" }, { "retry-after": String(retryAfter) });
+}
+
+const is2xx = (res) => res.status >= 200 && res.status < 300;
+
+async function signInThroughD32(request, env, path, d32) {
+  const { text, data } = await readJson(request);
+  const email = normaliseEmail(data?.email);
+  if (!email) return relayResponse(await forwardToNeonAuth(request, env, path, { body: text }));
+  if (!d32 || !env.D32_KEY_SECRET || !env.D32_DEVICE_SECRET) return limiterUnavailable(path);
+
+  let acct, dev = null, cookie = null, verdict;
+  try {
+    acct = await accountKey(env, email);
+    cookie = await verifyDeviceCookie(env, readCookie(request.headers.get("cookie"), D32_COOKIE), acct);
+    if (cookie) dev = await deviceKey(env, acct, cookie.deviceId);
+    verdict = verdictOf(await d32.hit(acct, dev, cookie ? cookie.epoch : null), 900);
+  } catch {
+    return limiterUnavailable(path);
+  }
+  if (!verdict) return limiterUnavailable(path);
+  if (!verdict.allowed) return tooMany(path, verdict.retry_after);
+
+  const upstream = await forwardToNeonAuth(request, env, path, { body: text });
+  let handoff = null;
+  if (is2xx(upstream)) {
+    const answer = upstream.clone().json().catch(() => null);
+    const deviceValid = verdict.device_valid === true && cookie !== null;
+    try {
+      const epoch = await d32.success(acct, deviceValid ? dev : null);   // exactly once per 2xx sign-in
+      const userId = (await answer)?.user?.id;
+      if (validUserId(userId) && Number.isInteger(epoch) && epoch >= 0) {
+        handoff = await handoffCookie(env, acct, userId, {
+          deviceId: deviceValid ? cookie.deviceId : newDeviceId(), issuedAt: nowSec(), epoch, deviceValid,
+        });
+      }
+    } catch { /* the student is signed in; no trusted-device handoff this time */ }
+  }
+  const res = relayResponse(upstream);
+  if (handoff) res.headers.append("set-cookie", handoff);
+  return res;
+}
+
+async function emailThroughD32(request, env, path, d32) {
+  const { text, data } = await readJson(request);
+  const email = normaliseEmail(data?.email);
+  if (!email) return relayResponse(await forwardToNeonAuth(request, env, path, { body: text }));
+  if (!d32 || !env.D32_KEY_SECRET) return limiterUnavailable(path);
+  let verdict;
+  try {
+    verdict = verdictOf(await d32.emailHit(await accountKey(env, email), EMAIL_KINDS[path]), 86_400);
+  } catch {
+    return limiterUnavailable(path);
+  }
+  if (!verdict) return limiterUnavailable(path);
+  if (!verdict.allowed) return tooMany(path, verdict.retry_after);
+  return relayResponse(await forwardToNeonAuth(request, env, path, { body: text }));
+}
+
+// §5: the account comes from the reset TOKEN (server-derived), never from the body. Fails safe: no
+// identity (unknown token, schema change, limiter error) → forwarded, nothing cleared.
+async function resetThroughD32(request, env, path, d32) {
+  const { text, data } = await readJson(request);
+  const token = data?.token;
+  let email = null;
+  if (d32 && env.D32_KEY_SECRET && typeof token === "string" && token.length >= 1 && token.length <= 512) {
+    try {
+      email = normaliseEmail(await d32.resetIdentity(token));
+    } catch { email = null; }
+  }
+  const upstream = await forwardToNeonAuth(request, env, path, { body: text });
+  if (email && is2xx(upstream)) {
+    try {
+      await d32.afterReset(await accountKey(env, email));
+    } catch { /* the reset succeeded; the student waits out any cool-down */ }
+  }
+  return relayResponse(upstream);
+}
+
+export async function handleAuthProxy(request, env, pathParts, { d32 } = {}) {
   const path = (Array.isArray(pathParts) ? pathParts : [pathParts]).filter(Boolean).join("/");
   const method = ALLOWED_PATHS[path];
   if (!method) return json(404, { error: "not_found" });
@@ -138,6 +257,9 @@ export async function handleAuthProxy(request, env, pathParts) {
   }
 
   try {
+    if (path === "sign-in/email") return await signInThroughD32(request, env, path, d32);
+    if (EMAIL_KINDS[path]) return await emailThroughD32(request, env, path, d32);
+    if (path === "reset-password") return await resetThroughD32(request, env, path, d32);
     return relayResponse(await forwardToNeonAuth(request, env, path, body !== undefined ? { body } : {}));
   } catch {
     return json(502, { error: "auth_unavailable" });

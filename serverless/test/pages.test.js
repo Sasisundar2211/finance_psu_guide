@@ -245,6 +245,23 @@ describe("rate-limited (429) auth and e-mail requests", () => {
     expect(els["#message"].textContent).toMatch(/about 10 minutes/);
   });
 
+  it("D32 A3: waits over 90 minutes read in hours", async () => {
+    vi.useFakeTimers();
+    for (const [secs, text] of [[79200, /about 22 hours/], [7200, /about 2 hours/], [5400, /about 90 minutes/]]) {
+      const psu = { requestPasswordReset: vi.fn(limited(secs)) };
+      const { els, submit } = load("password-reset", { "#reset-form": [input("email", "a@example.com")] }, psu);
+      await submit("#reset-form");
+      expect(els["#message"].textContent).toMatch(text);
+    }
+  });
+
+  it("D32-2: a limiter outage (503 limiter_unavailable) reads as a brief unavailability", async () => {
+    const psu = { signIn: vi.fn(async () => ({ ok: false, status: 503, error: "limiter_unavailable", data: null })) };
+    const { els, submit } = load("login", { "#login-form": [input("email", "a@example.com"), input("password", "pw")] }, psu);
+    await submit("#login-form");
+    expect(els["#message"].textContent).toBe("Sign-in is briefly unavailable. Please try again in a moment.");
+  });
+
   it("signup: 429 never shows the check-your-inbox message", async () => {
     vi.useFakeTimers();
     const psu = { signUp: vi.fn(limited(10)) };

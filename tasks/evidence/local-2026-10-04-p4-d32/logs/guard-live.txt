@@ -1,0 +1,22 @@
+Traceback (most recent call last):
+  File "D:\financepsuguide-9b\serverless\scripts\neon_dev.py", line 265, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "D:\financepsuguide-9b\serverless\scripts\neon_dev.py", line 254, in main
+    {"verify": lambda: cmd_verify(env),
+  File "D:\financepsuguide-9b\serverless\scripts\neon_dev.py", line 254, in <lambda>
+    {"verify": lambda: cmd_verify(env),
+                       ^^^^^^^^^^^^^^^
+  File "D:\financepsuguide-9b\serverless\scripts\neon_dev.py", line 114, in cmd_verify
+    with connect(env) as c:
+         ^^^^^^^^^^^^
+  File "D:\financepsuguide-9b\serverless\scripts\neon_dev.py", line 109, in connect
+    return psycopg.connect(env["NEON_MIGRATION_DATABASE_URL"], connect_timeout=30, autocommit=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\financepsuguide\.venv\Lib\site-packages\psycopg\connection.py", line 130, in connect
+    raise new_ex.with_traceback(None)
+psycopg.errors.ConnectionTimeout: connection timeout expired
+Multiple connection attempts failed. All failures were:
+- host: 'ep-twilight-voice-b3jjivst.c-4.ap-southeast-1.aws.neon.tech', port: None, hostaddr: '52.76.246.190': connection timeout expired
+- host: 'ep-twilight-voice-b3jjivst.c-4.ap-southeast-1.aws.neon.tech', port: None, hostaddr: '52.76.212.156': connection timeout expired
+- host: 'ep-twilight-voice-b3jjivst.c-4.ap-southeast-1.aws.neon.tech', port: None, hostaddr: '3.0.27.201': connection timeout expired

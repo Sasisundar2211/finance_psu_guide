@@ -799,6 +799,8 @@ NFR-03 portability is re-stated:
 | D32-5 | Trusted device (epoch looked up by the account key; success clears that device's budget) and verified reset (epoch upsert; device rows expire naturally), with the documented residuals (§9 D32-5 (a) and (b)) | **Approved** |
 | D32-6 | Turnstile | **Deferred** |
 
+**Clarification C1 (client, 2026-10-04; not a redesign):** the trusted-device cookie is issued only after **both** an upstream 2xx sign-in **and** a successful `/api/session/claim`. The sign-in request calls `d32_success` exactly once and sets only a short-lived, MAC-bound, HttpOnly handoff cookie (`__Host-psu-tdh`, 120 s). The claim, only on success, consumes that handoff and issues `__Host-psu-td` with the original epoch. The claim never calls a `d32_*` function. Claim failure, or a missing, expired, replayed or mismatched handoff, issues no cookie. Google sign-in never yields one. Details: spec §1B.
+
 **Scope:** development and testing only (migration **0012** — reserved; 0011 went to D33, see its numbering note — `phase9-development`, `cms-dev`). Production deployment is separately gated. The P-3 page parser is widened for D32's longer e-mail waits. The proxy's 0–3600 s validation of `Retry-After` headers **relayed from Neon Auth** is unchanged.
 
 ## D33 — Automatic entitlement renewal after a new verified purchase [Client decision, 2026-10-02; mechanisms = Resolved implementation choices]

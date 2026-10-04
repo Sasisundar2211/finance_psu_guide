@@ -1,0 +1,17 @@
+vitest exit=0
+sql exit=0
+sql-d32 exit=0
+guard-offline exit=0
+guard-live exit=1
+migrate-dry-run exit=1
+build exit=1
+ui-blog exit=0
+ui-checkout exit=0
+ui-courses exit=0
+ui-mocks exit=0
+ui-papers exit=1
+ui-practice exit=0
+ui-resources exit=1
+ui-student exit=0
+ui-students exit=0
+DONE

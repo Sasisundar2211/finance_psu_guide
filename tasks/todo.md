@@ -369,3 +369,20 @@ dry-run, apply to dev only with explicit approval (guardrail), rollback file, gi
 2. Replacing a published resource: keep it published if the owner re-confirms the rights attestation in the
    replace dialog (the student sees the new file at once), or unpublish until re-approved (the current CL-14 rule)?
 3. Approval to apply 0008–0011 to `phase9-development` and redeploy `cms-dev` slice by slice.
+
+## P4 — D32 rev 4 limiter (approved 2026-09-30; clarification C1 2026-10-04) — branch `build/owner-cms-dev`
+
+REQ-ACC-01..04, DECISIONS.md D32 (+C1). Spec `tasks/reviews/D32-security-spec-rev4.md` (§1B = C1 + implementation notes).
+
+- [x] Pre-checks: no migration 0012 existed; 0013 applied and not renumbered; spec surface located
+- [x] Failing tests first: `db/tests/test_d32_limiter.py` (71), `test_d32_concurrency.py` (15), `test/d32-worker.test.js` + parser/page cases
+- [x] Migration `0012_d32_limiter.sql` + rollback; full SQL suite green
+- [x] Worker: `lib/d32.js`, `auth-proxy.js` (sign-in, e-mail actions, reset), `session-claim.js` (C1 handoff → trusted-device cookie)
+- [x] UI: `psu-auth.js` accepts waits up to 86400 s; `pages.js` "about N hours"; 503 limiter message
+- [x] Mutation probes: SQL 13/13, Worker 11/11 caught
+- [x] Physical footprint measured locally (PG 18.6): 218 B/row ≈ 208 MB at 1,000,000 rows (staging re-measure stays T-13)
+- [x] Full local gate — LOCAL PASS (evidence `tasks/evidence/local-2026-10-04-p4-d32/`); live guard blocked: TCP 5432 to Neon times out from this network
+- [ ] Encrypted pre-0012 dev backup + restore rehearsal (step 13 = 0012 up/smoke/down/up on real dev data)
+- [ ] Apply 0012 to `phase9-development` + `verify_0012_dev.py`
+- [ ] Owner creates Preview secrets `D32_KEY_SECRET`, `D32_DEVICE_SECRET` (D30); guarded cms-dev deploy refuses without them
+- [ ] Hosted auth smoke (T-12, small and spaced) + E1–E9

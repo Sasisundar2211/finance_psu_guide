@@ -27,6 +27,12 @@ describe("429 → retryAfter", () => {
     [{}, 10],
     [{ "x-retry-after": "abc" }, 10],
     [{ "x-retry-after": "99999" }, 10],
+    // D32 A3: the Worker's own e-mail 429 carries the exact wait, up to a day
+    [{ "retry-after": "3601" }, 3601],
+    [{ "retry-after": "79200" }, 79200],
+    [{ "retry-after": "86400" }, 86400],
+    [{ "retry-after": "86401" }, 10],
+    [{ "retry-after": "1e5" }, 10],
   ])("headers %j → %i s", async (headers, expected) => {
     const { PSU, fetch } = load(tooMany(headers));
     const r = await PSU.signIn({ email: "a@example.com", password: "pw" });

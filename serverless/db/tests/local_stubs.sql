@@ -26,8 +26,20 @@ CREATE TABLE neon_auth.session (
     "createdAt" timestamptz NOT NULL DEFAULT now(),
     "expiresAt" timestamptz NOT NULL
 );
+-- Better Auth verification tokens (D32 d32_reset_identity; columns as audited on
+-- phase9-development 2026-10-03). A password-reset row is
+-- identifier = 'reset-password:<token>', value = the user's id.
+CREATE TABLE neon_auth.verification (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    identifier  text NOT NULL,
+    value       text NOT NULL,
+    "expiresAt" timestamptz NOT NULL,
+    "createdAt" timestamptz NOT NULL DEFAULT now(),
+    "updatedAt" timestamptz NOT NULL DEFAULT now()
+);
 ALTER TABLE neon_auth."user" OWNER TO neon_auth;
 ALTER TABLE neon_auth.session OWNER TO neon_auth;
+ALTER TABLE neon_auth.verification OWNER TO neon_auth;
 
 CREATE SCHEMA auth;
 CREATE FUNCTION auth.user_id() RETURNS text LANGUAGE sql STABLE
