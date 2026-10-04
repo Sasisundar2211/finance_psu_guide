@@ -287,3 +287,8 @@ a { text-underline-offset: .18em; }
 .poster-link:focus-visible { outline: 3px solid var(--psu-gold); outline-offset: 3px; }
 .home-cta { background: linear-gradient(180deg, #fff 0%, var(--psu-gold-soft) 100%); }
 @media (prefers-reduced-motion: reduce) { .promo-link, .promo-link:hover, .poster-link, .poster-link:hover { transition: none; transform: none; } }
+/* 992–1199 px with the signed-in links: keep the header on one row. */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+    .site-nav .nav-link { padding-inline: .45rem !important; font-size: .92rem; }
+    .brand-tagline { display: none; }
+}

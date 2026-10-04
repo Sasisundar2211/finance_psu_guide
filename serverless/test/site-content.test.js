@@ -83,6 +83,14 @@ describe("homepage: client artwork", () => {
   });
 });
 
+describe("premium documents never ship as static files", () => {
+  it("public/ holds no PDF at all (premium PDFs live only in private R2 behind the entitlement check)", async () => {
+    const { readdirSync, statSync } = await import("node:fs");
+    const walk = (d) => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
+    expect(walk(pub).filter((f) => /\.pdf$/i.test(f))).toEqual([]);
+  });
+});
+
 describe("header and footer on every page", () => {
   const pages = ["index.html", "courses/index.html", "library/index.html", "privacy-policy/index.html", "admin/index.html"];
   it.each(pages)("%s: nav keeps every destination; footer links the three policies and the contact e-mail", (p) => {
