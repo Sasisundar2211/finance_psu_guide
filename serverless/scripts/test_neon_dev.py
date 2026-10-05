@@ -96,5 +96,30 @@ class DryRunTests(unittest.TestCase):
         self.assertFalse(any("app_private" in q for q in fake.sql))
 
 
+class UptoTests(unittest.TestCase):
+    """--upto NNNN applies pending migrations only through NNNN: an approved apply (with its own backup and
+    rehearsal) can never carry a later, unrehearsed migration along with it."""
+
+    def run_migrate(self, upto):
+        fake = FakeConn()
+        with mock.patch.object(neon_dev, "verify_branch", lambda env: None),              mock.patch.object(neon_dev, "connect", lambda env: fake), mock.patch("builtins.print"):
+            neon_dev.cmd_migrate(ENV, dry_run=False, upto=upto)
+        return chr(10).join(fake.sql)
+
+    def test_stops_after_the_named_migration(self):
+        ran = self.run_migrate("0002")
+        self.assertIn("0001", ran)
+        self.assertIn("0002", ran)
+        self.assertNotIn("-- 0012", ran)
+        self.assertNotIn("migration 0003", ran.lower().replace("0003_owner_cms", ""))
+
+    def test_unknown_upto_is_refused_before_any_write(self):
+        fake = FakeConn()
+        with mock.patch.object(neon_dev, "verify_branch", lambda env: None),              mock.patch.object(neon_dev, "connect", lambda env: fake):
+            with self.assertRaises(SystemExit):
+                neon_dev.cmd_migrate(ENV, dry_run=False, upto="0099")
+        self.assertEqual(fake.sql, [])
+
+
 if __name__ == "__main__":
     unittest.main()

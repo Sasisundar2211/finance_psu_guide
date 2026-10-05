@@ -10,6 +10,7 @@ are never printed.
     python serverless/scripts/neon_dev.py verify
     python serverless/scripts/neon_dev.py migrate --dry-run
     python serverless/scripts/neon_dev.py migrate
+    python serverless/scripts/neon_dev.py migrate --upto 0012   # only through 0012 (later files stay pending)
     python serverless/scripts/neon_dev.py worker-login   # (re)sets psu_worker's password, writes .dev.vars
     python serverless/scripts/neon_dev.py refresh-schema # refreshes the Data API schema cache (no settings change)
 
@@ -131,9 +132,15 @@ def applied_migrations(c):
     return dict(c.execute("SELECT name, sha256 FROM psu_meta.applied_migrations").fetchall())
 
 
-def cmd_migrate(env, dry_run):
-    verify_branch(env)
+def cmd_migrate(env, dry_run, upto=None):
     files = sorted(MIGRATIONS.glob("*.sql"))
+    if upto is not None:
+        # Apply only through this migration: an approved apply (with its own backup and rehearsal) never
+        # carries a later, unrehearsed migration along with it.
+        if not any(f.name.startswith(f"{upto}_") for f in files):
+            raise SystemExit(f"--upto {upto}: no such migration")
+        files = [f for f in files if f.name[:4] <= upto]
+    verify_branch(env)
     with connect(env) as c:
         if dry_run:
             # Strictly read-only: the server rejects any write in this session.
@@ -246,13 +253,14 @@ def main():
     ap.add_argument("command", choices=["verify", "migrate", "worker-login", "refresh-schema",
                                         "grant-owner", "revoke-owner", "grant-entitlement", "revoke-entitlement"])
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--upto", help="migrate: apply pending migrations only through this number (e.g. 0012)")
     ap.add_argument("--email", help="Neon Auth account email (grant-/revoke- commands)")
     ap.add_argument("--by", help="grant-owner: who approved the grant (recorded)")
     ap.add_argument("--course", help="grant-/revoke-entitlement: cms.courses id")
     args = ap.parse_args()
     env = load_env()
     {"verify": lambda: cmd_verify(env),
-     "migrate": lambda: cmd_migrate(env, args.dry_run),
+     "migrate": lambda: cmd_migrate(env, args.dry_run, args.upto),
      "worker-login": lambda: cmd_worker_login(env),
      "refresh-schema": lambda: cmd_refresh_schema(env),
      "grant-owner": lambda: cmd_grant_owner(env, args.email, args.by),

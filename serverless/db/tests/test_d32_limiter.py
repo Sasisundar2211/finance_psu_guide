@@ -29,6 +29,7 @@ GRANTED = {
     "d32_reset_identity(text)",
     "d32_after_reset(bytea)",
     "d32_email_hit(bytea,text)",
+    "d32_sms_hit(bytea,integer,integer,integer)",   # 0014 (D35-4)
 }
 INTERNAL = {
     "d32_email_budget(text,integer,integer)",   # 6.6: the sixth contract function, no grants

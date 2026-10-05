@@ -19,8 +19,9 @@
 // e-mails are not counted and go to Neon unchanged; Google sign-in is never counted.
 import {
   D32_COOKIE, accountKey, deviceKey, handoffCookie, newDeviceId, normaliseEmail, nowSec, readCookie,
-  validUserId, verifyDeviceCookie,
+  smsKey, validUserId, verifyDeviceCookie,
 } from "./d32.js";
+import { phoneAllowed, smsLimits } from "./sms.js";
 
 export const NEON_AUTH_COOKIE_PREFIX = "__Secure-neon-auth";
 export const AUTH_UPSTREAM_TIMEOUT_MS = 10_000;
@@ -36,6 +37,9 @@ export const ALLOWED_PATHS = {
   "send-verification-email": "POST",
   "request-password-reset": "POST",
   "reset-password": "POST",
+  // D35: phone OTP (Neon Auth Phone Number plugin): link a number when signed in, then sign in with it.
+  "phone-number/send-otp": "POST",
+  "phone-number/verify": "POST",
 };
 
 const REQUEST_HEADERS = ["user-agent", "authorization", "referer", "content-type"];
@@ -237,6 +241,24 @@ async function resetThroughD32(request, env, path, d32) {
   return relayResponse(upstream);
 }
 
+// D35-4: every OTP send is a paid SMS — counted per number (HMAC key, rolling limits) BEFORE forwarding.
+// Numbers outside E.164 / the allowed countries are refused here, uncounted. Any limiter failure → 503.
+async function smsThroughD32(request, env, path, d32) {
+  const { text, data } = await readJson(request);
+  if (!phoneAllowed(data?.phoneNumber, env)) return json(400, { code: "INVALID_PHONE_NUMBER" });
+  if (!d32 || !env.D32_KEY_SECRET) return limiterUnavailable(path);
+  const { resend, perHour, perDay } = smsLimits(env);
+  let verdict;
+  try {
+    verdict = verdictOf(await d32.smsHit(await smsKey(env, data.phoneNumber), resend, perHour, perDay), 86_400);
+  } catch {
+    return limiterUnavailable(path);
+  }
+  if (!verdict) return limiterUnavailable(path);
+  if (!verdict.allowed) return tooMany(path, verdict.retry_after);
+  return relayResponse(await forwardToNeonAuth(request, env, path, { body: text }));
+}
+
 export async function handleAuthProxy(request, env, pathParts, { d32 } = {}) {
   const path = (Array.isArray(pathParts) ? pathParts : [pathParts]).filter(Boolean).join("/");
   const method = ALLOWED_PATHS[path];
@@ -260,6 +282,7 @@ export async function handleAuthProxy(request, env, pathParts, { d32 } = {}) {
     if (path === "sign-in/email") return await signInThroughD32(request, env, path, d32);
     if (EMAIL_KINDS[path]) return await emailThroughD32(request, env, path, d32);
     if (path === "reset-password") return await resetThroughD32(request, env, path, d32);
+    if (path === "phone-number/send-otp") return await smsThroughD32(request, env, path, d32);
     return relayResponse(await forwardToNeonAuth(request, env, path, body !== undefined ? { body } : {}));
   } catch {
     return json(502, { error: "auth_unavailable" });

@@ -81,6 +81,9 @@ export const accountKey = (env, normalisedEmail) => mac(secret(env, "D32_KEY_SEC
 
 export const deviceKey = (env, acct, deviceId) => mac(secret(env, "D32_KEY_SECRET"), "d32:dev:v1", acct, deviceId);
 
+/** 32-byte phone key (D35-4): HMAC of the E.164 number; the database never sees the number. */
+export const smsKey = (env, e164) => mac(secret(env, "D32_KEY_SECRET"), `d32:sms:v1:${e164}`);
+
 export const newDeviceId = () => b64url(crypto.getRandomValues(new Uint8Array(16)));
 
 export async function deviceCookie(env, acct, { deviceId, issuedAt, epoch }) {
@@ -138,5 +141,8 @@ export function neonD32(env, neon) {
       "SELECT app_private.d32_reset_identity($1) AS email", [token]))[0]?.email ?? null,
     afterReset: async (acct) => (await q(
       "SELECT epoch FROM app_private.d32_after_reset($1::bytea)", [bytea(acct)]))[0].epoch,
+    smsHit: async (phoneKey, resend, perHour, perDay) => (await q(
+      "SELECT allowed, retry_after FROM app_private.d32_sms_hit($1::bytea, $2::integer, $3::integer, $4::integer)",
+      [bytea(phoneKey), resend, perHour, perDay]))[0],
   };
 }

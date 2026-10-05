@@ -74,8 +74,8 @@ jobs:
 
       - name: 4 Dry run, then apply pending migrations (ledger-checked)
         run: |
-          python scripts/neon_dev.py migrate --dry-run
-          python scripts/neon_dev.py migrate
+          python scripts/neon_dev.py migrate --dry-run --upto 0012
+          python scripts/neon_dev.py migrate --upto 0012
           python scripts/neon_dev.py refresh-schema
 
       - name: 5 Post-apply verifier (read-only)
