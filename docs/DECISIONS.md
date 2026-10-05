@@ -820,3 +820,17 @@ NFR-03 portability is re-stated:
 | D33-9 | The standalone mock page offers **Renew** only for the student's own active **finite** standalone entitlement while an on-sale plan exists; never for permanent or course-included access; an expired one shows its end date and the ordinary Buy path; no plan on sale → no purchase control. The server reports this through two keys added to `mock_test_detail` — `accessSource` (`course` \| `standalone` \| `none`; `course` wins) and `accessExpiresAt` (own unrevoked entitlement's end; null when permanent, revoked, absent or course) — with no ids. Signature, security, `search_path` and grants unchanged; `cms_create_order` still decides. | 0013 `mock_test_detail`; site |
 
 **Numbering note:** migration **0011** is this renewal slice. **0012 stays reserved** for the D32 limiter migration (not yet written); D32's approved behaviour is unchanged. The D33-9 mock-page metadata is migration **0013** (`0013_mock_access_metadata.sql`), so 0012 is never reused or renumbered.
+
+## D34 — Mock tests: the client supplies the content, the platform supplies the engine [Client confirmation, 2026-10-05; mechanisms = Resolved implementation choices]
+
+**Client confirmation (verbatim):** "questions, papers and mock test content we will only give, but we need that mock test implementation."
+
+| # | Rule | Where |
+|---|---|---|
+| D34-1 | The **client** supplies questions, options, correct answers, explanations (where provided), papers and mock-test question sets. The platform **never** invents, generates or auto-corrects exam content; no AI-generated questions without separate approval. | owner CMS, import |
+| D34-2 | The platform supplies the complete mock-test engine already built under D21/D23/D25.2/D33: per-test rules, course inclusion and standalone price plans, publish/unpublish, server-authoritative start/checkpoint/submit/deadline, scoring with negative and unanswered marks, result and solution visibility, attempt history and limits, answer keys server-side only. | 0009, 0010, 0013; `learn.js`; owner Mock tests tab |
+| D34-3 | **Bulk ingestion** *[Resolved implementation choice]*: the owner imports a CSV (one question per row: question, 2–6 options, correct A–F, explanation) into a practice chapter or an unlocked mock test from the owner page. A dry run reports accepted / rejected (with reasons) / already-present counts before anything is written; every row passes the same rules as the one-question form and is re-validated by the server; exact repeats are skipped (re-import is idempotent); practice questions arrive unpublished and a mock stays unpublished until the owner publishes it. No SQL, Git or developer access is needed. | `public/admin/question-import.js`, `ui/question-import.js` |
+| D34-4 | **No automatic mock assembly.** No approved requirement exists for it (REQUIREMENTS: the owner assembles mock tests), and it is not built. If the client later asks for it, it may only draw from client-supplied, approved questions by fixed rules, persist the final set, and never change a started attempt. | — |
+| D34-5 | **Open (client decision):** mock questions carry no subject/chapter/topic field (practice questions map to a chapter). A supplied topic column is reported as "ignored, not stored". Storing it needs a migration and is not done without approval. | — |
+
+**Acceptance:** coverage per clause in `tasks/evidence/mock-requirement-2026-10-05/coverage.md`; the hosted re-run with client-supplied content is pending the cms-dev deployment (P4 blockers).

@@ -8,6 +8,7 @@ import { RESULT_VISIBILITY, SOLUTION_VISIBILITY, mockPayload, mockQuestionPayloa
 import { badge, button, clear, confirmAction, field, node, showErrors, values } from './common.js';
 import { renderPlans } from './course-plans.js';
 import { mcqForm } from './mcq-form.js';
+import { importPanel } from './question-import.js';
 
 const CLASSES = [{ value: 'exam-wise', label: 'Exam-wise (full paper)' }, { value: 'subject-wise', label: 'Subject-wise' }];
 const STATUS = { draft: ['Unpublished', 'secondary'], published: ['Published', 'success'], archived: ['Archived', 'dark'] };
@@ -247,6 +248,11 @@ export async function render(ctx, view) {
           await redraw();
           return 'Question added.';
         },
+      }), importPanel(ctx, {
+        kind: 'mock',
+        existing: async () => m.questions,
+        save: (payload) => ctx.api.addMockQuestion(m.id, payload),
+        done: redraw,
       }));
     }
     return panel;

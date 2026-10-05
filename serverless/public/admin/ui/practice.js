@@ -6,6 +6,7 @@
 import { mcqPayload } from '../model.js';
 import { badge, button, clear, confirmAction, field, node } from './common.js';
 import { mcqForm } from './mcq-form.js';
+import { importPanel } from './question-import.js';
 
 let chapterId = '';
 
@@ -53,6 +54,14 @@ export async function render(ctx, view) {
         return edit ? 'Question updated.' : 'Question saved (unpublished).';
       },
     }));
+    if (!edit) {
+      editor.append(importPanel(ctx, {
+        kind: 'practice', chapterId,
+        existing: () => ctx.api.practiceList(chapterId),
+        save: (payload) => ctx.api.createPractice(payload),
+        done: drawList,
+      }));
+    }
   }
 
   async function drawList() {
