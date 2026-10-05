@@ -271,8 +271,9 @@ class NightlyWorkflowTests(SimpleTestCase):
     def setUp(self):
         self.text = read_code(WORKFLOW)
 
-    def test_runs_at_midnight_utc_and_on_manual_dispatch_only(self):
-        self.assertIn('- cron: "0 0 * * *"', self.text)
+    def test_obsolete_oci_job_is_manual_dispatch_only(self):
+        # D18/D31: the OCI host no longer exists; the serverless backup is neon-backup.yml (D26).
+        self.assertNotRegex(self.text, r"(?m)^\s+schedule:")
         self.assertRegex(self.text, r"(?m)^\s+workflow_dispatch:")
         # Backup only: no push/PR trigger, so nothing here can act as push-to-deploy.
         self.assertNotRegex(self.text, r"(?m)^\s+(push|pull_request|pull_request_target|release):")

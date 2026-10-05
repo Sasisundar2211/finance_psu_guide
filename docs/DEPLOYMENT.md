@@ -198,82 +198,45 @@ This is recorded here purely as a future maintenance planning note — it does n
 
 **Client-approved 5–10 year maintainability objective (DECISIONS.md D16):** the Django 5.2 LTS window above is the first of what the client expects to be routine, supported dependency/framework upgrades over the platform's intended 5–10 year operational lifetime — today's exact versions are not expected to remain frozen for that whole period. This is an expectation for future maintenance work, not a new deliverable inside this engagement, and does not introduce any new infrastructure now.
 
-## 10. Phase 9 Deployment (DECISIONS.md D18–D30) — authoritative for the new architecture
+## 10. Phase 9 Deployment (DECISIONS.md D18–D31) — authoritative production runbook
 
-> **D31 (2026-09-26):** Supabase in this section is replaced by Neon (Neon Auth, Neon Data API, Neon Postgres), with a same-origin auth proxy (D31.1) and a Worker-issued session nonce (D31.2). Read every Supabase mechanism here through the substitution table in DECISIONS.md D31. Requirements and guarantees are unchanged.
+> **Stack (D18 + D31):** Cloudflare DNS/CDN/WAF, **Cloudflare Pages** (static site + Pages Functions under `/api/*`), Cloudflare R2, **Neon** (Neon Auth, Postgres, Data API, RLS), Razorpay, Brevo, GitHub Actions. Supabase (superseded by D31) and the OCI/Docker/SSH host (§1–§9, superseded by D18) are history only: nothing below uses them.
 
-§1–§9 describe the superseded OCI/Docker deployment and are kept as history. There is **no VM, no SSH, no Docker production stack and no host administration** (D18, D30). Every account below is created in, and owned by, the client (D30).
+There is **no VM, no SSH, no Docker production stack and no host administration** (D18, D30). Every account is created in, and owned by, the client (D30). Production is provisioned **separately** from development: no development data is ever copied into production.
 
 ### 10.1 Provisioning (one-time, client-owned accounts)
 
-1. **Domain:** registered at Spaceship; nameservers delegated to Cloudflare.
-2. **Cloudflare edge:**
-   - Always Use HTTPS and HSTS.
-   - WAF managed rules available on Free.
-   - Cache rules: cache only static public output; bypass for `/api/*` and anything personalized (SECURITY.md §9/§11.1).
-3. **Cloudflare Pages:** one project for the static site, with production and preview (staging) environments.
-4. **Cloudflare Workers:**
-   - `/api/checkout/create-order` and `/api/razorpay/webhook` routed on the production domain.
-   - An R2 signing route **only** if the D24 spike selects the Worker.
-   - Secrets set with `wrangler secret`, never in `wrangler.toml` (SECURITY.md §11.2).
-5. **Cloudflare R2:**
-   - Private **content** bucket: `chapters/…`, `previous-papers/…`, practice and mock payloads, optional attempt archives.
-   - Separate private **backup** bucket.
-   - Neither bucket has a public access domain.
-   - Content-bucket CORS: `GET` from production and staging origins only.
-   - Scoped API tokens:
-     - content-read for signing;
-     - content-write for operator tooling;
-     - backup-write for CI.
-6. **Supabase (Free):**
-   - Production project, plus a second project or local stack for staging and restore rehearsal.
-   - Auth:
-     - email provider on with **Confirm email** mandatory;
-     - Site URL and redirect allow-list restricted to production and staging origins;
-     - custom SMTP = Brevo;
-     - Google provider enabled;
-     - access-token lifetime shortened (target 15 min, D20).
-   - RLS enforced by migrations; Realtime not used.
-7. **Google Cloud Console:**
-   - OAuth client (Web). The authorized redirect URI is **`https://<supabase-project-ref>.supabase.co/auth/v1/callback`** (D19; replaces §4's `https://financepsu.guide/accounts/google/login/callback/`).
-   - Consent screen limited to identity scopes.
-   - For the D29 importer: a **read-only** Drive credential (service account) with the source folder shared to it.
-8. **Razorpay:** the webhook URL is `https://financepsu.guide/api/razorpay/webhook`, subscribed to `payment.captured`. The webhook secret goes into the Worker secret store.
-9. **Brevo:** a verified sender domain, configured as Supabase Auth SMTP. The 300 emails/day free tier bounds daily signups plus password resets.
-10. **GitHub (client organization):**
-    - Repository.
-    - Actions secrets for:
-      - Pages/Workers deploy token;
-      - Supabase migration deploy credential, used only in a protected environment that requires manual approval;
-      - read-only database export credential, R2 backup-write token and `BACKUP_AES_PASSPHRASE` (D26).
+1. **Domain:** `financepsuguide.com`, nameservers delegated to Cloudflare; Always Use HTTPS + HSTS; WAF managed rules; cache only static public output, bypass `/api/*` and anything personalized (SECURITY.md §9/§11.1).
+2. **Cloudflare Pages** project `finance-psu-guide` (production + preview). The API is Pages Functions (`serverless/functions/api/*`); `_routes.json` keeps every page a free static request.
+   - **Production secrets** (`npx wrangler pages secret put <NAME> --project-name finance-psu-guide --env production`, never in `wrangler.toml` or the repo): `NEON_AUTH_BASE_URL`, `NEON_WORKER_DATABASE_URL` (the `psu_worker` login, never the owner), `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (**live** values), `D32_KEY_SECRET`, `D32_DEVICE_SECRET` (fresh random values; never reuse the preview ones).
+   - **Production vars/bindings:** `CMS_R2_PREFIX=prod`, `CMS_BUCKET` = the production content bucket, `ALLOWED_ORIGINS` (empty unless needed). Build-time `PUBLIC_NEON_DATA_API_URL` = the production branch's Data API URL.
+3. **Cloudflare R2:** a private **content** bucket for production (no public domain) and a separate private **backup** bucket; scoped tokens: backup-write for the GitHub backup jobs only.
+4. **Neon:** a **production project/branch**, separate from `phase9-development`.
+   - Neon Auth: email + password with verification required; Google provider with the redirect URI **`<NEON_AUTH_BASE_URL>/callback/google`** (D19/D31.1, set in the Google Cloud OAuth client); trusted origins = the production domain only.
+   - Data API enabled; RLS enforced by the migrations.
+   - Role `psu_worker` (created by migration 0001) gets a login password for `NEON_WORKER_DATABASE_URL`.
+   - E-mail delivery (verification, reset): confirm the Neon Auth sender configuration at provisioning (custom SMTP = Brevo if used); the Brevo plan bounds daily e-mails (D32 global budget follows it).
+5. **Google Cloud Console:** OAuth client (Web), redirect URI as above, identity scopes only. For the D29 importer only: a read-only Drive credential.
+6. **Razorpay (live):** webhook `https://financepsuguide.com/api/razorpay/webhook`, event `payment.captured` only; its secret → `RAZORPAY_WEBHOOK_SECRET`. No live transaction is made without the owner's explicit approval.
+7. **GitHub (client organization):** repository; Actions secrets for `neon-backup.yml` (`NEON_BACKUP_*`, `R2_BACKUP_*`, `BACKUP_AES_PASSPHRASE`) and `r2-content-backup.yml`.
 
-### 10.2 Deploy process (replaces §6 — D18.3)
+### 10.2 Deploy process
 
-- **Pages and Workers:** deployed by CI from `main` after tests pass.
-- **Database migrations:** a CI job applies versioned SQL migrations (`supabase db push`) only after **manual approval** in a protected environment. Migrations are never applied by hand from a laptop in production.
-- **Public catalog rebuild:** publishing content triggers a Pages rebuild (D22).
-- **Rollback:**
-  - Pages supports instant rollback to a previous deployment.
-  - Workers roll back to a previous version.
-  - Database changes roll forward through a new migration. A restore from backup is used only for disaster recovery.
+- **Pages:** `npx wrangler pages deploy public --project-name finance-psu-guide --branch main` from a tested, clean commit (the development equivalent with all guards is `serverless/scripts/deploy-cms-dev.sh`). Rollback: Pages instant rollback to the previous deployment (record its id before every release).
+- **Database migrations:** applied in ledger order (`psu_meta.applied_migrations`, digest-checked) only after a verified encrypted backup and a restore rehearsal, with manual approval. `serverless/scripts/neon_dev.py` is deliberately restricted to `phase9-development`; **a production-targeted equivalent with the same guards is an open 9I deliverable** — never point the development tool at production.
+- Database changes roll forward through a new migration; restore from backup is for disaster recovery only.
 
-### 10.3 Backups (replaces §5 — D26)
+### 10.3 Backups (D26)
 
-- **Nightly GitHub Actions job:** `pg_dump --format=custom --no-owner --no-acl` through the Supabase pooler, as the read-only export role → `openssl enc -aes-256-cbc -pbkdf2` → upload to the backup bucket → remove plaintext → fail loudly on any error. The dump and encryption logic are reused from the §5 entrypoint.
-- **Client version:** the `pg_dump` client major version must be ≥ the Supabase server's.
-- **Weekly job:** copies new content objects (chapter PDFs, previous papers) to the backup bucket.
-- **Restore rehearsal:** before handover and monthly afterwards.
-  1. Decrypt the latest artifact.
-  2. `pg_restore --no-owner --no-acl` into an isolated empty target.
-  3. Verify row counts and a sample entitlement/attempt query.
-  4. Record the result.
-
-  A failure is an incident.
+- **`.github/workflows/neon-backup.yml`:** `pg_dump --format=custom --no-owner --no-acl` (client major ≥ server major, checked) → AES-256-CBC/PBKDF2 → private R2 backup bucket → plaintext removed → fails loudly. Manual trigger until the first production run **and** a restore rehearsal pass; then enable its nightly `schedule`.
+- **`.github/workflows/r2-content-backup.yml`:** copies content objects to the backup bucket.
+- **Restore rehearsal:** `serverless/scripts/rehearse_restore.sh` pattern (decrypt → `pg_restore` into a disposable PostgreSQL 18 → row counts + content digests + sample entitlement/attempt queries → migration down/up on the copy). Before handover and monthly afterwards; a failure is an incident.
+- `nightly-backup.yml` (OCI/SSH) is **obsolete** and disabled (§5 history).
 
 ### 10.4 Previous Papers import (D29)
 
 1. **Staging dry-run:** `--dry-run --verify-bytes` against the Drive folder. This is the first independent check of the client inventory (128 files, about 564.6 MB, Paper 30 absent, Paper 90 duplicated).
-2. **Staging execute:** then a staging reconciliation, which must show equal Drive, R2 and Supabase counts and byte totals with zero failures.
+2. **Staging execute:** then a staging reconciliation, which must show equal Drive, R2 and Neon counts and byte totals with zero failures.
 3. **Production execute:** only in the production-integration slice (9I), with explicit approval. It is followed by a production reconciliation report kept alongside the backups.
 4. Papers stay unpublished and access fails closed until the client decides the access tier.
 
@@ -285,7 +248,7 @@ This is recorded here purely as a future maintenance planning note — it does n
    - (b) it has passed again on production, with the client's own owner account;
    - (c) the client's account holds owner status, and no step of the journey needs SQL, a shell, Git, the R2 console or developer action;
    - (d) a short owner guide for the CMS is handed over.
-3. Usage/quota visibility is available to the client: Cloudflare and Supabase dashboards plus alert notifications. The quota figures are re-verified against current provider pricing (D27).
+3. Usage/quota visibility is available to the client: Cloudflare and Neon dashboards plus alert notifications. The quota figures are re-verified against current provider pricing (D27).
 4. Runbooks are written for the exceptional events: quota approaching or exceeded, provider pricing/limit change, security incident, failed backup or restore rehearsal, and Razorpay webhook replay.
 5. A restore rehearsal has passed (D26), and the SECURITY.md §10 + §11.8 checklist is complete.
 6. Razorpay is switched from test keys to live keys.
@@ -298,5 +261,5 @@ This is recorded here purely as a future maintenance planning note — it does n
 ### 10.7 Maintenance model (replaces §9 — D30)
 
 - No routine server administration exists.
-- Dependency and runtime updates (Supabase Postgres versions, Workers runtime, pinned JS libraries) are managed-provider events or exceptional change work under D30, not scheduled host maintenance.
+- Dependency and runtime updates (Neon Postgres versions, Workers runtime, pinned JS libraries) are managed-provider events or exceptional change work under D30, not scheduled host maintenance.
 - The Django 5.2 LTS note in §9 applies only to the operator-only migration tooling, for as long as it is used (D25).

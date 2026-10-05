@@ -6,12 +6,12 @@
 # only the three SSH secrets below and never touches Postgres, R2, or any
 # application secret. This is NOT a deploy workflow: deployment stays a manual
 # Git + Docker procedure over SSH (DEPLOYMENT.md §6).
-name: Nightly backup
+#
+# OBSOLETE (D18/D31, 2026-10-05): there is no OCI host any more. The schedule is removed so this
+# job no longer fails every night; the serverless backup is .github/workflows/neon-backup.yml (D26).
+name: Nightly backup (obsolete OCI host)
 
 on:
-  schedule:
-    # 00:00 UTC daily.
-    - cron: "0 0 * * *"
   workflow_dispatch:
 
 # No repository access is needed: the job does not check out code.
