@@ -1,0 +1,101 @@
+# TEMPORARY development-only fallback (2026-10-05): applies migration 0012 (D32) to Neon
+# `phase9-development` from a GitHub-hosted runner because Postgres port 5432 is unreachable from the
+# operator's network. It runs ONLY the existing versioned scripts, in the same order as the local procedure:
+#   neon_dev.py verify (branch guard)  →  rehearse_restore.sh (encrypted pre-0012 backup + restore rehearsal,
+#   incl. 0012 up/down/up on a restored copy)  →  verify_0012_dev.py --snapshot  →  neon_dev.py migrate
+#   →  neon_dev.py refresh-schema  →  verify_0012_dev.py --compare
+# Any failure stops the job (fail closed). No SQL lives in this file. No deployment happens here.
+# Secrets come only from the protected GitHub Environment `dev-migrate` (required reviewer = owner); they
+# are development credentials only — the guard refuses any branch other than `phase9-development`.
+# The kept backup is encrypted with the owner-held BACKUP_AES_PASSPHRASE and no key is written, so the
+# artifact is useless without it (this repository is public). Remove this workflow after the run.
+name: DEV ONLY - apply 0012 (temporary fallback)
+
+on:
+  push:
+    branches: [ci/dev-migrate-0012]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-migrate-0012
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-24.04
+    environment: dev-migrate
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: serverless
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install psycopg (operator scripts only)
+        run: python -m pip install --quiet "psycopg[binary]==3.2.*"
+
+      - name: Write the git-ignored development env file (never printed)
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          NEON_PROJECT_ID: ${{ secrets.NEON_PROJECT_ID }}
+          NEON_MIGRATION_DATABASE_URL: ${{ secrets.NEON_MIGRATION_DATABASE_URL }}
+          NEON_AUTH_BASE_URL: ${{ secrets.NEON_AUTH_BASE_URL }}
+        run: |
+          umask 077
+          {
+            printf 'NEON_API_KEY=%s\n' "$NEON_API_KEY"
+            printf 'NEON_PROJECT_ID=%s\n' "$NEON_PROJECT_ID"
+            printf 'NEON_MIGRATION_DATABASE_URL=%s\n' "$NEON_MIGRATION_DATABASE_URL"
+            printf 'NEON_AUTH_BASE_URL=%s\n' "$NEON_AUTH_BASE_URL"
+          } > .env.neon.development
+
+      - name: 1 Branch guard (must be phase9-development)
+        run: python scripts/neon_dev.py verify
+
+      - name: 2 Encrypted pre-0012 backup + restore rehearsal (incl. 0012 up/down/up on a copy)
+        env:
+          PY: python
+          BACKUP_PASSPHRASE_FROM_ENV: "1"
+          BACKUP_AES_PASSPHRASE: ${{ secrets.BACKUP_AES_PASSPHRASE }}
+          KEEP_DUMP_DIR: ${{ runner.temp }}/backup-pre-0012
+        run: bash scripts/rehearse_restore.sh "$RUNNER_TEMP/rehearsal" 2>&1 | tee "$RUNNER_TEMP/rehearsal.log"
+
+      - name: 3 Snapshot cms.* (read-only)
+        run: python scripts/verify_0012_dev.py --snapshot "$RUNNER_TEMP/backup-pre-0012/cms-snapshot.txt"
+
+      - name: 4 Dry run, then apply pending migrations (ledger-checked)
+        run: |
+          python scripts/neon_dev.py migrate --dry-run
+          python scripts/neon_dev.py migrate
+          python scripts/neon_dev.py refresh-schema
+
+      - name: 5 Post-apply verifier (read-only)
+        run: python scripts/verify_0012_dev.py --compare "$RUNNER_TEMP/backup-pre-0012/cms-snapshot.txt" 2>&1 | tee "$RUNNER_TEMP/verify-0012.log"
+
+      - name: Remove the env file
+        if: always()
+        run: rm -f .env.neon.development
+
+      - name: Keep evidence (encrypted backup, checksums, logs; never a key)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dev-0012-evidence
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/backup-pre-0012/*.dump.enc
+            ${{ runner.temp }}/backup-pre-0012/*.toc.txt
+            ${{ runner.temp }}/backup-pre-0012/SHA256SUMS
+            ${{ runner.temp }}/backup-pre-0012/cms-snapshot.txt
+            ${{ runner.temp }}/rehearsal.log
+            ${{ runner.temp }}/verify-0012.log

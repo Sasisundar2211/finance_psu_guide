@@ -24,6 +24,7 @@
 # KEEP_DUMP_DIR=<dir outside the repo>: keep the ENCRYPTED dump that steps 4–5 restored and verified
 # (a verified pre-change backup, e.g. before a migration) with the SHA-256 of both the encrypted and
 # the plaintext bytes; its passphrase goes to <dir>/keys/<name>.pass (owner-only file, never printed).
+# BACKUP_PASSPHRASE_FROM_ENV=1 (CI): use the owner-held BACKUP_AES_PASSPHRASE instead; no key file is written.
 set -euo pipefail
 export MSYS_NO_PATHCONV=1   # Git Bash on Windows: do not rewrite container paths
 
@@ -68,7 +69,14 @@ unset PGURL
 ls -l "$WORK/dev.dump" | awk '{print "   dump bytes:", $5}'
 
 step "3 encrypt (AES-256-CBC, PBKDF2), remove plaintext, decrypt, wrong passphrase refused"
-BACKUP_AES_PASSPHRASE="$(openssl rand -base64 36)"; export BACKUP_AES_PASSPHRASE
+if [ "${BACKUP_PASSPHRASE_FROM_ENV:-0}" = "1" ]; then
+  # CI (public repository): the passphrase is an owner-held protected secret; no key file is written,
+  # so a kept dump is useless to anyone who can read the job's artifacts.
+  [ "${#BACKUP_AES_PASSPHRASE}" -ge 32 ] || die "BACKUP_AES_PASSPHRASE (owner-held, >= 32 chars) required"
+else
+  BACKUP_AES_PASSPHRASE="$(openssl rand -base64 36)"
+fi
+export BACKUP_AES_PASSPHRASE
 PLAIN_SHA="$(sha256sum "$WORK/dev.dump" | cut -c1-64)"
 if [ -n "${KEEP_DUMP_DIR:-}" ]; then
   REPO="${ROOT%/serverless}"   # ROOT is already a native (mixed) path
@@ -81,8 +89,10 @@ if [ -n "${KEEP_DUMP_DIR:-}" ]; then
 fi
 openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:BACKUP_AES_PASSPHRASE -in "$WORK/dev.dump" -out "$WORK/dev.dump.enc" || die "encrypt"
 if [ -n "${KEPT:-}" ]; then
-  mkdir -p "$KEEP_DUMP_DIR/keys" && chmod 700 "$KEEP_DUMP_DIR/keys"
-  ( umask 077; printf '%s' "$BACKUP_AES_PASSPHRASE" > "$KEEP_DUMP_DIR/keys/$(basename "$KEPT").pass" )
+  if [ "${BACKUP_PASSPHRASE_FROM_ENV:-0}" != "1" ]; then
+    mkdir -p "$KEEP_DUMP_DIR/keys" && chmod 700 "$KEEP_DUMP_DIR/keys"
+    ( umask 077; printf '%s' "$BACKUP_AES_PASSPHRASE" > "$KEEP_DUMP_DIR/keys/$(basename "$KEPT").pass" )
+  fi
   cp "$WORK/dev.dump.enc" "$KEPT" && cp "$WORK/toc.txt" "${KEPT%.dump.enc}.toc.txt"
   ENC_SHA="$(sha256sum "$KEPT" | cut -c1-64)"
   echo "$ENC_SHA  $(basename "$KEPT")" >> "$KEEP_DUMP_DIR/SHA256SUMS"
