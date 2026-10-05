@@ -52,6 +52,10 @@
     PASSWORD_TOO_SHORT: "Password is too short (at least 8 characters).",
     session_unavailable: "Login succeeded but your session could not be started. Please try again.",
     limiter_unavailable: "Sign-in is briefly unavailable. Please try again in a moment.",
+    INVALID_PHONE_NUMBER: "Enter your 10-digit Indian mobile number.",
+    INVALID_OTP: "That code is not correct. Check the SMS and try again.",
+    OTP_EXPIRED: "That code has expired. Request a new one.",
+    sms_unavailable: "We couldn't send the code right now. Please try again in a moment.",
   };
   const message = (code) => MESSAGES[code] || "Something went wrong. Please try again.";
   // Failures of a protected data call (psu-auth.js serviceError). Never a displacement message:
@@ -60,6 +64,43 @@
     ? "We couldn't reach the server. Check your internet connection and reload the page."
     : "Something went wrong while loading your data. Please reload the page to try again.");
   const params = new URLSearchParams(window.location.search);
+
+  // D35: a 10-digit Indian mobile (spaces/dashes allowed, optional +91 / 91) → E.164; anything else → null.
+  function toE164(raw) {
+    const d = String(raw || "").replace(/[\s-]/g, "");
+    if (/^[6-9]\d{9}$/.test(d)) return `+91${d}`;
+    if (/^\+?91[6-9]\d{9}$/.test(d)) return d.startsWith("+") ? d : `+${d}`;
+    return null;
+  }
+
+  // Two-step phone form (fields: phone, code). Without a code: request one (counted per number by the
+  // server; 429 → countdown). With a code: `verify(phone, code)`, then `done(result)`. Neon checks codes.
+  function phoneOtpForm(form, { codeRow, sentText, verify, done }) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (locked.has(form)) return;
+      const f = new FormData(form);
+      const phone = toE164(f.get("phone"));
+      const code = String(f.get("code") || "").trim();
+      if (!phone) return show("warning", message("INVALID_PHONE_NUMBER"));
+      if (code && !/^\d{6}$/.test(code)) return show("warning", "Enter the 6-digit code from the SMS.");
+      busy(form, true);
+      let r;
+      try {
+        r = code ? await verify(phone, code) : await PSU.sendPhoneOtp(phone);
+      } catch {
+        r = { ok: false, error: "network" };
+      }
+      busy(form, false);
+      if (r.status === 429) return rateLimited(form, r.retryAfter);
+      if (!r.ok) return show("danger", r.status >= 500 && !code ? message("sms_unavailable") : message(r.error));
+      if (!code) {
+        if (codeRow) codeRow.hidden = false;
+        return show("info", sentText);
+      }
+      return done(r);
+    });
+  }
 
   const pages = {
     signup() {
@@ -126,6 +167,16 @@
         const r = await PSU.signInWithGoogle();
         if (!r.ok) show("danger", message("google"));
       });
+      const phoneForm = $("#phone-login-form");
+      if (phoneForm) {
+        phoneOtpForm(phoneForm, {
+          codeRow: $("#phone-login-code"),
+          // Neutral: the same text whether or not the number is linked (no account enumeration).
+          sentText: "If this number is linked to an account, we sent a 6-digit code by SMS. Enter it below.",
+          verify: (phoneNumber, code) => PSU.signInWithPhone({ phoneNumber, code }),
+          done: () => window.location.assign("/dashboard/"),
+        });
+      }
     },
 
     "verify-email"() {
@@ -236,6 +287,18 @@
         await PSU.signOut();
         window.location.assign("/accounts/login/");
       });
+      const linkForm = $("#phone-link-form");
+      if (linkForm) {
+        phoneOtpForm(linkForm, {
+          codeRow: $("#phone-link-code"),
+          sentText: "We sent a 6-digit code by SMS to this number. Enter it below to link it.",
+          verify: (phoneNumber, code) => PSU.linkPhone({ phoneNumber, code }),
+          done: () => {
+            linkForm.hidden = true;
+            show("success", "Phone number verified and linked. You can now also log in with it.");
+          },
+        });
+      }
     },
   };
 

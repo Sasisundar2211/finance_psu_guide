@@ -305,3 +305,7 @@ a { text-underline-offset: .18em; }
 @media (prefers-reduced-motion: reduce) { .promo-link, .promo-link:hover, .poster-link, .poster-link:hover { transition: none; transform: none; } }
 /* The signed-in menu has 9 links: below 1200 px it lives in the toggler menu (navbar-expand-xl). */
 @media (min-width: 1200px) { .site-nav .nav-link { white-space: nowrap; } }
+
+/* D35: phone log-in (login page) */
+.phone-login summary { cursor: pointer; font-weight: 600; color: var(--psu-blue); padding-block: .25rem; }
+.phone-login label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .35rem; color: var(--psu-navy); }

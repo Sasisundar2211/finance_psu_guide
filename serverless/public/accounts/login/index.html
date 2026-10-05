@@ -65,6 +65,17 @@
                 <button id="resend" class="btn btn-link px-0" type="button" hidden>Resend verification email</button>
                 <div class="divider">or</div>
                 <button id="google" class="btn btn-outline-secondary w-100 mb-3" type="button">Continue with Google</button>
+                <details class="phone-login mb-3">
+                    <summary>Log in with your mobile number</summary>
+                    <form id="phone-login-form" class="mt-2" novalidate>
+                        <p class="small text-body-secondary mb-2">For mobile numbers you have linked in your dashboard.</p>
+                        <div class="mb-2"><label for="login-phone">Mobile number</label>
+                            <input class="form-control" id="login-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number" required></div>
+                        <div class="mb-2" id="phone-login-code" hidden><label for="login-code">6-digit code</label>
+                            <input class="form-control" id="login-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></div>
+                        <button class="btn btn-outline-primary w-100" type="submit">Send code / Log in</button>
+                    </form>
+                </details>
                 <p class="small text-center mb-0">
                     <a href="/accounts/password/reset/">Forgot password?</a>
                     &middot;

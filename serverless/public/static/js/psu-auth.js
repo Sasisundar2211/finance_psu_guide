@@ -149,6 +149,19 @@
       return claimSession();
     },
 
+    // D35 phone OTP (Neon Auth Phone Number plugin; Neon creates and checks every code). Send: counted
+    // per number by the proxy (429 + Retry-After). Sign-in ends in the same session claim as a password.
+    sendPhoneOtp: (phoneNumber) => authApi("phone-number/send-otp", { body: { phoneNumber } }),
+
+    async signInWithPhone({ phoneNumber, code }) {
+      const r = await authApi("phone-number/verify", { body: { phoneNumber, code } });
+      if (!r.ok) return { ok: false, error: errorCode(r), status: r.status, retryAfter: r.retryAfter };
+      return claimSession();
+    },
+
+    // Signed-in student: link (and verify) this number to the current account.
+    linkPhone: ({ phoneNumber, code }) => authApi("phone-number/verify", { body: { phoneNumber, code, updatePhoneNumber: true } }),
+
     requestPasswordReset: (email) =>
       authApi("request-password-reset", { body: { email, redirectTo: `${origin}/accounts/password/reset/key/` } }),
 

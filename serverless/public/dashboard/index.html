@@ -78,6 +78,15 @@
                             <button class="btn btn-primary" type="submit">Save username</button>
                         </div>
                     </form>
+                    <form id="phone-link-form" class="mb-3" novalidate>
+                        <h3 class="h6 mb-2">Link a mobile number</h3>
+                        <p class="small text-body-secondary mb-2">Verify your mobile number by SMS code to also log in with it.</p>
+                        <div class="mb-2"><label class="form-label" for="link-phone">Mobile number</label>
+                            <input class="form-control" id="link-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number" required></div>
+                        <div class="mb-2" id="phone-link-code" hidden><label class="form-label" for="link-code">6-digit code</label>
+                            <input class="form-control" id="link-code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></div>
+                        <button class="btn btn-outline-primary" type="submit">Send code / Verify</button>
+                    </form>
                     <button id="signout" class="btn btn-outline-secondary" type="button">Sign out</button>
                 </section>
             </div>

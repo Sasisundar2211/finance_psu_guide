@@ -344,3 +344,72 @@ describe("resend verification reports failures (false-success defect)", () => {
     expect(els["#message"].textContent).toMatch(/^If that account exists and is unverified/);
   });
 });
+
+// D35: phone log-in and phone linking. Neon Auth sends and checks the code; the page only asks for it.
+describe("phone OTP forms (D35)", () => {
+  const phoneForm = (phone, code = "") => [input("phone", phone), input("code", code)];
+  const extra = (els) => { els["#phone-login-code"] = { hidden: true }; els["#phone-link-code"] = { hidden: true }; };
+
+  it("login: a 10-digit mobile becomes +91…, the code is requested, and the reply is neutral", async () => {
+    const psu = { sendPhoneOtp: vi.fn(async () => ({ ok: true, status: 200 })) };
+    const { els, submit } = load("login", { "#login-form": [], "#phone-login-form": phoneForm("98123 45678") }, psu);
+    extra(els);
+    await submit("#phone-login-form");
+    expect(psu.sendPhoneOtp).toHaveBeenCalledWith("+919812345678");
+    expect(els["#message"].textContent).toMatch(/If this number is linked to an account/);
+  });
+
+  it("login: an invalid number is refused in the page, nothing is sent", async () => {
+    const psu = { sendPhoneOtp: vi.fn() };
+    const { els, submit } = load("login", { "#login-form": [], "#phone-login-form": phoneForm("12345") }, psu);
+    await submit("#phone-login-form");
+    expect(psu.sendPhoneOtp).not.toHaveBeenCalled();
+    expect(els["#message"].textContent).toBe("Enter your 10-digit Indian mobile number.");
+  });
+
+  it("login: with the code it signs in through the session claim, then opens the dashboard", async () => {
+    const psu = { signInWithPhone: vi.fn(async () => ({ ok: true })) };
+    const { submit } = load("login", { "#login-form": [], "#phone-login-form": phoneForm("+919812345678", "123456") }, psu);
+    await submit("#phone-login-form");
+    expect(psu.signInWithPhone).toHaveBeenCalledWith({ phoneNumber: "+919812345678", code: "123456" });
+  });
+
+  it("login: a wrong code and a non-6-digit code get clear messages", async () => {
+    const psu = { signInWithPhone: vi.fn(async () => ({ ok: false, error: "INVALID_OTP", status: 400 })) };
+    const { els, submit } = load("login", { "#login-form": [], "#phone-login-form": phoneForm("9812345678", "111111") }, psu);
+    await submit("#phone-login-form");
+    expect(els["#message"].textContent).toBe("That code is not correct. Check the SMS and try again.");
+    const bad = load("login", { "#login-form": [], "#phone-login-form": phoneForm("9812345678", "12ab") }, psu);
+    await bad.submit("#phone-login-form");
+    expect(bad.els["#message"].textContent).toBe("Enter the 6-digit code from the SMS.");
+  });
+
+  it("send limited (429) → countdown, nothing resent; SMS outage (5xx) → a clear message", async () => {
+    vi.useFakeTimers();
+    const psu = { sendPhoneOtp: vi.fn(async () => ({ ok: false, status: 429, retryAfter: 60, error: "TOO_MANY_ATTEMPTS" })) };
+    const { els, submit } = load("login", { "#login-form": [], "#phone-login-form": phoneForm("9812345678") }, psu);
+    await submit("#phone-login-form");
+    expect(els["#message"].textContent).toMatch(/wait 60 seconds/);
+    await submit("#phone-login-form");
+    expect(psu.sendPhoneOtp).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+    const down = load("login", { "#login-form": [], "#phone-login-form": phoneForm("9812345678") },
+      { sendPhoneOtp: vi.fn(async () => ({ ok: false, status: 503, error: "HTTP_503" })) });
+    await down.submit("#phone-login-form");
+    expect(down.els["#message"].textContent).toBe("We couldn't send the code right now. Please try again in a moment.");
+  });
+
+  it("dashboard: link a number with the code (updatePhoneNumber through PSU.linkPhone)", async () => {
+    const psu = {
+      rpc: vi.fn(async () => [{ username: "asha", email: "a@example.com" }]),
+      myCourses: vi.fn(async () => []), myMocks: vi.fn(async () => []),
+      linkPhone: vi.fn(async () => ({ ok: true, status: 200 })),
+    };
+    const { els, submit } = load("dashboard", { "#username-form": [input("username", "")], "#phone-link-form": phoneForm("9812345678", "654321") }, psu);
+    await new Promise((r) => setTimeout(r, 0));
+    await submit("#phone-link-form");
+    expect(psu.linkPhone).toHaveBeenCalledWith({ phoneNumber: "+919812345678", code: "654321" });
+    expect(els["#message"].textContent).toBe("Phone number verified and linked. You can now also log in with it.");
+    expect(els["#phone-link-form"].hidden).toBe(true);
+  });
+});
