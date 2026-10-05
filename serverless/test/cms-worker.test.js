@@ -260,7 +260,7 @@ describe("student PDF and public catalog", () => {
 describe("route scoping", () => {
   it("CMS routes sit beside, never over, /api/auth/* and /api/session/claim", () => {
     const dir = new URL("../functions/api/", import.meta.url);
-    expect(readdirSync(dir).sort()).toEqual(["admin", "assets", "auth", "blog", "catalog.js", "checkout", "courses.js", "mock-tests.js", "razorpay", "session", "thumbs"]);
+    expect(readdirSync(dir).sort()).toEqual(["admin", "assets", "auth", "auth-webhooks", "blog", "catalog.js", "checkout", "courses.js", "mock-tests.js", "razorpay", "session", "thumbs"]);
     expect(existsSync(new URL("auth/[[path]].js", dir))).toBe(true);
     expect(existsSync(new URL("session/claim.js", dir))).toBe(true);
   });

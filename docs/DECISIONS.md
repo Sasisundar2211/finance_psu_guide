@@ -834,3 +834,15 @@ NFR-03 portability is re-stated:
 | D34-5 | **Open (client decision):** mock questions carry no subject/chapter/topic field (practice questions map to a chapter). A supplied topic column is reported as "ignored, not stored". Storing it needs a migration and is not done without approval. | — |
 
 **Acceptance:** coverage per clause in `tasks/evidence/mock-requirement-2026-10-05/coverage.md`; the hosted re-run with client-supplied content is pending the cms-dev deployment (P4 blockers).
+
+## D35 — Phone number: link + verify after sign-up, then phone OTP sign-in [Client decision, 2026-10-05; mechanisms = Resolved implementation choices]
+
+**Client decision (2026-10-05):** "use email/Google signup first, then link and verify a phone number using a proper SMS provider. Do not build insecure custom OTP." Phone auth is a **release blocker until hosted verification passes**.
+
+| # | Rule | Where |
+|---|---|---|
+| D35-1 | Sign-up stays e-mail/password or Google (D14/D19, unchanged). A signed-in student links a phone number by OTP (`phone-number/send-otp` + `phone-number/verify` with `updatePhoneNumber: true`); afterwards they may sign in with phone + OTP. Neon Auth's Phone Number plugin is the only OTP generator/verifier (6 digits, expiry 60–600 s, 3 wrong codes invalidate); **no custom OTP code**, no second identity store. | Neon Auth plugin; `/api/auth/*` proxy |
+| D35-2 | Delivery: Neon Auth's `send.otp` webhook (`delivery_preference: "sms"`) → our Pages Function `/api/auth-webhooks/neon` → the client's SMS provider through a provider adapter (DLT sender + approved template; no OTP in logs). | `lib/neon-webhook.js`, `lib/sms.js` |
+| D35-3 | The webhook is accepted only with a valid **Ed25519 detached-JWS signature** (key from `<NEON_AUTH_BASE_URL>/.well-known/jwks.json`, by `kid`) and a timestamp at most 5 minutes old; anything else → 401, nothing sent. | `lib/neon-webhook.js` |
+| D35-4 | Anti-abuse: a **sign-in** OTP is sent only to a number already linked to an account (Neon fires `send.otp` for unknown numbers too); unknown numbers get the same 2xx and no SMS (no enumeration, no SMS to strangers). Per-number and global daily SMS caps are enforced before forwarding, in the D32 style (fail closed). `send.otp` with `delivery_preference` other than `"sms"` is refused (this site uses no e-mail OTP). | proxy + webhook |
+| D35-5 | **Open (client):** SMS provider account, DLT entity/sender/template registration, per-number and daily SMS budget values. Until these exist, phone auth cannot pass hosted verification and production stays blocked. | — |
