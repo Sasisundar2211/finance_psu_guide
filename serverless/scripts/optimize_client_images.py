@@ -19,20 +19,15 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "design" / "client-assets" / "images"
 OUT = ROOT / "public" / "static" / "img" / "site"
-# slug: (original file name, delivery widths, fallback JPEG width)
+# slug: (original file name, delivery widths, fallback JPEG width). Only artwork the homepage actually
+# uses is delivered (client feedback 2026-10-05: no image gallery); every original stays in design/.
 IMAGES = {
     "homepage-banner": ("Finance PSU Guide_ Homepage Banner.png", [640, 1024, 1536, 2048], 1536),
     "previous-papers": ("1_130+ PSU Finance Previous Papers.png", [480, 960, 1440], 960),
     "study-bundle": ("2_Finance PSU Guide_ Complete Study Bundle.png", [480, 960, 1440], 960),
-    "mcqs": ("2.1_Finance PSU Guide MCQ Study Banner.png", [480, 960, 1440], 960),
-    "summary-notes": ("2.2_Finance PSU Guide_ Summary Notes.png", [480, 960, 1440], 960),
-    "mind-maps": ("2.3_Finance PSU Mind Maps_ Visual Exam Revision.png", [480, 960, 1440], 960),
-    "model-question-sets": ("3_PSU Finance Model Question Sets.png", [480, 960, 1440], 960),
     "mock-tests": ("4_PSU Exam Mock Test Mastery.png", [480, 960, 1440], 960),
     "aai-bundle": ("AAI Finance Course Bundle Poster_Thumbnail.png", [480, 960, 1440], 960),
     "prepare-for-success": ("Finance PSU Guide_ Prepare for Success.png", [640, 1200, 1774], 1200),
-    "hero-banner": ("Finance PSU Guide Hero Banner.png", [640, 1200, 1774], 1200),
-    "pricing-poster": ("Finance PSU Guide_Pricing Poster.png", [400, 700, 1024], 700),
     "exam-package-poster": ("Finance PSU Guide Exam Package Poster_Another version.png", [400, 700, 1024], 700),
 }
 WEBP_QUALITY = 82

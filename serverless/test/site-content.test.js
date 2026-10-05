@@ -29,19 +29,22 @@ describe("homepage: client artwork", () => {
     expect(home.indexOf("homepage-banner")).toBeLessThan(home.indexOf("previous-papers"));
   });
 
-  it("uses every supplied content visual once, in the directive's order", () => {
-    const order = ["previous-papers", "study-bundle", "mcqs", "summary-notes", "mind-maps", "model-question-sets",
-      "mock-tests", "aai-bundle", "prepare-for-success", "pricing-poster", "exam-package-poster", "hero-banner"];
+  it("an intentional selection: each artwork at most once, every delivered image used, no gallery", () => {
+    const order = ["previous-papers", "study-bundle", "mock-tests", "aai-bundle", "exam-package-poster"];
     const at = order.map((slug) => home.indexOf(`/static/img/site/${slug}-`));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
+    const css = read("static/css/site.css");
     for (const slug of Object.keys(manifest)) {
-      expect(imgs.filter((a) => attr(a, "src").includes(`/${slug}-`)), slug).toHaveLength(1);
+      const inPage = imgs.filter((a) => attr(a, "src").includes(`/${slug}-`)).length;
+      const inCss = css.includes(`/static/img/site/${slug}-`);
+      expect(inPage + (inCss ? 1 : 0), slug).toBe(1);   // used exactly once: as content or as decoration
     }
+    expect(css).toContain("/static/img/site/prepare-for-success-");   // decorative background, not a content card
+    expect(imgs.length).toBeLessThanOrEqual(6);
   });
 
   it("every image: exact intrinsic size, alt text, lazy below the fold, WebP srcset whose files exist", () => {
-    expect(imgs).toHaveLength(Object.keys(manifest).length);
     imgs.forEach((a, i) => {
       const slug = attr(a, "src").match(/site\/([a-z-]+)-\d+\.jpg$/)[1];
       const m = manifest[slug];

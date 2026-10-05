@@ -46,7 +46,7 @@ describe("build-pages", () => {
 describe.each(pages)("page $path", ({ path, html }) => {
   it("uses the shared layout and design system", () => {
     expect(html).toContain('<link rel="stylesheet" href="/static/css/site.css">');
-    expect(html).toContain('class="navbar navbar-expand-lg site-nav sticky-top"');
+    expect(html).toContain('class="navbar navbar-expand-xl site-nav sticky-top"');
     expect(html).toContain('class="site-footer"');
     expect(html).toMatch(/<main id="main"/);
     expect(html).toContain('href="#main">Skip to main content</a>');
