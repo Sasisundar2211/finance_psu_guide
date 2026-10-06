@@ -1,0 +1,47 @@
+# Release compliance matrix — 2026-10-06 (pre-final-gate)
+
+Statuses allowed: **PASS** · **EXTERNAL BLOCKER** · **CLIENT-ACCEPTED TEMPORARY EXCEPTION**. Two rows below fit none of
+them honestly: they are **ENGINEERING GAP** (not built / not wired) and are listed as such rather than hidden; each
+needs either the build or a written client exception before production.
+"PASS" here = proven on cms-dev (`phase9-development`) and/or the local gates at the cited evidence; production
+smoke (Phase G) re-checks every PASS row on financepsuguide.com. Branch `build/owner-cms-dev`.
+
+| # | Requirement | Status | Evidence / what clears it |
+|---|---|---|---|
+| 1 | Public home + navigation (Home, Courses, Mock Tests, Study Materials, Blog, Login/Signup) | PASS | `tasks/evidence/hosted-ui-content-2026-10-06/` (routes 200, nav, footer on every page) |
+| 2 | **WhatsApp support link (REQ-WEB-02)** | **ENGINEERING GAP** | No support link on the Pages site; no client URL ever supplied (Django `WHATSAPP_SUPPORT_URL` empty). Needs the client's exact WhatsApp group/support URL → 1 small change (header/footer "Support", new tab) |
+| 3 | Responsive client-design UI (360/768/1024/1440, curated imagery, signed-in 1024 header) | PASS | hosted-ui-content-2026-10-06 (no overflow, 0 broken images, screenshots) |
+| 4 | Email/password signup, verification, login, logout, reset | PASS | ACCEPTANCE_MATRIX CL-12 (E1–E9 36/0 hosted); P4 hosted reset flow 2026-10-06 |
+| 5 | Google login (additive) | PASS | CL-12 E-series hosted; D19/D31.1 proxy |
+| 6 | Single active session, newest wins | PASS | CL-12; L1 run showed D20 displacement exactly as designed (perf-baseline-2026-10-06) |
+| 7 | D32 rev 4 per-account limiter | PASS | `tasks/evidence/local-2026-10-06-p4-gate/p4-hosted-d32.md` |
+| 8 | Phone sign-in / link (D35) — engineering (UI, proxy paths, 0014 limits, signed webhook, fail-closed) | PASS | `tasks/evidence/d35-0014-2026-10-06/`; hosted: forms present, limiter counts, upstream refuses, no SMS |
+| 8a | Phone OTP real SMS delivery (MSG91 + DLT) | **EXTERNAL BLOCKER** | Client: MSG91 account, DLT entity/sender/template, credentials; then Neon phone plugin + `send.otp` webhook; then real hosted send + verify. Becomes CLIENT-ACCEPTED TEMPORARY EXCEPTION only with the client's written acceptance |
+| 9 | Dashboard / My Courses / My Mock Tests / Profile | PASS | hosted-ui-content-2026-10-06 (dashboard sections); P3-C hosted |
+| 10 | Course → subject (book) → chapter/topic structure | PASS | CL-04/CL-09 hosted; 0008 SQL |
+| 11 | Private PDFs; reader navigation/zoom/fullscreen; no Download control; print permitted | PASS | CL-15 hosted reader evidence; guard test "no PDF in public/"; L1 PDF open 401=0 |
+| 12 | Practice MCQs distinct from Mock Tests | PASS | 0009 SQL suite; P2 hosted owner 22/22 + student 42/42 |
+| 13 | Timed mocks: autosave, resume, server deadline, server scoring | PASS | `test_0009`, D21/D23; P2 hosted; coverage `tasks/evidence/mock-requirement-2026-10-05/coverage.md` |
+| 14 | Course-included and standalone mock access | PASS | P3-A/B hosted, 0010/0013 suites |
+| 15 | Razorpay checkout + verified-webhook-only access | PASS (TEST mode) | P3-A hosted; 0010 suite. Live keys/webhook = production provisioning (row 30) |
+| 16 | Renewals (course +180 d, standalone mock +30 d) | PASS | P3-B hosted 8/8; 0011/0013 suites |
+| 17 | Future-content inheritance | PASS | P3-C hosted |
+| 18 | **Previous Papers (REQ-PAPERS-01…07, D29)** | **ENGINEERING GAP** | Not implemented in the Pages/Neon app (no importer, no papers table, no listing/delivery). Needs either the D29 build (importer + reconciliation + listing + protected delivery; ≈1–2 days with tests) or a written CLIENT-ACCEPTED TEMPORARY EXCEPTION |
+| 19 | Owner browser CMS (no SQL/Git for the client) | PASS | CL-07/CL-09 hosted; owner tabs browser suites |
+| 20 | Owner CSV mock import (template, Check file, row errors, import, duplicate skip, 2–6 options, A–F, unpublished) | PASS (local) — hosted owner check pending | 21 unit + 9 browser checks (`3c6369e`); deployed in `638aa69`. Hosted owner run needs the owner signed in |
+| 21 | AAI modules 1–30 from supplied files | **EXTERNAL BLOCKER** (owner action) | Importer verified locally; owner rights attestation recorded (`hosted-ui-content-2026-10-06/aai-rights-attestation.md`); hosted import not run: the in-browser import route was refused by this session's permission policy — needs the owner to approve that route or run the import |
+| 22 | Privacy / Terms / Refund pages (supplied wording) | PASS | hosted bytes = word-for-word-tested build; footer links everywhere. Client note: Refund §2 "Please include:" has no list in the source PDF |
+| 23 | Backup / restore (encrypted, rehearsed) | PASS (dev) | pre-0012/pre-0014 encrypted backups + rehearsals; production first run = row 31 |
+| 24 | Production migration tooling (9I) | PASS | `e5962ab`: 17 offline tests, 26/26 guard mutants killed |
+| 25 | Performance release baseline (not the 4k–5k test) | PASS | `tasks/evidence/perf-baseline-2026-10-06/` |
+| 26 | 4k–5k concurrency | **CLIENT-ACCEPTED TEMPORARY EXCEPTION** (frozen requirement: post-handover public-scale gate, not a handover guarantee) | REQUIREMENTS §8 / D27 |
+| 27 | Operations runbook (Neon/Pages/R2) | PASS | `docs/DEPLOYMENT.md` §10 |
+| 28 | Production Neon project/Auth/Data API/worker login | **EXTERNAL BLOCKER** | Client-owned Neon production project |
+| 29 | Google OAuth production client, Brevo sender | **EXTERNAL BLOCKER** | Client Google Cloud + Brevo |
+| 30 | Razorpay LIVE key id/secret + separate live webhook secret | **EXTERNAL BLOCKER** | Client Razorpay live activation |
+| 31 | Production R2 content + backup buckets, backup secrets, alerts | **EXTERNAL BLOCKER** | Client approval to create in the logged-in Cloudflare account; GitHub backup secrets |
+| 32 | Domain financepsuguide.com → Pages | **EXTERNAL BLOCKER** (until rows 28–31) | Cloudflare NS confirmed; currently 522 |
+| 33 | Client handover package | NOT STARTED (after production smoke) | — |
+
+**Verdict now: no production claim.** Open: rows 2, 18 (engineering gaps needing client input/decision), 8a, 21, 28–32
+(external), 33 (after smoke).
