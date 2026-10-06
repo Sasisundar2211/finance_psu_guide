@@ -119,6 +119,14 @@ class Api:
         return None if self.dry else self.call(method, path, body, files)
 
 
+def one(items, match, what):
+    """The single existing item that matches (reuse it), None (create it), or stop: two matches = ambiguous."""
+    found = [x for x in items if match(x)]
+    if len(found) > 1:
+        sys.exit(f"{len(found)} existing {what}s match; refusing to guess which to reuse (resolve in the owner CMS)")
+    return found[0] if found else None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--app", required=True)
@@ -140,20 +148,22 @@ def main():
     api = Api(app, cookie, nonce, a.dry_run)
     cat = api.call("GET", "/api/admin/catalog") if cookie else {"courses": [], "subjects": [], "chapters": [], "assets": []}
 
-    course = next((c for c in cat["courses"] if c["title"] == COURSE["title"]), None)
+    course = one(cat["courses"], lambda c: c["title"] == COURSE["title"], "course")
     if not course:
         course = api.write(f"create course {COURSE['title']!r}", "POST", "/api/admin/courses", COURSE) or {"id": "<new>", "subjectIds": []}
-    subject = next((s for s in cat["subjects"] if s["title"] == SUBJECT), None)
+    subject = one(cat["subjects"], lambda s: s["title"] == SUBJECT, "subject")
     if not subject:
         subject = api.write(f"create subject {SUBJECT!r}", "POST", "/api/admin/subjects", {"title": SUBJECT}) or {"id": "<new>"}
     if subject["id"] not in (course.get("subjectIds") or []):
-        api.write(f"link subject to course", "POST", f"/api/admin/courses/{course['id']}/subjects/{subject['id']}")
+        # Same call as the owner UI (admin/model.js linkSubject): JSON `{}` — every non-DELETE admin write must
+        # declare a Content-Type (lib/cms/http.mjs), and a bodiless POST carries none (hosted 415, 2026-10-06).
+        api.write(f"link subject to course", "POST", f"/api/admin/courses/{course['id']}/subjects/{subject['id']}", {})
     if a.thumbnail and not course.get("thumbnailId"):
         api.write("set course thumbnail", "POST", f"/api/admin/courses/{course['id']}/thumbnail",
                   {"version": course.get("version", 1)}, (a.thumbnail.name, a.thumbnail.read_bytes(), "image/png"))
     created = 0
     for n, chapter_title, files in plan():
-        chapter = next((c for c in cat["chapters"] if c.get("subjectId") == subject["id"] and c["title"] == chapter_title), None)
+        chapter = one(cat["chapters"], lambda c: c.get("subjectId") == subject["id"] and c["title"] == chapter_title, "chapter")
         if not chapter:
             chapter = api.write(f"create chapter {chapter_title!r}", "POST", "/api/admin/chapters",
                                 {"title": chapter_title, "subjectId": subject["id"]}) or {"id": "<new>"}
