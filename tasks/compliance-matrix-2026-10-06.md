@@ -9,7 +9,7 @@ smoke (Phase G) re-checks every PASS row on financepsuguide.com. Branch `build/o
 | # | Requirement | Status | Evidence / what clears it |
 |---|---|---|---|
 | 1 | Public home + navigation (Home, Courses, Mock Tests, Study Materials, Blog, Login/Signup) | PASS | `tasks/evidence/hosted-ui-content-2026-10-06/` (routes 200, nav, footer on every page) |
-| 2 | **WhatsApp support link (REQ-WEB-02)** | **ENGINEERING GAP** | No support link on the Pages site; no client URL ever supplied (Django `WHATSAPP_SUPPORT_URL` empty). Needs the client's exact WhatsApp group/support URL → 1 small change (header/footer "Support", new tab) |
+| 2 | WhatsApp support link (REQ-WEB-02) | PASS (local; hosted at next deploy) | Client-confirmed +91 9010397696 → `https://wa.me/919010397696`, nav (desktop + mobile collapse) + footer, new tab (`e71d927`, `test/whatsapp-support.test.js`); poster showing the superseded number withdrawn (`94bd2e6`) |
 | 3 | Responsive client-design UI (360/768/1024/1440, curated imagery, signed-in 1024 header) | PASS | hosted-ui-content-2026-10-06 (no overflow, 0 broken images, screenshots) |
 | 4 | Email/password signup, verification, login, logout, reset | PASS | ACCEPTANCE_MATRIX CL-12 (E1–E9 36/0 hosted); P4 hosted reset flow 2026-10-06 |
 | 5 | Google login (additive) | PASS | CL-12 E-series hosted; D19/D31.1 proxy |
@@ -29,7 +29,7 @@ smoke (Phase G) re-checks every PASS row on financepsuguide.com. Branch `build/o
 | 18 | **Previous Papers (REQ-PAPERS-01…07, D29)** | **ENGINEERING GAP** | Not implemented in the Pages/Neon app (no importer, no papers table, no listing/delivery). Needs either the D29 build (importer + reconciliation + listing + protected delivery; ≈1–2 days with tests) or a written CLIENT-ACCEPTED TEMPORARY EXCEPTION |
 | 19 | Owner browser CMS (no SQL/Git for the client) | PASS | CL-07/CL-09 hosted; owner tabs browser suites |
 | 20 | Owner CSV mock import (template, Check file, row errors, import, duplicate skip, 2–6 options, A–F, unpublished) | PASS (local) — hosted owner check pending | 21 unit + 9 browser checks (`3c6369e`); deployed in `638aa69`. Hosted owner run needs the owner signed in |
-| 21 | AAI modules 1–30 from supplied files | **EXTERNAL BLOCKER** (owner action) | Importer verified locally; owner rights attestation recorded (`hosted-ui-content-2026-10-06/aai-rights-attestation.md`); hosted import not run: the in-browser import route was refused by this session's permission policy — needs the owner to approve that route or run the import |
+| 21 | AAI modules 1–30 from supplied files | PASS (dev) — imported as unpublished drafts; publishing is the owner's decision in the CMS | Owner rights attestation; owner-run import (`aai-import.txt`) after the 415 fix `e559379`; read-only `verify_aai_dev.py` 18/18: 30 chapters, 1/2/10 Not specified, Topic 4 Auditing + Overheads, exactly 28 PDFs byte-identical (SHA-256 + size) to the supplied files, entitled, nothing published, nothing extra (`aai-verify.txt`) |
 | 22 | Privacy / Terms / Refund pages (supplied wording) | PASS | hosted bytes = word-for-word-tested build; footer links everywhere. Client note: Refund §2 "Please include:" has no list in the source PDF |
 | 23 | Backup / restore (encrypted, rehearsed) | PASS (dev) | pre-0012/pre-0014 encrypted backups + rehearsals; production first run = row 31 |
 | 24 | Production migration tooling (9I) | PASS | `e5962ab`: 17 offline tests, 26/26 guard mutants killed |
@@ -43,5 +43,5 @@ smoke (Phase G) re-checks every PASS row on financepsuguide.com. Branch `build/o
 | 32 | Domain financepsuguide.com → Pages | **EXTERNAL BLOCKER** (until rows 28–31) | Cloudflare NS confirmed; currently 522 |
 | 33 | Client handover package | NOT STARTED (after production smoke) | — |
 
-**Verdict now: no production claim.** Open: rows 2, 18 (engineering gaps needing client input/decision), 8a, 21, 28–32
+**Verdict now: no production claim.** Open: row 18 (needs the written client exception), 8a, 20 (hosted owner CSV check), 28–32
 (external), 33 (after smoke).

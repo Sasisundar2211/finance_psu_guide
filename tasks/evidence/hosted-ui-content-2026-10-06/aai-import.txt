@@ -1,0 +1,123 @@
+== DRY RUN
+would link subject to course
+would create chapter 'Topic 1 — Not specified'
+would create chapter 'Topic 2 — Not specified'
+would create chapter 'Topic 3 — Income Tax'
+would upload 'Topic 3 — Income Tax' (entitled, draft)
+would create chapter 'Topic 4'
+would upload 'Topic 4 — Auditing' (entitled, draft)
+would upload 'Topic 4 — Overheads' (entitled, draft)
+would create chapter 'Topic 5 — Companies Act — Auditor'
+would upload 'Topic 5 — Companies Act — Auditor' (entitled, draft)
+would create chapter 'Topic 6 — Cost Accounting — Overheads'
+would upload 'Topic 6 — Cost Accounting — Overheads' (entitled, draft)
+would create chapter 'Topic 7 — Standard Costing / Variance'
+would upload 'Topic 7 — Standard Costing / Variance' (entitled, draft)
+would create chapter 'Topic 8 — Marginal Costing'
+would upload 'Topic 8 — Marginal Costing' (entitled, draft)
+would create chapter 'Topic 9 — BRS'
+would upload 'Topic 9 — BRS' (entitled, draft)
+would create chapter 'Topic 10 — Not specified'
+would create chapter 'Topic 11 — Branch Accounting'
+would upload 'Topic 11 — Branch Accounting' (entitled, draft)
+would create chapter 'Topic 12 — Sectional Balancing / Self Balancing'
+would upload 'Topic 12 — Sectional Balancing / Self Balancing' (entitled, draft)
+would create chapter 'Topic 13 — Accounting Principles / Concepts'
+would upload 'Topic 13 — Accounting Principles / Concepts' (entitled, draft)
+would create chapter 'Topic 14 — Capital vs Revenue Expenditure'
+would upload 'Topic 14 — Capital vs Revenue Expenditure' (entitled, draft)
+would create chapter 'Topic 15 — Final Accounts'
+would upload 'Topic 15 — Final Accounts' (entitled, draft)
+would create chapter 'Topic 16 — Non-Profit Organisation'
+would upload 'Topic 16 — Non-Profit Organisation' (entitled, draft)
+would create chapter 'Topic 17 — Bills of Exchange'
+would upload 'Topic 17 — Bills of Exchange' (entitled, draft)
+would create chapter 'Topic 18 — Financial Ratios'
+would upload 'Topic 18 — Financial Ratios' (entitled, draft)
+would create chapter 'Topic 19 — Cash Flow / Fund Flow'
+would upload 'Topic 19 — Cash Flow / Fund Flow' (entitled, draft)
+would create chapter 'Topic 20 — Financial Management'
+would upload 'Topic 20 — Financial Management' (entitled, draft)
+would create chapter 'Topic 21 — Material Cost'
+would upload 'Topic 21 — Material Cost' (entitled, draft)
+would create chapter 'Topic 22 — Labour Cost'
+would upload 'Topic 22 — Labour Cost' (entitled, draft)
+would create chapter 'Topic 23 — Cost Accounting Standards'
+would upload 'Topic 23 — Cost Accounting Standards' (entitled, draft)
+would create chapter 'Topic 24 — Companies Act — Share Capital / Prospectus'
+would upload 'Topic 24 — Companies Act — Share Capital / Prospectus' (entitled, draft)
+would create chapter 'Topic 25 — Sale of Goods Act'
+would upload 'Topic 25 — Sale of Goods Act' (entitled, draft)
+would create chapter 'Topic 26 — Payment of Bonus Act'
+would upload 'Topic 26 — Payment of Bonus Act' (entitled, draft)
+would create chapter 'Topic 27 — Payment of Wages Act'
+would upload 'Topic 27 — Payment of Wages Act' (entitled, draft)
+would create chapter 'Topic 28 — Information Technology Act'
+would upload 'Topic 28 — Information Technology Act' (entitled, draft)
+would create chapter 'Topic 29 — Computer / MS Office'
+would upload 'Topic 29 — Computer / MS Office' (entitled, draft)
+would create chapter 'Topic 30 — Deferred Revenue Expenditure'
+would upload 'Topic 30 — Deferred Revenue Expenditure' (entitled, draft)
+planned: 30 chapters, 28 supplied PDFs, 28 uploads to make; Topics 1, 2, 10 = Not specified; nothing published
+
+== IMPORT
+link subject to course
+create chapter 'Topic 1 — Not specified'
+create chapter 'Topic 2 — Not specified'
+create chapter 'Topic 3 — Income Tax'
+upload 'Topic 3 — Income Tax' (entitled, draft)
+create chapter 'Topic 4'
+upload 'Topic 4 — Auditing' (entitled, draft)
+upload 'Topic 4 — Overheads' (entitled, draft)
+create chapter 'Topic 5 — Companies Act — Auditor'
+upload 'Topic 5 — Companies Act — Auditor' (entitled, draft)
+create chapter 'Topic 6 — Cost Accounting — Overheads'
+upload 'Topic 6 — Cost Accounting — Overheads' (entitled, draft)
+create chapter 'Topic 7 — Standard Costing / Variance'
+upload 'Topic 7 — Standard Costing / Variance' (entitled, draft)
+create chapter 'Topic 8 — Marginal Costing'
+upload 'Topic 8 — Marginal Costing' (entitled, draft)
+create chapter 'Topic 9 — BRS'
+upload 'Topic 9 — BRS' (entitled, draft)
+create chapter 'Topic 10 — Not specified'
+create chapter 'Topic 11 — Branch Accounting'
+upload 'Topic 11 — Branch Accounting' (entitled, draft)
+create chapter 'Topic 12 — Sectional Balancing / Self Balancing'
+upload 'Topic 12 — Sectional Balancing / Self Balancing' (entitled, draft)
+create chapter 'Topic 13 — Accounting Principles / Concepts'
+upload 'Topic 13 — Accounting Principles / Concepts' (entitled, draft)
+create chapter 'Topic 14 — Capital vs Revenue Expenditure'
+upload 'Topic 14 — Capital vs Revenue Expenditure' (entitled, draft)
+create chapter 'Topic 15 — Final Accounts'
+upload 'Topic 15 — Final Accounts' (entitled, draft)
+create chapter 'Topic 16 — Non-Profit Organisation'
+upload 'Topic 16 — Non-Profit Organisation' (entitled, draft)
+create chapter 'Topic 17 — Bills of Exchange'
+upload 'Topic 17 — Bills of Exchange' (entitled, draft)
+create chapter 'Topic 18 — Financial Ratios'
+upload 'Topic 18 — Financial Ratios' (entitled, draft)
+create chapter 'Topic 19 — Cash Flow / Fund Flow'
+upload 'Topic 19 — Cash Flow / Fund Flow' (entitled, draft)
+create chapter 'Topic 20 — Financial Management'
+upload 'Topic 20 — Financial Management' (entitled, draft)
+create chapter 'Topic 21 — Material Cost'
+upload 'Topic 21 — Material Cost' (entitled, draft)
+create chapter 'Topic 22 — Labour Cost'
+upload 'Topic 22 — Labour Cost' (entitled, draft)
+create chapter 'Topic 23 — Cost Accounting Standards'
+upload 'Topic 23 — Cost Accounting Standards' (entitled, draft)
+create chapter 'Topic 24 — Companies Act — Share Capital / Prospectus'
+upload 'Topic 24 — Companies Act — Share Capital / Prospectus' (entitled, draft)
+create chapter 'Topic 25 — Sale of Goods Act'
+upload 'Topic 25 — Sale of Goods Act' (entitled, draft)
+create chapter 'Topic 26 — Payment of Bonus Act'
+upload 'Topic 26 — Payment of Bonus Act' (entitled, draft)
+create chapter 'Topic 27 — Payment of Wages Act'
+upload 'Topic 27 — Payment of Wages Act' (entitled, draft)
+create chapter 'Topic 28 — Information Technology Act'
+upload 'Topic 28 — Information Technology Act' (entitled, draft)
+create chapter 'Topic 29 — Computer / MS Office'
+upload 'Topic 29 — Computer / MS Office' (entitled, draft)
+create chapter 'Topic 30 — Deferred Revenue Expenditure'
+upload 'Topic 30 — Deferred Revenue Expenditure' (entitled, draft)
+done: 30 chapters, 28 supplied PDFs, 28 uploads made; Topics 1, 2, 10 = Not specified; nothing published

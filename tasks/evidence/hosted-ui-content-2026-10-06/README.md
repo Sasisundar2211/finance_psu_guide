@@ -30,3 +30,9 @@ SQL 326/326, branch-guard offline 22/22, PDF preflight, build — all green befo
 - CSV mock import (21 unit + 9 browser checks locally) hosted check needs the OWNER signed in.
 
 Throwaway accounts: all `psu9b-k6-*` deleted (1 + 5).
+
+## AAI import — PASS (dev), 2026-10-06 ~22:15 IST
+Owner-run import (masked owner session; Claude never saw it) after fix `e559379` (link POST 415). First attempt
+had created only the course + subject (read-only inspection: no link, 0 chapters, 0 resources, no duplicates →
+no cleanup); the rerun reused both. `verify_aai_dev.py` (read-only) **18/18 PASS** — see `aai-verify.txt`.
+Course status: draft. Resources: unpublished drafts, access "entitled"; publishing is the owner's decision.

@@ -1,0 +1,21 @@
+guard OK: phase9-development (br-wild-voice-b3s29q3b)
+ok   exactly one AAI course
+ok   exactly one AAI subject
+ok   subject linked to the AAI course exactly once (and to nothing else)
+ok   exactly the 30 planned chapters, no other
+ok   no chapter archived
+ok   Topic 1 = Not specified
+ok   Topic 2 = Not specified
+ok   Topic 10 = Not specified
+ok   exactly 28 resources in the AAI chapters
+ok   resource titles = the 28 supplied files' titles, nothing extra
+ok   Topic 4 holds both Auditing and Overheads
+ok   Topic 1 has no resource
+ok   Topic 2 has no resource
+ok   Topic 10 has no resource
+ok   all STUDY_PDF with access 'entitled'
+ok   nothing published
+ok   no resource archived
+ok   every resource is byte-identical (SHA-256 + size) to its supplied file, in its own topic
+course status: draft
+RESULT: PASS
