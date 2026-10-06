@@ -103,6 +103,10 @@ export const options = {
   scenarios: SCENARIOS[SCENARIO],
   thresholds: thresholdsFor(SCENARIO),
   noConnectionReuse: false,
+  // Keep each virtual student's cookie jar across iterations, like one browser session (the Neon Auth
+  // session cookie set at sign-in must survive the claim; k6 resets jars per iteration by default, which
+  // produced the 401s on /api/auth/token and /api/assets/readable in the 2026-09-30 local run).
+  noCookiesReset: true,
   discardResponseBodies: false,
   summaryTrendStats: ["avg", "p(50)", "p(95)", "p(99)", "max"],
 };
