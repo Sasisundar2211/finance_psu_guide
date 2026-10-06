@@ -29,7 +29,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def post(app, path, body):
     req = urllib.request.Request(f"{app}{path}", data=json.dumps(body).encode(), method="POST",
-                                 headers={"content-type": "application/json", "origin": app})
+                                 headers={"content-type": "application/json", "origin": app,
+                                          # Cloudflare answers 1010 to urllib's default UA on *.pages.dev
+                                          "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                                                        "(KHTML, like Gecko) Chrome/140.0 Safari/537.36"})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             return r.status

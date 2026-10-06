@@ -20,7 +20,8 @@
 # 10. the same for 0010 (orders, verified-webhook grant); 11. the same for 0011 (renewal; function
 # bodies only: up → down → up must leave every table's digest unchanged); 12. the same for 0013
 # (mock_test_detail access metadata; function body only); 13. the same for 0012 (D32 limiter: new
-# app_private tables/functions; smoke-calls d32_reset_identity against the REAL neon_auth schema).
+# app_private tables/functions; smoke-calls d32_reset_identity against the REAL neon_auth schema); 14. the same
+# for 0014 (D35 per-number SMS limits: smoke first send allowed, immediate resend denied 60 s).
 # KEEP_DUMP_DIR=<dir outside the repo>: keep the ENCRYPTED dump that steps 4–5 restored and verified
 # (a verified pre-change backup, e.g. before a migration) with the SHA-256 of both the encrypted and
 # the plaintext bytes; its passphrase goes to <dir>/keys/<name>.pass (owner-only file, never printed).
@@ -313,6 +314,29 @@ if [ "$(q "$has12")" = "0" ]; then
   echo "   up → smoke (reset identity on the real schema, hit, reconcile) → down → up; $(wc -l < "$WORK/pre12-digests.txt") other tables unchanged"
 else
   echo "   0012 already applied at the source"
+fi
+
+step "14 rollback rehearsal on the copy: 0014 (D35 per-number SMS limits; limiter objects only) on real dev data"
+has14="SELECT (to_regprocedure('app_private.d32_sms_hit(bytea,integer,integer,integer)') IS NOT NULL)::int"
+docker cp "$ROOT/db/migrations/0014_d32_sms_limits.sql" "$TARGET:/tmp/up14.sql" >/dev/null
+docker cp "$ROOT/db/rollback/0014_d32_sms_limits.down.sql" "$TARGET:/tmp/down14.sql" >/dev/null
+q "$DIGEST_SQL" | grep -v '^app_private\.auth_' > "$WORK/pre14-digests.txt"
+if [ "$(q "$has14")" = "0" ]; then
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up14.sql || die "0014 up on real data"
+  [ "$(q "$has14")" = "1" ] || die "0014 up incomplete"
+  # Client defaults 60 s / 5 / 10: the first send is allowed, an immediate second is denied for exactly 60 s.
+  [ "$(q "SELECT allowed::text || retry_after FROM app_private.d32_sms_hit(decode(repeat('cd', 32), 'hex'), 60, 5, 10)")" = "true0" ] || die "0014: first send"
+  [ "$(q "SELECT allowed::text || retry_after FROM app_private.d32_sms_hit(decode(repeat('cd', 32), 'hex'), 60, 5, 10)")" = "false60" ] || die "0014: resend interval"
+  [ "$(q "SELECT count(*) FROM app_private.d32_reconcile WHERE rows <> actual")" = "0" ] || die "0014: shard counter mismatch"
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/down14.sql || die "0014 down"
+  [ "$(q "$has14")" = "0" ] || die "0014 down left d32_sms_hit"
+  [ "$(q "SELECT count(*) FROM app_private.d32_reconcile WHERE rows <> actual")" = "0" ] || die "0014 down: shard counter mismatch"
+  docker exec "$TARGET" psql -q -v ON_ERROR_STOP=1 -U postgres -d restored -f /tmp/up14.sql || die "0014 re-apply"
+  [ "$(q "$has14")" = "1" ] || die "0014 re-apply incomplete"
+  q "$DIGEST_SQL" | grep -v '^app_private\.auth_' | diff -u "$WORK/pre14-digests.txt" - > "$WORK/digest-diff-0014.txt" || die "0014 up/down/up changed other data (see digest-diff-0014.txt)"
+  echo "   up → smoke (first send allowed, resend denied 60 s, reconcile) → down → up; $(wc -l < "$WORK/pre14-digests.txt") other tables unchanged"
+else
+  echo "   0014 already applied at the source"
 fi
 
 step "REHEARSAL PASSED (disposable target removed on exit; nothing written to Neon/R2/Cloudflare)"
