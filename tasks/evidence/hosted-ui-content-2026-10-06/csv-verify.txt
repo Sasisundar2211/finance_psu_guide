@@ -1,0 +1,15 @@
+guard OK: phase9-development (read-only session)
+ok   exactly one mock titled 'QA CSV Import Acceptance' (found 1)
+     status=draft published_at=None archived=False created=2026-10-06 17:12:59
+ok   mock is NOT published
+     questions: 2
+ok   questions were imported
+ok   no duplicate questions (same stem + options): 0 duplicates
+ok   no duplicate stems
+ok   every question has 2–6 options (counts [2])
+ok   every answer index points at an existing option (A–F)
+     with explanation: 2/2
+     created between 2026-10-06 17:23:14 and 2026-10-06 17:23:15
+     attempts on the QA mock: 0
+     course links: 0
+RESULT: PASS

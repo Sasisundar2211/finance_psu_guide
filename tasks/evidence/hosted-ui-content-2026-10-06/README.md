@@ -36,3 +36,13 @@ Owner-run import (masked owner session; Claude never saw it) after fix `e559379`
 had created only the course + subject (read-only inspection: no link, 0 chapters, 0 resources, no duplicates →
 no cleanup); the rerun reused both. `verify_aai_dev.py` (read-only) **18/18 PASS** — see `aai-verify.txt`.
 Course status: draft. Resources: unpublished drafts, access "entitled"; publishing is the owner's decision.
+
+## CSV mock import — hosted owner acceptance PASS (dev), 2026-10-06 ~22:55 IST
+Owner, in the owner CMS on cms-dev, on an isolated unpublished mock "QA CSV Import Acceptance" (owner report):
+malformed CSV rejected with a row-level reason; valid CSV passed Check file; imported; identical re-import skipped
+duplicates; the mock stayed unpublished. Read-only DB check (`csv-verify.txt`): exactly one QA mock, status draft,
+published_at NULL, 2 questions, 0 duplicate questions/stems, options within 2–6, every answer index points at an
+existing option, explanations 2/2, 0 attempts, 0 course links. The 2–6 option range and A–F answer validation
+across all widths are covered by the 21 unit + 9 browser checks (`3c6369e`); the hosted file used 2-option rows.
+The client supplies all questions (D34); the importer never generates or autocorrects content. The QA mock is NOT
+published and is not linked to any course.
