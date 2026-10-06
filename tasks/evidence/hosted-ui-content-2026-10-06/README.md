@@ -46,3 +46,10 @@ existing option, explanations 2/2, 0 attempts, 0 course links. The 2–6 option 
 across all widths are covered by the 21 unit + 9 browser checks (`3c6369e`); the hosted file used 2-option rows.
 The client supplies all questions (D34); the importer never generates or autocorrects content. The QA mock is NOT
 published and is not linked to any course.
+
+### CSV — owner-observed details (owner report, 2026-10-06 ~23:20 IST) + re-check
+- invalid CSV rejected at line 2: "The correct answer must be A–F (or 1–6)."
+- valid CSV Check file: 0 errors; imported exactly 2 temporary QA questions
+- identical re-upload: 2 already present, 0 ready to import; Import button suppressed; count stayed 2
+Read-only re-check after the gate: QA mock status draft, published_at NULL, 2 questions; public
+`/api/mock-tests` on cms-dev lists 0 items, QA mock absent. The QA mock stays unpublished.
