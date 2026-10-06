@@ -289,20 +289,16 @@ a { text-underline-offset: .18em; }
 .home-why > .container { position: relative; }
 
 .package-row { display: grid; gap: 2rem; align-items: center; grid-template-columns: 1fr; }
-@media (min-width: 992px) { .package-row { grid-template-columns: minmax(0, 1fr) 23.75rem; gap: 3rem; } }
 .package-title { font-size: clamp(1.45rem, 1.15rem + 1vw, 1.95rem); }
 .package-list { list-style: none; padding: 0; margin: 1rem 0; }
 .package-list li { padding: .4rem 0 .4rem 1.75rem; position: relative; font-weight: 550; color: var(--psu-navy); }
 .package-list li::before { content: ""; position: absolute; left: .15rem; top: .8rem; width: .65rem; height: .38rem; border-left: 2px solid var(--psu-gold-ink); border-bottom: 2px solid var(--psu-gold-ink); transform: rotate(-45deg); }
-.poster-link { display: block; width: 100%; max-width: 23.75rem; justify-self: center; border-radius: var(--psu-radius); overflow: hidden; box-shadow: var(--psu-shadow); border: 1px solid var(--psu-border); transition: box-shadow .15s ease, transform .15s ease; }
-.poster-link:hover { box-shadow: var(--psu-shadow-hover); transform: translateY(-2px); }
-.poster-link:focus-visible { outline: 3px solid var(--psu-gold); outline-offset: 3px; }
 
 .home-cta { background: linear-gradient(135deg, var(--psu-navy) 0%, var(--psu-blue) 100%); color: #dbe4f2; text-align: center; padding-block: 3.25rem; border-top: 4px solid var(--psu-gold); }
 .home-cta h2 { color: #fff; font-size: clamp(1.45rem, 1.15rem + 1vw, 1.95rem); }
 .home-cta p { margin: .5rem auto 1.5rem; max-width: 36rem; }
 .home-cta .btn:focus-visible { outline-color: var(--psu-gold); }
-@media (prefers-reduced-motion: reduce) { .promo-link, .promo-link:hover, .poster-link, .poster-link:hover { transition: none; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .promo-link, .promo-link:hover { transition: none; transform: none; } }
 /* The signed-in menu has 9 links: below 1200 px it lives in the toggler menu (navbar-expand-xl). */
 @media (min-width: 1200px) { .site-nav .nav-link { white-space: nowrap; } }
 

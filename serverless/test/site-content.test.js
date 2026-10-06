@@ -30,7 +30,7 @@ describe("homepage: client artwork", () => {
   });
 
   it("an intentional selection: each artwork at most once, every delivered image used, no gallery", () => {
-    const order = ["previous-papers", "study-bundle", "mock-tests", "aai-bundle", "exam-package-poster"];
+    const order = ["previous-papers", "study-bundle", "mock-tests", "aai-bundle"];
     const at = order.map((slug) => home.indexOf(`/static/img/site/${slug}-`));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -42,6 +42,19 @@ describe("homepage: client artwork", () => {
     }
     expect(css).toContain("/static/img/site/prepare-for-success-");   // decorative background, not a content card
     expect(imgs.length).toBeLessThanOrEqual(6);
+  });
+
+  it("the obsolete exam-package poster (old WhatsApp number in the artwork) is not rendered or delivered", () => {
+    // Client 2026-10-06: support number is +91 9010397696; this supplied poster shows a superseded number, so
+    // it is withdrawn (not edited, not replaced). Its derived web copies must not be reachable either.
+    expect(home).not.toMatch(/exam-package-poster/);
+    expect(read("static/css/site.css")).not.toMatch(/exam-package-poster/);
+    expect(manifest).not.toHaveProperty("exam-package-poster");
+    for (const f of ["400.webp", "700.webp", "1024.webp", "700.jpg"]) {
+      expect(existsSync(join(pub, "static/img/site", `exam-package-poster-${f}`)), f).toBe(false);
+    }
+    expect(Object.keys(manifest).sort()).toEqual(
+      ["aai-bundle", "homepage-banner", "mock-tests", "prepare-for-success", "previous-papers", "study-bundle"]);
   });
 
   it("every image: exact intrinsic size, alt text, lazy below the fold, WebP srcset whose files exist", () => {

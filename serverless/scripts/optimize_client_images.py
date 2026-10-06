@@ -28,7 +28,6 @@ IMAGES = {
     "mock-tests": ("4_PSU Exam Mock Test Mastery.png", [480, 960, 1440], 960),
     "aai-bundle": ("AAI Finance Course Bundle Poster_Thumbnail.png", [480, 960, 1440], 960),
     "prepare-for-success": ("Finance PSU Guide_ Prepare for Success.png", [640, 1200, 1774], 1200),
-    "exam-package-poster": ("Finance PSU Guide Exam Package Poster_Another version.png", [400, 700, 1024], 700),
 }
 WEBP_QUALITY = 82
 JPEG_QUALITY = 84

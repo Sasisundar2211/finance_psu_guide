@@ -13,20 +13,6 @@
   },
   "width": 1672
  },
- "exam-package-poster": {
-  "height": 1536,
-  "jpeg": {
-   "700": "exam-package-poster-700.jpg"
-  },
-  "sha256": "6bb5bbd29fc39d08aaadca7d6e332400a5d6b051060499af74800a36169db48b",
-  "source": "Finance PSU Guide Exam Package Poster_Another version.png",
-  "webp": {
-   "400": "exam-package-poster-400.webp",
-   "700": "exam-package-poster-700.webp",
-   "1024": "exam-package-poster-1024.webp"
-  },
-  "width": 1024
- },
  "homepage-banner": {
   "height": 768,
   "jpeg": {
