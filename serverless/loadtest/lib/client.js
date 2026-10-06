@@ -56,7 +56,9 @@ export function catalog() {
   return note(http.get(`${APP}/api/catalog`, { tags: { name: "catalog" } }));
 }
 
-/** One authorized full GET per open, never Range (D11.4). */
+/** One authorized full GET per open, never Range (D11.4). 404 = not entitled (a correct refusal), so it is
+ * expected and not counted in http_req_failed; 401/409/5xx still are. */
 export function openPdf(session, assetId) {
-  return apiGet(session, `/api/assets/${assetId}/pdf`, "pdf", { responseType: "binary" });
+  return apiGet(session, `/api/assets/${assetId}/pdf`, "pdf",
+    { responseType: "binary", responseCallback: http.expectedStatuses(200, 404) });
 }

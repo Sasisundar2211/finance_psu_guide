@@ -11,3 +11,12 @@ describe("k6 options", () => {
     expect(options).toMatch(/\bnoCookiesReset:\s*true\b/);
   });
 });
+
+describe("k6 client", () => {
+  it("treats only 200/404 as expected for a PDF open (401/409/5xx still fail)", () => {
+    const client = readFileSync(new URL("../loadtest/lib/client.js", import.meta.url), "utf8");
+    const at = client.indexOf("export function openPdf");
+    const fn = client.slice(at, client.indexOf("\n}", at));
+    expect(fn).toMatch(/expectedStatuses\(200, 404\)/);
+  });
+});

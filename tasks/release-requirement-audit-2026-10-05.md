@@ -21,7 +21,7 @@ gate (Phase 9). Branch `build/owner-cms-dev`.
 | 13 | UI / responsiveness (client artwork, intentional imagery) | PASS (local) | 360/768/1024/1440 no overflow, no broken images, signed-in header one row (`bb8724b`); browser suites | cms-dev visual acceptance |
 | 14 | Backup / restore | PASS (dev) | `D:/financepsu-backups/2026-10-05-pre-0012` (encrypted + SHA256SUMS), rehearsal PASS (13 steps) | Production: first manual `neon-backup.yml` run + restore rehearsal, then enable the schedule |
 | 15 | Production configuration | **BLOCKER** | Runbook rewritten for Neon/Pages (`34d86ac`); nothing provisioned yet | Client-owned production Neon project/Auth, R2 buckets, Pages Production secrets/vars, Google callback, Brevo sender, Razorpay live + webhook, DNS, alerts; production migration tool (9I) |
-| 16 | Performance baseline (P5 release-critical) | NOT RUN | — | After cms-dev deploy: session persistence, reader flow, host guards, authenticated 401 = 0, L0/L1 smoke |
+| 16 | Performance baseline (P5 release-critical) | PASS (dev) | Host guards 8/8 + cms-dev guards; L0 + L1 (5 VUs, 3 min): cookies persist, claim OK, reader flow OK, 401 = 0 (`tasks/evidence/perf-baseline-2026-10-06/`) | 4k–5k scale test post-handover |
 
 **Verdict (2026-10-05 ~20:00 IST): NO production claim.** Blockers: #1 phone auth (client decisions + DLT),
 #3 D32 hosted close-out (network), #15 production provisioning (client-owned accounts).

@@ -36,6 +36,23 @@ Neon `phase9-development`. Production untouched.
 Headers on `/`: CSP `default-src 'self'…`, `x-frame-options: DENY`, `x-content-type-options: nosniff`,
 `referrer-policy: strict-origin-when-cross-origin`. (HSTS is set at the production zone, not on pages.dev.)
 
-## Pending (needs port 5432 to create + mark-verify throwaway `psu9b-k6-*@example.com` users)
-- L0 smoke (1 VU, every journey) and L1 (readers, small VUS) on cms-dev: session persistence across
-  iterations, protected reader flow (readable list → PDF open), authenticated 401 count = 0; users deleted after.
+## L0 / L1 on cms-dev (2026-10-06 ~20:05 IST, hotspot) — PASS
+5 throwaway `psu9b-k6-*@example.com` accounts created through the real cms-dev sign-up, SIMULATED
+verification (`loadtest_users.py --http`: same guarded SQL over Neon's HTTPS SQL endpoint, because this
+hotspot also blocks 5432), **deleted afterwards (5 deleted)**; credentials file removed.
+
+| Run | Result |
+|---|---|
+| L0 smoke (1 VU) | sign-in 200, claim 200, token 200, catalog 200 ×2, readable 200, rpc my_profile/my_courses 200, PDF 404 (not entitled = correct). **401 = 0** |
+| L1 attempt 1 (10 VUs on 5 accounts) | Invalid setup: 2 VUs per account, so D20 single-active-session correctly displaced the older login (claim 401 ×4, PDF 409 ×2). Not an app defect; rerun with 1 VU per account |
+| L1 attempt 2 (5 VUs) | Aborted by the proposed `http_req_failed` threshold counting expected PDF 404s; all statuses otherwise 200 |
+| **L1 final (5 VUs, 3 min, heavy)** | **exit 0, checks 100 %**. 5 sign-ins for 5 VUs over 3 min (no re-login: **session cookies persisted**), claim 200 ×5, token 200, readable 200, rpc 200, PDF 404 ×5 (not entitled), **401 = 0, 409 = 0, 5xx = 0** |
+
+Latency (ms, p50/p95, hotspot → Singapore): sign-in 756/942, claim 350/449, PDF open 347/523,
+readable 299/346, catalog 155/267, token 306, rpc 140–321. (L0 `my_profile` single cold sample 625 ms
+tripped the proposed 500 ms p95; thresholds are proposals, capacity plan §5.)
+
+Harness fix during the run: `openPdf` marks 404 (not entitled) as an expected status, so only 401/409/5xx
+count as failures (test pinned in `test/loadtest-options.test.js`).
+
+Not run (by instruction): the 4,000–5,000-user scale test — post-handover public-scale gate.

@@ -2,6 +2,8 @@
 
     python serverless/scripts/loadtest_users.py create <n> <out.json> [--app http://localhost:8788]
     python serverless/scripts/loadtest_users.py cleanup
+    --http: same SQL over Neon's HTTPS SQL endpoint (port 443; lib/neon-http.js wire format) for networks
+    that block 5432. Same branch guard, same two statements.
 
 - `create` signs each user up through the REAL /api/auth/sign-up/email of the given app (a local
   `wrangler pages dev`), then marks exactly those accounts verified. That is SIMULATED e-mail
@@ -13,8 +15,10 @@
   cap breach (at most 50 users: this is for contract checks, not load).
 """
 import json
+import re
 import secrets
 import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -40,11 +44,36 @@ def post(app, path, body):
         return exc.code
 
 
+class HttpDb:
+    """psycopg-shaped minimum (execute -> .rowcount) over Neon SQL-over-HTTP; never prints the URL."""
+
+    def __init__(self, url):
+        host = urllib.parse.urlsplit(url).hostname
+        self.endpoint = f"https://api.{host.split('.', 1)[1]}/sql"
+        self.url = url
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def execute(self, sql, params):
+        n = iter(range(1, 100))
+        text = re.sub(r"%s", lambda _: f"${next(n)}", sql)
+        args = ["{" + ",".join(f'"{x}"' for x in p) + "}" if isinstance(p, list) else p for p in params]
+        req = urllib.request.Request(self.endpoint, method="POST", data=json.dumps({"query": text, "params": args}).encode(),
+                                     headers={"Neon-Connection-String": self.url, "content-type": "application/json"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return type("R", (), {"rowcount": json.load(r).get("rowCount")})()
+
+
 def main():
     env = neon_dev.load_env()
     neon_dev.verify_branch(env)  # UNSAFE-exits unless phase9-development
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    with psycopg.connect(env["NEON_MIGRATION_DATABASE_URL"]) as db:
+    url = env["NEON_MIGRATION_DATABASE_URL"]
+    with (HttpDb(url) if "--http" in sys.argv else psycopg.connect(url)) as db:
         if cmd == "cleanup":
             n = db.execute('DELETE FROM neon_auth."user" WHERE email LIKE %s', (PATTERN,)).rowcount
             print(f"deleted {n} psu9b-k6 account(s)")
