@@ -1,0 +1,32 @@
+# Hosted UI / content acceptance — cms-dev `4b916d32` (commit `638aa69`) — 2026-10-06 ~21:00 IST
+
+Deploy gate (deploy-cms-dev.sh on 638aa69): branch guard OK, clean tree, Preview secrets present, vitest 739/739,
+SQL 326/326, branch-guard offline 22/22, PDF preflight, build — all green before deploy.
+
+## UI — PASS
+- 360 / 768 / 1024 / 1440 on `/`, `/courses/`, `/privacy-policy/`, `/accounts/login/`: scrollWidth = clientWidth
+  (no horizontal overflow), 0 broken images. Homepage uses 6 curated images (banner + 4 cards + package poster),
+  not every supplied image; all lazy images load on scroll (`home-1440-scrolled.png`, `home-360.png`).
+- All 29 image URLs referenced by `/` (srcset variants) return 200.
+- Signed-in header at 1024: one row, collapsed menu (navbar-expand-xl), no wrap (`dash-1024.png`); dashboard
+  shows My Courses, My Mock Tests, Your account, Link a mobile number; 0 console errors.
+
+## LEGAL — PASS
+- `/privacy-policy/`, `/terms-and-conditions/`, `/refund-policy/` → 200; hosted bytes identical (sha256) to the
+  build whose word-for-word tests passed; footer Policies links on every page checked (/, courses, mock-tests,
+  blog, login, privacy).
+
+## PHONE (D35) on cms-dev
+- Login page has "Sign in with phone"; dashboard has "Link a mobile number".
+- One send-otp to a dummy +91 number: the per-number limiter counted it (1 `sms` row, reconcile 0), then Neon
+  Auth answered 404 (phone plugin not enabled on dev) → no SMS, no success. Fails closed.
+- **EXTERNAL BLOCKER:** MSG91 account + DLT template/sender + credentials, then enable the Neon phone plugin and
+  the signed `send.otp` webhook; then real hosted OTP send + verify.
+
+## CONTENT — OWNER ACTION PENDING
+- Public catalog on cms-dev: 2 courses, 7 catalog items, 0 published mock tests, 0 AAI items.
+- AAI 1–30 import (verified locally: 30 chapters, 1/2/10 "Not specified", Topic 4 both papers, idempotent) needs
+  the OWNER signed in on cms-dev and the owner's rights attestation before publishing.
+- CSV mock import (21 unit + 9 browser checks locally) hosted check needs the OWNER signed in.
+
+Throwaway accounts: all `psu9b-k6-*` deleted (1 + 5).
