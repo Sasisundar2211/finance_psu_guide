@@ -1,0 +1,19 @@
+guard OK: phase9-development (br-wild-voice-b3s29q3b)
+ok   0012_d32_limiter.sql in the ledger with the file's digest
+ok   0013_mock_access_metadata.sql in the ledger with the file's digest
+ok   0014_d32_sms_limits.sql in the ledger with the file's digest
+ok   exactly the ten d32_* functions (0012's nine + d32_sms_hit)
+ok   d32_sms_hit(bytea,integer,integer,integer) exists
+ok   d32_sms_hit(bytea,integer,integer,integer): SECURITY DEFINER
+ok   d32_sms_hit(bytea,integer,integer,integer): pinned search_path
+ok   d32_sms_hit(bytea,integer,integer,integer): owned by neondb_owner
+ok   d32_sms_hit(bytea,integer,integer,integer): EXECUTE psu_worker only
+ok   d32_sms_hit(bytea,integer,integer,integer): returns (allowed, retry_after)
+ok   auth_throttle bucket check allows 'sms'
+ok   sms_sent only on 'sms' rows, at most 50 entries
+ok   auth_throttle.sms_sent timestamptz[]
+ok   app_private.auth_throttle: RLS on
+ok   app_private.auth_throttle: no policies
+ok   app_private.auth_throttle: no privilege for API/worker roles
+ok   reconciliation: every shard counter equals its stored rows
+RESULT: PASS
