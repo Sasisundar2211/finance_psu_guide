@@ -67,6 +67,8 @@ export async function render(ctx, view) {
       field({ label: 'Web address (optional; made from the title if blank)', name: 'slug', value: edit?.slug || '', attrs: { maxlength: '80' },
         help: 'Letters, digits and dashes, e.g. aai-junior-executive-2026-pattern' }),
       field({ label: 'Short summary for the list (optional)', name: 'excerpt', rows: 2, value: edit?.excerpt || '', attrs: { maxlength: '300' } }),
+      field({ label: 'Category (optional)', name: 'category', value: edit?.category || '', attrs: { maxlength: '40' },
+        help: 'e.g. Recruitment, Exam updates, Results' }),
       field({ label: 'Article', name: 'body', rows: 10, value: edit?.body || '', help: 'Plain text. Leave a blank line between paragraphs.' }));
     const save = node('button', 'btn btn-primary', edit ? 'Save changes' : 'Save as unpublished');
     save.type = 'submit';

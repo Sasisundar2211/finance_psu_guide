@@ -69,3 +69,42 @@ describe("ordering, types and file pre-checks", () => {
     expect(fileProblem({ name: "a.webp", size: 10 }, "image")).toBeNull();
   });
 });
+
+// D36-1 (migration 0015): the Announcements tab form → API payload; mirrors the server rules.
+import { announcementPayload, isoToLocal, localToIso } from "../public/admin/model.js";
+
+describe("announcement payload", () => {
+  const base = { title: " AAI JE notified ", kind: "exam_update", shortMessage: " Apply by 30 Nov ", linkUrl: "", priority: "",
+    startsAt: "", expiresAt: "" };
+
+  it("trims, defaults priority 0, blank times = null (start now, no end)", () => {
+    const { errors, payload } = announcementPayload(base);
+    expect(errors).toEqual({});
+    expect(payload).toEqual({ title: "AAI JE notified", kind: "exam_update", shortMessage: "Apply by 30 Nov", linkUrl: "",
+      priority: 0, startsAt: null, expiresAt: null });
+  });
+
+  it.each(["javascript:alert(1)", "http://x.test", "//evil.test", "/\\evil.test", "courses/", "https:///x"])("refuses link %j", (linkUrl) => {
+    expect(announcementPayload({ ...base, linkUrl }).errors.linkUrl).toBeTruthy();
+  });
+
+  it.each(["/courses/", "/", "https://aai.aero/en/careers"])("accepts link %j", (linkUrl) => {
+    expect(announcementPayload({ ...base, linkUrl }).errors.linkUrl).toBeUndefined();
+  });
+
+  it("refuses bad kind, priority, empty message and an end before the start", () => {
+    expect(announcementPayload({ ...base, kind: "promo" }).errors.kind).toBeTruthy();
+    expect(announcementPayload({ ...base, priority: "101" }).errors.priority).toBeTruthy();
+    expect(announcementPayload({ ...base, priority: "2.5" }).errors.priority).toBeTruthy();
+    expect(announcementPayload({ ...base, shortMessage: "  " }).errors.shortMessage).toBeTruthy();
+    expect(announcementPayload({ ...base, startsAt: "2026-10-09T10:00", expiresAt: "2026-10-09T09:00" }).errors.expiresAt).toBeTruthy();
+  });
+
+  it("local datetime ↔ ISO round trip", () => {
+    const iso = localToIso("2026-10-09T10:30");
+    expect(iso).toMatch(/Z$/);
+    expect(isoToLocal(iso)).toBe("2026-10-09T10:30");
+    expect(localToIso("")).toBeNull();
+    expect(localToIso("not a date")).toBeUndefined();
+  });
+});

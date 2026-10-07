@@ -257,8 +257,55 @@ export function mockPayload(v) {
       title: trimmed(v.title), classification: v.classification, durationMinutes: duration, marksCorrect: correct,
       negativeMarks: negative, unansweredMarks: unanswered, maxAttempts: attempts,
       resultVisibility: v.resultVisibility, solutionVisibility: v.solutionVisibility, closeAt: closeAt || null,
+      examPattern: trimmed(v.examPattern).slice(0, 4000), highlights: trimmed(v.highlights).slice(0, 2000),
     },
   };
+}
+
+// Announcement / exam-update strip (D36-1, migration 0015). Times are entered in the browser's local time
+// (datetime-local) and sent as UTC ISO strings; the server decides what is active.
+export const ANNOUNCEMENT_KINDS = [
+  { value: 'exam_update', label: 'Exam update' }, { value: 'course', label: 'Course' },
+  { value: 'mock_test', label: 'Mock test' }, { value: 'result', label: 'Result' },
+  { value: 'important', label: 'Important' }, { value: 'general', label: 'General' },
+];
+// Same rule as the server: a site path ("/" or "/x…", never "//host") or an https URL.
+const ANN_LINK = /^(\/|\/[A-Za-z0-9._~?#&=%+-][A-Za-z0-9._~/?#&=%+-]*|https:\/\/[^\s<>"/][^\s<>"]*)$/;
+
+/** "2026-10-08T09:30" (local) → ISO UTC; '' → null; invalid → undefined. */
+export function localToIso(text) {
+  const t = trimmed(text);
+  if (!t) return null;
+  const d = new Date(t);
+  return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
+}
+
+/** ISO → "YYYY-MM-DDTHH:MM" in local time, for a datetime-local input. */
+export function isoToLocal(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function announcementPayload(v) {
+  const e = {};
+  const title = trimmed(v.title);
+  const message = trimmed(v.shortMessage);
+  const link = trimmed(v.linkUrl);
+  const priority = trimmed(String(v.priority ?? '')) === '' ? 0 : Number(v.priority);
+  const startsAt = localToIso(v.startsAt);
+  const expiresAt = localToIso(v.expiresAt);
+  need(e, 'title', title.length >= 1 && title.length <= 120, 'Enter a title (up to 120 characters).');
+  need(e, 'kind', ANNOUNCEMENT_KINDS.some((k) => k.value === v.kind), 'Choose a type.');
+  need(e, 'shortMessage', message.length >= 1 && message.length <= 280, 'Write the message (up to 280 characters).');
+  need(e, 'linkUrl', link === '' || (link.length <= 500 && ANN_LINK.test(link)),
+    'Use a site path such as /courses/ or a full https:// address, or leave it blank.');
+  need(e, 'priority', Number.isInteger(priority) && priority >= 0 && priority <= 100, 'Priority: a whole number 0–100 (higher shows first).');
+  need(e, 'startsAt', startsAt !== undefined, 'Pick a valid start time, or leave it blank to start now.');
+  need(e, 'expiresAt', expiresAt !== undefined, 'Pick a valid end time, or leave it blank for no end.');
+  if (startsAt && expiresAt && Date.parse(expiresAt) <= Date.parse(startsAt)) e.expiresAt = 'The end time must be after the start time.';
+  return { errors: e, payload: { title, kind: v.kind, shortMessage: message, linkUrl: link, priority, startsAt, expiresAt } };
 }
 
 /** Blog post (REQ-WEB-05): plain text body (rendered escaped), slug from the title if blank. */
@@ -269,7 +316,9 @@ export function blogPayload(v) {
   need(e, 'title', trimmed(v.title).length >= 1 && trimmed(v.title).length <= 160, 'Enter a title (up to 160 characters).');
   need(e, 'slug', /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug), 'The web address may use letters, digits and dashes.');
   need(e, 'body', trimmed(v.body).length >= 1, 'Write the article.');
-  return { errors: e, payload: { title: trimmed(v.title), slug, excerpt: trimmed(v.excerpt).slice(0, 300), body: trimmed(v.body) } };
+  need(e, 'category', trimmed(v.category).length <= 40, 'Category: up to 40 characters.');
+  return { errors: e, payload: { title: trimmed(v.title), slug, excerpt: trimmed(v.excerpt).slice(0, 300), body: trimmed(v.body),
+    category: trimmed(v.category) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -387,6 +436,12 @@ export function createApi(fetchFn) {
     updateBlog: (p, b) => call('PATCH', `/api/admin/blog/${id(p)}`, b),
     setBlogStatus: (p, version, status) => call('POST', `/api/admin/blog/${id(p)}/status`, { version, status }),
     deleteBlog: (p, version) => call('DELETE', `/api/admin/blog/${id(p)}?version=${id(version)}`),
+    // announcements (migration 0015)
+    announcementList: () => call('GET', '/api/admin/announcements'),
+    createAnnouncement: (b) => call('POST', '/api/admin/announcements', b),
+    updateAnnouncement: (p, b) => call('PATCH', `/api/admin/announcements/${id(p)}`, b),
+    setAnnouncementStatus: (p, version, status) => call('POST', `/api/admin/announcements/${id(p)}/status`, { version, status }),
+    deleteAnnouncement: (p, version) => call('DELETE', `/api/admin/announcements/${id(p)}?version=${id(version)}`),
   };
 }
 
