@@ -33,7 +33,7 @@ the ZIP** (`AAI_Topics_1_30_Beautiful_Clean_With_WhatsApp - Copy.zip`, sha256
 `dfacfb4fc5826cf66b0476e326bc343a486c10026f18c8689ed20fa08fee43fa`).
 
 Owner-session check of the same data through the owner API (what `/admin/` renders): `logs/prod_owner_cms_view.py`
-(read-only, masked password) — result to be added as `logs/owner-cms-view.txt` when run.
+(read-only, masked password) — **PASS 9/9**, `logs/owner-cms-view.txt` (2026-10-08 00:01 IST): owner catalog 200; course visible (status published); AAI Topics 1–30 linked; 30 chapters Topic 1..30; 28 resources, all draft; Topics 1, 2, 10 without resource; Topic 4 = Auditing + Overheads; `/admin/` 200.
 
 ## Access control (already PASS, `prod_admin_authz.py`)
 
