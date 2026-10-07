@@ -36,10 +36,13 @@ def api_for(project=PROJ, branch=None, endpoint_type="read_write"):
 
 
 class FakeDb:
-    """Records statements. Reads: the ledger returns `ledger`; to_regclass says whether it exists."""
+    """Records statements. Reads: the ledger returns `ledger`; to_regclass says whether it exists.
+    `ledger_exists=False` models a pristine database: the ledger appears only once its CREATE TABLE runs, and an
+    INSERT before that fails as on Neon. `migrated=True` models 0001's objects being present (schema/role/table)."""
 
-    def __init__(self, ledger):
+    def __init__(self, ledger, ledger_exists=True, migrated=False):
         self.ledger, self.sql = dict(ledger), []
+        self.ledger_exists, self.migrated = ledger_exists, migrated
 
     def __enter__(self):
         return self
@@ -51,10 +54,16 @@ class FakeDb:
         self.sql.append(q.strip().split("\n")[0][:60])
         r = mock.Mock()
         if q.startswith("SELECT to_regclass"):
-            r.fetchone.return_value = ("psu_meta.applied_migrations",)
+            r.fetchone.return_value = ("psu_meta.applied_migrations" if self.ledger_exists else None,)
+        elif q.startswith("SELECT EXISTS"):
+            r.fetchone.return_value = (self.migrated,)
         elif q.startswith("SELECT name, sha256"):
             r.fetchall.return_value = sorted(self.ledger.items())
+        elif q.startswith("CREATE TABLE IF NOT EXISTS psu_meta.applied_migrations"):
+            self.ledger_exists = True
         elif q.startswith("INSERT INTO psu_meta.applied_migrations"):
+            if not self.ledger_exists:
+                raise RuntimeError('relation "psu_meta.applied_migrations" does not exist')
             self.ledger[params[0]] = params[1]
         return r
 
@@ -255,6 +264,62 @@ class HappyPath(Base):
         code, out, db, _ = self.run_tool(["--production", "migrate", "--backup-manifest", str(self.manifest)], db=db)
         self.assertEqual(code, 0, out)
         self.assertEqual(db.writes(), [])
+
+
+
+class PristineDatabase(Base):
+    """2026-10-07 production incident: on a brand-new database the ledger did not exist, 0001 committed and the
+    ledger INSERT failed. The tool must create the ledger after confirmation and before the first migration."""
+    MIGRATE = ["--production", "migrate", "--backup-manifest"]
+
+    def test_pristine_plan_is_read_only_and_lists_everything(self):
+        code, out, db, _ = self.run_tool(["--production", "plan"], db=FakeDb({}, ledger_exists=False))
+        self.assertEqual(code, 0, out)
+        self.assertEqual(db.writes(), [])
+        self.assertIn("applied: 0; pending: 3", out)
+
+    def test_pristine_migrate_bootstraps_ledger_before_first_migration(self):
+        db = FakeDb({}, ledger_exists=False)
+        code, out, db, api = self.run_tool(self.MIGRATE + [str(self.manifest)], db=db, answer=f"APPLY 3 TO {PROJ}")
+        self.assertEqual(code, 0, out)
+        w = db.writes()
+        self.assertEqual(w[:2], ["CREATE SCHEMA IF NOT EXISTS psu_meta", "REVOKE ALL ON SCHEMA psu_meta FROM PUBLIC"])
+        self.assertTrue(w[2].startswith("CREATE TABLE IF NOT EXISTS psu_meta.applied_migrations"), w[2])
+        self.assertEqual(w[3], "BEGIN; SELECT 1; COMMIT;")
+        self.assertTrue(w[4].startswith("INSERT INTO psu_meta.applied_migrations"), w[4])
+        self.assertEqual(db.ledger, {f.name: digest(f) for f in self.files})
+        self.assertIn("ledger verified: 3/3", out)
+        self.assertIn(("PATCH", f"/projects/{PROJ}/branches/br-p/data-api/neondb"), api.calls)
+        # Rerun on the same database: nothing pending, nothing written.
+        db.sql.clear()
+        code, out, db, _ = self.run_tool(["--production", "plan"], db=db)
+        self.assertIn("applied: 3; pending: 0", out)
+        code, out, db, _ = self.run_tool(self.MIGRATE + [str(self.manifest)], db=db)
+        self.assertEqual(code, 0, out)
+        self.assertIn("nothing pending", out)
+        self.assertEqual(db.writes(), [])
+
+    def test_pristine_migrate_with_wrong_confirmation_creates_no_ledger(self):
+        db = FakeDb({}, ledger_exists=False)
+        code, out, db, _ = self.run_tool(self.MIGRATE + [str(self.manifest)], db=db, answer="APPLY 3 TO someone-else")
+        self.assertNotEqual(code, 0)
+        self.assertEqual(db.writes(), [])
+
+    def test_existing_ledger_is_left_as_is(self):
+        db = FakeDb({self.files[0].name: digest(self.files[0])})
+        code, out, db, _ = self.run_tool(self.MIGRATE + [str(self.manifest)], db=db, answer=f"APPLY 2 TO {PROJ}")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(db.ledger, {f.name: digest(f) for f in self.files})
+        self.assertNotIn("DROP", " ".join(db.sql))
+
+    def test_objects_without_ledger_refuse_plan_and_migrate(self):
+        for argv, answer in ((["--production", "plan"], None), (self.MIGRATE + [str(self.manifest)], f"APPLY 3 TO {PROJ}")):
+            with self.subTest(argv=argv[1]):
+                db = FakeDb({}, ledger_exists=False, migrated=True)
+                code, out, db, _ = self.run_tool(argv, db=db, answer=answer)
+                self.assertNotEqual(code, 0, out)
+                self.assertIn("no migration ledger", self.why)
+                self.assertEqual(db.writes(), [])
 
 
 if __name__ == "__main__":

@@ -16,6 +16,8 @@ target: PRODUCTION_PROJECT_ID, PRODUCTION_ENDPOINT_ID, PRODUCTION_BRANCH_NAME. E
     PRODUCTION_BRANCH_NAME which is the project's DEFAULT branch (never a preview/dev branch).
 `plan` is read-only (server-enforced READ ONLY session). The ledger must be an exact, in-order prefix of the
 migration files with matching digests: an unknown, changed or out-of-order applied migration stops everything.
+On a pristine database (no ledger, no migration objects) `migrate` creates the ledger after the confirmation and
+before the first file; migration objects without a ledger (a partial apply) refuse every command but identify.
 `migrate` additionally requires a backup manifest (JSON: project_id, endpoint_id, file, encrypted_sha256,
 created_at, restore_verified) for THIS target: the encrypted dump exists outside the repository, its SHA-256
 matches, it is under 6 hours old and its restore was verified. Immediately before the first write the operator
@@ -111,6 +113,12 @@ def identify(env):
 def pending(c):
     """Pending migration files, in order, after proving the ledger is an exact in-order prefix of the files."""
     files = sorted(MIGRATIONS.glob("*.sql"))
+    if c.execute("SELECT to_regclass('psu_meta.applied_migrations')").fetchone()[0] is None and c.execute(
+            "SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname IN ('app_private', 'cms')) "
+            "OR EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'psu_worker') "
+            "OR to_regclass('public.profiles') IS NOT NULL").fetchone()[0]:
+        raise Refused("migration objects exist but there is no migration ledger (partially migrated): "
+                      "restore the pre-migration state; do not apply or record by hand")
     applied = neon_dev.applied_migrations(c)
     names = [f.name for f in files]
     unknown = sorted(set(applied) - set(names))
@@ -123,6 +131,14 @@ def pending(c):
         if applied[f.name] != neon_dev.migration_digest(f):
             raise Refused(f"{f.name} changed after it was applied")
     return files[len(applied):], len(applied)
+
+
+def ensure_ledger(c):
+    """Create the ledger on a pristine database before the first migration (as neon_dev.py does); no-op when present."""
+    c.execute("CREATE SCHEMA IF NOT EXISTS psu_meta")
+    c.execute("REVOKE ALL ON SCHEMA psu_meta FROM PUBLIC")
+    c.execute("CREATE TABLE IF NOT EXISTS psu_meta.applied_migrations ("
+              "name text PRIMARY KEY, sha256 text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())")
 
 
 def check_backup(path, env, ep):
@@ -171,6 +187,7 @@ def cmd_migrate(env, manifest):
         expected = f"APPLY {len(todo)} TO {env['PRODUCTION_PROJECT_ID']}"
         if input(f"Type exactly `{expected}` to apply: ").strip() != expected:
             raise Refused("confirmation did not match; nothing applied")
+        ensure_ledger(c)
         for f in todo:
             c.execute(f.read_text(encoding="utf-8"))  # each file wraps itself in BEGIN/COMMIT
             c.execute("INSERT INTO psu_meta.applied_migrations (name, sha256) VALUES (%s, %s)",
