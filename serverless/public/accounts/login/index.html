@@ -66,7 +66,8 @@
                 <button id="resend" class="btn btn-link px-0" type="button" hidden>Resend verification email</button>
                 <div class="divider">or</div>
                 <button id="google" class="btn btn-outline-secondary w-100 mb-3" type="button">Continue with Google</button>
-                <details class="phone-login mb-3">
+                <!-- D35: hidden until MSG91/DLT is live (client exception 2026-10-07, row 8a); remove `hidden` to re-enable. -->
+                <details class="phone-login mb-3" hidden>
                     <summary>Log in with your mobile number</summary>
                     <form id="phone-login-form" class="mt-2" novalidate>
                         <p class="small text-body-secondary mb-2">For mobile numbers you have linked in your dashboard.</p>

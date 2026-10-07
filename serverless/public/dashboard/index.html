@@ -79,7 +79,8 @@
                             <button class="btn btn-primary" type="submit">Save username</button>
                         </div>
                     </form>
-                    <form id="phone-link-form" class="mb-3" novalidate>
+                    <!-- D35: hidden until MSG91/DLT is live (client exception 2026-10-07, row 8a); remove `hidden` to re-enable. -->
+                    <form id="phone-link-form" class="mb-3" novalidate hidden>
                         <h3 class="h6 mb-2">Link a mobile number</h3>
                         <p class="small text-body-secondary mb-2">Verify your mobile number by SMS code to also log in with it.</p>
                         <div class="mb-2"><label class="form-label" for="link-phone">Mobile number</label>

@@ -19,5 +19,16 @@ CMS_R2_PREFIX = "dev"
 binding = "CMS_BUCKET"
 bucket_name = "finance-psu-content-dev"
 
-# Deliberately NO top-level (= production) bindings: production gets its own bucket
-# and credentials in 9I, only after release approval.
+# Production (top level). Bindings and vars are not inherited by [env.preview], so the
+# preview configuration above is unchanged. Production uses its own private content
+# bucket (no r2.dev URL, no custom domain); the backup bucket is never bound to the
+# runtime. Secrets stay out of this file (`wrangler pages secret put --env production`).
+# SMS_PROVIDER is deliberately absent: phone OTP fails closed (client exception, row 8a).
+[vars]
+ALLOWED_ORIGINS = "https://financepsuguide.com"
+CMS_R2_PREFIX = "prod"
+RAZORPAY_ALLOW_LIVE = "true"
+
+[[r2_buckets]]
+binding = "CMS_BUCKET"
+bucket_name = "finance-psu-content"
