@@ -81,6 +81,195 @@
     const cheapest = plans.reduce((a, b) => (b.pricePaise < a.pricePaise ? b : a));
     return `${plans.length > 1 ? "From " : ""}${money(cheapest.pricePaise)} for ${validity(cheapest.validityDays)}`;
   }
+  // ---- D36-3 card building blocks: REAL values only (nothing shown when the CMS has no value).
+  const WHATSAPP = "https://wa.me/919010397696";
+  const cheapestPlan = (plans) => (Array.isArray(plans) && plans.length
+    ? plans.reduce((a, b) => (b.pricePaise < a.pricePaise ? b : a)) : null);
+  // Price line + (only if the owner set one) the struck-through original price and the computed discount.
+  function offerBlock(plans) {
+    const box = el("div", "offer mb-2");
+    const best = cheapestPlan(plans);
+    if (!best) {
+      box.append(el("span", "badge text-bg-light border offer-tba", "Pricing to be announced"));
+      return box;
+    }
+    box.append(el("span", "fw-semibold offer-price", priceLine(plans)));
+    if (best.originalPricePaise && best.originalPricePaise > best.pricePaise) {
+      box.append(" ", el("s", "text-body-secondary small offer-original", money(best.originalPricePaise)), " ",
+        el("span", "badge text-bg-success offer-off", `${Math.round((1 - best.pricePaise / best.originalPricePaise) * 100)}% off`));
+    }
+    return box;
+  }
+  const examBadge = (c) => el("span", "badge text-bg-primary-subtle text-primary-emphasis",
+    c.offeringKind === "exam-specific" && c.examTag ? c.examTag : "All PSU exams");
+  // The first paragraph, cut at a word near 160 characters.
+  function shortText(text, max = 160) {
+    const first = String(text || "").split(/\n{2,}/)[0].trim();
+    if (first.length <= max) return first;
+    return `${first.slice(0, first.lastIndexOf(" ", max) > 60 ? first.lastIndexOf(" ", max) : max)}…`;
+  }
+  // "12 study PDFs · 300 practice MCQs · 2 mock tests" — counts the server computed from published rows.
+  function contentLine(k) {
+    const parts = [];
+    if (k.studyPdfs) parts.push(plural(k.studyPdfs, "study PDF"));
+    if (k.practiceQuestions) parts.push(plural(k.practiceQuestions, "practice MCQ"));
+    if (k.mocks) parts.push(plural(k.mocks, "mock test"));
+    if (!parts.length && k.chapters) parts.push(plural(k.chapters, "topic"));
+    return parts.join(" · ");
+  }
+
+  function courseCard(c, headingTag = "h2") {
+    const card = el("article", "card h-100 product-card");
+    card.dataset.courseId = c.id;
+    if (c.thumbnailId) {
+      const img = el("img", "card-img-top");
+      img.src = `/api/thumbs/${encodeURIComponent(c.thumbnailId)}`;
+      img.alt = "";
+      img.loading = "lazy";
+      card.append(img);
+    }
+    const body = el("div", "card-body d-flex flex-column");
+    const badges = el("div", "d-flex flex-wrap gap-1 mb-2");
+    badges.append(examBadge(c));
+    body.append(badges, el(headingTag, "h5 card-title", c.title));
+    const blurb = shortText(c.description);
+    if (blurb) body.append(el("p", "card-text small", blurb));
+    const k = c.counts || {};
+    const content = contentLine(k);
+    if (content) body.append(el("p", "small text-body-secondary mb-2", content));
+    body.append(offerBlock(c.plans));
+    const best = cheapestPlan(c.plans);
+    if (best) body.append(el("p", "small text-body-secondary mb-2", `Access for ${validity(best.validityDays)}`));
+    const bar = el("div", "d-flex flex-wrap gap-2 mt-auto");
+    bar.append(link(`/courses/detail/?id=${encodeURIComponent(c.id)}`, "View details", "btn btn-outline-primary btn-sm"));
+    if (best) bar.append(link(`/courses/detail/?id=${encodeURIComponent(c.id)}#access`, "Enroll", "btn btn-primary btn-sm"));
+    body.append(bar);
+    card.append(body);
+    return card;
+  }
+
+  function mockCard(m, headingTag = "h2") {
+    const card = el("article", "card h-100 product-card");
+    card.dataset.mockId = m.id;
+    const body = el("div", "card-body d-flex flex-column");
+    const badges = el("div", "d-flex flex-wrap gap-1 mb-2");
+    badges.append(el("span", "badge text-bg-primary-subtle text-primary-emphasis", m.classification === "subject-wise" ? "Subject-wise" : "Full exam"),
+      el("span", "badge text-bg-light border", `Timed · ${m.durationMinutes} min`));
+    body.append(badges, el(headingTag, "h5 card-title", m.title),
+      el("p", "small text-body-secondary mb-2", `${m.classification === "subject-wise" ? "Subject-wise" : "Full exam"} · ${plural(m.questionCount, "question")} · ${m.durationMinutes} minutes`));
+    if (m.highlights) body.append(el("p", "small mb-2", m.highlights.split("\n")[0]));
+    const included = (m.courses || []).length;
+    if (m.plans && m.plans.length) body.append(offerBlock(m.plans));
+    else if (!included) body.append(offerBlock([]));
+    if (included) body.append(el("p", "small mb-2", `Included in: ${m.courses.map((x) => x.title).join(", ")}`));
+    const bar = el("div", "d-flex flex-wrap gap-2 mt-auto");
+    bar.append(link(`/mock-tests/detail/?id=${encodeURIComponent(m.id)}`, "View details", "btn btn-outline-primary btn-sm"));
+    if (m.plans && m.plans.length) bar.append(link(`/mock-tests/detail/?id=${encodeURIComponent(m.id)}`, "Enroll", "btn btn-primary btn-sm"));
+    body.append(bar);
+    card.append(body);
+    return card;
+  }
+
+  function blogCard(p, headingTag = "h2") {
+    const art = el("article", "card h-100 product-card");
+    art.dataset.slug = p.slug;
+    const body = el("div", "card-body d-flex flex-column");
+    const meta = el("div", "d-flex flex-wrap gap-2 align-items-center mb-2");
+    if (p.category) meta.append(el("span", "badge text-bg-primary-subtle text-primary-emphasis", p.category));
+    meta.append(el("span", "small text-body-secondary", date(p.publishedAt)));
+    const h = el(headingTag, "h5 card-title");
+    h.append(link(`/blog/post/?slug=${encodeURIComponent(p.slug)}`, p.title));
+    body.append(meta, h);
+    if (p.excerpt) body.append(el("p", "card-text small", p.excerpt));
+    body.append(link(`/blog/post/?slug=${encodeURIComponent(p.slug)}`, "Read more", "btn btn-link btn-sm px-0 mt-auto align-self-start"));
+    art.append(body);
+    return art;
+  }
+
+  // Topic-wise practice modules: chapters of published courses that have published practice questions.
+  function practiceModules(courses) {
+    const out = [];
+    for (const c of courses) {
+      for (const s of c.subjects || []) {
+        for (const ch of s.chapters || []) {
+          if (ch.practiceQuestions) out.push({ chapter: ch, course: c });
+        }
+      }
+    }
+    return out;
+  }
+  function practiceCard({ chapter, course }, headingTag = "h3") {
+    const card = el("article", "card h-100 product-card");
+    card.dataset.chapterId = chapter.id;
+    const body = el("div", "card-body d-flex flex-column");
+    body.append(el(headingTag, "h6 card-title", chapter.title),
+      el("p", "small text-body-secondary mb-1", plural(chapter.practiceQuestions, "practice question")),
+      el("p", "small mb-2", `With ${course.title} · untimed, instant feedback`),
+      link(`/library/practice/?chapter=${encodeURIComponent(chapter.id)}`, "Practice now", "btn btn-outline-primary btn-sm mt-auto align-self-start"));
+    card.append(body);
+    return card;
+  }
+  function cardGrid(items, render, cls = "col-md-6 col-lg-4") {
+    const grid = el("div", "row g-3");
+    for (const it of items) {
+      const col = el("div", cls);
+      col.append(render(it));
+      grid.append(col);
+    }
+    return grid;
+  }
+  function supportPanel() {
+    const s = el("section", "panel support-panel");
+    s.append(el("h2", "h5", "Questions before you enroll?"),
+      el("p", "mb-2", "Message our support team on WhatsApp."),
+      link(WHATSAPP, "Chat on WhatsApp", "btn btn-outline-success"));
+    const a = s.querySelector("a");
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    return s;
+  }
+
+  // ---- D36-1 announcement strip (homepage, above the header). Highest priority first; rotates through up to
+  // 5 every 6 s, pauses on hover/focus, never rotates under prefers-reduced-motion; hidden when none.
+  const KIND = {
+    exam_update: { label: "Exam update", cls: "text-bg-warning" }, course: { label: "Course", cls: "text-bg-primary" },
+    mock_test: { label: "Mock test", cls: "text-bg-info" }, result: { label: "Result", cls: "text-bg-success" },
+    important: { label: "Important", cls: "text-bg-danger" }, general: { label: "Update", cls: "text-bg-secondary" },
+  };
+  // Only a site path ("/x", never "//host") or an https URL becomes a link (the server enforces the same rule).
+  function safeLink(href, text, cls = "") {
+    const ok = /^\/(?![/\\])/.test(href) || /^https:\/\/[^\s/]/.test(href);
+    if (!ok) return el("span", cls, text);
+    const a = link(href, text, cls);
+    if (href.startsWith("https://")) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+    return a;
+  }
+  function announcementStrip(items) {
+    const strip = document.getElementById("announce-strip");
+    if (!strip || !items.length) return;
+    const slot = strip.querySelector("[data-slot]");
+    const draw = (a) => {
+      slot.replaceChildren();
+      slot.append(el("span", `badge ${KIND[a.kind] ? KIND[a.kind].cls : "text-bg-secondary"} me-2`, KIND[a.kind] ? KIND[a.kind].label : "Update"));
+      slot.append(a.linkUrl ? safeLink(a.linkUrl, a.title, "announce-title") : el("span", "announce-title", a.title));
+      slot.append(el("span", "announce-msg ms-2", a.shortMessage));
+      slot.dataset.announcementId = a.id;
+    };
+    let i = 0;
+    draw(items[0]);
+    strip.hidden = false;
+    const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (items.length < 2 || still) return;
+    let paused = false;
+    for (const ev of ["mouseenter", "focusin"]) strip.addEventListener(ev, () => { paused = true; });
+    for (const ev of ["mouseleave", "focusout"]) strip.addEventListener(ev, () => { paused = false; });
+    setInterval(() => {
+      if (paused) return;
+      i = (i + 1) % items.length;
+      draw(items[i]);
+    }, 6000);
+  }
+
   // `buy`: (plan, button, statusBox) → starts checkout for that plan; omitted → price list only.
   // `label`: the button text ("Buy", or "Renew" for a student whose access has an end date — D33).
   function plansTable(plans, buy, label = "Buy") {
@@ -224,33 +413,7 @@
       }
       const root = $("#courses");
       if (!courses.length) return root.append(el("p", "empty-state", "Courses are being prepared. Please check back soon."));
-      const grid = el("div", "row g-3");
-      for (const c of courses) {
-        const col = el("div", "col-md-6 col-lg-4");
-        const card = el("article", "card h-100");
-        card.dataset.courseId = c.id;
-        if (c.thumbnailId) {
-          const img = el("img", "card-img-top");
-          img.src = `/api/thumbs/${encodeURIComponent(c.thumbnailId)}`;
-          img.alt = "";
-          img.loading = "lazy";
-          card.append(img);
-        }
-        const body = el("div", "card-body d-flex flex-column");
-        body.append(el("h2", "h5 card-title", c.title));
-        if (c.description) body.append(el("p", "card-text small", c.description.length > 220 ? `${c.description.slice(0, 220)}…` : c.description));
-        const k = c.counts || {};
-        body.append(el("p", "small text-body-secondary mb-2",
-          [plural(k.subjects || 0, "subject"), plural(k.chapters || 0, "chapter"), plural(k.resources || 0, "study material", "study materials")].join(" · ")));
-        const price = priceLine(c.plans);
-        if (price) body.append(el("p", "fw-semibold mb-2", price));
-        const go = link(`/courses/detail/?id=${encodeURIComponent(c.id)}`, "View details", "btn btn-primary btn-sm mt-auto align-self-start");
-        body.append(go);
-        card.append(body);
-        col.append(card);
-        grid.append(col);
-      }
-      root.append(grid);
+      root.append(cardGrid(courses, (c) => courseCard(c)));
     },
 
     // ---- REQ-WEB-04: course details
@@ -268,19 +431,48 @@
       setTitle(c.title);
       $("#page-lead").textContent = "";
       const root = $("#course");
+      const meta = el("div", "d-flex flex-wrap gap-2 mb-3");
+      meta.append(examBadge(c));
+      const k = c.counts || {};
+      const content = contentLine(k);
+      if (content) meta.append(el("span", "small text-body-secondary align-self-center", content));
+      root.append(meta);
       const about = el("section", "panel");
       about.append(el("h2", "", "About this course"));
       for (const para of (c.description || "").split(/\n{2,}/).filter(Boolean)) about.append(el("p", "", para));
       root.append(about);
 
+      // D36-3: included-content summary from the server's counts (published rows only).
+      const summary = el("section", "panel");
+      summary.dataset.summary = "";
+      summary.append(el("h2", "", "What's included"));
+      const facts = el("ul", "list-unstyled row row-cols-2 row-cols-md-4 g-2 mb-0 included-facts");
+      for (const [n, label] of [[k.chapters, "topics"], [k.studyPdfs, "study PDFs"], [k.practiceQuestions, "practice MCQs"], [k.mocks, "mock tests"]]) {
+        if (!n) continue;
+        const li = el("li", "col");
+        li.append(el("span", "d-block fs-4 fw-semibold", n), el("span", "small text-body-secondary", label));
+        facts.append(li);
+      }
+      if (facts.children.length) summary.append(facts);
+      else summary.append(el("p", "empty-state mb-0", "The content list is being prepared."));
+      root.append(summary);
+
       const outline = el("section", "panel");
       outline.append(el("h2", "", "What it covers"));
       if (!c.subjects || !c.subjects.length) outline.append(el("p", "empty-state", "The outline is being prepared."));
       for (const s of c.subjects || []) {
-        outline.append(el("h3", "h6 mt-3", s.title));
+        const box = el("details", "topic-group");
+        box.open = (c.subjects || []).length === 1;
+        box.append(el("summary", "h6 mb-2", `${s.title} (${plural((s.chapters || []).length, "topic")})`));
         const ul = el("ul", "mb-2");
-        for (const ch of s.chapters || []) ul.append(el("li", "", `${ch.title}${ch.resources ? ` (${plural(ch.resources, "material")})` : ""}`));
-        outline.append(ul);
+        for (const ch of s.chapters || []) {
+          const bits = [];
+          if (ch.resources) bits.push(plural(ch.resources, "material"));
+          if (ch.practiceQuestions) bits.push(plural(ch.practiceQuestions, "practice MCQ"));
+          ul.append(el("li", "", `${ch.title}${bits.length ? ` (${bits.join(", ")})` : ""}`));
+        }
+        box.append(ul);
+        outline.append(box);
       }
       root.append(outline);
 
@@ -299,6 +491,7 @@
       }
 
       const buy = el("section", "panel");
+      buy.id = "access";
       buy.append(el("h2", "", "Access and price"));
       const own = (await myCourses()).get(c.id);
       if (own) {
@@ -312,9 +505,18 @@
       } else if (c.plans && c.plans.length) {
         buy.append(plansTable(c.plans, startCheckout({ targetType: "course", id: c.id })));
       } else {
-        buy.append(el("p", "empty-state mb-0", "Pricing will be announced soon."));
+        // D36-3: a deliberate state, not an empty checkout.
+        buy.append(el("p", "empty-state mb-0", "Pricing to be announced. Enrolment opens as soon as the price is published."));
       }
       root.append(buy);
+
+      const related = courses.filter((x) => x.id !== c.id && (x.examTag || "") === (c.examTag || "")).slice(0, 3);
+      if (related.length) {
+        const rel = el("section", "panel");
+        rel.append(el("h2", "", "Related courses"), cardGrid(related, (x) => courseCard(x, "h3")));
+        root.append(rel);
+      }
+      root.append(supportPanel());
     },
 
     // ---- REQ-MOCK-02: mock-test listing
@@ -327,23 +529,7 @@
       }
       const root = $("#mocks");
       if (!mocks.length) return root.append(el("p", "empty-state", "Mock tests are being prepared. Please check back soon."));
-      const list = el("div", "row g-3");
-      for (const m of mocks) {
-        const col = el("div", "col-md-6");
-        const card = el("article", "card h-100");
-        card.dataset.mockId = m.id;
-        const body = el("div", "card-body d-flex flex-column");
-        body.append(el("h2", "h5 card-title", m.title),
-          el("p", "small text-body-secondary mb-2", `${m.classification === "subject-wise" ? "Subject-wise" : "Full exam"} · ${plural(m.questionCount, "question")} · ${m.durationMinutes} minutes`));
-        const price = priceLine(m.plans);
-        if (price) body.append(el("p", "fw-semibold mb-1", price));
-        if ((m.courses || []).length) body.append(el("p", "small mb-2", `Included in: ${m.courses.map((x) => x.title).join(", ")}`));
-        body.append(link(`/mock-tests/detail/?id=${encodeURIComponent(m.id)}`, "View details", "btn btn-primary btn-sm mt-auto align-self-start"));
-        card.append(body);
-        col.append(card);
-        list.append(col);
-      }
-      root.append(list);
+      root.append(cardGrid(mocks, (m) => mockCard(m), "col-md-6"));
     },
 
     // ---- REQ-MOCK-02/05: mock-test details, the student's access, start/resume, past attempts
@@ -369,6 +555,21 @@
         el("li", "", pub.maxAttempts ? `You can attempt it ${plural(pub.maxAttempts, "time")}` : "Unlimited attempts"));
       info.append(rules);
       root.append(info);
+      // D36-2: owner-entered text only; nothing shown when not configured.
+      if (pub.highlights) {
+        const h = el("section", "panel");
+        h.append(el("h2", "", "Highlights"));
+        const ul = el("ul", "mb-0");
+        for (const line of pub.highlights.split("\n").map((s) => s.trim()).filter(Boolean)) ul.append(el("li", "", line));
+        h.append(ul);
+        root.append(h);
+      }
+      if (pub.examPattern) {
+        const p = el("section", "panel");
+        p.append(el("h2", "", "Exam pattern"));
+        for (const para of pub.examPattern.split(/\n{2,}/).filter(Boolean)) p.append(el("p", "", para));
+        root.append(p);
+      }
 
       const access = el("section", "panel");
       access.dataset.access = "";
@@ -523,15 +724,38 @@
       }
       const root = $("#posts");
       if (!posts.length) return root.append(el("p", "empty-state", "Articles are coming soon."));
-      for (const p of posts) {
-        const art = el("article", "panel");
-        art.dataset.slug = p.slug;
-        const h = el("h2", "h5");
-        h.append(link(`/blog/post/?slug=${encodeURIComponent(p.slug)}`, p.title));
-        art.append(h, el("p", "small text-body-secondary mb-1", date(p.publishedAt)));
-        if (p.excerpt) art.append(el("p", "mb-0", p.excerpt));
-        root.append(art);
+      root.append(cardGrid(posts, (p) => blogCard(p)));
+    },
+
+    // ---- D36: homepage dynamic sections (announcements strip, latest updates, popular courses/mocks,
+    // practice modules, latest blog). Each section stays hidden when the server has nothing to show.
+    async home() {
+      const [ann, courses, mocks, posts] = await Promise.all([
+        api.publicJson("/api/announcements").then((d) => (d && Array.isArray(d.announcements) ? d.announcements : [])).catch(() => []),
+        api.courses().catch(() => []), api.mocks().catch(() => []), api.blog().catch(() => [])]);
+      announcementStrip(ann);
+      const fill = (id, items, render, cls) => {
+        const box = document.getElementById(id);
+        if (!box || !items.length) return;
+        box.querySelector("[data-list]").append(cardGrid(items, render, cls));
+        box.hidden = false;
+      };
+      const updates = document.getElementById("home-updates");
+      if (updates && ann.length) {
+        const ul = updates.querySelector("[data-list]");
+        for (const a of ann) {
+          const li = el("li", "list-group-item d-flex flex-wrap gap-2 align-items-baseline");
+          li.append(el("span", `badge ${KIND[a.kind] ? KIND[a.kind].cls : "text-bg-secondary"}`, KIND[a.kind] ? KIND[a.kind].label : "Update"));
+          li.append(a.linkUrl ? safeLink(a.linkUrl, a.title, "fw-semibold") : el("span", "fw-semibold", a.title));
+          li.append(el("span", "small text-body-secondary", a.shortMessage));
+          ul.append(li);
+        }
+        updates.hidden = false;
       }
+      fill("home-courses", courses.slice(0, 3), (c) => courseCard(c, "h3"));
+      fill("home-mocks", mocks.slice(0, 3), (m) => mockCard(m, "h3"));
+      fill("home-practice", practiceModules(courses).slice(0, 6), (x) => practiceCard(x));
+      fill("home-blog", posts.slice(0, 3), (p) => blogCard(p, "h3"));
     },
 
     async "blog-post"() {

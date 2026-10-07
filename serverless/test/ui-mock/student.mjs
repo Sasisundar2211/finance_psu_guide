@@ -7,29 +7,40 @@ const active = (g) => g && !g.revokedAt && (!g.expiresAt || Date.parse(g.expires
 
 export function publicRead(p, db) {
   const courses = db.courses.filter((c) => c.status === 'published');
+  // migration 0015: published practice questions per chapter; announcements in their window, top 5.
+  const pq = (chId) => (db.practice || []).filter((q) => q.chapterId === chId && q.state === 'published').length;
+  if (p === '/api/announcements') {
+    const t = Date.now();
+    return { announcements: (db.announcements || [])
+      .filter((a) => a.status === 'published' && Date.parse(a.startsAt) <= t && (!a.expiresAt || Date.parse(a.expiresAt) > t))
+      .sort((a, b) => b.priority - a.priority || Date.parse(b.startsAt) - Date.parse(a.startsAt)).slice(0, 5)
+      .map(({ id, title, kind, shortMessage, linkUrl, priority, startsAt, expiresAt }) => ({ id, title, kind, shortMessage, linkUrl, priority, startsAt, expiresAt })) };
+  }
   if (p === '/api/courses') {
     return { courses: courses.map((c) => ({
       id: c.id, title: c.title, description: c.description, thumbnailId: c.thumbnailId,
-      plans: c.plans.filter((x) => x.onSale && !x.archivedAt).map(({ id, validityDays, pricePaise }) => ({ id, validityDays, pricePaise })),
+      plans: c.plans.filter((x) => x.onSale && !x.archivedAt).map(({ id, validityDays, pricePaise, originalPricePaise }) => ({ id, validityDays, pricePaise, originalPricePaise: originalPricePaise ?? null })),
       subjects: c.subjectIds.map((sid) => db.subjects.find((s) => s.id === sid)).filter(Boolean).map((s) => ({
-        id: s.id, title: s.title, chapters: db.chapters.filter((ch) => ch.subjectId === s.id && !ch.archivedAt).map((ch) => ({ id: ch.id, title: ch.title, resources: 0 })) })),
-      counts: { subjects: c.subjectIds.length, chapters: db.chapters.filter((ch) => c.subjectIds.includes(ch.subjectId)).length, resources: 0 },
+        id: s.id, title: s.title, chapters: db.chapters.filter((ch) => ch.subjectId === s.id && !ch.archivedAt).map((ch) => ({ id: ch.id, title: ch.title, resources: 0, practiceQuestions: pq(ch.id) })) })),
+      counts: { subjects: c.subjectIds.length, chapters: db.chapters.filter((ch) => c.subjectIds.includes(ch.subjectId)).length, resources: 0,
+        studyPdfs: 0, practiceQuestions: db.chapters.filter((ch) => c.subjectIds.includes(ch.subjectId)).reduce((n, ch) => n + pq(ch.id), 0),
+        mocks: (db.mocks || []).filter((m) => m.status === 'published' && (m.courseIds || []).includes(c.id)).length },
     })) };
   }
   if (p === '/api/mock-tests') {
     return { mocks: (db.mocks || []).filter((m) => m.status === 'published').map((m) => ({
       id: m.id, title: m.title, description: m.description || '', classification: m.classification, durationMinutes: m.durationMinutes,
       marksCorrect: m.marksCorrect, negativeMarks: m.negativeMarks, unansweredMarks: m.unansweredMarks, maxAttempts: m.maxAttempts,
-      questionCount: m.questions.length,
-      plans: m.plans.filter((x) => x.onSale && !x.archivedAt).map(({ id, validityDays, pricePaise }) => ({ id, validityDays, pricePaise })),
+      questionCount: m.questions.length, examPattern: m.examPattern || null, highlights: m.highlights || null,
+      plans: m.plans.filter((x) => x.onSale && !x.archivedAt).map(({ id, validityDays, pricePaise, originalPricePaise }) => ({ id, validityDays, pricePaise, originalPricePaise: originalPricePaise ?? null })),
       courses: (m.courseIds || []).map((id) => courses.find((c) => c.id === id)).filter(Boolean).map(({ id, title }) => ({ id, title })),
     })) };
   }
-  if (p === '/api/blog') return (db.blog || []).filter((b) => b.status === 'published').map(({ slug, title, excerpt, publishedAt }) => ({ slug, title, excerpt, publishedAt }));
+  if (p === '/api/blog') return (db.blog || []).filter((b) => b.status === 'published').map(({ slug, title, excerpt, publishedAt, category }) => ({ slug, title, excerpt, publishedAt, category: category || null }));
   const post = p.match(/^\/api\/blog\/([^/]+)$/);
   if (post) {
     const b = (db.blog || []).find((x) => x.slug === post[1] && x.status === 'published');
-    return b ? { slug: b.slug, title: b.title, excerpt: b.excerpt, body: b.body, publishedAt: b.publishedAt } : null;
+    return b ? { slug: b.slug, title: b.title, excerpt: b.excerpt, body: b.body, publishedAt: b.publishedAt, category: b.category || null } : null;
   }
   if (p === '/api/catalog') return db.assets.filter((a) => a.state === 'published').map((a) => ({ ...a, storageKey: undefined }));
   return undefined;

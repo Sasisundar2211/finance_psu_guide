@@ -96,7 +96,7 @@ async function api(req, res, url) {
   if ((r = m(/^\/courses\/([^/]+)\/plans$/))) {
     const c = find(db.courses, r[1], res); if (!c) return;
     if (c.plans.some((x) => !x.archivedAt && x.validityDays === b.validityDays)) return fail(res, 409, 'CONFLICT', 'Already exists');
-    const pl = { id: randomUUID(), courseId: c.id, validityDays: b.validityDays, pricePaise: b.pricePaise, onSale: b.onSale, version: 1, archivedAt: null };
+    const pl = { id: randomUUID(), courseId: c.id, validityDays: b.validityDays, pricePaise: b.pricePaise, originalPricePaise: b.originalPricePaise ?? null, onSale: b.onSale, version: 1, archivedAt: null };
     c.plans.push(pl); return send(res, 201, pl);
   }
   const plan = (id) => db.courses.flatMap((c) => c.plans).find((x) => x.id === id);

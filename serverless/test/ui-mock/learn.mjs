@@ -8,6 +8,7 @@ export function handle({ res, M, p, b, db, send, fail, find, bump, now, randomUU
   db.mocks ||= [];
   db.blog ||= [];
   db.mockGrants ||= [];
+  db.announcements ||= [];
   let r;
   const mockView = (m) => ({ ...m, questionCount: m.questions.length });
 
@@ -74,7 +75,7 @@ export function handle({ res, M, p, b, db, send, fail, find, bump, now, randomUU
     }
     if (r[2] === 'plans') {
       if (m.plans.some((x) => !x.archivedAt && x.validityDays === b.validityDays)) return fail(res, 409, 'CONFLICT', 'Already exists');
-      const pl = { id: randomUUID(), mockId: m.id, validityDays: b.validityDays, pricePaise: b.pricePaise, onSale: b.onSale, version: 1, archivedAt: null };
+      const pl = { id: randomUUID(), mockId: m.id, validityDays: b.validityDays, pricePaise: b.pricePaise, originalPricePaise: b.originalPricePaise ?? null, onSale: b.onSale, version: 1, archivedAt: null };
       m.plans.push(pl);
       return send(res, 201, pl);
     }
@@ -135,6 +136,38 @@ export function handle({ res, M, p, b, db, send, fail, find, bump, now, randomUU
       if (post.firstPublishedAt) return fail(res, 409, 'ARCHIVE_INSTEAD', 'This was published before, so it cannot be deleted. Unpublish or archive it instead.');
       db.blog = db.blog.filter((x) => x !== post);
       return send(res, 200, { id: post.id, deleted: true });
+    }
+  }
+  // ---- announcements (migration 0015 shapes; window/priority rules proven in test_0015)
+  const annView = (a) => ({ ...a, active: a.status === 'published' && Date.parse(a.startsAt) <= Date.now()
+    && (!a.expiresAt || Date.parse(a.expiresAt) > Date.now()) });
+  if (M === 'GET' && p === '/announcements') return send(res, 200, db.announcements.map(annView));
+  if (M === 'POST' && p === '/announcements') {
+    const a = { id: randomUUID(), ...b, linkUrl: b.linkUrl || null, priority: b.priority ?? 0, startsAt: b.startsAt || now(),
+      expiresAt: b.expiresAt || null, status: 'draft', version: 1, publishedAt: null, firstPublishedAt: null };
+    db.announcements.push(a);
+    return send(res, 201, annView(a));
+  }
+  if ((r = p.match(/^\/announcements\/([^/]+)(\/status)?$/))) {
+    const a = find(db.announcements, r[1], res); if (!a) return;
+    if (r[2]) {
+      if (!bump(a, b.version, res)) return;
+      a.status = b.status;
+      if (b.status === 'published') { a.publishedAt = now(); a.firstPublishedAt ||= now(); }
+      return send(res, 200, annView(a));
+    }
+    if (M === 'PATCH') {
+      if (!bump(a, b.version, res)) return;
+      const { version: _v, ...rest } = b; Object.assign(a, rest);
+      if (rest.linkUrl === '') a.linkUrl = null;
+      if (rest.startsAt === null) a.startsAt = now();
+      return send(res, 200, annView(a));
+    }
+    if (M === 'DELETE') {
+      if (Number(url.searchParams.get('version')) !== a.version) return fail(res, 409, 'CONFLICT', 'This item changed in the meantime. Reload and try again.');
+      if (a.firstPublishedAt) return fail(res, 409, 'ARCHIVE_INSTEAD', 'This was published before, so it cannot be deleted. Unpublish it instead.');
+      db.announcements = db.announcements.filter((x) => x !== a);
+      return send(res, 200, { id: a.id, deleted: true });
     }
   }
   return undefined;
