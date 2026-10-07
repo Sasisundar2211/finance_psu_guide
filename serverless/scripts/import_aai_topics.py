@@ -13,10 +13,14 @@ Builds, through the EXISTING owner API only (no SQL, no new access path):
   one STUDY_PDF resource per supplied file (Topic 4 has two), access "entitled", titled from the file
           name only (TITLES below; nothing invented). Uploads are drafts: the CMS never publishes on upload.
 Idempotent by title: re-running creates nothing twice. --dry-run prints the plan and writes nothing.
+Production (RC4, 2026-10-07): only `--app https://financepsuguide.com --production` together; either one alone is
+refused before any request. Every resource's stored object (GET /api/admin/resources/<id>/versions, hashed by the
+server at upload) must match the supplied file's SHA-256 and byte size — after each upload and again on reruns.
 Publishing needs the owner's own rights attestation and is NOT done here.
 Credentials come only from the environment (the owner's signed-in session); nothing is printed or stored.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -27,6 +31,7 @@ import uuid
 from pathlib import Path
 
 PREVIEW_APP = re.compile(r"https://[a-z0-9-]+\.finance-psu-guide\.pages\.dev|http://127\.0\.0\.1:\d+")
+PRODUCTION_APP = "https://financepsuguide.com"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36"
 COURSE = {"title": "AAI Finance Course Bundle", "offeringKind": "exam-specific", "examTag": "AAI"}
 SUBJECT = "AAI Topics 1–30"
@@ -127,16 +132,29 @@ def one(items, match, what):
     return found[0] if found else None
 
 
+def verify_stored(api, asset_id, title, sha, size):
+    """The resource's current stored object must be byte-identical to the supplied file (server-side SHA-256)."""
+    cur = [v for v in (api.call("GET", f"/api/admin/resources/{asset_id}/versions") or []) if v.get("current")]
+    if len(cur) != 1 or cur[0].get("sha256") != sha or int(cur[0].get("byteSize") or -1) != size:
+        got = (cur[0].get("sha256"), cur[0].get("byteSize")) if len(cur) == 1 else f"{len(cur)} current objects"
+        sys.exit(f"STOP: stored bytes differ for {title!r}: expected sha256={sha} bytes={size}, stored {got}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--app", required=True)
     ap.add_argument("--src", required=True, type=Path)
     ap.add_argument("--thumbnail", type=Path)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--production", action="store_true", help=f"required (and only valid) for --app {PRODUCTION_APP}")
     a = ap.parse_args()
     app = a.app.rstrip("/")
-    if not PREVIEW_APP.fullmatch(app):
-        sys.exit("UNSAFE: --app must be a *.finance-psu-guide.pages.dev preview or a local http://127.0.0.1:<port> mock")
+    if a.production:
+        if app != PRODUCTION_APP:
+            sys.exit(f"UNSAFE: --production only targets exactly {PRODUCTION_APP}")
+    elif not PREVIEW_APP.fullmatch(app):
+        sys.exit("UNSAFE: --app must be a *.finance-psu-guide.pages.dev preview or a local http://127.0.0.1:<port> mock "
+                 f"(production needs --app {PRODUCTION_APP} --production)")
     found = sorted(p.name for p in a.src.glob("*.pdf"))
     unknown = [f for f in found if f not in TITLES]
     missing = [f for f in TITLES if f not in found]
@@ -161,21 +179,30 @@ def main():
     if a.thumbnail and not course.get("thumbnailId"):
         api.write("set course thumbnail", "POST", f"/api/admin/courses/{course['id']}/thumbnail",
                   {"version": course.get("version", 1)}, (a.thumbnail.name, a.thumbnail.read_bytes(), "image/png"))
-    created = 0
+    created = verified = 0
     for n, chapter_title, files in plan():
         chapter = one(cat["chapters"], lambda c: c.get("subjectId") == subject["id"] and c["title"] == chapter_title, "chapter")
         if not chapter:
             chapter = api.write(f"create chapter {chapter_title!r}", "POST", "/api/admin/chapters",
                                 {"title": chapter_title, "subjectId": subject["id"]}) or {"id": "<new>"}
         for f, title in files:
-            if any(x["title"] == title and x.get("chapterId") == chapter["id"] for x in cat["assets"]):
+            blob = (a.src / f).read_bytes()
+            sha, size = hashlib.sha256(blob).hexdigest(), len(blob)
+            existing = [x for x in cat["assets"] if x["title"] == title and x.get("chapterId") == chapter["id"]]
+            if existing:
+                if cookie:
+                    verify_stored(api, existing[0]["id"], title, sha, size)
+                    verified += 1
                 continue
-            api.write(f"upload {title!r} (entitled, draft)", "POST", "/api/admin/resources",
-                      {"title": title, "kind": "STUDY_PDF", "chapterId": chapter["id"], "accessPolicy": "entitled"},
-                      (f"aai-topic-{n}.pdf", (a.src / f).read_bytes(), "application/pdf"))
+            res = api.write(f"upload {title!r} (entitled, draft) sha256={sha} bytes={size}", "POST", "/api/admin/resources",
+                            {"title": title, "kind": "STUDY_PDF", "chapterId": chapter["id"], "accessPolicy": "entitled"},
+                            (f"aai-topic-{n}.pdf", blob, "application/pdf"))
+            if res:
+                verify_stored(api, res["id"], title, sha, size)
+                verified += 1
             created += 1
     print(f"{'planned' if a.dry_run else 'done'}: 30 chapters, {len(TITLES)} supplied PDFs, {created} uploads "
-          f"{'to make' if a.dry_run else 'made'}; Topics 1, 2, 10 = {NOT_SPECIFIED}; nothing published")
+          f"{'to make' if a.dry_run else 'made'}, {verified} verified; Topics 1, 2, 10 = {NOT_SPECIFIED}; nothing published")
 
 
 if __name__ == "__main__":
