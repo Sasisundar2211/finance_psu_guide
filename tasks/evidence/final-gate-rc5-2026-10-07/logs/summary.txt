@@ -1,0 +1,27 @@
+3ac6cfa7487d04ca20b63322f697632a9e0b2840
+vitest exit=0
+scripts-offline exit=0
+guard-live exit=0
+migrate-dry-run exit=0
+no-pending-migrations exit=0
+build exit=0
+pages-check exit=0
+build-left-tree-clean exit=0
+ui-blog exit=0
+ui-checkout exit=0
+ui-courses exit=0
+ui-mocks exit=0
+ui-papers exit=0
+ui-practice exit=0
+ui-resources exit=0
+ui-student exit=0
+ui-students exit=0
+ui-import exit=0
+sql exit=0
+deploy exit=0
+hosted-d32 exit=0
+hosted-public-200 exit=0
+hosted-anon-401 exit=0
+hosted-whatsapp-poster exit=0
+hosted-phone-ui-hidden exit=0
+DONE

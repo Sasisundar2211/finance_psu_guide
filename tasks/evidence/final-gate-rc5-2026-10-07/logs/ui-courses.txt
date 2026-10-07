@@ -1,0 +1,13 @@
+ok   empty name shows a field error
+ok   course created
+ok   details saved
+ok   invalid price shows a field error
+ok   double submit creates one plan
+ok   chapter reorder
+ok   course published (editor badge)
+ok   no script errors
+ok   non-owner: tabs hidden
+ok   non-owner: access denied
+ok   5xx: plain message
+ok   401: sent to login
+courses tab: all checks passed
