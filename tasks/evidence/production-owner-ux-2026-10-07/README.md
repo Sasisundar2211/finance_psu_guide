@@ -31,11 +31,15 @@ Verified 2026-10-07 23:56 IST: `financepsuguide.com/static/js/{pages,psu-auth,na
 CSP blocks the Cloudflare Web Analytics beacon (`static.cloudflareinsights.com`) and DevTools' jsDelivr source-map
 requests (`bootstrap*.map`). No functional impact. Optional later: disable Cloudflare Web Analytics for the zone.
 
-## Content-state finding during this test (not caused by RC5)
+## Course publication — intentional production owner action (not an incident)
 
 `cms.audit` records `status:published` on course **AAI Finance Course Bundle** at **23:42:35 IST** by actor
-`47b67eae-2c1d-4e2a-83e6-7696a6861aad` (the owner session), 27 s after `01-course-list.png` (23:42:08, "Unpublished").
-Consequences verified read-only: the course and its 30 topic titles appear on the public catalog (`/api/courses`,
-screenshots `public-course-detail-after-publish-*.png`); **all 28 resources remain draft** (public resource count 0, no
-PDF exposed); no price plans; checkout fails closed. Left as is pending the owner's decision (unpublish in the CMS, or
-keep published).
+`47b67eae-2c1d-4e2a-83e6-7696a6861aad` (the owner, `financepsuguide@gmail.com`, in the owner CMS), 27 s after
+`01-course-list.png` (23:42:08, "Unpublished"). **The owner confirmed on 2026-10-08 that this publication is
+intentional** and the course stays published.
+
+Intended launch state, verified read-only 2026-10-08 00:00 IST: course `published`; public course + topic metadata
+visible (`/api/courses`, screenshots `public-course-detail-after-publish-*.png`); **28 STUDY_PDF resources, all
+`draft`** (public resource count 0, no PDF exposed); `PAPER_PDF` 0; practice + mock questions 0; `price_plans` 0,
+`mock_price_plans` 0; orders 0, entitlements 0; checkout `POST /api/checkout/create-order` → 503 (fail-closed pending
+Razorpay Live approval). No PDF/resource is to be published yet; Razorpay and SMS unchanged.
