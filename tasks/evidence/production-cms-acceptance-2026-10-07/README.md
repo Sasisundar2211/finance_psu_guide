@@ -11,7 +11,7 @@ saved in `screenshots/` and each row is ticked.
 
 | # | Capture (file in `screenshots/`) | Must show | Done |
 |---|---|---|---|
-| 1 | `01-course-list.png` | Courses tab: **AAI Finance Course Bundle**, draft, exam-specific (AAI) | ☐ |
+| 1 | `01-course-list.png` | Courses tab: **AAI Finance Course Bundle**, draft, exam-specific (AAI) | ☑ 23:42:08 "Unpublished" (course published by the owner session 23:42:35, see ../production-owner-ux-2026-10-07/) |
 | 2 | `02-subject-chapters.png` | **AAI Topics 1–30** linked to the course; chapters Topic 1 … Topic 30; Topics 1, 2, 10 "— Not specified" | ☐ |
 | 3 | `03-resource-list.png` | Resources: 28 STUDY_PDF items, access `entitled`, all **draft**; Topic 4 → Auditing + Overheads | ☐ |
 | 4 | `04-resource-details-versions.png` | one resource's details and its version (stored size matches the table below) | ☐ |
