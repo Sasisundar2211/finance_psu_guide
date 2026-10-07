@@ -4,9 +4,14 @@
 (function () {
   "use strict";
   let signedIn = false;
-  try { signedIn = Boolean(localStorage.getItem("psu.session")); } catch { /* storage blocked: signed out */ }
+  let owner = false; // data-auth="owner": the owner API answered 200 for THIS session (psu-auth.js isOwner)
+  try {
+    const session = localStorage.getItem("psu.session");
+    signedIn = Boolean(session);
+    owner = signedIn && localStorage.getItem("psu.owner") === session;
+  } catch { /* storage blocked: signed out */ }
   for (const el of document.querySelectorAll("[data-auth]")) {
-    el.hidden = (el.dataset.auth === "in") !== signedIn;
+    el.hidden = el.dataset.auth === "owner" ? !owner : (el.dataset.auth === "in") !== signedIn;
   }
   const out = document.getElementById("nav-signout");
   if (out) {

@@ -141,7 +141,7 @@
         busy(form, true);
         const r = await PSU.signIn({ email: f.get("email"), password: f.get("password") });
         busy(form, false);
-        if (r.ok) return window.location.assign("/dashboard/");
+        if (r.ok) return window.location.assign(await PSU.homeAfterSignIn()); // owner -> /admin/, else /dashboard/
         if (r.status === 429) return rateLimited(form, r.retryAfter, " You can also continue with Google.");
         show("danger", message(r.error));
         if (/not_verified/i.test(r.error)) $("#resend").hidden = false;
@@ -186,7 +186,7 @@
 
     async "google-done"() {
       const r = await PSU.completeGoogle();
-      if (r.ok) return window.location.replace("/dashboard/");
+      if (r.ok) return window.location.replace(await PSU.homeAfterSignIn());
       window.location.replace(`/accounts/login/?error=${r.error === "session_conflict" ? "session_conflict" : "google"}`);
     },
 

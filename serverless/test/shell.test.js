@@ -115,4 +115,39 @@ describe("nav.js (auth-aware links are UX only)", () => {
       expect([inEl.hidden, outEl.hidden]).toEqual([true, false]);
     }
   });
+
+  // RC5: the Admin link shows only when the owner API answered 200 for THIS session (psu.owner === psu.session).
+  function runOwner(values) {
+    const els = [{ dataset: { auth: "owner" }, hidden: true }];
+    const getItem = (k) => {
+      if (values === "blocked") throw new Error("blocked");
+      return values[k] ?? null;
+    };
+    const ctx = { window: {}, localStorage: { getItem }, document: { querySelectorAll: () => els, getElementById: () => null } };
+    vm.runInContext(src, vm.createContext(ctx));
+    return els[0];
+  }
+
+  it("owner nav shows the Admin link", () => {
+    expect(runOwner({ "psu.session": "n1", "psu.owner": "n1" }).hidden).toBe(false);
+  });
+
+  it("ordinary student nav does not show the Admin link (no owner answer, or one from an older session)", () => {
+    expect(runOwner({ "psu.session": "n1" }).hidden).toBe(true);
+    expect(runOwner({ "psu.session": "n2", "psu.owner": "n1" }).hidden).toBe(true);
+  });
+
+  it("anonymous nav does not show the Admin link (also with a stale owner marker or blocked storage)", () => {
+    expect(runOwner({}).hidden).toBe(true);
+    expect(runOwner({ "psu.owner": "n1" }).hidden).toBe(true);
+    expect(runOwner("blocked").hidden).toBe(true);
+  });
+
+  it("every page header carries the Admin link, hidden by default, pointing at /admin/", () => {
+    const withHeader = pages.filter((p) => p.html.includes("<!-- psu:header -->"));
+    expect(withHeader.length).toBeGreaterThan(10);
+    for (const { file, html } of withHeader) {
+      expect(html, file).toMatch(/<li class="nav-item" data-auth="owner" hidden><a class="nav-link" href="\/admin\/">Admin<\/a><\/li>/);
+    }
+  });
 });

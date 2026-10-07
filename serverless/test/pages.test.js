@@ -46,7 +46,7 @@ function load(page, forms, psu, search = "") {
     constructor(form) { this.data = new Map(form.fields.filter((f) => !f.disabled).map((f) => [f.name, f.value])); }
     get(k) { return this.data.has(k) ? this.data.get(k) : null; }
   }
-  const window = { location: { search, pathname: "/x", assign() {}, replace() {} }, PSU: psu };
+  const window = { location: { search, pathname: "/x", assign(u) { this.assigned = u; }, replace(u) { this.replaced = u; } }, PSU: psu };
   const ctx = {
     window, PSU: psu, FormData, URLSearchParams, history: { replaceState() {} },
     document: { body: { dataset: { page } }, querySelector: (s) => els[s], createElement: make },
@@ -56,8 +56,62 @@ function load(page, forms, psu, search = "") {
   vm.runInContext(src, vm.createContext(ctx));
   const submit = async (sel) => handlers[sel]({ preventDefault() {} });
   const click = async (sel) => handlers[sel]();
-  return { els, submit, click, made };
+  return { els, submit, click, made, location: window.location };
 }
+
+// RC5 (client acceptance 2026-10-07): after sign-in an owner lands on /admin/, everyone else on /dashboard/.
+// The page only follows PSU.homeAfterSignIn(); the owner decision is the server's (owner API 200/403).
+describe("post-sign-in destination (owner -> /admin/, student -> /dashboard/)", () => {
+  const signedIn = (home) => ({
+    signIn: vi.fn(async () => ({ ok: true })),
+    completeGoogle: vi.fn(async () => ({ ok: true })),
+    homeAfterSignIn: vi.fn(async () => home),
+  });
+  const creds = () => ({ "#login-form": [input("email", "a@example.com"), input("password", "pw")] });
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+
+  it("owner email/password login goes to /admin/", async () => {
+    const psu = signedIn("/admin/");
+    const { submit, location } = load("login", creds(), psu);
+    await submit("#login-form");
+    expect(psu.homeAfterSignIn).toHaveBeenCalledOnce();
+    expect(location.assigned).toBe("/admin/");
+  });
+
+  it("ordinary student email/password login goes to /dashboard/", async () => {
+    const { submit, location } = load("login", creds(), signedIn("/dashboard/"));
+    await submit("#login-form");
+    expect(location.assigned).toBe("/dashboard/");
+  });
+
+  it("a failed login asks nothing and goes nowhere", async () => {
+    const psu = { signIn: vi.fn(async () => ({ ok: false, error: "INVALID_EMAIL_OR_PASSWORD", status: 401 })), homeAfterSignIn: vi.fn() };
+    const { submit, location } = load("login", creds(), psu);
+    await submit("#login-form");
+    expect(psu.homeAfterSignIn).not.toHaveBeenCalled();
+    expect(location.assigned).toBeUndefined();
+  });
+
+  it("owner Google completion goes to /admin/", async () => {
+    const { location } = load("google-done", {}, signedIn("/admin/"));
+    await settle();
+    expect(location.replaced).toBe("/admin/");
+  });
+
+  it("ordinary Google user goes to the student destination /dashboard/", async () => {
+    const { location } = load("google-done", {}, signedIn("/dashboard/"));
+    await settle();
+    expect(location.replaced).toBe("/dashboard/");
+  });
+
+  it("a failed Google completion still lands on the login page with its error", async () => {
+    const psu = { completeGoogle: vi.fn(async () => ({ ok: false, error: "session_conflict" })), homeAfterSignIn: vi.fn() };
+    const { location } = load("google-done", {}, psu);
+    await settle();
+    expect(psu.homeAfterSignIn).not.toHaveBeenCalled();
+    expect(location.replaced).toBe("/accounts/login/?error=session_conflict");
+  });
+});
 
 describe("password reset request (E6 defect)", () => {
   it("sends the email the user typed", async () => {

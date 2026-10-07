@@ -10,6 +10,9 @@
   // saves one /api/auth/token Worker request per protected page view. It exposes
   // nothing new: same-origin script can already obtain the JWT from /api/auth/token.
   const JWT_KEY = "psu.jwt";
+  // Owner marker (RC5, UX only): the nonce of the session for which the owner API answered 200. It only routes
+  // after sign-in and shows the Admin link; every /api/admin/* request is still authorised by the server.
+  const OWNER_KEY = "psu.owner";
   const JWT_SKEW_SECONDS = 30;
   const origin = window.location.origin;
 
@@ -104,6 +107,7 @@
 
   function toSessionConflict() {
     localStorage.removeItem(NONCE_KEY);
+    localStorage.removeItem(OWNER_KEY);
     clearJwt();
     window.location.replace("/accounts/login/?error=session_conflict"); // D17 route
   }
@@ -169,8 +173,32 @@
 
     async signOut() {
       localStorage.removeItem(NONCE_KEY);
+      localStorage.removeItem(OWNER_KEY);
       clearJwt();
       await authApi("sign-out", { body: {} });
+    },
+
+    // Is the CURRENT login an owner? Asked of the server: the owner API answers 200 only for an owner (403 for
+    // anyone else, 401 without a login). Any other outcome means "not an owner"; it never leaves the page.
+    async isOwner() {
+      const nonce = localStorage.getItem(NONCE_KEY);
+      let owner = false;
+      if (nonce) {
+        try {
+          const res = await fetch("/api/admin/catalog", {
+            headers: { "x-psu-session": nonce }, credentials: "same-origin", cache: "no-store",
+          });
+          owner = res.status === 200;
+        } catch { /* network failure: treat as not an owner */ }
+      }
+      if (owner) localStorage.setItem(OWNER_KEY, nonce);
+      else localStorage.removeItem(OWNER_KEY);
+      return owner;
+    },
+
+    // Where a successful sign-in goes: the owner CMS for an owner, the student dashboard for everyone else.
+    async homeAfterSignIn() {
+      return (await PSU.isOwner()) ? "/admin/" : "/dashboard/";
     },
 
     // Protected read through the Neon Data API (ordinary read, never via a Worker: D18.2).
@@ -235,6 +263,7 @@
   // Leave a page whose login is gone. `reason` is shown by the login page; null = plain login.
   function toLogin(reason) {
     localStorage.removeItem(NONCE_KEY);
+    localStorage.removeItem(OWNER_KEY);
     clearJwt();
     window.location.replace(reason ? `/accounts/login/?error=${reason}` : "/accounts/login/");
     return null;
