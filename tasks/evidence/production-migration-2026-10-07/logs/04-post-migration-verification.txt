@@ -1,0 +1,22 @@
+PASS production session is READ ONLY
+PASS ledger has exactly 13 rows — 13 rows, 13 files
+PASS every ledger digest equals the RC3 file digest
+PASS role psu_worker exists
+PASS psu_worker NOLOGIN NOINHERIT, no elevated attributes — login=False inherit=False super=False createdb=False createrole=False bypassrls=False repl=False
+PASS psu_worker is a member of no role
+PASS psu_meta not usable by PUBLIC
+PASS schemas psu_meta, app_private, cms present — app_private, cms, psu_meta, public
+PASS ledger table psu_meta.applied_migrations present (tool-created)
+PASS tables identical to the RC3 reference (29) — only in production: []; only in reference: []
+PASS functions identical to the RC3 reference (158) — only in production: []; only in reference: []
+PASS policies identical to the RC3 reference (1) — only in production: []; only in reference: []
+PASS views identical to the RC3 reference (1) — only in production: []; only in reference: []
+PASS RLS enabled on every app table (29 outside psu_meta)
+PASS row counts equal a freshly migrated reference (migration seed data only) — production non-empty: {'app_private.auth_throttle_shard': 16}; reference non-empty: {'app_private.auth_throttle_shard': 16}
+PASS no users or sessions — users=0 sessions=0
+PASS cms.orders empty — 0
+PASS cms.entitlements empty — 0
+PASS cms.courses empty — 0
+PASS cms.assets empty — 0
+PASS cms.mock_tests empty — 0
+RESULT: PASS

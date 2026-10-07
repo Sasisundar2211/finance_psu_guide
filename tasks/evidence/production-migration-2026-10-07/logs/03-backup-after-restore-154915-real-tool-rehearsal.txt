@@ -1,0 +1,34 @@
+[15:49:13] 1 guard: neon_prod identify (production target only)
+   target: project tiny-mode-61261264 endpoint ep-odd-hill-azmr9yq0 branch production (default)
+[15:49:15] 2 dump (read-only session, custom format, no owner, no acl)
+pg_dump (PostgreSQL) 18.6
+   dump bytes: 19549; TOC entries: 50; tables: 9
+   source rows per table: neon_auth.account=0 neon_auth.invitation=0 neon_auth.jwks=0 neon_auth.member=0 neon_auth.organization=0 neon_auth.project_config=1 neon_auth.session=0 neon_auth.user=0 neon_auth.verification=0 
+[15:49:35] 3 encrypt, wrong passphrase refused, decrypt round-trip, remove plaintext
+   wrong passphrase: refused
+   decrypted sha256 matches the dump; encrypted sha256 ef8a533a9099…
+[15:49:36] 4 restore into a NEW disposable PostgreSQL 18 (psu-prod-rehearsal-1791368352, 127.0.0.1:55434)
+   restored; excluded TOC entries: 2
+[15:49:42] 5 verify the restored copy
+   9 tables: row counts and content digests identical
+[15:49:43] 6 rehearsal on the COPY only: the REAL RC3 neon_prod.py plan/migrate (rehearse_prod_tool.py)
+   plan (tool): applied 0, pending 13
+   ok  0001_profiles_session.sql (applied + recorded by neon_prod.py)
+   ok  0002_request_uid.sql (applied + recorded by neon_prod.py)
+   ok  0003_owner_cms.sql (applied + recorded by neon_prod.py)
+   ok  0004_cms_reader_access.sql (applied + recorded by neon_prod.py)
+   ok  0005_superseded_nonces_index.sql (applied + recorded by neon_prod.py)
+   ok  0007_my_courses.sql (applied + recorded by neon_prod.py)
+   ok  0008_cms_content.sql (applied + recorded by neon_prod.py)
+   ok  0009_practice_mocks_blog.sql (applied + recorded by neon_prod.py)
+   ok  0010_orders_payments.sql (applied + recorded by neon_prod.py)
+   ok  0011_renewal.sql (applied + recorded by neon_prod.py)
+   ok  0012_d32_limiter.sql (applied + recorded by neon_prod.py)
+   ok  0013_mock_access_metadata.sql (applied + recorded by neon_prod.py)
+   ok  0014_d32_sms_limits.sql (applied + recorded by neon_prod.py)
+   ledger verified by the tool: 13/13 (typed line used: APPLY 13 TO tiny-mode-61261264)
+   rerun (tool): applied 13, pending 0, migrate wrote nothing
+[15:49:44] 7 manifest (restore verified by steps 4–5)
+   manifest: E:/DevData/finance-psu-backups/production/production-tiny-mode-61261264-20261007T154915-pre-0001.manifest.json
+   backup:   E:/DevData/finance-psu-backups/production/production-tiny-mode-61261264-20261007T154915-pre-0001.dump.enc
+   restore verified: yes; copy migration rehearsal: PASS
