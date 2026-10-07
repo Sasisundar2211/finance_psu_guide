@@ -102,8 +102,18 @@
     });
   }
 
+  // "Continue with Google" (login) and "Sign up with Google" (signup) are the same Neon Auth Google flow: Neon Auth
+  // signs an existing Google user in and creates the account for a new one; both return to /accounts/google/done/.
+  function googleButton() {
+    $("#google").addEventListener("click", async () => {
+      const r = await PSU.signInWithGoogle();
+      if (!r.ok) show("danger", message("google"));
+    });
+  }
+
   const pages = {
     signup() {
+      googleButton();
       const form = $("#signup-form");
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -163,10 +173,7 @@
         if (!r.ok) return show("danger", "We couldn't send the verification email right now. Please try again in a moment.");
         show("info", "If that account exists and is unverified, a new verification link has been sent.");
       });
-      $("#google").addEventListener("click", async () => {
-        const r = await PSU.signInWithGoogle();
-        if (!r.ok) show("danger", message("google"));
-      });
+      googleButton();
       const phoneForm = $("#phone-login-form");
       if (phoneForm) {
         phoneOtpForm(phoneForm, {

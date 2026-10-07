@@ -34,6 +34,7 @@ function load(page, forms, psu, search = "") {
   };
   const handlers = {};
   els["#resend"].addEventListener = (type, fn) => { handlers["#resend"] = fn; };
+  els["#google"].addEventListener = (type, fn) => { handlers["#google"] = fn; };
   for (const [sel, fields] of Object.entries(forms)) {
     const button = { disabled: false, tagName: "BUTTON" };
     els[sel] = {
@@ -102,6 +103,26 @@ describe("post-sign-in destination (owner -> /admin/, student -> /dashboard/)", 
     const { location } = load("google-done", {}, signedIn("/dashboard/"));
     await settle();
     expect(location.replaced).toBe("/dashboard/");
+  });
+
+  // RC6 A: the signup page offers "Sign up with Google" through the SAME production provider and flow as login.
+  it("signup page Google button starts the same Google flow as login", async () => {
+    for (const page of ["signup", "login"]) {
+      const psu = { signInWithGoogle: vi.fn(async () => ({ ok: true })) };
+      const forms = page === "signup" ? { "#signup-form": [] } : { "#login-form": [] };
+      const { click } = load(page, forms, psu);
+      await click("#google");
+      expect(psu.signInWithGoogle, page).toHaveBeenCalledOnce();
+      expect(psu.signInWithGoogle, page).toHaveBeenCalledWith();
+    }
+  });
+
+  it("a Google start failure on the signup page shows the Google message, not a broken page", async () => {
+    const psu = { signInWithGoogle: vi.fn(async () => ({ ok: false })) };
+    const { els, click } = load("signup", { "#signup-form": [] }, psu);
+    await click("#google");
+    expect(els["#message"].hidden).toBe(false);
+    expect(els["#message"].className).toContain("alert-danger");
   });
 
   it("a failed Google completion still lands on the login page with its error", async () => {

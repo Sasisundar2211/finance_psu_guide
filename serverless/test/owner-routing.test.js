@@ -69,6 +69,17 @@ describe("PSU.isOwner / homeAfterSignIn (server-decided, UX only)", () => {
     expect(b.window.localStorage.getItem("psu.owner")).toBeNull();
   });
 
+  it("RC6 A: login offers Google sign-in and signup offers Google sign-up; both keep the local email/password form", () => {
+    const login = read("accounts/login/index.html");
+    const signup = read("accounts/signup/index.html");
+    expect(login).toMatch(/<button id="google"[^>]*>(Continue|Sign in) with Google<\/button>/);
+    expect(signup).toMatch(/<button id="google"[^>]*>Sign up with Google<\/button>/);
+    expect(login).toMatch(/<form id="login-form"[\s\S]*name="password"[\s\S]*<\/form>/);
+    expect(signup).toMatch(/<form id="signup-form"[\s\S]*name="password1"[\s\S]*<\/form>/);
+    // One provider, one flow: no client id, scope or provider URL in the pages (all server/provider-side).
+    for (const html of [login, signup]) expect(html).not.toMatch(/apps\.googleusercontent\.com|accounts\.google\.com|scope=/);
+  });
+
   it("no owner identity is hard-coded in any browser script", () => {
     for (const f of ["static/js/psu-auth.js", "static/js/pages.js", "static/js/nav.js"]) {
       expect(read(f), f).not.toMatch(/financepsuguide@gmail\.com|47b67eae|@gmail\.com/i);
