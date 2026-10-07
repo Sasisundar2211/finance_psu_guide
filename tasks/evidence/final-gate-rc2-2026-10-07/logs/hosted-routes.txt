@@ -1,0 +1,20 @@
+/ 200
+/courses/ 200
+/mock-tests/ 200
+/blog/ 200
+/library/ 200
+/privacy-policy/ 200
+/terms-and-conditions/ 200
+/refund-policy/ 200
+/accounts/login/ 200
+/accounts/signup/ 200
+/dashboard/ 200
+/admin/ 200
+anon /api/auth/token 401
+anon /api/admin/catalog 401
+whatsapp links on / 2
+poster on / 0
+deployment https://d246cd80.finance-psu-guide.pages.dev
+poster file 404
+phone-login hidden 1
+phone-link hidden 1
