@@ -1,0 +1,13 @@
+ok   short search refused next to the field
+ok   student access view
+ok   grant without course/reason refused
+ok   granted as an owner grant with no end date
+ok   grant shown as active
+ok   end date changed
+ok   revoked with its reason
+ok   shown as revoked
+ok   mock grant without test/reason refused
+ok   standalone mock access granted
+ok   standalone mock access revoked with its reason
+ok   no script errors
+students tab: all checks passed
