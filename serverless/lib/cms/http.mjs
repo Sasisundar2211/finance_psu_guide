@@ -104,6 +104,11 @@ export function createCmsHttp(cms, deps = {}) {
     ['PATCH', re(`/api/admin/blog/${ID}`), async (r, m) => cms.updateBlog(r, m[1], await body(r))],
     ['POST', re(`/api/admin/blog/${ID}/status`), async (r, m) => cms.setBlogStatus(r, m[1], await body(r))],
     ['DELETE', re(`/api/admin/blog/${ID}`), (r, m, url) => cms.deleteBlog(r, m[1], url.searchParams.get('version'))],
+    ['GET', re('/api/admin/announcements'), (r) => cms.announcementList(r)],
+    ['POST', re('/api/admin/announcements'), async (r) => created(await cms.createAnnouncement(r, await body(r)))],
+    ['PATCH', re(`/api/admin/announcements/${ID}`), async (r, m) => cms.updateAnnouncement(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/announcements/${ID}/status`), async (r, m) => cms.setAnnouncementStatus(r, m[1], await body(r))],
+    ['DELETE', re(`/api/admin/announcements/${ID}`), (r, m, url) => cms.deleteAnnouncement(r, m[1], url.searchParams.get('version'))],
     // 0003 draft routes (kept for compatibility; the owner page uses /resources)
     ['POST', re('/api/admin/assets'), async (r) => {
       const u = await upload(r);
@@ -136,6 +141,7 @@ export function createCmsHttp(cms, deps = {}) {
       if (method === 'GET' && path === '/api/courses') return await cachedPublic(request, deps, () => cms.publicCourses());
       if (method === 'GET' && path === '/api/mock-tests') return await cachedPublic(request, deps, () => cms.publicMocks());
       if (method === 'GET' && path === '/api/blog') return await cachedPublic(request, deps, () => cms.publicBlogList());
+      if (method === 'GET' && path === '/api/announcements') return await cachedPublic(request, deps, () => cms.publicAnnouncements());
       const post = path.match(/^\/api\/blog\/([^/]+)$/);
       if (method === 'GET' && post) return await cachedPublic(request, deps, () => cms.publicBlogPost(post[1]));
       const thumb = path.match(re(`/api/thumbs/${ID}`));

@@ -68,6 +68,12 @@ const OWNER_ROUTES = [
   ["PATCH", `/api/admin/blog/${Q}`, { version: 1, title: "T2" }],
   ["POST", `/api/admin/blog/${Q}/status`, { version: 1, status: "published" }],
   ["DELETE", `/api/admin/blog/${Q}?version=1`],
+  // D36-1 announcements (migration 0015)
+  ["GET", "/api/admin/announcements"],
+  ["POST", "/api/admin/announcements", { title: "Exam notified", kind: "exam_update", shortMessage: "Apply now" }],
+  ["PATCH", `/api/admin/announcements/${Q}`, { version: 1, priority: 50 }],
+  ["POST", `/api/admin/announcements/${Q}/status`, { version: 1, status: "published" }],
+  ["DELETE", `/api/admin/announcements/${Q}?version=1`],
 ];
 
 describe("owner gate on every 0009 owner route", () => {
@@ -155,6 +161,69 @@ describe("owner practice / mock / blog mapping", () => {
     expect(t.params("cms_grant_mock_access").slice(3)).toEqual([U, M, null, "Topper"]);
     const u = setup();
     expect((await u.send(`/api/admin/students/${U}/mock-access`, J("POST", { action: "grant", mockId: M, reason: "x" }))).status).toBe(422);
+  });
+});
+
+describe("announcements + optional metadata mapping (D36, migration 0015)", () => {
+  const ANN = { title: "  AAI JE Finance notified  ", kind: "exam_update", shortMessage: "Apply by 30 Nov", linkUrl: "/blog/" };
+
+  it("create → 201 with trimmed fields and default priority 0; status/delete pass id + version", async () => {
+    const t = setup({ results: { cms_create_announcement: (p) => ({ id: Q, ...JSON.parse(p[3]) }),
+      cms_set_announcement_status: {}, cms_delete_announcement: { deleted: true } } });
+    const res = await t.send("/api/admin/announcements", J("POST", ANN));
+    expect(res.status).toBe(201);
+    expect(JSON.parse(t.params("cms_create_announcement")[3])).toEqual(
+      { title: "AAI JE Finance notified", kind: "exam_update", shortMessage: "Apply by 30 Nov", linkUrl: "/blog/", priority: 0 });
+    expect((await t.send(`/api/admin/announcements/${Q}/status`, J("POST", { version: 3, status: "published" }))).status).toBe(200);
+    expect(t.params("cms_set_announcement_status").slice(3)).toEqual([Q, 3, "published"]);
+    expect((await t.send(`/api/admin/announcements/${Q}?version=4`, { method: "DELETE" })).status).toBe(200);
+    expect(t.params("cms_delete_announcement").slice(3)).toEqual([Q, 4]);
+  });
+
+  it("refuses bad links, kinds, priorities, windows and statuses with 422 before any write", async () => {
+    const bad = [{ linkUrl: "javascript:alert(1)" }, { linkUrl: "http://x.test" }, { linkUrl: "//evil.test" },
+      { linkUrl: "/\\evil.test" }, { kind: "promo" }, { priority: 101 }, { priority: 1.5 }, { title: "" },
+      { shortMessage: "x".repeat(281) }, { startsAt: "2026-10-09T00:00:00Z", expiresAt: "2026-10-08T00:00:00Z" },
+      { startsAt: "not a date" }];
+    for (const b of bad) {
+      const t = setup();
+      expect((await t.send("/api/admin/announcements", J("POST", { ...ANN, ...b }))).status, JSON.stringify(b)).toBe(422);
+      expect(t.fns()).toEqual(["cms_actor"]);
+    }
+    const t = setup();
+    expect((await t.send(`/api/admin/announcements/${Q}/status`, J("POST", { version: 1, status: "archived" }))).status).toBe(422);
+  });
+
+  it("an empty link clears it; https links pass", async () => {
+    const t = setup({ results: { cms_update_announcement: (p) => JSON.parse(p[5]) } });
+    await t.send(`/api/admin/announcements/${Q}`, J("PATCH", { version: 2, linkUrl: "" }));
+    expect(JSON.parse(t.params("cms_update_announcement")[5])).toEqual({ linkUrl: null });
+    const u = setup({ results: { cms_update_announcement: (p) => JSON.parse(p[5]) } });
+    await u.send(`/api/admin/announcements/${Q}`, J("PATCH", { version: 2, linkUrl: "https://aai.aero/en/careers" }));
+    expect(JSON.parse(u.params("cms_update_announcement")[5])).toEqual({ linkUrl: "https://aai.aero/en/careers" });
+  });
+
+  it("optional metadata reaches the SQL functions; blank = null; original price must exceed the price", async () => {
+    const t = setup({ results: { cms_update_mock: {}, cms_update_blog: {}, cms_create_mock_plan: {} } });
+    await t.send(`/api/admin/mocks/${M}`, J("PATCH", { version: 1, examPattern: " 100 Qs, 2 h ", highlights: "  " }));
+    expect(JSON.parse(t.params("cms_update_mock")[5])).toEqual({ examPattern: "100 Qs, 2 h", highlights: null });
+    await t.send(`/api/admin/blog/${Q}`, J("PATCH", { version: 1, category: "Recruitment" }));
+    expect(JSON.parse(t.params("cms_update_blog")[5])).toEqual({ category: "Recruitment" });
+    await t.send(`/api/admin/mocks/${M}/plans`, J("POST", { validityDays: 30, pricePaise: 9900, onSale: true, originalPricePaise: 14900 }));
+    expect(JSON.parse(t.params("cms_create_mock_plan")[4])).toMatchObject({ pricePaise: 9900, originalPricePaise: 14900 });
+    const u = setup();
+    expect((await u.send(`/api/admin/mocks/${M}/plans`, J("POST", { validityDays: 30, pricePaise: 9900, onSale: true, originalPricePaise: 9900 }))).status).toBe(422);
+  });
+
+  it("GET /api/announcements is public, short-cached, needs no session and wraps the list", async () => {
+    const t = setup({ results: { cms_public_announcements: [{ id: Q, title: "Exam notified", priority: 90 }] } });
+    const res = await t.send("/api/announcements", { nonce: null });
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("public, max-age=30, s-maxage=60");
+    expect(await res.json()).toEqual({ announcements: [{ id: Q, title: "Exam notified", priority: 90 }] });
+    expect(t.fns()).toEqual(["cms_public_announcements"]);
+    const empty = setup({ results: { cms_public_announcements: null } });
+    expect(await (await empty.send("/api/announcements", { nonce: null })).json()).toEqual({ announcements: [] });
   });
 });
 

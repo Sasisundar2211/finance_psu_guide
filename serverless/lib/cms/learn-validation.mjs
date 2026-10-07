@@ -13,6 +13,16 @@ function text(v, field, min, max) {
   return out;
 }
 
+/** Optional text (D36-2): null / '' / whitespace = not configured (null); otherwise trimmed, 1..max. */
+function optionalText(v, field, max) {
+  if (v == null) return null;
+  if (typeof v !== 'string') throw bad(`Invalid ${field}`);
+  const out = v.trim();
+  if (out === '') return null;
+  if (out.length > max) throw bad(`${field} is too long (max ${max})`);
+  return out;
+}
+
 export function versionOf(raw) {
   const v = raw?.version;
   if (!Number.isSafeInteger(v) || v < 1) throw bad('Invalid version');
@@ -103,6 +113,8 @@ export function mockInput(raw, partial = false) {
   if (!partial && [out.resultVisibility, out.solutionVisibility].includes('after_close') && !out.closeAt) {
     throw bad('Pick the closing date');
   }
+  if ('examPattern' in raw) out.examPattern = optionalText(raw.examPattern, 'exam pattern', 4000);
+  if ('highlights' in raw) out.highlights = optionalText(raw.highlights, 'highlights', 2000);
   if ('courseIds' in raw) out.courseIds = idList(raw.courseIds, 'courseIds');
   else if (!partial) out.courseIds = [];
   if (partial && Object.keys(out).length === 0) throw bad('Nothing to change');
@@ -127,6 +139,48 @@ export function blogInput(raw, partial = false) {
   }
   if (has('excerpt')) out.excerpt = raw.excerpt == null ? '' : text(raw.excerpt, 'summary', 0, 300);
   if (has('body')) out.body = text(raw.body, 'article', 1, 50000);
+  if ('category' in raw) out.category = optionalText(raw.category, 'category', 40);
+  if (partial && Object.keys(out).length === 0) throw bad('Nothing to change');
+  return out;
+}
+
+// ---- announcements (migration 0015, D36-1)
+export const ANNOUNCEMENT_KINDS = ['exam_update', 'course', 'mock_test', 'result', 'important', 'general'];
+export const ANNOUNCEMENT_STATUSES = ['draft', 'published'];
+// Same rule as the database CHECK: a site path ("/" or "/x…", never "//host") or an https URL.
+const LINK = /^(\/|\/[A-Za-z0-9._~?#&=%+-][A-Za-z0-9._~/?#&=%+-]*|https:\/\/[^\s<>"/][^\s<>"]*)$/;
+
+const when = (v, field) => {
+  if (v == null || v === '') return null;
+  if (typeof v !== 'string' || Number.isNaN(Date.parse(v))) throw bad(`Invalid ${field}`);
+  return new Date(v).toISOString();
+};
+
+export function announcementInput(raw, partial = false) {
+  if (!isObject(raw)) throw bad('Invalid announcement');
+  const out = {};
+  const has = (k) => !partial || k in raw;
+  if (has('title')) out.title = text(raw.title, 'title', 1, 120);
+  if (has('kind')) {
+    if (!ANNOUNCEMENT_KINDS.includes(raw.kind)) throw bad('Invalid type');
+    out.kind = raw.kind;
+  }
+  if (has('shortMessage')) out.shortMessage = text(raw.shortMessage, 'message', 1, 280);
+  if ('linkUrl' in raw) {
+    const l = raw.linkUrl == null ? '' : String(raw.linkUrl).trim();
+    if (l !== '' && (l.length > 500 || !LINK.test(l))) throw bad('The link must be a site path such as /courses/ or an https:// address');
+    out.linkUrl = l === '' ? null : l;
+  }
+  if ('priority' in raw || !partial) {
+    const pr = raw.priority ?? 0;
+    if (!Number.isSafeInteger(pr) || pr < 0 || pr > 100) throw bad('Priority: 0–100');
+    out.priority = pr;
+  }
+  if ('startsAt' in raw) out.startsAt = when(raw.startsAt, 'start time');
+  if ('expiresAt' in raw) out.expiresAt = when(raw.expiresAt, 'end time');
+  if (out.startsAt && out.expiresAt && Date.parse(out.expiresAt) <= Date.parse(out.startsAt)) {
+    throw bad('The end time must be after the start time');
+  }
   if (partial && Object.keys(out).length === 0) throw bad('Nothing to change');
   return out;
 }

@@ -257,6 +257,13 @@ export function planInput(raw, partial = false) {
     if (typeof v !== 'boolean') throw bad('Invalid sale status');
     out.onSale = v;
   }
+  // D36-2: optional "original price" shown struck through; null = not configured. Must exceed the price.
+  if ('originalPricePaise' in raw) {
+    const o = raw.originalPricePaise ?? null;
+    if (o !== null && (!Number.isSafeInteger(o) || o < 100 || o > 10_000_000)) throw bad('Original price must be ₹1 – ₹1,00,000 in whole paise');
+    if (o !== null && 'pricePaise' in out && o <= out.pricePaise) throw bad('The original price must be higher than the price');
+    out.originalPricePaise = o;
+  }
   return out;
 }
 

@@ -234,6 +234,12 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     deleteBlog: (id, version) => call("cms_delete_blog", [id, version]),
     publicMocks: () => call("cms_public_mocks", [], { proof: false }),
     publicBlogList: () => call("cms_public_blog_list", [], { proof: false }),
+    announcementList: () => call("cms_announcement_list"),
+    createAnnouncement: (a) => call("cms_create_announcement", [JSON.stringify(a)]),
+    updateAnnouncement: (id, version, a) => call("cms_update_announcement", [id, version, JSON.stringify(a)]),
+    setAnnouncementStatus: (id, version, status) => call("cms_set_announcement_status", [id, version, status]),
+    deleteAnnouncement: (id, version) => call("cms_delete_announcement", [id, version]),
+    publicAnnouncements: () => call("cms_public_announcements", [], { proof: false }),
     publicBlogPost: (slug) => call("cms_public_blog_post", [slug], { proof: false }),
     // ---- 0010: checkout (student proof); the grant itself is the webhook's (lib/checkout.js)
     createOrder: (targetType, planId) => call("cms_create_order", [targetType, planId]),

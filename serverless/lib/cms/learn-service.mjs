@@ -4,8 +4,8 @@
 // Student practice/mock calls do NOT pass through here: they are Data API RPCs (D18.2).
 import { CmsError, uuid } from './validation.mjs';
 import {
-  BLOG_STATUSES, MOCK_STATUSES, PRACTICE_STATES, blogInput, idList, mcqInput, mockAccessInput, mockInput,
-  slugOf, stateInput, versionOf,
+  ANNOUNCEMENT_STATUSES, BLOG_STATUSES, MOCK_STATUSES, PRACTICE_STATES, announcementInput, blogInput, idList, mcqInput,
+  mockAccessInput, mockInput, slugOf, stateInput, versionOf,
 } from './learn-validation.mjs';
 import { planInput } from './validation.mjs';
 
@@ -137,7 +137,36 @@ export function learnMethods(owner, db) {
       return call('deleteBlog', uuid(id), versionOf({ version: Number(versionText) }));
     },
 
+    // ---- announcements (D36-1, migration 0015)
+    async announcementList(request) {
+      await owner(request);
+      return call('announcementList');
+    },
+    async createAnnouncement(request, raw) {
+      await owner(request);
+      return call('createAnnouncement', announcementInput(raw));
+    },
+    async updateAnnouncement(request, id, raw) {
+      await owner(request);
+      const v = versionOf(raw);
+      const { version: _v, ...rest } = raw;
+      return call('updateAnnouncement', uuid(id), v, announcementInput(rest, true));
+    },
+    async setAnnouncementStatus(request, id, raw) {
+      await owner(request);
+      const s = stateInput(raw, ANNOUNCEMENT_STATUSES);
+      return call('setAnnouncementStatus', uuid(id), s.version, s.value);
+    },
+    async deleteAnnouncement(request, id, versionText) {
+      await owner(request);
+      return call('deleteAnnouncement', uuid(id), versionOf({ version: Number(versionText) }));
+    },
+
     // ---- public (no session; D22.1 edge cache). A missing post is a 404 (never cached).
+    async publicAnnouncements() {
+      const out = await call('publicAnnouncements');
+      return { announcements: Array.isArray(out) ? out : [] };
+    },
     async publicMocks() {
       const out = await call('publicMocks');
       return { mocks: Array.isArray(out?.mocks) ? out.mocks : [] };
