@@ -1,0 +1,9 @@
+[browse] Starting server...
+what's included: topic=30
+topic 4 in outline: Topic 4 — Auditing + Overheads
+MCQ e-book mentioned: false
+access panel: Access and price Pricing to be announced. Enrolment opens as soon as the price is published.
+checkout rows: 0
+homepage 130+: false; promo cards: 3; course card: AAI AAI Finance Course Bundle 30 topics Pricing to be announced View details
+375px no h-scroll: true
+script errors: 0

@@ -1,0 +1,9 @@
+
+ RUN  v5.0.2 D:/financepsuguide-rc2/serverless
+
+
+ Test Files  29 passed (29)
+      Tests  806 passed (806)
+   Start at  14:43:43
+   Duration  8.95s (tests 75%, transform 14%, import 10%, worker 1%)
+

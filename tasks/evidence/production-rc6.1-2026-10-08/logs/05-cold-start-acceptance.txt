@@ -1,0 +1,11 @@
+14:04:15 IST baseline: users=4 unverified=1 budget_today=1; address unused=True
+14:09:54 IST endpoint current_state=idle after 338 s of waiting (no database contact)
+14:09:58 IST POST /api/auth/sign-up/email -> HTTP 200 in 3892 ms (cf-ray a473d67f8ae24055-BOM); error=None
+PASS the request woke a suspended compute (start_compute at the request) — 2026-10-08T08:39:56Z 467 ms
+PASS no 503 limiter_unavailable on the cold start
+PASS sign-up 200: no session token, emailVerified=false (verification enforced)
+PASS the new user exists, unverified, with no session
+PASS exactly one (unverified) user added — (4, 1) -> (5, 2)
+PASS counted once by D32 (e-mail budget +1) — 1 -> 2
+TEST ACCOUNT CREATED (not deleted): financepsuguide+rc61cold1@gmail.com id=275891cd-6f86-4f2d-b5df-cba2c899bb4d
+COLD-START ACCEPTANCE: PASS

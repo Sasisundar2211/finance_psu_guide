@@ -1,0 +1,23 @@
+[14:01:47] 1 clean worktree at RC6.1 ce48fa8b9090c08e117fe32b81fa80424396278b
+Preparing worktree (detached HEAD ce48fa8)
+[14:02:00] 2 wrangler.toml production section
+   OK
+[14:02:00] 3 production secrets (names only)
+   production: D32_DEVICE_SECRET D32_KEY_SECRET NEON_AUTH_BASE_URL NEON_WORKER_DATABASE_URL 
+   OK: 4 core secrets; Razorpay + SMS absent
+[14:02:12] 4 install, test, build with the production Data API URL
+         Tests  803 passed (803)
+   OK: built for production; only config.js and _headers regenerated
+deploy command: npx wrangler pages deploy public --project-name finance-psu-guide --branch main --commit-hash ce48fa8b9090c08e117fe32b81fa80424396278b --commit-message RC6.1-production-20261008 --commit-dirty=true
+
+ ⛅️ wrangler 4.141.0 (update available 4.148.0)
+───────────────────────────────────────────────
+✨ Compiled Worker successfully
+Uploading... (281/281)
+✨ Success! Uploaded 0 files (281 already uploaded) (0.39 sec)
+
+✨ Uploading _headers
+✨ Uploading Functions bundle
+✨ Uploading _routes.json
+🌎 Deploying...
+✨ Deployment complete! Take a peek over at https://62f607d4.finance-psu-guide.pages.dev
