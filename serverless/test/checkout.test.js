@@ -4,7 +4,7 @@
 // anomalies) are proven in db/tests/test_0010_orders_payments.py.
 import { createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import { createRazorpayOrder, handleCreateOrder, paymentCapturedStep, razorpayConfig } from "../lib/checkout.js";
+import { createRazorpayOrder, handleCreateOrder, handleVerifyPayment, paymentCapturedStep, razorpayConfig } from "../lib/checkout.js";
 import { handleRazorpayWebhook } from "../lib/razorpay-webhook.js";
 
 const ORIGIN = "https://cms-dev.finance-psu-guide.pages.dev";
@@ -194,5 +194,53 @@ describe("webhook route: HMAC → captured → one database step", () => {
       headers: { "x-razorpay-signature": createHmac("sha256", WH).update(raw).digest("hex") }, body: raw });
     const res = await handleRazorpayWebhook(req, ENV, { processCaptured: paymentCapturedStep(ENV, { sql: async () => { throw new Error("down"); } }) });
     expect(res.status).toBe(503);
+  });
+});
+
+describe("verify-payment: Standard Checkout callback signature (grants nothing)", () => {
+  const OID = "order_RZP123";
+  const PID = "pay_RZP456";
+  const good = createHmac("sha256", SECRET).update(`${OID}|${PID}`).digest("hex");
+  const call = async (body, { env = ENV, origin = ORIGIN, type = "application/json", nonce = N } = {}) => {
+    const calls = [];
+    const sql = vi.fn(async (text, params) => { calls.push(/app_private\.(\w+)\(/.exec(text)[1]); return [{ r: U }]; });
+    const fetchSession = vi.fn(async () => ({ user: { id: U }, session: { id: S, userId: U } }));
+    const headers = new Headers({ cookie: "__Secure-neon-auth.session_token=tok.sig" });
+    if (origin) headers.set("origin", origin);
+    if (nonce) headers.set("x-psu-session", nonce);
+    if (type) headers.set("content-type", type);
+    const req = new Request(`${ORIGIN}/api/checkout/verify-payment`, { method: "POST", headers, body: JSON.stringify(body) });
+    const res = await handleVerifyPayment(req, env, { sql, fetchSession });
+    return { res, calls };
+  };
+
+  it("a genuine signature → signatureValid true; only the session check touches the database", async () => {
+    const { res, calls } = await call({ razorpayOrderId: OID, razorpayPaymentId: PID, razorpaySignature: good });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ signatureValid: true });
+    expect(calls).toEqual(["cms_actor"]);
+  });
+
+  it.each([
+    ["tampered payment id", { razorpayOrderId: OID, razorpayPaymentId: "pay_OTHER", razorpaySignature: good }],
+    ["signature from another secret", { razorpayOrderId: OID, razorpayPaymentId: PID,
+      razorpaySignature: createHmac("sha256", "wrong").update(`${OID}|${PID}`).digest("hex") }],
+    ["missing signature", { razorpayOrderId: OID, razorpayPaymentId: PID }],
+  ])("%s → signatureValid false", async (_n, body) => {
+    const { res } = await call(body);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ signatureValid: false });
+  });
+
+  it("cross-site, non-JSON, malformed ids, no keys, no session are refused before any signature work", async () => {
+    const body = { razorpayOrderId: OID, razorpayPaymentId: PID, razorpaySignature: good };
+    expect((await call(body, { origin: "https://evil.example" })).res.status).toBe(403);
+    expect((await call(body, { type: "text/plain" })).res.status).toBe(415);
+    expect((await call({ ...body, razorpayOrderId: "x" })).res.status).toBe(422);
+    expect((await call({ ...body, razorpayPaymentId: "1" })).res.status).toBe(422);
+    expect((await call(body, { env: {} })).res.status).toBe(503);
+    const anon = await call(body, { nonce: null });
+    expect(anon.res.status).toBe(401);
+    expect(anon.calls).toEqual([]);
   });
 });

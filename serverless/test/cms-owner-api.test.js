@@ -275,6 +275,35 @@ describe("delete, publish with rights, versions", () => {
     expect(t.params("cms_publish").slice(3)).toEqual([A, 2]);
   });
 
+  it("RC6.2 PAPER_PDF owner path: upload draft → link to course → publish → unpublish; private key, no public URL", async () => {
+    let row;
+    const t = setup({ results: {
+      cms_create_resource: (p) => (row = { ...JSON.parse(p[3]), version: 1, state: "draft", rightsStatus: "pending" }),
+      cms_link: (p) => ({ courseId: p[3], assetId: p[4] }),
+      cms_get_asset: () => row,
+      cms_clear_draft: () => (row = { ...row, version: 2, rightsStatus: "cleared" }),
+      cms_publish: () => (row = { ...row, version: 3, state: "published" }),
+      cms_unpublish: () => (row = { ...row, version: 4, state: "draft" }),
+    } });
+    const made = await t.send("/api/admin/resources", form({ title: "Owner-uploaded paper", kind: "PAPER_PDF" }));
+    expect(made.status).toBe(201);
+    const sent = JSON.parse(t.params("cms_create_resource")[3]);
+    expect(sent).toMatchObject({ kind: "PAPER_PDF", accessPolicy: "entitled", chapterId: null });
+    expect(sent.paper).toEqual({ paperNumber: null, company: "", roleOrExam: "", year: null, examDate: null });
+    expect(sent.storageKey).toBe(`dev/assets/${sent.id}/${sent.objectId}.pdf`);
+    expect(JSON.stringify(await made.json())).not.toMatch(/https?:\/\//);
+    expect((await t.send(`/api/admin/courses/${C}/assets/${sent.id}`, jsonBody("POST", {}))).status).toBe(200);
+    expect(t.params("cms_link").slice(3)).toEqual([C, sent.id]);
+    const pub = await t.send(`/api/admin/resources/${sent.id}/publish`,
+      jsonBody("POST", { version: 1, accessPolicy: "entitled", editorialApproved: true, ...RIGHTS }));
+    expect(pub.status).toBe(200);
+    expect(t.params("cms_clear_draft").slice(3)).toEqual([sent.id, 1, "owned", RIGHTS.evidence, "entitled"]);
+    const off = await t.send(`/api/admin/assets/${sent.id}/unpublish`, jsonBody("POST", {}));
+    expect(off.status).toBe(200);
+    expect(t.params("cms_unpublish").slice(3)).toEqual([sent.id, 3]);
+    expect((await off.json()).state).toBe("draft");
+  });
+
   it("publish without editorial approval → 422, nothing recorded", async () => {
     const t = setup({ results: { cms_get_asset: { id: A, version: 1, state: "draft", storageKey: OLD_KEY } } });
     const res = await t.send(`/api/admin/resources/${A}/publish`,

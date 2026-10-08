@@ -223,6 +223,8 @@ Django's built-in admin site (`django.contrib.admin`) is the confirmed, final in
 - If the database is unavailable, the webhook returns 5xx so that Razorpay retries.
 - The Razorpay dashboard webhook URL changes to this path (DEPLOYMENT.md §10).
 
+**`POST /api/checkout/verify-payment`** (Worker; same-origin JSON, current session; DECISIONS.md D37-3): the Standard Checkout success callback sends `{ razorpayOrderId, razorpayPaymentId, razorpaySignature }`; the Worker checks `razorpay_signature == HMAC-SHA256(order_id + "|" + payment_id, RAZORPAY_KEY_SECRET)` in constant time and answers `{ signatureValid }`. It reads and writes no database row and **grants nothing**; an invalid signature only stops the page from waiting. The browser also handles `payment.failed` (message, retry allowed) and modal dismiss (retry allowed). Access still comes only from the webhook above.
+
 **Order status:** the browser reads its own `orders.status` under RLS (replaces `/checkout/order/<id>/status/`). This never grants anything.
 
 ### 10.3 Protected PDFs (replaces §3 endpoint — D24; §3 loading model unchanged)

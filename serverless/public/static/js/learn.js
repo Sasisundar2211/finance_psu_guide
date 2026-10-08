@@ -73,6 +73,15 @@
       if (!res) return null;  // leaving for the login page
       return { status: res.status, data: await res.json().catch(() => null) };
     },
+    // Standard Checkout callback: signature check only. Access still comes from the webhook alone.
+    async verifyPayment(resp) {
+      const res = await PSU.apiFetch("/api/checkout/verify-payment", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ razorpayOrderId: resp.razorpay_order_id, razorpayPaymentId: resp.razorpay_payment_id,
+          razorpaySignature: resp.razorpay_signature }) });
+      if (!res) return null;  // leaving for the login page
+      return { status: res.status, data: await res.json().catch(() => null) };
+    },
   };
 
   // Plans: "₹499 for 6 months"; empty → null.
@@ -363,11 +372,29 @@
         key: order.keyId, order_id: order.razorpayOrderId, amount: order.amountPaise, currency: order.currency,
         name: "Finance PSU Guide", description: `${order.title} — ${validity(order.validityDays)}`,
         theme: { color: "#0d6efd" },
-        handler: () => confirmOrder(order, product, box),  // payment ids from the browser are ignored
+        handler: (resp) => paymentReturned(resp, order, product, box),  // never grants: the webhook does
         modal: { ondismiss: () => { button.disabled = false; say(box, "body-secondary", "Payment was not completed. You can try again."); } },
+      });
+      rzp.on("payment.failed", (resp) => {
+        button.disabled = false;
+        const why = resp && resp.error && typeof resp.error.description === "string" ? ` ${resp.error.description.slice(0, 200)}` : "";
+        say(box, "danger", `Payment failed.${why} You can try again.`);
       });
       rzp.open();
     };
+  }
+
+  // Signature check first (a tampered callback stops here); then wait for the server-side confirmation.
+  async function paymentReturned(resp, order, product, box) {
+    say(box, "body-secondary", "Payment submitted. Checking the payment signature…");
+    let v = null;
+    try {
+      v = await api.verifyPayment(resp || {});
+    } catch { /* network: fall through to the server confirmation, which alone decides */ }
+    if (v && v.status === 200 && v.data && v.data.signatureValid === false) {
+      return say(box, "danger", "This payment response could not be verified. If money was deducted, your access will appear automatically once Razorpay confirms the payment.");
+    }
+    return confirmOrder(order, product, box);
   }
 
   const CONFIRM_POLLS = 40;

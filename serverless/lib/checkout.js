@@ -11,11 +11,13 @@
 import { createCmsAdapters, neonAuthSession } from "./cms/neon-adapters.js";
 import { CmsError } from "./cms/validation.mjs";
 import { neonWorkerSql } from "./cms/handler.js";
+import { signatureValid } from "./razorpay-webhook.js";
 
 export const RAZORPAY_ORDERS_URL = "https://api.razorpay.com/v1/orders";
 export const RAZORPAY_TIMEOUT_MS = 10_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RAZORPAY_ORDER_ID = /^order_[A-Za-z0-9]{1,40}$/;
+const RAZORPAY_PAYMENT_ID = /^pay_[A-Za-z0-9]{1,40}$/;
 
 const reply = (status, body) => new Response(JSON.stringify(body), {
   status,
@@ -97,6 +99,37 @@ export async function handleCreateOrder(request, env, deps = {}) {
     currency: order.currency, keyId: cfg.keyId, title: order.title, validityDays: order.validityDays,
     targetType: order.targetType, targetId: order.targetId,
   });
+}
+
+// POST /api/checkout/verify-payment: Standard Checkout success callback. Checks Razorpay's
+// razorpay_signature = HMAC-SHA256(order_id + "|" + payment_id, key secret) so the page can tell a
+// genuine callback from a tampered one. It reads and writes nothing in the database and grants
+// nothing: access still comes only from the verified payment.captured webhook (D11.1).
+export async function handleVerifyPayment(request, env, deps = {}) {
+  if (request.method !== "POST") return reply(405, { error: "METHOD_NOT_ALLOWED" });
+  const url = new URL(request.url);
+  if (request.headers.get("origin") !== url.origin) return reply(403, { error: "INVALID_ORIGIN", message: "Same-origin request required" });
+  if (!request.headers.get("content-type")?.startsWith("application/json")) return reply(415, { error: "INVALID_INPUT", message: "JSON content type required" });
+  let raw;
+  try { raw = await request.json(); } catch { return reply(422, { error: "INVALID_INPUT", message: "Malformed JSON" }); }
+  const orderId = String((raw && raw.razorpayOrderId) || "");
+  const paymentId = String((raw && raw.razorpayPaymentId) || "");
+  if (!RAZORPAY_ORDER_ID.test(orderId) || !RAZORPAY_PAYMENT_ID.test(paymentId)) {
+    return reply(422, { error: "INVALID_INPUT", message: "Razorpay order and payment ids required" });
+  }
+  const cfg = razorpayConfig(env);
+  if (!cfg) return reply(503, { error: "PAYMENT_UNAVAILABLE", message: "Online payment is not available right now. Please try again later." });
+  const { identity } = createCmsAdapters(request, env, {
+    sql: deps.sql || neonWorkerSql(env),
+    fetchSession: deps.fetchSession || neonAuthSession,
+  });
+  try {
+    await identity.requireStudent(request);
+  } catch (err) {
+    return fail(err);
+  }
+  const valid = await signatureValid(`${orderId}|${paymentId}`, raw.razorpaySignature, cfg.keySecret);
+  return reply(200, { signatureValid: valid });
 }
 
 /** The webhook's single database step (app_private.cms_payment_captured; one transaction). */

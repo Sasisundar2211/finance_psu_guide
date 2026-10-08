@@ -1,5 +1,7 @@
 # Release compliance matrix — 2026-10-06 (pre-final-gate)
 
+> **Superseded 2026-10-08 by `tasks/FINAL_GREEN_BOARD.md` (DECISIONS.md D37).** Row 18 is no longer an engineering gap: Previous Papers CMS workflow READY; no client Previous Paper files were supplied in the initial content package.
+
 Statuses allowed: **PASS** · **EXTERNAL BLOCKER** · **CLIENT-ACCEPTED TEMPORARY EXCEPTION**. Two rows below fit none of
 them honestly: they are **ENGINEERING GAP** (not built / not wired) and are listed as such rather than hidden; each
 needs either the build or a written client exception before production.
