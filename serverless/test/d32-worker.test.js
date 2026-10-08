@@ -6,6 +6,7 @@ import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { handleAuthProxy } from "../lib/auth-proxy.js";
 import { handleSessionClaim } from "../lib/session-claim.js";
+import { neon } from "../lib/neon-http.js";
 import {
   D32_COOKIE, D32_HANDOFF_COOKIE, accountKey, deviceCookie, deviceKey, handoffCookie, neonD32, normaliseEmail,
   verifyDeviceCookie, verifyHandoff,
@@ -604,9 +605,46 @@ describe("neonD32 runner (psu_worker over Neon HTTP)", () => {
       ["d32_hit", "d32_success", "d32_email_hit", "d32_reset_identity", "d32_after_reset"]);
     expect(queries[0].params).toEqual([`\\x${hex(acct)}`, `\\x${hex(dev)}`, 3]);
     expect(queries[1].params).toEqual([`\\x${hex(acct)}`, null]);
-    expect(queries.every((q) => q.opts.timeoutMs === 1500)).toBe(true);
+    expect(queries.every((q) => q.opts.timeoutMs === 5000)).toBe(true);
     expect(queries.map((q) => q.text).join(" ")).not.toMatch(/d32_email_budget|d32_admit|d32_prune|d32_overflow/);
   });
+
+  // RC6.1: end to end through the real runner + Neon HTTP client + proxy, in real time (AbortSignal.timeout is not
+  // driven by fake timers). The database answers after `ms`; Neon Auth answers at once.
+  function slowDatabase(ms) {
+    const calls = [];
+    vi.stubGlobal("fetch", vi.fn((url, init) => {
+      calls.push(String(url));
+      if (!String(url).endsWith("/sql")) return Promise.resolve(upstream(200, { token: null, user: { id: USER, email: EMAIL } }));
+      return new Promise((resolve, reject) => {
+        const t = setTimeout(() => resolve(new Response(JSON.stringify({
+          fields: [{ name: "allowed", dataTypeID: 16 }, { name: "retry_after", dataTypeID: 23 }], rows: [["t", "0"]],
+        }), { status: 200 })), ms);
+        init.signal.addEventListener("abort", () => { clearTimeout(t); reject(new DOMException("aborted", "AbortError")); });
+      });
+    }));
+    return calls;
+  }
+  const workerEnv = { ...env, NEON_WORKER_DATABASE_URL: "postgresql://psu_worker:x@ep-a.neon.tech/neondb" };
+  const signUp = () => req("/api/auth/sign-up/email", { body: JSON.stringify({ email: EMAIL, name: "A", password: "pw12345678" }) });
+
+  it("a cold-start limiter answer after 3 s still lets the sign-up proceed (one count, then forwarded)", async () => {
+    const calls = slowDatabase(3000);
+    const res = await proxy(signUp(), neonD32(workerEnv, neon), workerEnv);
+    expect(res.status).toBe(200);
+    expect(calls.filter((u) => u.endsWith("/sql"))).toHaveLength(1);
+    expect(calls.filter((u) => u.startsWith(env.NEON_AUTH_BASE_URL))).toEqual([`${env.NEON_AUTH_BASE_URL}/sign-up/email`]);
+  }, 15_000);
+
+  it("a limiter answer slower than 5 s still fails closed: 503 limiter_unavailable, nothing forwarded", async () => {
+    const calls = slowDatabase(5600);
+    const started = Date.now();
+    const res = await proxy(signUp(), neonD32(workerEnv, neon), workerEnv);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: "limiter_unavailable" });
+    expect(Date.now() - started).toBeLessThan(5500);
+    expect(calls.some((u) => u.startsWith(env.NEON_AUTH_BASE_URL))).toBe(false);
+  }, 15_000);
 
   it("a missing worker database secret throws (→ the caller's 503)", async () => {
     const r = neonD32({}, vi.fn());

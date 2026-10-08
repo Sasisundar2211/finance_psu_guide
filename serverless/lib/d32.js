@@ -15,7 +15,9 @@ export const D32_HANDOFF_COOKIE = "__Host-psu-tdh";
 export const DEVICE_MAX_AGE = 7_776_000; // 90 days
 export const HANDOFF_MAX_AGE = 120;
 // rev 1 §8: a limiter call slower than this fails closed (503) instead of holding the sign-in open.
-export const D32_DB_TIMEOUT_MS = 1500;
+// 5 s, not 1.5 s (RC6.1): a suspended Neon compute takes ~0.4–1.1 s to start plus the HTTP round trip, so the
+// first covered request after idle exceeded 1.5 s and failed closed (production 2026-10-08).
+export const D32_DB_TIMEOUT_MS = 5000;
 const CLOCK_SKEW = 300;
 const ATTRS = "Path=/; Secure; HttpOnly; SameSite=Strict";
 export const CLEAR_HANDOFF = `${D32_HANDOFF_COOKIE}=; ${ATTRS}; Max-Age=0`;
