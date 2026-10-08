@@ -1,74 +1,67 @@
-# Finance PSU Guide — source handover (2026-10-08)
+# Finance PSU Guide — source handover (final, 2026-10-08)
 
-## Files
+## Production (live at https://financepsuguide.com)
 
-| File | Purpose |
+| Item | Value |
 |---|---|
-| `financepsuguide-full-history-2026-10-08.bundle` | Full git history: all branches and tags (49,353,669 bytes) |
-| `financepsuguide-full-history-2026-10-08.bundle.sha256` | `01d00d579a47fd22234fd66f131a70f3569072a873e6e80bdbaa5ac3d02987d6` |
+| Runtime release | tag **`finance-psu-production-rc6.2`** → **`a4fa24d29c40d3acc6f0d90d1bc9a2b27f4ab497`** (`release/finance-psu-production-rc6.2`) |
+| Pages deployment | **`e53f4249-8194-4271-8401-1a727f30402d`** (rollback: `62f607d4-4dc9-4d38-b56b-1aa4ae1ddd46` = RC6.1 `ce48fa8`) |
+| Database | Neon `tiny-mode-61261264`, branch `production`; ledger 15/15 (0001…0016) |
+| Earlier tags | `finance-psu-production-rc6` → `49f2c97`; `finance-psu-production-rc6.1` → `ce48fa8` |
+| Evidence | branch `build/owner-cms-dev`, `tasks/evidence/` (gates, production migrations, smokes, diagnoses) |
 
-Release candidate: tag **`finance-psu-production-rc6`** → commit **`49f2c979e877f3232f61b59eb881c944e145d2ff`**
-(branch `release/finance-psu-production-rc6`). Evidence: branch `build/owner-cms-dev`, commit `fa7e4a4`
-(`tasks/evidence/final-gate-rc6-2026-10-08/`). Production currently runs RC5 (Pages deployment `45a3d286`).
+The repository holds no secrets: only `.env.example` is tracked. Secrets live in the client's Cloudflare, Neon,
+Google, Brevo and Razorpay accounts (D30). Encrypted backups and their passphrase files are kept outside the repository.
 
-The bundle contains no secrets: only `.env.example` is tracked. Secrets live in the client's Cloudflare, Neon, Google,
-Brevo and Razorpay accounts (D30).
+## 1. Check the bundle
 
-## 1. Check the file
+The bundle `financepsuguide-full-history-2026-10-08-final.bundle` (all branches and tags) ships with
+`…-final.bundle.sha256` next to it; the bundle cannot contain its own checksum.
 
 ```bash
-sha256sum financepsuguide-full-history-2026-10-08.bundle      # must print the hash above
-git init -q /tmp/verify && git -C /tmp/verify bundle verify "$PWD/financepsuguide-full-history-2026-10-08.bundle"
+sha256sum financepsuguide-full-history-2026-10-08-final.bundle      # must equal the .sha256 file
+git init -q /tmp/verify && git -C /tmp/verify bundle verify "$PWD/financepsuguide-full-history-2026-10-08-final.bundle"
 ```
-(On Windows PowerShell: `Get-FileHash .\financepsuguide-full-history-2026-10-08.bundle -Algorithm SHA256`.)
+(Windows PowerShell: `Get-FileHash .\financepsuguide-full-history-2026-10-08-final.bundle -Algorithm SHA256`.)
 
 ## 2. Restore / clone
 
 ```bash
-git clone financepsuguide-full-history-2026-10-08.bundle financepsuguide
+git clone financepsuguide-full-history-2026-10-08-final.bundle financepsuguide
 cd financepsuguide
 git fetch origin 'refs/heads/*:refs/remotes/origin/*' 'refs/tags/*:refs/tags/*'
-git checkout -b release/finance-psu-production-rc6 finance-psu-production-rc6
-git log --oneline -1          # 49f2c97 feat(site): homepage announcement strip ...
+git checkout -b release/finance-psu-production-rc6.2 finance-psu-production-rc6.2
+git log --oneline -1          # a4fa24d feat(rc6.2): AAI files are chapter-wise MCQ e-books ...
 ```
 
-## 3. Move into the client's PRIVATE repository
+## 3. Private repository
 
-1. The client creates an **empty private** repository (GitHub → New repository → Private; no README/licence).
-2. From the clone above:
-   ```bash
-   git remote remove origin                       # the bundle path
-   git remote add origin git@github.com:<CLIENT_ORG>/<PRIVATE_REPO>.git
-   for b in $(git branch -r | grep -v HEAD | sed 's#origin/##'); do git branch --track "$b" "origin/$b" 2>/dev/null; done
-   git push origin --all
-   git push origin --tags
-   ```
-3. In the new repo: Settings → confirm **Private**; set the default branch to `main` (or to the release branch the client
-   deploys from); add the GitHub Actions secrets listed in the runbook (backup job) from the client's own accounts.
-4. Do **not** push to the developer's existing personal origin: it is public.
+The official repository is the **private** GitHub repository `Sasisundar2211/finance_psu_guide`. To recreate it
+elsewhere from the bundle: create an empty private repository, add it as `origin`, then
+`git push origin --all && git push origin --tags`. Confirm the repository is private before pushing.
 
-## 4. Production steps still pending (each needs separate typed approval)
+## 4. Status
 
-1. Backup of the production Neon branch (manifest < 6 h old), then `scripts/neon_prod.py plan` → rehearsal →
-   `APPLY 15 TO <project>` for migration 0015 → `refresh-schema` → verify.
-2. Deploy tag `finance-psu-production-rc6` to Cloudflare Pages production, then run the smoke checks.
-3. Owner adds the first announcement / original prices / exam pattern in the CMS as needed. Nothing is invented by engineering.
-
-## 5. Status summary
-
-| Item | Status |
+| Area | Status |
 |---|---|
-| RC6 (D36) engineering | DONE — gate PASS 27/27 on cms-dev preview |
-| Migration 0015 | Applied on **dev** only; production pending approval |
-| Google login + signup | DONE (additive; email/password unchanged) |
-| Previous Papers | Presentation only, fail-closed (no list, metadata or file) |
-| Mock series / sections | Out of scope (D36-4) |
-| Practice progress | Out of scope (D36-4) |
-| Question content | **CLIENT QUESTION CONTENT NOT SUPPLIED / NOT AVAILABLE IN PROVIDED PACKAGE** |
-| Razorpay | **ENGINEERING READY — PROVIDER APPROVAL PENDING** |
+| Production live (RC6.2) | **PASS** — public smoke 51/51, browser smoke, Google OAuth 6/6, security checks (CSP unchanged, site JS `max-age=0`, private PDFs, anonymous admin 401) |
+| Owner CMS | **PASS** — 28 AAI resources, all MCQ_PDF + draft; Announcements tab; new fields |
+| Student/owner authorization | **PASS** — student 403 / owner 200 on admin + announcements |
+| Email/password auth + sign-up | **PASS** — sign-up 200, verification enforced |
+| Google OAuth | **PASS** — production client and callback |
+| D20 single session | **PASS** — claim 200 for student and owner |
+| D32 cold-start reliability | **PASS** — measured on a suspended production DB (200 in 3.9 s; limiter timeout 5 s, RC6.1) |
+| AAI classification (D36-7) | **PASS** — 28 chapter-wise MCQ e-books (MCQ_PDF), private/draft; Topic 4 "Auditing + Overheads" |
+| Public counts | **PASS** — published rows only; drafts never counted or named |
+| "130+ Previous Papers" claim | **PASS** — not shown, artwork not delivered (original kept) |
+| Previous Papers | Separate category, fail-closed, 0 in production |
+| Migrations 0015, 0016 | **PASS** — guarded apply, verified against reference |
+| Backup / restore | **PASS** — encrypted, restore-verified before each production change |
+| Razorpay | **ENGINEERING READY — PROVIDER APPROVAL PENDING** (no live credentials; checkout fails safely) |
 | Phone OTP | UI hidden while SMS is unavailable (client exception) |
-| CMS acceptance screenshots 02–06 | Waiting for the owner's manual captures |
-| High-concurrency load test | NOT RUN — waiting for confirmation that Cloudflare Workers Paid is active; no PASS claimed |
+| Question content | **CLIENT QUESTION CONTENT NOT SUPPLIED / NOT AVAILABLE IN PROVIDED PACKAGE** |
+| 4k–5k load test | **NOT RUN** — waiting for "WORKERS PAID ACTIVE"; no PASS claimed |
+| Test accounts in production | `financepsuguide+rc6diag1@gmail.com`, `financepsuguide+rc61cold1@gmail.com` (unverified) and the operator's sign-up check account — kept, not deleted |
 
 ## Fees
 
