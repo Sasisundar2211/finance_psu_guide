@@ -1,0 +1,1 @@
+{"token":null,"user":{"name":"rc6diag1","email":"financepsuguide+rc6diag1@gmail.com","emailVerified":false,"image":null,"createdAt":"2026-10-08T07:51:56.446Z","updatedAt":"2026-10-08T07:51:56.446Z","role":"user","banned":false,"banReason":null,"banExpires":null,"id":"a8a8e6b7-a161-471a-8578-99d529d6ef47"}}
