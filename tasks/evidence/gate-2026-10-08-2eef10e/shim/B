@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+out=$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1:]))' "$@" | curl -s -w '\n%{http_code}' --data-binary @- http://127.0.0.1:8798/)
+code=${out##*$'\n'}; body=${out%$'\n'*}
+printf '%s\n' "$body"; [ "$code" = 200 ] || exit 1
