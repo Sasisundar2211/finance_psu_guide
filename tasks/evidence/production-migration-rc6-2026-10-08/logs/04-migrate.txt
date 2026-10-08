@@ -1,0 +1,6 @@
+target: project tiny-mode-61261264 endpoint ep-odd-hill-azmr9yq0 branch production (default)
+backup precondition OK: production-tiny-mode-61261264-20261008T015041-pre-0015.dump.enc (sha256 f74acecdaa41…, restore verified)
++ 0015_announcements_public_metadata.sql (pending)
+Type exactly `APPLY 1 TO tiny-mode-61261264` to apply: + 0015_announcements_public_metadata.sql applied
+ledger verified: 14/14
+Data API schema cache refresh requested (production/neondb)

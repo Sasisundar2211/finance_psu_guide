@@ -1,0 +1,10 @@
+[browse] Starting server...
+strip hidden: true
+dynamic sections shown: home-courses
+popular course cards: AAI Finance Course Bundle
+AAI card text: AAI AAI Finance Course Bundle 30 topics Pricing to be announced View details
+papers teaser links: 0
+course card text: AAI AAI Finance Course Bundle 30 topics Pricing to be announced View details
+anonymous /admin/ lands on: /accounts/login/
+375px no horizontal scroll: true
+script errors: 0

@@ -1,0 +1,16 @@
+read only: on
+course: 'AAI Finance Course Bundle' status=published
+chapters: 30
+assets: kind=STUDY_PDF state=draft n=28
+PAPER_PDF assets: 0
+cms.practice_questions: 0
+cms.mock_tests: 0
+cms.mock_questions: 0
+cms.blog_posts: 0
+cms.announcements: 0
+cms.orders: 0
+cms.entitlements: 0
+count changed: cms.announcements None -> 0
+count changed: psu_meta.applied_migrations 13 -> 14
+tables compared: 40
+ASSET fdcf8ab8-c429-4323-bbd6-ca5bf42b8bbc
