@@ -73,8 +73,8 @@ Evidence (this session, 2026-10-08, branch `release/final-green-sprint`):
 | Secret scan | PASS | gitleaks 8.28.0 over tracked files and all history: 0 real secrets; 4 matches are dummy test fixtures (`tests/payment_support.py`, `tests/test_auth.py`, `serverless/scripts/measure-quota.mjs`, `serverless/scripts/verify_0014_dev.py`) |
 | Handover bundle | PASS | Full-history bundle of this commit; its SHA-256 travels beside the bundle in `finance_psu_guide.bundle.sha256` (a file inside the bundle cannot hold the bundle's own hash) |
 
-## Not in this repository
+## RC6.2 hosted evidence
 
-The RC6.2 hosted owner-CMS evidence and the signed-in smoke 14/14 were produced on the owner's machine and are
-not in any pushed ref. They are not reproduced or restated here. Action: commit that evidence folder from the
-machine that holds it.
+The owner's read-only CMS check and operator-reported signed-in smoke 14/14 for RC6.2 (`a4fa24d`, deployment
+`e53f4249`) are now committed in `tasks/evidence/production-rc6.2-2026-10-08/`, including
+`logs/16-operator-signed-in-checks.md`. The final release branch still needs its own gate and deployment checks.
