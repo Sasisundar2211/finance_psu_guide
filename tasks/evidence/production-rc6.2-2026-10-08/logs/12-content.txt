@@ -1,0 +1,24 @@
+read only: on
+course: 'AAI Finance Course Bundle' status=published
+chapters: 30
+assets: kind=MCQ_PDF state=draft n=28
+PAPER_PDF assets: 0
+cms.practice_questions: 0
+cms.mock_tests: 0
+cms.mock_questions: 0
+cms.blog_posts: 0
+cms.announcements: 0
+cms.orders: 0
+cms.entitlements: 0
+count changed: app_private.auth_email_budget 1 -> 2
+count changed: app_private.auth_throttle 3 -> 5
+count changed: app_private.superseded_nonces 18 -> 20
+count changed: cms.announcements None -> 0
+count changed: cms.audit 62 -> 91
+count changed: neon_auth.account 3 -> 5
+count changed: neon_auth.session 2 -> 0
+count changed: neon_auth.user 3 -> 5
+count changed: neon_auth.verification 15 -> 19
+count changed: psu_meta.applied_migrations 13 -> 15
+tables compared: 40
+ASSET fdcf8ab8-c429-4323-bbd6-ca5bf42b8bbc

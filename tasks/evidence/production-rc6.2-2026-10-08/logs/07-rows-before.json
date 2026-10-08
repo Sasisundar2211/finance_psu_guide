@@ -1,0 +1,444 @@
+{
+ "assets": {
+  "fdcf8ab8-c429-4323-bbd6-ca5bf42b8bbc": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "8840f5e7-b57d-497f-87d3-8d0bce6d7a58",
+   "Topic 3 \u2014 Income Tax",
+   "80b632ef-4cdd-43e9-b7e2-4c508071a738"
+  ],
+  "23281bc9-6711-42de-bb9f-b146a6a9ceba": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "9d2e3f48-1bbc-4463-a3d5-e7ab9db5614a",
+   "Topic 4 \u2014 Auditing",
+   "eed64f04-65bb-4986-a878-0651fbc9a2f9"
+  ],
+  "b027ff02-70d7-4aa0-92d5-93992d233c1e": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "37555672-d781-492d-93dc-48c17a6a6121",
+   "Topic 4 \u2014 Overheads",
+   "eed64f04-65bb-4986-a878-0651fbc9a2f9"
+  ],
+  "d21ac745-29d3-43e7-906d-02dd626bc9a5": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "67fb380a-eeb8-42bf-bedb-71474ebefc78",
+   "Topic 5 \u2014 Companies Act \u2014 Auditor",
+   "edb13d01-7722-4790-83f1-8e54f8817219"
+  ],
+  "6f0560e7-dfab-4ae5-b99a-b5570035ba27": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "c11e4c17-10c5-475f-b915-0a2547374209",
+   "Topic 6 \u2014 Cost Accounting \u2014 Overheads",
+   "6794e0dd-653f-43fa-acae-db3411cc015b"
+  ],
+  "bf905fa2-1064-4502-bd0c-e8f5748aebb4": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "bcd424b9-9b0b-4c50-a78c-e821f860faf8",
+   "Topic 7 \u2014 Standard Costing / Variance",
+   "5283a02b-bb60-4433-8dc3-9cee41cb3d28"
+  ],
+  "6d29bb87-a8d8-4fcc-ab81-e6a7623c9358": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "6c7df829-cebd-4f61-becb-b565ff819588",
+   "Topic 8 \u2014 Marginal Costing",
+   "6cabf75f-01ea-4534-8b43-bf1a725f0a0b"
+  ],
+  "3925d8c4-e04e-45bb-9804-c7e86beb4ae5": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "91f9e704-7b7e-4b45-b8ec-edbeb65071b0",
+   "Topic 9 \u2014 BRS",
+   "60f81af6-6d4d-4c94-b4f7-db90009088f2"
+  ],
+  "a1b08243-686a-4c9a-9feb-7eab908b4545": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "69dc8015-dba1-4f2d-b92a-5aa83f6b8e40",
+   "Topic 11 \u2014 Branch Accounting",
+   "f6d11b71-e177-4648-84f7-613e1a24bc93"
+  ],
+  "b7be74f7-d845-4144-951e-4676fe4ccbcb": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "a66fd975-0bdf-45c9-8574-2af005d4d0c3",
+   "Topic 12 \u2014 Sectional Balancing / Self Balancing",
+   "92267de8-e0e3-4dac-9a81-e2785c1fbd51"
+  ],
+  "8cd28378-3ad6-4c56-b7c1-9a7c681adc84": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "d6772839-aadd-46e9-ab39-9fecbf400c76",
+   "Topic 13 \u2014 Accounting Principles / Concepts",
+   "e03accc7-904a-4749-9bec-62a4774facc2"
+  ],
+  "78ae408a-b31a-4a52-9f38-c572a1c81c5a": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "5b20ee61-dda1-4b81-b84e-8e7456541a90",
+   "Topic 14 \u2014 Capital vs Revenue Expenditure",
+   "fb81c234-7ee3-44e6-95be-3ddbac7f6267"
+  ],
+  "2c430b85-891a-45d3-953f-8115df509d8c": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "52f6dc0e-b331-40ad-85bc-8bac1c5d96c5",
+   "Topic 15 \u2014 Final Accounts",
+   "0cef9471-235f-4f37-839b-c51268fa05fc"
+  ],
+  "f4a86b7a-1c69-4911-9cd3-bc08e24cf0b9": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "82142a27-aed6-48c5-917e-2df7ddf716fe",
+   "Topic 16 \u2014 Non-Profit Organisation",
+   "949de2da-5b10-42e9-a017-f3ffa9b5d0dd"
+  ],
+  "8b7f9f71-2a7a-49c4-b7c4-4bc87fc8be62": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "be4ad11e-af1c-48eb-a655-27472c0a2bb5",
+   "Topic 17 \u2014 Bills of Exchange",
+   "daafdd7a-2c3b-4f6f-b5c5-dd8d01d35455"
+  ],
+  "6e999b05-90ce-4e71-8f32-dbc622b2bb86": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "24aea5b6-09aa-4630-983f-b03eb6175f9c",
+   "Topic 18 \u2014 Financial Ratios",
+   "90441366-aa81-4c7c-a61e-0ef3979420e5"
+  ],
+  "32dc5a57-4c4f-4c8b-8a80-423454bc536e": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "c7352f2c-a91f-4232-aaf1-84f5cd3766df",
+   "Topic 19 \u2014 Cash Flow / Fund Flow",
+   "4d2400a6-7429-4756-90cf-cbd05731ddbf"
+  ],
+  "2616cfbe-7005-417f-99d4-5ed525f22095": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "97083d8e-90b0-4b82-a72b-683afe793daf",
+   "Topic 20 \u2014 Financial Management",
+   "7e0f3d9e-7dcc-455c-9ad2-3089b237f2ad"
+  ],
+  "08797e0a-cbe0-4a8b-a98c-96b39cb62362": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "6095b7aa-11e5-48d8-9c5b-d9cf2a6ef9ab",
+   "Topic 21 \u2014 Material Cost",
+   "39356a8e-b24a-4310-a45c-96217c46160a"
+  ],
+  "6ada503a-dc57-48f8-bec3-54107f66fa1c": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "750094ba-028d-47e6-bdab-e697d5329189",
+   "Topic 22 \u2014 Labour Cost",
+   "80a1a185-d9d4-4119-8ffc-752c10dbe801"
+  ],
+  "454176dd-2545-48a3-8cf3-e48b3e69a366": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "58ab576a-cf59-4ac9-b9b1-32a9815aa837",
+   "Topic 23 \u2014 Cost Accounting Standards",
+   "23b7685f-c1ac-49d8-9906-c3538866d20d"
+  ],
+  "2d732c4d-4b32-497f-9384-8fca66cfa881": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "c75e69ce-e9cf-4cd8-be06-e213f2cf2d36",
+   "Topic 24 \u2014 Companies Act \u2014 Share Capital / Prospectus",
+   "166df3ff-61b6-4a76-bc11-9559fa5ad612"
+  ],
+  "45cda311-d435-4b7c-84ce-01efc5d5434a": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "c0730cb7-b2e5-48a0-a5e7-06b98665f0ad",
+   "Topic 25 \u2014 Sale of Goods Act",
+   "6f3c6134-69c2-4d38-8dc6-694cbec16e9f"
+  ],
+  "732d4dca-a255-496f-8265-ed7e19f34661": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "62e23eb8-25ef-4e14-afa1-21668748a9d5",
+   "Topic 26 \u2014 Payment of Bonus Act",
+   "61581a7d-4c1a-4a12-ae87-bce207788b1c"
+  ],
+  "6bd70ffd-3c26-4ac0-85c3-138ed7d90331": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "fb2773c1-eb94-46ed-8f60-232ab24acaa0",
+   "Topic 27 \u2014 Payment of Wages Act",
+   "b4015c3d-fd01-4071-8346-4601a27a8f71"
+  ],
+  "c96932a8-78f5-4edb-9d51-0057a918fd1d": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "4226cfdd-f2e4-481a-bba4-9a5ce17b6c10",
+   "Topic 28 \u2014 Information Technology Act",
+   "c49181ef-6915-4a67-9ad4-c7b391ad1d1d"
+  ],
+  "640723b9-1b67-4003-95db-e722e5988788": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "e1132979-bdca-443c-9955-813956413985",
+   "Topic 29 \u2014 Computer / MS Office",
+   "51025a2f-f82b-418a-8a22-c9484946aca3"
+  ],
+  "316ec802-4ec0-4b21-a6de-ac2fc1e15d8e": [
+   "STUDY_PDF",
+   "draft",
+   "entitled",
+   "pending",
+   false,
+   1,
+   "ce356e02-5f7c-4a1f-a658-7a50403c3f48",
+   "Topic 30 \u2014 Deferred Revenue Expenditure",
+   "84fa4ee3-3128-4999-8ce9-f58bfd5f92fe"
+  ]
+ },
+ "chapters": {
+  "04f52b29-a71a-44c1-8d96-2fa6e2f1b72c": [
+   "Topic 1 \u2014 Not specified",
+   ""
+  ],
+  "b226b45d-6d0a-4514-a441-50a7dc1068ef": [
+   "Topic 2 \u2014 Not specified",
+   ""
+  ],
+  "80b632ef-4cdd-43e9-b7e2-4c508071a738": [
+   "Topic 3 \u2014 Income Tax",
+   ""
+  ],
+  "eed64f04-65bb-4986-a878-0651fbc9a2f9": [
+   "Topic 4",
+   ""
+  ],
+  "edb13d01-7722-4790-83f1-8e54f8817219": [
+   "Topic 5 \u2014 Companies Act \u2014 Auditor",
+   ""
+  ],
+  "6794e0dd-653f-43fa-acae-db3411cc015b": [
+   "Topic 6 \u2014 Cost Accounting \u2014 Overheads",
+   ""
+  ],
+  "5283a02b-bb60-4433-8dc3-9cee41cb3d28": [
+   "Topic 7 \u2014 Standard Costing / Variance",
+   ""
+  ],
+  "6cabf75f-01ea-4534-8b43-bf1a725f0a0b": [
+   "Topic 8 \u2014 Marginal Costing",
+   ""
+  ],
+  "60f81af6-6d4d-4c94-b4f7-db90009088f2": [
+   "Topic 9 \u2014 BRS",
+   ""
+  ],
+  "dd63af0d-ff24-47ea-90db-5137c8b89358": [
+   "Topic 10 \u2014 Not specified",
+   ""
+  ],
+  "f6d11b71-e177-4648-84f7-613e1a24bc93": [
+   "Topic 11 \u2014 Branch Accounting",
+   ""
+  ],
+  "92267de8-e0e3-4dac-9a81-e2785c1fbd51": [
+   "Topic 12 \u2014 Sectional Balancing / Self Balancing",
+   ""
+  ],
+  "e03accc7-904a-4749-9bec-62a4774facc2": [
+   "Topic 13 \u2014 Accounting Principles / Concepts",
+   ""
+  ],
+  "fb81c234-7ee3-44e6-95be-3ddbac7f6267": [
+   "Topic 14 \u2014 Capital vs Revenue Expenditure",
+   ""
+  ],
+  "0cef9471-235f-4f37-839b-c51268fa05fc": [
+   "Topic 15 \u2014 Final Accounts",
+   ""
+  ],
+  "949de2da-5b10-42e9-a017-f3ffa9b5d0dd": [
+   "Topic 16 \u2014 Non-Profit Organisation",
+   ""
+  ],
+  "daafdd7a-2c3b-4f6f-b5c5-dd8d01d35455": [
+   "Topic 17 \u2014 Bills of Exchange",
+   ""
+  ],
+  "90441366-aa81-4c7c-a61e-0ef3979420e5": [
+   "Topic 18 \u2014 Financial Ratios",
+   ""
+  ],
+  "4d2400a6-7429-4756-90cf-cbd05731ddbf": [
+   "Topic 19 \u2014 Cash Flow / Fund Flow",
+   ""
+  ],
+  "7e0f3d9e-7dcc-455c-9ad2-3089b237f2ad": [
+   "Topic 20 \u2014 Financial Management",
+   ""
+  ],
+  "39356a8e-b24a-4310-a45c-96217c46160a": [
+   "Topic 21 \u2014 Material Cost",
+   ""
+  ],
+  "80a1a185-d9d4-4119-8ffc-752c10dbe801": [
+   "Topic 22 \u2014 Labour Cost",
+   ""
+  ],
+  "23b7685f-c1ac-49d8-9906-c3538866d20d": [
+   "Topic 23 \u2014 Cost Accounting Standards",
+   ""
+  ],
+  "166df3ff-61b6-4a76-bc11-9559fa5ad612": [
+   "Topic 24 \u2014 Companies Act \u2014 Share Capital / Prospectus",
+   ""
+  ],
+  "6f3c6134-69c2-4d38-8dc6-694cbec16e9f": [
+   "Topic 25 \u2014 Sale of Goods Act",
+   ""
+  ],
+  "61581a7d-4c1a-4a12-ae87-bce207788b1c": [
+   "Topic 26 \u2014 Payment of Bonus Act",
+   ""
+  ],
+  "b4015c3d-fd01-4071-8346-4601a27a8f71": [
+   "Topic 27 \u2014 Payment of Wages Act",
+   ""
+  ],
+  "c49181ef-6915-4a67-9ad4-c7b391ad1d1d": [
+   "Topic 28 \u2014 Information Technology Act",
+   ""
+  ],
+  "51025a2f-f82b-418a-8a22-c9484946aca3": [
+   "Topic 29 \u2014 Computer / MS Office",
+   ""
+  ],
+  "84fa4ee3-3128-4999-8ce9-f58bfd5f92fe": [
+   "Topic 30 \u2014 Deferred Revenue Expenditure",
+   ""
+  ]
+ },
+ "courses": {
+  "e2977c3e-f6ea-4694-bed9-c86a437d1a97": [
+   "AAI Finance Course Bundle",
+   "published"
+  ]
+ },
+ "price_plans": [],
+ "mock_price_plans": [],
+ "orders": [],
+ "entitlements": []
+}

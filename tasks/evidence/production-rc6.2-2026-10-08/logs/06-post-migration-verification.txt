@@ -1,0 +1,19 @@
+PASS production session is READ ONLY
+PASS ledger has exactly 15 rows — 15 rows, 15 files
+PASS 0016 recorded exactly once
+PASS every ledger digest equals the RC6.2 file digest
+PASS cms.announcements exists with RLS enabled
+PASS optional column cms.blog_posts.category (nullable)
+PASS optional column cms.price_plans.original_price_paise (nullable)
+PASS optional column cms.mock_price_plans.original_price_paise (nullable)
+PASS optional column cms.mock_tests.exam_pattern (nullable)
+PASS optional column cms.mock_tests.highlights (nullable)
+PASS tables identical to the RC6.2 reference (30) — only in production: []; only in reference: []
+PASS functions identical to the RC6.2 reference (166) — only in production: []; only in reference: []
+PASS policies identical to the RC6.2 reference (1) — only in production: []; only in reference: []
+PASS views identical to the RC6.2 reference (1) — only in production: []; only in reference: []
+PASS function_grants identical to the RC6.2 reference (116) — only in production: []; only in reference: []
+PASS table_grants identical to the RC6.2 reference (0) — only in production: []; only in reference: []
+PASS RLS enabled on every app table (30 outside the ledger)
+PASS row counts: 40 pre-existing tables unchanged; ledger +1 — {}
+RESULT: PASS

@@ -1,0 +1,7 @@
+PASS sign-in/social returns the production Neon Auth init URL — ep-odd-hill-azmr9yq0.neonauth.c-3.ap-southeast-1.aws.neon.tech
+PASS init redirects to accounts.google.com — https://accounts.google.com/o/oauth2/v2/auth
+PASS Google redirect_uri = production Neon Auth callback — https://ep-odd-hill-azmr9yq0.neonauth.c-3.ap-southeast-1.aws.neon.tech/neondb/auth/callback/google
+PASS Google client_id = the production client (not the dev client) — 991285154441-5u1pn1q3s8k1euimuars9r1msh0i2u5e.apps.googleusercontent.com
+PASS Google scopes identity-only (non-empty) — email profile openid
+PASS authorization-code flow with state + PKCE
+GOOGLE CHECKS: PASS (6/6)

@@ -1,0 +1,38 @@
+ok   catalogue lists published courses only
+ok   catalogue shows the DB price and validity
+ok   course detail title
+ok   outline: subject → chapter
+ok   included mock tests listed
+ok   enrolled student: Continue Learning
+ok   unpublished course detail is not available
+ok   library follows the course outline (chapter listed)
+ok   Study material row listed
+ok   practice link per chapter
+ok   chapters outside the course are not listed
+ok   practice page for an entitled chapter
+ok   wrong answer: immediate feedback with the right option
+ok   explanation shown after answering
+ok   tally
+ok   not-entitled chapter refused
+ok   both published mocks listed
+ok   standalone price from the DB
+ok   not entitled: no Start button
+ok   not entitled: says so honestly
+ok   start opens the attempt page
+ok   two questions shown
+ok   countdown running
+ok   answer survives a reload (IndexedDB copy)
+ok   leaving the page sent a server checkpoint (D21 keepalive)
+ok   submitted: scored by the server rules (+2, −0.5)
+ok   solutions shown when the rule allows
+ok   attempt limit shown; no new start
+ok   time up: the page submitted by itself
+ok   finalized by the server at the deadline
+ok   blog lists published posts only
+ok   post body in paragraphs
+ok   unpublished post is not available
+ok   My Mock Tests: course-linked + standalone
+ok   My Courses links to the course library
+ok   dashboard: My Mock Tests panel
+ok   no script errors
+student pages: all checks passed

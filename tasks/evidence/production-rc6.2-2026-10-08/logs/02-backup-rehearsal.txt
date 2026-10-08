@@ -1,0 +1,21 @@
+[15:00:40] 1 guard: neon_prod identify (production target only)
+   target: project tiny-mode-61261264 endpoint ep-odd-hill-azmr9yq0 branch production (default)
+[15:00:43] 2 dump (read-only session, custom format, no owner, no acl)
+pg_dump (PostgreSQL) 18.6
+   dump bytes: 341086; TOC entries: 414; tables: 40
+   source rows per table: app_private.auth_device_epoch=0 app_private.auth_email_budget=2 app_private.auth_throttle=5 app_private.auth_throttle_shard=16 app_private.superseded_nonces=20 cms.announcements=0 cms.asset_objects=28 cms.assets=28 cms.audit=62 cms.blog_posts=0 cms.chapters=30 cms.course_assets=0 cms.course_mocks=0 cms.course_subjects=1 cms.courses=1 cms.entitlements=0 cms.images=0 cms.mock_attempts=0 cms.mock_entitlements=0 cms.mock_price_plans=0 cms.mock_questions=0 cms.mock_tests=0 cms.orders=0 cms.owners=1 cms.paper_metadata=0 cms.payment_anomalies=0 cms.practice_questions=0 cms.price_plans=0 cms.subjects=1 neon_auth.account=5 neon_auth.invitation=0 neon_auth.jwks=1 neon_auth.member=0 neon_auth.organization=0 neon_auth.project_config=1 neon_auth.session=0 neon_auth.user=5 neon_auth.verification=19 psu_meta.applied_migrations=14 public.profiles=3 
+[15:01:22] 3 encrypt, wrong passphrase refused, decrypt round-trip, remove plaintext
+   wrong passphrase: refused
+   decrypted sha256 matches the dump; encrypted sha256 1aeef3f178cf…
+[15:01:22] 4 restore into a NEW disposable PostgreSQL 18 (psu-prod-rehearsal-1791451840, 127.0.0.1:55434)
+   restored; excluded TOC entries: 2
+[15:01:28] 5 verify the restored copy
+   40 tables: row counts and content digests identical
+[15:01:29] 6 rehearsal on the COPY only: the REAL RC6.2 neon_prod.py + reclassify (rehearse_prod_tool_rc62.py)
+   0016 (tool): applied 1, ledger 15/15, rerun pending 0
+   reclassify (script): 28 assets -> MCQ_PDF, 1 chapter renamed, 29 audit rows; kinds now {'MCQ_PDF': 28}; states {'draft': 28}
+   row counts: only psu_meta.applied_migrations +1 and cms.audit +29 changed across 40 tables
+[15:01:30] 7 manifest (restore verified by steps 4–5)
+   manifest: E:/DevData/finance-psu-backups/production/production-tiny-mode-61261264-20261008T150043-pre-0016.manifest.json
+   backup:   E:/DevData/finance-psu-backups/production/production-tiny-mode-61261264-20261008T150043-pre-0016.dump.enc
+   restore verified: yes; copy migration rehearsal: PASS
