@@ -48,3 +48,8 @@
 ## 2026-10-01 — The mock UI server hid a router defect
 - **What happened:** all owner-tab browser tests passed against `test/ui-mock/server.mjs`, but the real router read every array as `[body, status]`, so student search broke on cms-dev.
 - **Rule:** a UI slice is not done until one hosted run goes through the real Worker router; give list endpoints a 0/1/2-row router test.
+
+## 2026-10-08 — A Razorpay stub without `.on()` hid the payment.failed wiring
+- **What happened:** 95f6a01 added `rzp.on("payment.failed", …)`. vitest stayed 812/812, but the checkout browser suite stubs `window.Razorpay` with only `open()`, so the page threw before opening checkout (check 3 of 37). The real SDK has `.on()`; only the full browser gate caught it.
+- **Rule:** when page code starts using a new method of a third-party object, extend every stub of that object in the same commit (same rule as 2026-09-29: fakes model the real API surface).
+- **Rule:** a new Worker route the page calls needs a matching ui-mock route that mirrors the Worker's status codes (422 for malformed input), or the browser suite never exercises it.

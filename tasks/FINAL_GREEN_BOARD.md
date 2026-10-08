@@ -66,7 +66,7 @@ Evidence (this session, 2026-10-08, branch `release/final-green-sprint`):
 | Razorpay TEST payment on hosted | READY | Action: owner runs one test purchase on the deployed site with the rotated test keys stored as Pages secrets |
 | Razorpay LIVE | READY | Action: owner generates LIVE key id/secret and a separate live webhook secret in the Razorpay Dashboard and stores them as production Pages secrets with `RAZORPAY_ALLOW_LIVE=true` |
 | 4k–5k load test | READY | Tooling ready (`serverless/loadtest/`), baseline PASS (row 25). Action: owner confirms Workers Paid in Cloudflare Dashboard → Workers & Pages → Plans, then the staged 250→5000 run |
-| Backup / restore | PASS | Encrypted backups + rehearsals (row 23); production first run per runbook |
+| Backup / restore | PASS | Production: encrypted production backup + restore verification, 40 tables identical (RC6.2 promotion evidence, reported by the owner; the files live on the owner machine and are not yet committed). Dev: encrypted backups + rehearsals (row 23) |
 | Security | PASS | Secret scan below; owner gate tests on every admin route; RLS/grant SQL tests |
 | GitHub | PASS | Private repo `Sasisundar2211/finance_psu_guide`: `main` = `a4fa24d` = RC6.2 |
 | Tags | PASS | rc6 → `49f2c97`, rc6.1 → `ce48fa8`, rc6.2 → `a4fa24d` (local and remote tag objects identical) |

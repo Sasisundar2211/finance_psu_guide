@@ -175,6 +175,12 @@ createServer(async (req, res) => {
       const out = student.createOrder(await body(req), db, mode);
       return send(res, out.status, out.body);
     }
+    // D37-3 fake of POST /api/checkout/verify-payment: "valid-ui-mock" is the only good signature; grants nothing.
+    if (url.pathname === '/api/checkout/verify-payment' && req.method === 'POST') {
+      const v = await body(req);  // like the Worker: malformed ids → 422 (the page then waits for the server)
+      if (!/^order_\w+$/.test(v.razorpayOrderId || '') || !/^pay_\w+$/.test(v.razorpayPaymentId || '')) return send(res, 422, { error: 'INVALID_INPUT' });
+      return send(res, 200, { signatureValid: v.razorpaySignature === 'valid-ui-mock' });
+    }
     if (url.pathname === '/__mock/pay') return send(res, 200, { paid: student.pay(url.searchParams.get('order'), db, () => new Date().toISOString()) });
     if (url.pathname === '/__mock/short-attempts') { db.durationOverrideSeconds = Number(url.searchParams.get('seconds') || 20); return send(res, 200, { ok: true }); }
     if (url.pathname.startsWith('/api/auth/')) return send(res, 200, mode.role === 'none' ? null : { user: { id: 'u', email: 'owner@example.com', name: 'Owner' } });

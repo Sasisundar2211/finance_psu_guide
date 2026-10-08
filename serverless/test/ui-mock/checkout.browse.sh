@@ -13,7 +13,7 @@ id() { python -c "import json,sys; print(json.load(sys.stdin)['id'])"; }
 st() { curl -s "$M/__mock/state" | python -c "import json,sys; d=json.load(sys.stdin); $1"; }
 open() { $B goto about:blank >/dev/null; $B goto "$M$1" >/dev/null; sleep "${2:-2}"; }
 stub() { $B js "window.__sent=[]; const f=window.fetch; window.fetch=(u,i)=>{ if(String(u).includes('/api/checkout/')) window.__sent.push(i&&i.body); return f(u,i); };
-  window.Razorpay=function(o){ this.open=()=>{ window.__rzp=o; }; }; 1" >/dev/null; }
+  window.__rzpOn={}; window.Razorpay=function(o){ this.open=()=>{ window.__rzp=o; }; this.on=(e,f)=>{ window.__rzpOn[e]=f; }; }; 1" >/dev/null; }
 box() { $B js "document.querySelector('[data-checkout-status]').textContent"; }
 btns() { $B js "[...document.querySelectorAll('tr[data-plan-id] button')].map(b=>b.textContent).join()"; }
 starts() { $B js "[...document.querySelectorAll('#mock button')].filter(b=>/^Start /.test(b.textContent)).length"; }
@@ -41,8 +41,13 @@ $B click "xpath=//tr[@data-plan-id='$PLAN']//button[normalize-space()='Buy']" >/
 check "$($B js "JSON.stringify(JSON.parse(window.__sent[0]))")" "{\"targetType\":\"course\",\"planId\":\"$PLAN\"}" "the browser sends the plan only (no amount)"
 check "$($B js "[window.__rzp.amount, window.__rzp.currency, window.__rzp.key, /^order_MOCK/.test(window.__rzp.order_id)].join('|')")" "49900|INR|rzp_test_UIMOCK|true" "checkout opened with the server's order, amount and test key"
 RZ=$($B js "window.__rzp.order_id")
-$B js "window.__rzp.handler({razorpay_payment_id:'pay_FROM_BROWSER', razorpay_signature:'forged'}); 1" >/dev/null; sleep 7
-check "$(box)" "Payment submitted. Confirming with the server — this usually takes a few seconds…" "checkout success alone: still confirming"
+check "$($B js "typeof window.__rzpOn['payment.failed']")" "function" "payment.failed handler registered"
+$B js "window.__rzp.handler({razorpay_order_id:'$RZ', razorpay_payment_id:'pay_FROM_BROWSER', razorpay_signature:'forged'}); 1" >/dev/null; sleep 3
+check "$(box)" "This payment response could not be verified. If money was deducted, your access will appear automatically once Razorpay confirms the payment." "forged callback signature: refused on the page"
+check "$($B js "JSON.parse(window.__sent[1]).razorpaySignature")" "forged" "callback sent to verify-payment"
+check "$(st "print(d['students'][0]['access'])")" "[]" "forged callback: no access"
+$B js "window.__rzp.handler({razorpay_order_id:'$RZ', razorpay_payment_id:'pay_FROM_BROWSER', razorpay_signature:'valid-ui-mock'}); 1" >/dev/null; sleep 7
+check "$(box)" "Payment submitted. Confirming with the server — this usually takes a few seconds…" "valid callback signature alone: still confirming"
 check "$(st "print(d['students'][0]['access'])")" "[]" "no access before the verified webhook"
 curl -s "$M/__mock/pay?order=$RZ" >/dev/null; sleep 5
 check "$($B js "document.querySelector('[data-checkout-status]').dataset.confirmed")" "true" "verified webhook → confirmed on the page"
@@ -72,6 +77,11 @@ $B click "xpath=//tr[@data-plan-id='$MPLAN']//button[normalize-space()='Buy']" >
 $B js "window.__rzp.modal.ondismiss(); 1" >/dev/null
 check "$(box)" "Payment was not completed. You can try again." "dismissed checkout: honest message"
 check "$($B js "document.querySelector('tr[data-plan-id] button').disabled")" "false" "dismissed checkout: Buy enabled again"
+$B click "xpath=//tr[@data-plan-id='$MPLAN']//button[normalize-space()='Buy']" >/dev/null; sleep 2
+$B js "window.__rzpOn['payment.failed']({error:{description:'Card declined by the test bank.'}}); 1" >/dev/null
+check "$(box)" "Payment failed. Card declined by the test bank. You can try again." "payment.failed: message with the provider reason"
+check "$($B js "document.querySelector('tr[data-plan-id] button').disabled")" "false" "payment.failed: Buy enabled again"
+check "$(st "print(len([x for x in d.get('mockGrants', []) if x['mockId']=='$MK']))")" "0" "payment.failed: nothing granted"
 $B click "xpath=//tr[@data-plan-id='$MPLAN']//button[normalize-space()='Buy']" >/dev/null; sleep 2
 check "$($B js "window.__rzp.amount")" "9900" "standalone mock: the server's price"
 RZ2=$($B js "window.__rzp.order_id")
