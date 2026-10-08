@@ -108,12 +108,16 @@
     if (first.length <= max) return first;
     return `${first.slice(0, first.lastIndexOf(" ", max) > 60 ? first.lastIndexOf(" ", max) : max)}…`;
   }
-  // "12 study PDFs · 300 practice MCQs · 2 mock tests" — counts the server computed from published rows.
+  // Content categories, in this order, each counted by the server from PUBLISHED rows only (0016; drafts never
+  // appear). notesPdfs falls back to studyPdfs for a pre-0016 catalogue. A category with no rows is not shown.
+  const categories = (k) => [
+    [k.mcqPdfs, "chapter-wise MCQ e-book"], [k.practiceQuestions, "practice MCQ"],
+    [k.notesPdfs ?? k.studyPdfs, "study material / notes PDF", "study materials / notes PDFs"],
+    [k.mocks, "mock test"], [k.previousPapers, "previous paper"],
+  ].filter(([n]) => n > 0);
+  // "28 chapter-wise MCQ e-books · 2 mock tests"; nothing published yet → "30 topics".
   function contentLine(k) {
-    const parts = [];
-    if (k.studyPdfs) parts.push(plural(k.studyPdfs, "study PDF"));
-    if (k.practiceQuestions) parts.push(plural(k.practiceQuestions, "practice MCQ"));
-    if (k.mocks) parts.push(plural(k.mocks, "mock test"));
+    const parts = categories(k).map(([n, one, many]) => plural(n, one, many));
     if (!parts.length && k.chapters) parts.push(plural(k.chapters, "topic"));
     return parts.join(" · ");
   }
@@ -447,10 +451,11 @@
       summary.dataset.summary = "";
       summary.append(el("h2", "", "What's included"));
       const facts = el("ul", "list-unstyled row row-cols-2 row-cols-md-4 g-2 mb-0 included-facts");
-      for (const [n, label] of [[k.chapters, "topics"], [k.studyPdfs, "study PDFs"], [k.practiceQuestions, "practice MCQs"], [k.mocks, "mock tests"]]) {
+      for (const [n, one, many = `${one}s`] of [[k.chapters, "topic"], ...categories(k)]) {
         if (!n) continue;
         const li = el("li", "col");
-        li.append(el("span", "d-block fs-4 fw-semibold", n), el("span", "small text-body-secondary", label));
+        li.dataset.category = one;
+        li.append(el("span", "d-block fs-4 fw-semibold", n), el("span", "small text-body-secondary", n === 1 ? one : many));
         facts.append(li);
       }
       if (facts.children.length) summary.append(facts);
@@ -467,7 +472,9 @@
         const ul = el("ul", "mb-2");
         for (const ch of s.chapters || []) {
           const bits = [];
-          if (ch.resources) bits.push(plural(ch.resources, "material"));
+          const mcq = ch.mcqPdfs || 0;
+          if (mcq) bits.push(plural(mcq, "MCQ e-book"));
+          if (ch.resources > mcq) bits.push(plural(ch.resources - mcq, "study material"));
           if (ch.practiceQuestions) bits.push(plural(ch.practiceQuestions, "practice MCQ"));
           ul.append(el("li", "", `${ch.title}${bits.length ? ` (${bits.join(", ")})` : ""}`));
         }

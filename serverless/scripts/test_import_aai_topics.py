@@ -29,7 +29,7 @@ class AaiPlanTests(unittest.TestCase):
 
     def test_topic_4_holds_both_supplied_papers(self):
         _, title, files = self.plan[3]
-        self.assertEqual(title, "Topic 4")
+        self.assertEqual(title, "Topic 4 — Auditing + Overheads")
         self.assertEqual([t for _, t in files], ["Topic 4 — Auditing", "Topic 4 — Overheads"])
 
     def test_exactly_the_28_supplied_files_each_once(self):
@@ -128,7 +128,7 @@ class AaiImportRunTests(unittest.TestCase):
         self.assertEqual(cms.cat["courses"][0]["subjectIds"], [cms.cat["subjects"][0]["id"]])
         self.assertEqual(len(cms.cat["chapters"]), 30)
         self.assertEqual(len(cms.cat["assets"]), 28)
-        self.assertTrue(all(a["accessPolicy"] == "entitled" and a["kind"] == "STUDY_PDF" for a in cms.cat["assets"]))
+        self.assertTrue(all(a["accessPolicy"] == "entitled" and a["kind"] == "MCQ_PDF" for a in cms.cat["assets"]))
 
     def test_link_sends_json_content_type_like_the_owner_ui(self):
         cms = FakeCms()

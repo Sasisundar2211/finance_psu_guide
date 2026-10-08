@@ -5,7 +5,7 @@
 Branch guard, then one READ ONLY session. Exactly one course "AAI Finance Course Bundle" and one subject
 "AAI Topics 1–30", linked once; the subject has exactly the 30 chapters of import_aai_topics.plan() (Topics 1, 2,
 10 = "Not specified", Topic 4 = "Topic 4"), no other chapter; exactly 28 resources under them — one per supplied
-file, STUDY_PDF, access "entitled", nothing published, none archived — and each resource's current object has the
+file, STUDY_PDF (MCQ_PDF from RC6.2), access "entitled", nothing published, none archived — and each resource's current object has the
 SHA-256 and byte size of its supplied source file. Nothing extra anywhere in that subject. Exit 1 on any failure.
 """
 import argparse
@@ -65,7 +65,7 @@ def main():
         for n in (1, 2, 10):
             cid = by_title.get(f"Topic {n} — {aai.NOT_SPECIFIED}")
             check(not [r for r in rows if r[5] == cid], f"Topic {n} has no resource")
-        check(all(r[1] == "STUDY_PDF" and r[2] == "entitled" for r in rows), "all STUDY_PDF with access 'entitled'")
+        check(all(r[1] in ("STUDY_PDF", "MCQ_PDF") and r[2] == "entitled" for r in rows), "all STUDY_PDF (pre-RC6.2) or MCQ_PDF with access 'entitled'")
         check(all(r[3] != "published" for r in rows), "nothing published", str(sorted({r[3] for r in rows})))
         check(all(r[4] for r in rows), "no resource archived")
         bad = []

@@ -312,10 +312,10 @@
   // Study Materials: published metadata from /api/catalog (never keys or drafts), grouped
   // subject → chapter; every PDF open is authorized by the Worker + database for the
   // CURRENT session.
-  // Study Material, Summary and Mind Map are the D25.1 chapter resources; "MCQs (PDF)" and Other are
+  // Chapter-wise MCQ e-books (RC6.2), Study Material, Summary and Mind Map are the chapter resources; Other is
   // listed only when present. Interactive practice is linked per chapter (REQ-COURSE-05).
-  const STUDY_KINDS = [["STUDY_PDF", "Study material"], ["SUMMARY_PDF", "Summary"], ["MIND_MAP_PDF", "Mind map"]];
-  const EXTRA_KINDS = [["MCQ_PDF", "MCQs (PDF)"], ["OTHER_PDF", "Other"]];
+  const STUDY_KINDS = [["MCQ_PDF", "Chapter-wise MCQ e-book"], ["STUDY_PDF", "Study material"], ["SUMMARY_PDF", "Summary"], ["MIND_MAP_PDF", "Mind map"]];
+  const EXTRA_KINDS = [["OTHER_PDF", "Other"]];
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
     if (cls) n.className = cls;

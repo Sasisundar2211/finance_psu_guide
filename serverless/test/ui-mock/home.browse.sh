@@ -108,6 +108,29 @@ check "$($B js "[...document.querySelectorAll('#mock h2')].map(h=>h.textContent)
 open /blog/
 check "$($B js "[...document.querySelectorAll('[data-slug] h2')].map(h=>h.textContent).join('|')")" "AAI JE 2026 pattern" "blog list cards"
 
+# ---- RC6.2 content categories (0016): MCQ e-books, notes and previous papers counted separately, published only
+check "$(curl -s "$M/" | grep -c '130+')" "0" "homepage: no unsupported '130+ Previous Papers' claim"
+PDF=$(mktemp --suffix=.pdf); printf '%%PDF-1.4\n%%%%EOF\n' > "$PDF"
+PDFW=$(cygpath -m "$PDF" 2>/dev/null || echo "$PDF")   # Windows curl needs a Windows path (path conversion is off above)
+up() { curl -s -X POST "$M/api/admin/resources" -F "metadata=$1" -F "file=@$PDFW;filename=$2;type=application/pdf" | id; }
+RIGHTS_OK='"attest":true,"evidence":"Client-supplied file, owner confirmed","licenseKind":"owned","editorialApproved":true,"accessPolicy":"entitled"'
+MCQ=$(up "{\"title\":\"Topic 3 — Income Tax\",\"kind\":\"MCQ_PDF\",\"chapterId\":\"$CH\"}" mcq.pdf)
+open "/courses/detail/?id=$C"
+check "$($B js "!/MCQ e-book/i.test(document.getElementById('course').innerText) && !document.getElementById('course').innerText.includes('Topic 3 — Income Tax')")" \
+  "true" "a DRAFT MCQ e-book is neither counted nor named"
+api POST "/resources/$MCQ/publish" "{\"version\":1,$RIGHTS_OK}" >/dev/null
+NOTE=$(up "{\"title\":\"Partnership notes\",\"kind\":\"STUDY_PDF\",\"chapterId\":\"$CH\"}" notes.pdf)
+api POST "/resources/$NOTE/publish" "{\"version\":1,$RIGHTS_OK}" >/dev/null
+open "/courses/detail/?id=$C"
+check "$($B js "[...document.querySelectorAll('[data-summary] [data-category]')].map(li=>li.dataset.category+'='+li.querySelector('span').textContent).join('|')")" \
+  "topic=1|chapter-wise MCQ e-book=1|practice MCQ=3|study material / notes PDF=1" "course detail: categories separate (MCQ e-books / practice / notes), no previous papers"
+check "$($B js "document.getElementById('course').innerText.includes('Partnership (1 MCQ e-book, 1 study material, 3 practice MCQs)')")" "true" "chapter outline: MCQ e-book and notes separate"
+open /courses/
+check "$($B js "document.querySelector('[data-course-id=\"$C\"]').innerText.includes('1 chapter-wise MCQ e-book · 3 practice MCQs · 1 study material / notes PDF')")" "true" "course card: category line"
+check "$($B js "document.querySelector('[data-course-id=\"$NP\"]').innerText.includes('Pricing to be announced') && !document.querySelector('[data-course-id=\"$NP\"] a[href*=\"#access\"]')")" \
+  "true" "no price plan: no Enroll / checkout control"
+rm -f "$PDF"
+
 # ---- phone width: no horizontal scroll on the homepage
 $B viewport 375x812 >/dev/null
 open / 3

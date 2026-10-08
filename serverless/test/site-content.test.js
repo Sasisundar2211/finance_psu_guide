@@ -26,11 +26,18 @@ describe("homepage: client artwork", () => {
     expect(attr(first, "loading")).toBe("eager");
     expect(attr(first, "fetchpriority")).toBe("high");
     expect(home).toMatch(/<link rel="preload" as="image" type="image\/webp" imagesrcset="[^"]*homepage-banner-2048\.webp 2048w/);
-    expect(home.indexOf("homepage-banner")).toBeLessThan(home.indexOf("previous-papers"));
+    expect(home.indexOf("homepage-banner")).toBeLessThan(home.indexOf("study-bundle"));
+  });
+
+  it("RC6.2: no unsupported quantity claim — the '130+ Previous Papers' artwork is neither shown nor delivered", () => {
+    expect(home).not.toMatch(/130\+|previous-papers-/);
+    expect(manifest["previous-papers"]).toBeUndefined();
+    expect(existsSync(join(pub, "static/img/site/previous-papers-960.jpg"))).toBe(false);
+    expect(existsSync(join(root, "design/client-assets/images/1_130+ PSU Finance Previous Papers.png"))).toBe(true);  // original kept
   });
 
   it("an intentional selection: each artwork at most once, every delivered image used, no gallery", () => {
-    const order = ["previous-papers", "study-bundle", "mock-tests", "aai-bundle"];
+    const order = ["study-bundle", "mock-tests", "aai-bundle"];
     const at = order.map((slug) => home.indexOf(`/static/img/site/${slug}-`));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -54,7 +61,7 @@ describe("homepage: client artwork", () => {
       expect(existsSync(join(pub, "static/img/site", `exam-package-poster-${f}`)), f).toBe(false);
     }
     expect(Object.keys(manifest).sort()).toEqual(
-      ["aai-bundle", "homepage-banner", "mock-tests", "prepare-for-success", "previous-papers", "study-bundle"]);
+      ["aai-bundle", "homepage-banner", "mock-tests", "prepare-for-success", "study-bundle"]);   // previous-papers withdrawn in RC6.2
   });
 
   it("every image: exact intrinsic size, alt text, lazy below the fold, WebP srcset whose files exist", () => {

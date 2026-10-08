@@ -135,8 +135,8 @@ export function safePublicAsset(row) {
 // 0008 owner CMS inputs (REQ-CMS-01..04, 07, 08; D25.2). The database re-checks every rule.
 // ---------------------------------------------------------------------------
 export const IMAGE_MAX_BYTES = 2 * 1024 * 1024;
-export const RESOURCE_KINDS = Object.freeze(['STUDY_PDF', 'SUMMARY_PDF', 'MIND_MAP_PDF', 'PAPER_PDF', 'OTHER_PDF']);
-const CHAPTER_KINDS = ['STUDY_PDF', 'SUMMARY_PDF', 'MIND_MAP_PDF'];
+export const RESOURCE_KINDS = Object.freeze(['MCQ_PDF', 'STUDY_PDF', 'SUMMARY_PDF', 'MIND_MAP_PDF', 'PAPER_PDF', 'OTHER_PDF']);
+const CHAPTER_KINDS = ['MCQ_PDF', 'STUDY_PDF', 'SUMMARY_PDF', 'MIND_MAP_PDF'];
 export const LAUNCH_POLICIES = Object.freeze(['public', 'authenticated-free', 'entitled']);
 const REORDER_KINDS = ['courses', 'course-subjects', 'chapters', 'resources'];
 const bad = (message, code = 'INVALID_INPUT') => new CmsError(code, 422, message);

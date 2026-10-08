@@ -10,7 +10,7 @@ Builds, through the EXISTING owner API only (no SQL, no new access path):
           entitlement (course_subjects → chapters → resources; never per-document or per-student grants);
   chapters "Topic 1" … "Topic 30" in order; the client supplied no file for Topics 1, 2 and 10, so those
           chapters are titled "Topic N — Not specified" and get no resource;
-  one STUDY_PDF resource per supplied file (Topic 4 has two), access "entitled", titled from the file
+  one MCQ_PDF ("Chapter-wise MCQ e-book", RC6.2) resource per supplied file (Topic 4 has two), access "entitled", titled from the file
           name only (TITLES below; nothing invented). Uploads are drafts: the CMS never publishes on upload.
 Idempotent by title: re-running creates nothing twice. --dry-run prints the plan and writes nothing.
 Production (RC4, 2026-10-07): only `--app https://financepsuguide.com --production` together; either one alone is
@@ -86,8 +86,8 @@ def plan():
             chapter = f"Topic {n} — {NOT_SPECIFIED}"
         elif len(files) == 1:
             chapter = files[0][1]
-        else:
-            chapter = f"Topic {n}"
+        else:   # RC6.2 (client decision 3a): "Topic 4 — Auditing + Overheads", from the files' own titles
+            chapter = f"Topic {n} — " + " + ".join(title.split(" — ", 1)[1] for _f, title in files)
         out.append((n, chapter, files))
     return out
 
@@ -195,7 +195,7 @@ def main():
                     verified += 1
                 continue
             res = api.write(f"upload {title!r} (entitled, draft) sha256={sha} bytes={size}", "POST", "/api/admin/resources",
-                            {"title": title, "kind": "STUDY_PDF", "chapterId": chapter["id"], "accessPolicy": "entitled"},
+                            {"title": title, "kind": "MCQ_PDF", "chapterId": chapter["id"], "accessPolicy": "entitled"},
                             (f"aai-topic-{n}.pdf", blob, "application/pdf"))
             if res:
                 verify_stored(api, res["id"], title, sha, size)

@@ -55,9 +55,11 @@ describe("ordering, types and file pre-checks", () => {
   });
 
   it("chapter-bound types and labels", () => {
-    expect([needsChapter("STUDY_PDF"), needsChapter("SUMMARY_PDF"), needsChapter("MIND_MAP_PDF"), needsChapter("OTHER_PDF")])
-      .toEqual([true, true, true, false]);
-    expect([typeLabel("MIND_MAP_PDF"), typeLabel("PAPER_PDF"), typeLabel("MCQ_PDF")]).toEqual(["Mind Map", "Previous Paper", "MCQ PDF (older upload)"]);
+    expect([needsChapter("MCQ_PDF"), needsChapter("STUDY_PDF"), needsChapter("SUMMARY_PDF"), needsChapter("MIND_MAP_PDF"), needsChapter("OTHER_PDF")])
+      .toEqual([true, true, true, true, false]);
+    // RC6.2: MCQ_PDF is a current type (the AAI chapter-wise MCQ e-books), kept apart from notes and previous papers.
+    expect([typeLabel("MCQ_PDF"), typeLabel("STUDY_PDF"), typeLabel("MIND_MAP_PDF"), typeLabel("PAPER_PDF")])
+      .toEqual(["Chapter-wise MCQ e-book", "Study Material / Notes", "Mind Map", "Previous Paper"]);
   });
 
   it("friendly file pre-checks (the server still decides by content)", () => {

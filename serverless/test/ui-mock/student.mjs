@@ -9,6 +9,12 @@ export function publicRead(p, db) {
   const courses = db.courses.filter((c) => c.status === 'published');
   // migration 0015: published practice questions per chapter; announcements in their window, top 5.
   const pq = (chId) => (db.practice || []).filter((q) => q.chapterId === chId && q.state === 'published').length;
+  // migration 0016: published assets only, counted per content category (drafts never counted).
+  const pub = (chId, kinds) => (db.assets || []).filter((a) => a.chapterId === chId && a.state === 'published'
+    && (!kinds || kinds.includes(a.kind))).length;
+  const NOTES = ['STUDY_PDF', 'SUMMARY_PDF', 'MIND_MAP_PDF'];
+  const chaptersOf = (c) => db.chapters.filter((ch) => c.subjectIds.includes(ch.subjectId) && !ch.archivedAt);
+  const sum = (c, kinds) => chaptersOf(c).reduce((n, ch) => n + pub(ch.id, kinds), 0);
   if (p === '/api/announcements') {
     const t = Date.now();
     return { announcements: (db.announcements || [])
@@ -21,9 +27,10 @@ export function publicRead(p, db) {
       id: c.id, title: c.title, description: c.description, thumbnailId: c.thumbnailId,
       plans: c.plans.filter((x) => x.onSale && !x.archivedAt).map(({ id, validityDays, pricePaise, originalPricePaise }) => ({ id, validityDays, pricePaise, originalPricePaise: originalPricePaise ?? null })),
       subjects: c.subjectIds.map((sid) => db.subjects.find((s) => s.id === sid)).filter(Boolean).map((s) => ({
-        id: s.id, title: s.title, chapters: db.chapters.filter((ch) => ch.subjectId === s.id && !ch.archivedAt).map((ch) => ({ id: ch.id, title: ch.title, resources: 0, practiceQuestions: pq(ch.id) })) })),
-      counts: { subjects: c.subjectIds.length, chapters: db.chapters.filter((ch) => c.subjectIds.includes(ch.subjectId)).length, resources: 0,
-        studyPdfs: 0, practiceQuestions: db.chapters.filter((ch) => c.subjectIds.includes(ch.subjectId)).reduce((n, ch) => n + pq(ch.id), 0),
+        id: s.id, title: s.title, chapters: db.chapters.filter((ch) => ch.subjectId === s.id && !ch.archivedAt).map((ch) => ({ id: ch.id, title: ch.title, resources: pub(ch.id), practiceQuestions: pq(ch.id), mcqPdfs: pub(ch.id, ['MCQ_PDF']) })) })),
+      counts: { subjects: c.subjectIds.length, chapters: db.chapters.filter((ch) => c.subjectIds.includes(ch.subjectId)).length, resources: sum(c),
+        studyPdfs: sum(c, ['STUDY_PDF']), mcqPdfs: sum(c, ['MCQ_PDF']), notesPdfs: sum(c, NOTES),
+        previousPapers: (db.assets || []).filter((a) => a.kind === 'PAPER_PDF' && a.state === 'published' && (a.courseIds || []).includes(c.id)).length, practiceQuestions: db.chapters.filter((ch) => c.subjectIds.includes(ch.subjectId)).reduce((n, ch) => n + pq(ch.id), 0),
         mocks: (db.mocks || []).filter((m) => m.status === 'published' && (m.courseIds || []).includes(c.id)).length },
     })) };
   }

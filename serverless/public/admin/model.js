@@ -3,12 +3,13 @@
 // validate everything again, so these checks are for friendly messages only.
 
 export const RESOURCE_TYPES = Object.freeze([
+  { kind: 'MCQ_PDF', label: 'Chapter-wise MCQ e-book', chapter: true },
   { kind: 'STUDY_PDF', label: 'Study Material / Notes', chapter: true },
   { kind: 'SUMMARY_PDF', label: 'Summary', chapter: true },
   { kind: 'MIND_MAP_PDF', label: 'Mind Map', chapter: true },
   { kind: 'OTHER_PDF', label: 'Other PDF / document', chapter: false },
 ]);
-export const LEGACY_TYPES = Object.freeze({ MCQ_PDF: 'MCQ PDF (older upload)', MODEL_PDF: 'Model questions (older upload)', PAPER_PDF: 'Previous Paper' });
+export const LEGACY_TYPES = Object.freeze({ MODEL_PDF: 'Model questions (older upload)', PAPER_PDF: 'Previous Paper' });
 export const ACCESS = Object.freeze([
   { value: 'entitled', label: 'Entitled — students with access to a course that contains it' },
   { value: 'authenticated-free', label: 'Signed-in — any signed-in student' },

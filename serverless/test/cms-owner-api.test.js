@@ -142,7 +142,14 @@ describe("new resource upload (REQ-CMS-03/04, D25.2)", () => {
     expect(sent.chapterId).toBeNull();
   });
 
+  it("RC6.2: a chapter-wise MCQ e-book (MCQ_PDF) is a current chapter resource type", async () => {
+    const t = setup({ results: { cms_create_resource: echo } });
+    expect((await create(t, { title: "Topic 3 — Income Tax", kind: "MCQ_PDF", chapterId: CH })).status).toBe(201);
+    expect(JSON.parse(t.params("cms_create_resource")[3])).toMatchObject({ kind: "MCQ_PDF", chapterId: CH, accessPolicy: "entitled" });
+  });
+
   it.each([
+    [{ title: "x", kind: "MCQ_PDF" }, "MCQ e-book without a chapter"],
     [{ title: "x", kind: "STUDY_PDF" }, "chapter-bound type without a chapter"],
     [{ title: "", kind: "OTHER_PDF" }, "empty title"],
     [{ title: "x", kind: "VIDEO" }, "unknown type"],

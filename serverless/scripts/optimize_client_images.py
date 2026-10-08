@@ -23,7 +23,8 @@ OUT = ROOT / "public" / "static" / "img" / "site"
 # uses is delivered (client feedback 2026-10-05: no image gallery); every original stays in design/.
 IMAGES = {
     "homepage-banner": ("Finance PSU Guide_ Homepage Banner.png", [640, 1024, 1536, 2048], 1536),
-    "previous-papers": ("1_130+ PSU Finance Previous Papers.png", [480, 960, 1440], 960),
+    # "previous-papers" (1_130+ PSU Finance Previous Papers.png) is no longer delivered (RC6.2): the artwork states
+    # "130+ Previous Papers", which production data does not back. The original stays in design/client-assets.
     "study-bundle": ("2_Finance PSU Guide_ Complete Study Bundle.png", [480, 960, 1440], 960),
     "mock-tests": ("4_PSU Exam Mock Test Mastery.png", [480, 960, 1440], 960),
     "aai-bundle": ("AAI Finance Course Bundle Poster_Thumbnail.png", [480, 960, 1440], 960),
