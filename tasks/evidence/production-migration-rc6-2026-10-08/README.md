@@ -1,6 +1,6 @@
 # RC6 production migration + deploy — 2026-10-08
 
-Release: tag **`finance-psu-production-rc6`** = **`49f2c979e877f3232f61b59eb881c944e145d2ff`** (gate PASS 28/28:
+Release: tag **`finance-psu-production-rc6`** = **`49f2c979e877f3232f61b59eb881c944e145d2ff`** (gate PASS 27/27:
 `../final-gate-rc6-2026-10-08/`). Target: Neon project `tiny-mode-61261264`, branch `production`, endpoint
 `ep-odd-hill-azmr9yq0`; Cloudflare Pages project `finance-psu-guide`, branch `main`, domain financepsuguide.com.
 Client approval: "PRODUCTION APPROVAL — RC6" (steps 1 and 2). All times IST.

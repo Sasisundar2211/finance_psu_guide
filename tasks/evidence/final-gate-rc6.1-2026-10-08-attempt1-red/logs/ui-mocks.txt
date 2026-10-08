@@ -1,0 +1,17 @@
+ok   empty list
+ok   every per-test rule has a field
+ok   closing date hidden when not needed
+ok   invalid rules: errors next to each field
+ok   created with every rule as entered + course link
+ok   publish refused without questions
+ok   two questions added with their answers
+ok   questions reordered
+ok   question edited
+ok   standalone price plan added
+ok   published
+ok   results released (owner-release rule)
+ok   attempted test: lock notice shown
+ok   attempted test: no add/delete/reorder
+ok   attempted test: options read-only while editing wording
+ok   no script errors
+mocks tab: all checks passed

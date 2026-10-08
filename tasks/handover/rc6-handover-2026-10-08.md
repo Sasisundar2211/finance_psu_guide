@@ -58,7 +58,7 @@ git log --oneline -1          # 49f2c97 feat(site): homepage announcement strip 
 
 | Item | Status |
 |---|---|
-| RC6 (D36) engineering | DONE — gate PASS 28/28 on cms-dev preview |
+| RC6 (D36) engineering | DONE — gate PASS 27/27 on cms-dev preview |
 | Migration 0015 | Applied on **dev** only; production pending approval |
 | Google login + signup | DONE (additive; email/password unchanged) |
 | Previous Papers | Presentation only, fail-closed (no list, metadata or file) |

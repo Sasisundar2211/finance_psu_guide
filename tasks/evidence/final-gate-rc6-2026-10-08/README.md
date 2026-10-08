@@ -1,4 +1,4 @@
-# RC6 final release gate — 2026-10-08 — PASS (28/28)
+# RC6 final release gate — 2026-10-08 — PASS (27/27)
 
 **Gated commit: `49f2c979e877f3232f61b59eb881c944e145d2ff`** (`release/finance-psu-production-rc6`), five commits on top of
 RC5 `3ac6cfa`:
