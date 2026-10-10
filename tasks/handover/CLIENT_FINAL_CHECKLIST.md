@@ -55,6 +55,21 @@ full gate → preview → production. Visitor numbers start from activation day;
 
 | Action | Why |
 |---|---|
-| **Disable Cloudflare Web Analytics automatic injection for financepsuguide.com** (Cloudflare dashboard → Web Analytics / Real User Monitoring) | Cloudflare injects `static.cloudflareinsights.com/beacon.min.js`; the site's Content Security Policy blocks it, so nothing is collected today, but D38 allows no third-party analytics. The site CSP will not be weakened. |
+| **Disable Cloudflare Web Analytics automatic injection for financepsuguide.com AND help.financepsuguide.com** (Cloudflare dashboard → Web Analytics / Real User Monitoring) | Cloudflare injects `static.cloudflareinsights.com/beacon.min.js`; the site's Content Security Policy blocks it, so nothing is collected today, but D38 allows no third-party analytics. The site CSP will not be weakened. |
 | Review and approve the privacy-policy addition (to be extended for Release B before approval) | required before any collection is switched on |
 | Publish AAI MCQ e-books / mocks / papers from the CMS when ready | all content is currently draft |
+
+## Help chat (D40, REQ-SUPPORT-01) — built and preview-tested, NOT in production
+
+Candidate `21aada85d50abd61d5dcf5548b9abe753a159597` (`feature/help-chat`, pushed), gate PASS, cms-dev `67e815e4`,
+evidence `tasks/evidence/final-gate-help-chat-2026-10-10/`. Production stays without the Help button until every row
+below is done; then the candidate (or a new one, if the privacy page changes) is re-verified on cms-dev and deployed.
+
+| Owner / client action | Status (2026-10-11 01:40 IST) |
+|---|---|
+| Thunderbolt dashboard: widget title **"Finance PSU Help"** | PENDING — live title is "Chat" |
+| Thunderbolt dashboard: attach approved knowledge from https://financepsuguide.com (home, courses, course detail, login/signup, dashboard, study materials, mock tests, previous papers, support contact) with the restrictions: no invented prices/exam dates/eligibility, no refund promises, no account/payment lookup, never ask for passwords/OTP/card details, never claim to be an official PSU/government site | PENDING — re-tested: all 5 acceptance prompts still get only "Thank you for your message; I've received it…" |
+| Client approves Thunderbolt (Spaceship) as the support vendor and DECISIONS.md D40 | PENDING |
+| Spaceship terms obtained: retention, model training, deletion, cookies/device/IP processing — fill the [TO CONFIRM] items in `tasks/proposals/privacy-policy-support-chat-addition.md` | PENDING |
+| Client approves the privacy wording; it is published (new candidate SHA → gate → cms-dev) | PENDING |
+
