@@ -42,8 +42,16 @@ check "$(js "document.querySelector('[data-preset=\"30\"]').className.includes('
 $B fill 'input[name="from"]' "2026-10-10" >/dev/null; $B fill 'input[name="to"]' "2026-10-01" >/dev/null
 $B click 'xpath=//button[normalize-space()="Apply custom range"]' >/dev/null; sleep 1
 check "$(js "document.querySelector('.analytics-filters [role=status]').textContent")" "The start date must be on or before the end date." "custom range validated"
+# D38-3 gate: nothing privacy-sensitive is asked for while collection is off (the database refuses it too, 0018)
+open /dashboard/ 3
+check "$(js "document.querySelector('#about-form').closest('section').hidden && document.querySelector('#feedback-form').closest('section').hidden")" "true" "off: About-you and feedback forms hidden"
+check "$(st "print(d['students'][0].get('ageBracket'))")" "None" "off: no About-you answer stored"
+open "/courses/detail/?id=$C" 3
+check "$(js "document.querySelector('[data-reviews] p').textContent")" "No reviews yet." "off: published reviews still listed"
+check "$(js "!document.querySelector('[data-reviews] form') && !/review this course/i.test(document.querySelector('[data-reviews]').innerText)")" "true" "off: no review form or review prompt"
 
-# ---- B. student journeys (Data API RPCs)
+# ---- B. student journeys (Data API RPCs) — collection ON (preview / after activation)
+curl -s "$M/__mock/mode?analytics=on" >/dev/null
 open "/courses/detail/?id=$C" 3
 check "$(js "document.querySelector('[data-reviews] p').textContent")" "No reviews yet." "no reviews yet"
 $B select '#review-rating' 4 >/dev/null
@@ -52,6 +60,7 @@ $B click 'xpath=//button[normalize-space()="Submit review"]' >/dev/null; sleep 2
 check "$(st "r=d['reviews'][0]; print(r['status'], r['rating'])")" "pending 4" "review stored pending moderation"
 check "$(js "document.querySelector('[data-reviews] [role=status]').textContent")" "Thank you. Your review will appear after moderation." "student told it awaits moderation"
 open /dashboard/ 3
+check "$(js "document.querySelector('#about-form').closest('section').hidden || document.querySelector('#feedback-form').closest('section').hidden")" "false" "on: About-you and feedback forms offered"
 $B select '#about-age' AGE_25_34 >/dev/null; $B select '#about-employment' PREFER_NOT_TO_SAY >/dev/null
 $B click 'xpath=//button[normalize-space()="Save answers"]' >/dev/null; sleep 2
 check "$(st "s=d['students'][0]; print(s['ageBracket'], s['employmentStatus'], s['examInterest'])")" "AGE_25_34 PREFER_NOT_TO_SAY None" "optional answers saved"
@@ -73,7 +82,6 @@ check "$(js "document.querySelector('[data-reviews] p').textContent")" "4.0 out 
 check "$(js "!document.querySelector('[data-reviews] ul img') && document.querySelector('[data-reviews] ul').innerText.includes('onerror')")" "true" "public review rendered as text, not markup"
 
 # ---- C. collection ON (preview / after activation): opt-in only
-curl -s "$M/__mock/mode?analytics=on" >/dev/null
 js "localStorage.removeItem('psu.analytics.consent'); localStorage.removeItem('psu.analytics.sid'); 1" >/dev/null
 open / 3
 check "$(js "!!document.querySelector('[data-analytics-banner]') && !document.querySelector('[data-analytics-banner]').hidden")" "true" "on: banner asks once"

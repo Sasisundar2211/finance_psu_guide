@@ -121,5 +121,32 @@ class UptoTests(unittest.TestCase):
         self.assertEqual(fake.sql, [])
 
 
+
+class D38CollectionTests(unittest.TestCase):
+    def run_cmd(self, on):
+        fake = FakeConn()
+        with mock.patch.object(neon_dev, "verify_branch", lambda env: None),              mock.patch.object(neon_dev, "connect", lambda env: fake):
+            neon_dev.cmd_d38_collection(ENV, on)
+        return fake.sql
+
+    def test_on_grants_and_off_revokes_the_three_write_rpcs_only(self):
+        for on, verb in ((True, "GRANT EXECUTE"), (False, "REVOKE EXECUTE")):
+            with self.subTest(on=on):
+                (q,) = self.run_cmd(on)
+                self.assertIn(verb, q)
+                self.assertIn("authenticated", q)
+                for fn in ("set_my_demographics", "submit_review", "submit_feedback"):
+                    self.assertEqual(q.count(f".{fn}("), 2, fn)  # public wrapper + app_private function
+                self.assertNotIn("my_review", q)
+                self.assertNotIn("my_demographics()", q)
+
+    def test_refused_off_the_dev_branch_before_any_query(self):
+        fake = FakeConn()
+        with mock.patch.object(neon_dev, "neon_api", fake_api({"name": "production", "default": True})),              mock.patch.object(neon_dev, "connect", lambda env: fake):
+            with self.assertRaises(SystemExit):
+                neon_dev.cmd_d38_collection(ENV, True)
+        self.assertEqual(fake.sql, [])
+
+
 if __name__ == "__main__":
     unittest.main()

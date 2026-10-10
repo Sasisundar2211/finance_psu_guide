@@ -1,0 +1,8 @@
+-- D38 deactivation: the database refuses the optional About-you answers, course reviews and feedback again
+-- (the state migration 0018 leaves). Existing answers, reviews and feedback are kept. Idempotent.
+REVOKE EXECUTE ON FUNCTION
+    public.set_my_demographics(text, text, text), public.submit_review(uuid, integer, text),
+    public.submit_feedback(text, text),
+    app_private.set_my_demographics(text, text, text), app_private.submit_review(uuid, integer, text),
+    app_private.submit_feedback(text, text)
+FROM authenticated;

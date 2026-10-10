@@ -12,12 +12,14 @@ from pathlib import Path
 
 import psycopg
 
+from rollback_support import rewind, unwind
 from test_0008_cms_content import C0Case
 from test_profiles_session import OWNER, OWNER_PW, _dsn
 
 DB = Path(__file__).resolve().parent.parent
 UP = DB / "migrations" / "0017_owner_analytics.sql"
 DOWN = DB / "rollback" / "0017_owner_analytics.down.sql"
+COLLECTION_ON = DB / "activation" / "d38_collection_on.sql"
 
 
 def sid():
@@ -29,6 +31,14 @@ def batch(s=None, events=None, dev="mobile", ref="search", auth=False):
 
 
 class Case(C0Case):
+    @classmethod
+    def setUpClass(cls):
+        # 0018 revokes the student collection RPCs until D38 activation; these tests cover the activated behaviour
+        # (test_0018_d38_collection_gate.py covers the gate itself).
+        super().setUpClass()
+        with psycopg.connect(_dsn(cls.dbname, OWNER, OWNER_PW), autocommit=True) as c:
+            c.execute(COLLECTION_ON.read_text(encoding="utf-8"))
+
     def setUp(self):
         super().setUp()
         with self.connect() as c:
@@ -307,12 +317,14 @@ class RollbackTests(Case):
 
     def test_down_removes_0017_and_up_reapplies(self):
         self.rpc(self.login(), "submit_feedback", "OTHER", "before rollback")
+        later = unwind(self.run_as_owner, "0017")  # 0018 first
         self.run_as_owner(DOWN)
         self.assertIsNone(self.row("SELECT to_regclass('cms.feedback')")[0])
         self.assertIsNone(self.row("SELECT to_regprocedure('app_private.cms_owner_analytics(uuid,uuid,uuid,date,date)')")[0])
         self.assertEqual(self.row("SELECT count(*) FROM information_schema.columns WHERE table_name = 'profiles' "
                                   "AND column_name = 'age_bracket'")[0], 0)
         self.run_as_owner(UP)
+        rewind(self.run_as_owner, later)
         self.assertEqual(self.stats()["feedback"]["total"], 0)
 
 

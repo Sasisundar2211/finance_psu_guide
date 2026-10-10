@@ -13,6 +13,8 @@ are never printed.
     python serverless/scripts/neon_dev.py migrate --upto 0012   # only through 0012 (later files stay pending)
     python serverless/scripts/neon_dev.py worker-login   # (re)sets psu_worker's password, writes .dev.vars
     python serverless/scripts/neon_dev.py refresh-schema # refreshes the Data API schema cache (no settings change)
+    python serverless/scripts/neon_dev.py d38-collection-on   # D38: students may submit About-you/reviews/feedback
+    python serverless/scripts/neon_dev.py d38-collection-off  # D38: the database refuses them again (0018 state)
 
 Required in serverless/.env.neon.development:
     NEON_API_KEY, NEON_PROJECT_ID, NEON_MIGRATION_DATABASE_URL (owner, DIRECT string),
@@ -37,6 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ENV_FILE = ROOT / ".env.neon.development"
 DEV_VARS = ROOT / ".dev.vars"
 MIGRATIONS = ROOT / "db" / "migrations"
+ACTIVATION = ROOT / "db" / "activation"
 EXPECTED_BRANCH = "phase9-development"
 PRODUCTION_LIKE = {"main", "production", "prod", "master"}
 NEON_API = "https://console.neon.tech/api/v2"
@@ -203,6 +206,15 @@ def cmd_refresh_schema(env):
     print(f"Data API schema cache refresh requested for branch {branch['name']} database {dbname}")
 
 
+def cmd_d38_collection(env, on):
+    """D38-3/13: grant or revoke the three student collection RPCs on the dev branch (preview acceptance)."""
+    verify_branch(env)
+    path = ACTIVATION / ("d38_collection_on.sql" if on else "d38_collection_off.sql")
+    with connect(env) as c:
+        c.execute(path.read_text(encoding="utf-8"))
+    print(f"D38 student collection RPCs {'GRANTED' if on else 'REVOKED'} on phase9-development ({path.name})")
+
+
 def _verified_user(c, email):
     row = c.execute('SELECT id, "emailVerified" FROM neon_auth."user" WHERE lower(email) = lower(%s)', (email,)).fetchone()
     if not row:
@@ -251,7 +263,8 @@ def cmd_grant_entitlement(env, email, course_id, revoke=False):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["verify", "migrate", "worker-login", "refresh-schema",
-                                        "grant-owner", "revoke-owner", "grant-entitlement", "revoke-entitlement"])
+                                        "grant-owner", "revoke-owner", "grant-entitlement", "revoke-entitlement",
+                                        "d38-collection-on", "d38-collection-off"])
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--upto", help="migrate: apply pending migrations only through this number (e.g. 0012)")
     ap.add_argument("--email", help="Neon Auth account email (grant-/revoke- commands)")
@@ -266,7 +279,9 @@ def main():
      "grant-owner": lambda: cmd_grant_owner(env, args.email, args.by),
      "revoke-owner": lambda: cmd_revoke_owner(env, args.email),
      "grant-entitlement": lambda: cmd_grant_entitlement(env, args.email, args.course),
-     "revoke-entitlement": lambda: cmd_grant_entitlement(env, args.email, args.course, revoke=True)}[args.command]()
+     "revoke-entitlement": lambda: cmd_grant_entitlement(env, args.email, args.course, revoke=True),
+     "d38-collection-on": lambda: cmd_d38_collection(env, True),
+     "d38-collection-off": lambda: cmd_d38_collection(env, False)}[args.command]()
 
 
 if __name__ == "__main__":

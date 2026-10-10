@@ -251,6 +251,8 @@
         list.append(li);
       }
     }).catch(() => { summary.textContent = "Reviews could not be loaded."; });
+    // D38-3: no review is asked for until collection is activated (privacy wording live).
+    if ((window.PSU_CONFIG || {}).analyticsCollection !== true) return s;
     if (!signedIn()) {
       s.append(link("/accounts/login/", "Log in to review this course", "btn btn-outline-primary btn-sm"));
       return s;

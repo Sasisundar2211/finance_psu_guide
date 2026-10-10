@@ -260,8 +260,13 @@
       $("#content").hidden = false;
       renderMyCourses($("#my-courses")); // REQ-DASH-02; a failure here never hides the profile
       renderMyMocks($("#my-mocks")); // REQ-DASH-03
-      aboutForm($("#about-form"), $("#about-status"));          // D38-10 optional demographics
-      feedbackForm($("#feedback-form"), $("#feedback-status")); // D38-9
+      // D38-3: the optional About-you and feedback forms are offered only once collection is activated
+      // (client-approved privacy wording live); until then they stay hidden and the database refuses them.
+      if ((window.PSU_CONFIG || {}).analyticsCollection === true) {
+        for (const panel of document.querySelectorAll("[data-d38-collect]")) panel.hidden = false;
+        aboutForm($("#about-form"), $("#about-status"));          // D38-10 optional demographics
+        feedbackForm($("#feedback-form"), $("#feedback-status")); // D38-9
+      }
       // Duplicate/invalid signup username → the account works; the student picks another.
       const form = $("#username-form");
       form.hidden = Boolean(p.username);

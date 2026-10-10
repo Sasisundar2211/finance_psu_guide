@@ -92,8 +92,8 @@
                     </form>
                     <button id="signout" class="btn btn-outline-secondary" type="button">Sign out</button>
                 </section>
-                <!-- D38-10: optional, self-reported; never required; owner sees aggregates only. -->
-                <section class="panel" aria-labelledby="about-heading">
+                <!-- D38-10: optional, self-reported; never required; owner sees aggregates only. Hidden until D38-3 activation. -->
+                <section class="panel" aria-labelledby="about-heading" data-d38-collect hidden>
                     <h2 id="about-heading">About you <span class="text-body-secondary fs-6">(optional)</span></h2>
                     <p class="small text-body-secondary">Answering is optional and does not affect your account, study access or purchases. We use these answers only as anonymous totals to understand who our courses help. Choose "Prefer not to say" or leave a question blank.</p>
                     <form id="about-form" novalidate>
@@ -132,8 +132,8 @@
                         <p class="small mt-2 mb-0" id="about-status" role="status"></p>
                     </form>
                 </section>
-                <!-- D38-9: signed-in feedback, rate-limited on the server. -->
-                <section class="panel" aria-labelledby="feedback-heading">
+                <!-- D38-9: signed-in feedback, rate-limited on the server. Hidden until D38-3 activation. -->
+                <section class="panel" aria-labelledby="feedback-heading" data-d38-collect hidden>
                     <h2 id="feedback-heading">Send feedback</h2>
                     <form id="feedback-form" novalidate>
                         <div class="mb-2">
