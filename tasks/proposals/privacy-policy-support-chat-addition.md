@@ -18,10 +18,11 @@ chat.
 
 - What the provider receives: your chat messages and the technical information any website receives when you open it
   (such as your IP address and browser type) **[TO CONFIRM what the provider records and keeps]**.
+- Cookies or similar storage on your device: in our tests (10 October 2026) the chat set no cookies and stored nothing
+  in your browser; each visit starts a new conversation **[TO CONFIRM that this is the provider's stated practice]**.
 - Whether conversations are stored and for how long: **[TO CONFIRM — e.g. kept for N days / until deleted]**. We (the
   website owner) can read conversations in the provider's dashboard to improve our support.
 - Use for AI model training: **[TO CONFIRM — the provider's statement]**.
-- Cookies or similar storage used by the chat: **[TO CONFIRM]**.
 - Deleting a conversation: **[TO CONFIRM the provider's deletion process]**; you can also ask us at
   financepsuguide@gmail.com.
 
