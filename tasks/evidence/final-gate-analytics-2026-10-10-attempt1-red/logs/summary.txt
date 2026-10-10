@@ -1,0 +1,24 @@
+2b9aa89f9f75a9682c78eb34118f5847180215f0
+vitest exit=0
+scripts-offline exit=0
+guard-live exit=0
+migrate-dry-run exit=0
+no-pending-migrations exit=0
+build exit=0
+pages-check exit=0
+build-left-tree-clean exit=0
+ui-blog exit=0
+ui-checkout exit=0
+ui-courses exit=0
+ui-mocks exit=0
+ui-papers exit=1
+ui-practice exit=0
+ui-resources exit=1
+ui-student exit=0
+ui-students exit=1
+ui-import exit=0
+ui-home exit=0
+ui-analytics exit=1
+sql exit=1
+deploy skipped: local gate red
+DONE

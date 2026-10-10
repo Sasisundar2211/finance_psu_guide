@@ -1,0 +1,47 @@
+..........................................................................................................................................................................D:\financepsuguide\.venv\Lib\site-packages\psycopg\_connection_base.py:153: ResourceWarning: <psycopg.Connection object at 0x0000023D95602B70> was deleted while still open. Please use 'with' or '.close()' to close the connection properly
+  __warn(
+......................................................................................................................................................................................F....................
+======================================================================
+FAIL: test_public_wrappers_are_security_invoker (test_profiles_session.StructureTests.test_public_wrappers_are_security_invoker)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\financepsuguide-final-production\serverless\db\tests\test_profiles_session.py", line 454, in test_public_wrappers_are_security_invoker
+    self.assertEqual(sorted(wrappers), [
+AssertionError: Lists differ: [('mo[148 chars]('my_demographics', False), ('my_mock_tests', [210 chars]lse)] != [('mo[148 chars]('my_mock_tests', False), ('my_order', False),[74 chars]lse)]
+
+First differing element 6:
+('my_demographics', False)
+('my_mock_tests', False)
+
+First list contains 5 additional elements.
+First extra element 11:
+('practice_questions', False)
+
+  [('mock_attempt', False),
+   ('mock_checkpoint', False),
+   ('mock_start', False),
+   ('mock_submit', False),
+   ('mock_test_detail', False),
+   ('my_courses', False),
+-  ('my_demographics', False),
+   ('my_mock_tests', False),
+   ('my_order', False),
+   ('my_profile', False),
+-  ('my_review', False),
+   ('practice_questions', False),
+-  ('set_my_demographics', False),
+-  ('set_username', False),
+?                         ^
+
++  ('set_username', False)]
+?                         ^
+
+-  ('submit_feedback', False),
+-  ('submit_review', False)]
+
+----------------------------------------------------------------------
+Ran 373 tests in 323.148s
+
+FAILED (failures=1)
+
+[R2] steady-state prune (3 expired of 200 003): buffers before 1277, after 7
