@@ -59,6 +59,8 @@ export function mapDbError(err) {
   }
   if (code === "23505") return new CmsError("CONFLICT", 409, "Already exists");
   if (code === "23514" || code === "22P02" || code === "23502") return new CmsError("INVALID_INPUT", 422, "Invalid input");
+  // 0017 (D38): INVALID_EVENT / INVALID_RANGE / INVALID_STATUS raised with SQLSTATE 22023.
+  if (code === "22023") return new CmsError(/^[A-Z_]{3,40}$/.test(msg) ? msg : "INVALID_INPUT", 422, "Invalid input");
   return err;
 }
 
@@ -241,6 +243,14 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     deleteAnnouncement: (id, version) => call("cms_delete_announcement", [id, version]),
     publicAnnouncements: () => call("cms_public_announcements", [], { proof: false }),
     publicBlogPost: (slug) => call("cms_public_blog_post", [slug], { proof: false }),
+    // ---- 0017 (D38): owner analytics + moderation (owner proof), ingestion + public reviews (no proof),
+    // the once-a-day active mark (student proof)
+    ownerAnalytics: (from, to) => call("cms_owner_analytics", [from, to]),
+    setReviewStatus: (id, version, status) => call("cms_set_review_status", [id, version, status]),
+    setFeedbackStatus: (id, version, status) => call("cms_set_feedback_status", [id, version, status]),
+    analyticsIngest: (payload) => call("cms_analytics_ingest", [JSON.stringify(payload)], { proof: false }),
+    markActive: () => call("cms_analytics_mark_active"),
+    publicReviews: (courseId) => call("cms_public_reviews", [courseId], { proof: false }),
     // ---- 0010: checkout (student proof); the grant itself is the webhook's (lib/checkout.js)
     createOrder: (targetType, planId) => call("cms_create_order", [targetType, planId]),
     attachRazorpayOrder: (orderId, razorpayOrderId) => call("cms_attach_razorpay_order", [orderId, razorpayOrderId]),

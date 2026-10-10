@@ -4,6 +4,7 @@
 // REQ-CMS-01..04/07/08): the owner content routes below, the public course catalogue and
 // thumbnails, and the short public edge cache for catalogue reads (DECISIONS.md D22.1).
 import { CmsError, PDF_MAX_BYTES } from './validation.mjs';
+import { MAX_BODY_BYTES, analyticsBatch } from '../analytics.mjs';
 
 // formData() buffers the whole body (Worker memory 128 MB; Cloudflare accepts up to 100 MB),
 // so an upload whose DECLARED length cannot hold a valid PDF is refused before parsing. The
@@ -109,6 +110,13 @@ export function createCmsHttp(cms, deps = {}) {
     ['PATCH', re(`/api/admin/announcements/${ID}`), async (r, m) => cms.updateAnnouncement(r, m[1], await body(r))],
     ['POST', re(`/api/admin/announcements/${ID}/status`), async (r, m) => cms.setAnnouncementStatus(r, m[1], await body(r))],
     ['DELETE', re(`/api/admin/announcements/${ID}`), (r, m, url) => cms.deleteAnnouncement(r, m[1], url.searchParams.get('version'))],
+    // owner analytics + moderation (REQ-ANALYTICS-01, D38; migration 0017)
+    ['GET', re('/api/admin/analytics'), async (r, m, url) => ({
+      ...(await cms.ownerAnalytics(r, url.searchParams.get('from'), url.searchParams.get('to'))),
+      collectionEnabled: deps.analytics === true,
+    })],
+    ['POST', re(`/api/admin/reviews/${ID}/status`), async (r, m) => cms.setReviewStatus(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/feedback/${ID}/status`), async (r, m) => cms.setFeedbackStatus(r, m[1], await body(r))],
     // 0003 draft routes (kept for compatibility; the owner page uses /resources)
     ['POST', re('/api/admin/assets'), async (r) => {
       const u = await upload(r);
@@ -142,6 +150,25 @@ export function createCmsHttp(cms, deps = {}) {
       if (method === 'GET' && path === '/api/mock-tests') return await cachedPublic(request, deps, () => cms.publicMocks());
       if (method === 'GET' && path === '/api/blog') return await cachedPublic(request, deps, () => cms.publicBlogList());
       if (method === 'GET' && path === '/api/announcements') return await cachedPublic(request, deps, () => cms.publicAnnouncements());
+      if (method === 'GET' && path === '/api/reviews') {
+        const course = url.searchParams.get('course') || '';
+        return await cachedPublic(request, deps, () => cms.publicReviews(course));
+      }
+      // D38-2/3: opted-in visitor beacon. Refused unless collection is switched on; no IP, no user agent read.
+      if (method === 'POST' && path === '/api/analytics/collect') {
+        if (deps.analytics !== true) return json({ error: 'COLLECTION_OFF' }, 404);
+        if (Number(request.headers.get('content-length') || 0) > MAX_BODY_BYTES) throw new CmsError('INVALID_EVENT', 413, 'Too large');
+        const text = await request.text();
+        if (text.length > MAX_BODY_BYTES) throw new CmsError('INVALID_EVENT', 413, 'Too large');
+        let raw;
+        try { raw = JSON.parse(text); } catch { throw new CmsError('INVALID_EVENT', 400, 'Invalid analytics event'); }
+        const { payload, active } = analyticsBatch(raw);
+        const out = await cms.analyticsIngest(payload);
+        if (active && request.headers.get('x-psu-session')) {
+          try { await cms.markActive(request); } catch { /* not signed in (any more): counted as anonymous only */ }
+        }
+        return json({ accepted: Number(out?.accepted) || 0 }, 202);
+      }
       const post = path.match(/^\/api\/blog\/([^/]+)$/);
       if (method === 'GET' && post) return await cachedPublic(request, deps, () => cms.publicBlogPost(post[1]));
       const thumb = path.match(re(`/api/thumbs/${ID}`));

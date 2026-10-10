@@ -42,7 +42,7 @@ step "tests: branch-guard offline"
 "$PY" -m unittest discover -s scripts -p "test_*.py"
 
 step "build"
-PUBLIC_NEON_DATA_API_URL="$url" npm run build
+PUBLIC_NEON_DATA_API_URL="$url" PUBLIC_ANALYTICS_COLLECTION=on npm run build   # D38-3: preview collects (development DB)
 
 step "deploy $commit → cms-dev"
 npx wrangler pages deploy public --project-name finance-psu-guide --branch cms-dev --commit-hash "$commit"

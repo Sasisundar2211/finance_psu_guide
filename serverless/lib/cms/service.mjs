@@ -133,6 +133,12 @@ export function createCmsService({ identity, db, r2, randomUUID = () => crypto.r
       if (!object) throw new CmsError('NOT_FOUND', 404, 'PDF is missing');
       return privatePdfResponse(object);
     },
+    // D38-5: "this account was active today" — only (day, user), verified against the CURRENT session.
+    async markActive(request) {
+      await student(request);
+      if (typeof db.markActive !== 'function') throw new CmsError('NOT_CONFIGURED', 503, 'CMS must be configured');
+      return db.markActive();
+    },
     // Ids of published documents the CURRENT session may open (library labels only;
     // every open is still authorized by studentPdf).
     async readableAssets(request) {

@@ -20,5 +20,9 @@ export function handleCms(request, env, deps = {}) {
     fetchSession: deps.fetchSession || neonAuthSession,
   });
   // cache / waitUntil: the D22.1 edge cache for public catalogue reads (injectable for tests).
-  return createCmsHttp(createCmsService(adapters), { cache: deps.cache, waitUntil: deps.waitUntil })(request);
+  // analytics: D38-3 collection switch (wrangler.toml ANALYTICS_COLLECTION); off unless exactly "on".
+  return createCmsHttp(createCmsService(adapters), {
+    cache: deps.cache, waitUntil: deps.waitUntil,
+    analytics: deps.analytics !== undefined ? deps.analytics === true : env.ANALYTICS_COLLECTION === "on",
+  })(request);
 }

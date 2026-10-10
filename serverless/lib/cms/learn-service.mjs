@@ -8,6 +8,10 @@ import {
   mockAccessInput, mockInput, slugOf, stateInput, versionOf,
 } from './learn-validation.mjs';
 import { planInput } from './validation.mjs';
+import { analyticsRange } from '../analytics.mjs';
+
+export const REVIEW_STATUSES = ['pending', 'published', 'rejected'];
+export const FEEDBACK_STATUSES = ['NEW', 'REVIEWED', 'RESOLVED'];
 
 const need = (db, name) => {
   if (typeof db[name] !== 'function') throw new CmsError('NOT_CONFIGURED', 503, 'CMS must be configured');
@@ -160,6 +164,32 @@ export function learnMethods(owner, db) {
     async deleteAnnouncement(request, id, versionText) {
       await owner(request);
       return call('deleteAnnouncement', uuid(id), versionOf({ version: Number(versionText) }));
+    },
+
+    // ---- owner analytics + moderation (REQ-ANALYTICS-01, D38-11; migration 0017)
+    async ownerAnalytics(request, from, to) {
+      await owner(request);
+      const r = analyticsRange(from, to);
+      return call('ownerAnalytics', r.from, r.to);
+    },
+    async setReviewStatus(request, id, raw) {
+      await owner(request);
+      const s = stateInput(raw, REVIEW_STATUSES);
+      return call('setReviewStatus', uuid(id), s.version, s.value);
+    },
+    async setFeedbackStatus(request, id, raw) {
+      await owner(request);
+      const s = stateInput(raw, FEEDBACK_STATUSES);
+      return call('setFeedbackStatus', uuid(id), s.version, s.value);
+    },
+    /** Opted-in visitor beacon (no session); `payload` is already validated by analyticsBatch(). */
+    async analyticsIngest(payload) {
+      return call('analyticsIngest', payload);
+    },
+    async publicReviews(courseId) {
+      const out = await call('publicReviews', uuid(courseId, 'course'));
+      if (!out) throw new CmsError('NOT_FOUND', 404, 'Not found');
+      return out;
     },
 
     // ---- public (no session; D22.1 edge cache). A missing post is a 404 (never cached).

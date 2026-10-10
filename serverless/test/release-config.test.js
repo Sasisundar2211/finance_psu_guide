@@ -23,12 +23,13 @@ describe("wrangler.toml environments", () => {
   const s = sections(read("wrangler.toml"));
 
   it("binds production CMS storage to the private production bucket with the prod prefix", () => {
-    expect(s["vars"]).toEqual([{ ALLOWED_ORIGINS: "https://financepsuguide.com", CMS_R2_PREFIX: "prod", RAZORPAY_ALLOW_LIVE: "true" }]);
+    // D38-3: production analytics collection stays OFF until the client-approved privacy wording is live.
+    expect(s["vars"]).toEqual([{ ALLOWED_ORIGINS: "https://financepsuguide.com", CMS_R2_PREFIX: "prod", RAZORPAY_ALLOW_LIVE: "true", ANALYTICS_COLLECTION: "off" }]);
     expect(s["r2_buckets"]).toEqual([{ binding: "CMS_BUCKET", bucket_name: "finance-psu-content" }]);
   });
 
   it("keeps preview on the dev bucket and dev prefix, without live payments", () => {
-    expect(s["env.preview.vars"]).toEqual([{ ALLOWED_ORIGINS: "", CMS_R2_PREFIX: "dev" }]);
+    expect(s["env.preview.vars"]).toEqual([{ ALLOWED_ORIGINS: "", CMS_R2_PREFIX: "dev", ANALYTICS_COLLECTION: "on" }]);   // preview acceptance (dev DB)
     expect(s["env.preview.r2_buckets"]).toEqual([{ binding: "CMS_BUCKET", bucket_name: "finance-psu-content-dev" }]);
   });
 

@@ -74,6 +74,10 @@ const OWNER_ROUTES = [
   ["PATCH", `/api/admin/announcements/${Q}`, { version: 1, priority: 50 }],
   ["POST", `/api/admin/announcements/${Q}/status`, { version: 1, status: "published" }],
   ["DELETE", `/api/admin/announcements/${Q}?version=1`],
+  // D38 owner analytics + moderation (migration 0017)
+  ["GET", "/api/admin/analytics?from=2026-10-01&to=2026-10-07"],
+  ["POST", `/api/admin/reviews/${Q}/status`, { version: 1, status: "published" }],
+  ["POST", `/api/admin/feedback/${Q}/status`, { version: 1, status: "RESOLVED" }],
 ];
 
 describe("owner gate on every 0009 owner route", () => {

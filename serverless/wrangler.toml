@@ -14,6 +14,8 @@ ALLOWED_ORIGINS = ""
 # operation unless CMS_R2_PREFIX is "dev" or "prod", so an environment without that
 # variable (production today) fails closed. Production gets its own bucket in 9I.
 CMS_R2_PREFIX = "dev"
+# D38-3 analytics collection switch: preview ON for acceptance on the development database.
+ANALYTICS_COLLECTION = "on"
 
 [[env.preview.r2_buckets]]
 binding = "CMS_BUCKET"
@@ -28,6 +30,8 @@ bucket_name = "finance-psu-content-dev"
 ALLOWED_ORIGINS = "https://financepsuguide.com"
 CMS_R2_PREFIX = "prod"
 RAZORPAY_ALLOW_LIVE = "true"
+# D38-3: OFF until the client-approved privacy wording is live; then "on" (and PUBLIC_ANALYTICS_COLLECTION=on at build).
+ANALYTICS_COLLECTION = "off"
 
 [[r2_buckets]]
 binding = "CMS_BUCKET"
