@@ -1,0 +1,111 @@
+== branch guard (phase9-development only)
+OK branch=phase9-development (br-wild-voice-b3s29q3b) endpoint=ep-twilight-voice-b3jjivst user=neondb_owner db=neondb pg=18.6
+Data API enabled (auth.user_id present): True
+== clean tree (the deployed commit must be exactly what was tested)
+== Preview secrets present (names only; D32 fails every covered sign-in closed without them)
+== tests: vitest
+
+> test
+> vitest run
+
+
+ RUN  v5.0.2 D:/financepsuguide-final-production/serverless
+
+
+ Test Files  31 passed (31)
+      Tests  868 passed (868)
+   Start at  01:10:58
+   Duration  10.32s (tests 71%, transform 17%, import 8%, worker 4%)
+
+    Isolate  31 workers spawned · ~639ms startup each (spawn + environment, per file)
+             at least ~682ms faster with isolate: false — reuses workers across files instead of one per file
+
+== tests: SQL (throwaway local PG 18)
+..........................................................................................................................................................................D:\financepsuguide\.venv\Lib\site-packages\psycopg\_connection_base.py:153: ResourceWarning: <psycopg.Connection object at 0x00000166DCF9AE70> was deleted while still open. Please use 'with' or '.close()' to close the connection properly
+  __warn(
+................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 378 tests in 254.207s
+
+OK
+
+[R2] steady-state prune (3 expired of 200 003): buffers before 1277, after 7
+== tests: branch-guard offline
+.......................................................
+----------------------------------------------------------------------
+Ran 55 tests in 1.706s
+
+OK
+D38 student collection RPCs GRANTED on phase9-development (d38_collection_on.sql)
+D38 student collection RPCs REVOKED on phase9-development (d38_collection_off.sql)
++ 0001_profiles_session.sql (pending, sha256 06b33f2e3af2)
++ 0002_request_uid.sql (pending, sha256 c5140c2f1d14)
++ 0003_owner_cms.sql (pending, sha256 217a5d255ede)
++ 0004_cms_reader_access.sql (pending, sha256 de5e7f8927fc)
++ 0005_superseded_nonces_index.sql (pending, sha256 59afca286084)
++ 0007_my_courses.sql (pending, sha256 c68c921fea17)
++ 0008_cms_content.sql (pending, sha256 217e35924e78)
++ 0009_practice_mocks_blog.sql (pending, sha256 7af225ae1c33)
++ 0010_orders_payments.sql (pending, sha256 28d45879e62e)
++ 0011_renewal.sql (pending, sha256 9bbfcb2df895)
++ 0012_d32_limiter.sql (pending, sha256 fa33142b8756)
++ 0013_mock_access_metadata.sql (pending, sha256 02194facdc7e)
++ 0014_d32_sms_limits.sql (pending, sha256 f0c502eaa463)
++ 0015_announcements_public_metadata.sql (pending, sha256 04bd1d3409e8)
++ 0016_catalog_category_counts.sql (pending, sha256 8188cee6a05b)
++ 0017_owner_analytics.sql (pending, sha256 e066944e5258)
++ 0018_d38_collection_gate.sql (pending, sha256 03478b48626b)
++ 0001_profiles_session.sql (pending, sha256 06b33f2e3af2)
++ 0002_request_uid.sql (pending, sha256 c5140c2f1d14)
++ 0003_owner_cms.sql (pending, sha256 217a5d255ede)
++ 0004_cms_reader_access.sql (pending, sha256 de5e7f8927fc)
++ 0005_superseded_nonces_index.sql (pending, sha256 59afca286084)
++ 0007_my_courses.sql (pending, sha256 c68c921fea17)
++ 0008_cms_content.sql (pending, sha256 217e35924e78)
++ 0009_practice_mocks_blog.sql (pending, sha256 7af225ae1c33)
++ 0010_orders_payments.sql (pending, sha256 28d45879e62e)
++ 0011_renewal.sql (pending, sha256 9bbfcb2df895)
++ 0012_d32_limiter.sql (pending, sha256 fa33142b8756)
++ 0013_mock_access_metadata.sql (pending, sha256 02194facdc7e)
++ 0014_d32_sms_limits.sql (pending, sha256 f0c502eaa463)
++ 0015_announcements_public_metadata.sql (pending, sha256 04bd1d3409e8)
++ 0016_catalog_category_counts.sql (pending, sha256 8188cee6a05b)
++ 0017_owner_analytics.sql (pending, sha256 e066944e5258)
++ 0018_d38_collection_gate.sql (pending, sha256 03478b48626b)
+OK     synthetic-jpeg.pdf  93289 B  pages≈1  codecs={'DCTDecode': 1, 'FlateDecode': 2}  fonts={'font_objects': 0, 'embedded_programs': 0}
+REJECT bad.pdf  9 B  pages≈0  codecs={}  fonts={'font_objects': 0, 'embedded_programs': 0}
+         REJECT: not a PDF (no %PDF- header; the CMS refuses it)
+         review: no %%EOF near the end (truncated or appended data?)
+== build
+
+> build
+> node scripts/build-pages.mjs && node scripts/build-config.mjs
+
+pages rendered (0 updated)
+config written (data API origin: https://ep-twilight-voice-b3jjivst.apirest.c-4.ap-southeast-1.aws.neon.tech)
+== deploy 21aada8 → cms-dev
+
+ ⛅️ wrangler 4.141.0 (update available 4.149.0)
+───────────────────────────────────────────────
+[33m▲ [43;33m[[43;30mWARNING[43;33m][0m [1mProcessing wrangler.toml configuration:[0m
+
+  
+    - "env.preview" environment configuration
+      - The following vars exist at the top level, but not on "env.preview.vars".
+        This is probably not what you want, since "vars" configuration is not inherited by environments.
+        Please add these vars to "env.preview.vars":
+        - RAZORPAY_ALLOW_LIVE
+
+
+✨ Compiled Worker successfully
+Uploading... (279/281)
+Uploading... (280/281)
+Uploading... (281/281)
+✨ Success! Uploaded 2 files (279 already uploaded) (1.35 sec)
+
+✨ Uploading _headers
+✨ Uploading Functions bundle
+✨ Uploading _routes.json
+🌎 Deploying...
+✨ Deployment complete! Take a peek over at https://67e815e4.finance-psu-guide.pages.dev
+✨ Deployment alias URL: https://cms-dev.finance-psu-guide.pages.dev
