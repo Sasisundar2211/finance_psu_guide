@@ -66,6 +66,9 @@ for w in 360x740 1280x800; do
   $B viewport $w >/dev/null
   open / 3
   check "$(js "const b=document.querySelector('[data-analytics-banner]').getBoundingClientRect(), h=document.querySelector('.help-launcher').getBoundingClientRect(); h.bottom <= b.top")" "true" "$w: Help button sits above the analytics banner"
+  $B click '.help-launcher' >/dev/null; sleep 1
+  check "$(js "const b=document.querySelector('[data-analytics-banner]').getBoundingClientRect(), p=document.getElementById('help-panel').getBoundingClientRect(); p.bottom <= b.top && p.top >= 0 && p.height > 200")" "true" "$w: open help panel (incl. its message box) sits above the analytics banner"
+  $B click '.help-panel__close' >/dev/null; sleep 1
 done
 $B viewport 1280x800 >/dev/null
 check "$($B console | grep -i '\[error\]' | grep -v 'Failed to load resource' | grep -v 'help.invalid' | grep -v 'Applying inline style violates' | grep -vc 'could not load section' || true)" "0" "no script errors"

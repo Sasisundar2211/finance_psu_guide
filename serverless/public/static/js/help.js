@@ -65,13 +65,13 @@
   launcher.addEventListener("click", open);
   document.body.append(launcher);
 
-  // Never cover the opt-in analytics controls: sit just above the banner while it is shown (its height varies with
-  // the screen width), back at the corner once it is hidden.
+  // Never cover (or hide under) the opt-in analytics controls: the launcher and the panel sit above the banner while it
+  // is shown (its height varies with the screen width) via --help-banner, and return to the corner once it is hidden.
   const banner = document.querySelector("[data-analytics-banner]");
   if (banner && "ResizeObserver" in window) {
     new ResizeObserver(() => {
-      const h = banner.hidden ? 0 : banner.getBoundingClientRect().height;
-      launcher.style.bottom = h ? `calc(${Math.ceil(h)}px + 1rem)` : "";
+      const h = banner.hidden ? 0 : Math.ceil(banner.getBoundingClientRect().height);
+      document.documentElement.style.setProperty("--help-banner", `${h}px`);
     }).observe(banner);
   }
 })();
