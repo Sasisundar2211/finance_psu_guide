@@ -1,0 +1,8 @@
+target: project tiny-mode-61261264 endpoint ep-odd-hill-azmr9yq0 branch production (default)
+backup precondition OK: production-tiny-mode-61261264-20261010T211851-pre-0017-0018.dump.enc (sha256 ef9571780832…, restore verified)
++ 0017_owner_analytics.sql (pending)
++ 0018_d38_collection_gate.sql (pending)
+Type exactly `APPLY 2 TO tiny-mode-61261264` to apply: + 0017_owner_analytics.sql applied
++ 0018_d38_collection_gate.sql applied
+ledger verified: 17/17
+Data API schema cache refresh requested (production/neondb)

@@ -1,0 +1,20 @@
+[21:21:06] 1 clean worktree at b13e91d810272da38f068e43e1812c44ac8cbd36
+[21:21:06] 2 wrangler.toml production section
+   OK (collection switch off)
+[21:21:06] 3 production secrets (names only)
+   production: D32_DEVICE_SECRET D32_KEY_SECRET NEON_AUTH_BASE_URL NEON_WORKER_DATABASE_URL 
+   OK: 4 core secrets; Razorpay + SMS absent; no collection override
+[21:21:37] 4 install, test, build with the production Data API URL, collection OFF
+         Tests  859 passed (859)
+   OK: built for production with collection off; only config.js and _headers regenerated
+[21:22:01] 5 current production deployment (rollback target)
+
+ ⛅️ wrangler 4.141.0 (update available 4.149.0)
+───────────────────────────────────────────────
+┌──────────────────────────────────────┬─────────────┬────────┬─────────┬──────────────────────────────────────────────┬────────────┬────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Id                                   │ Environment │ Branch │ Source  │ Deployment                                   │ Status     │ Build                                                                                                                          │
+├──────────────────────────────────────┼─────────────┼────────┼─────────┼──────────────────────────────────────────────┼────────────┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ e53f4249-8194-4271-8401-1a727f30402d │ Production  │ main   │ a4fa24d │ https://e53f4249.finance-psu-guide.pages.dev │ 2 days ago │ https://dash.cloudflare.com/aca9188f85e215996f476f76804b3a67/pages/view/finance-psu-guide/e53f4249-8194-4271-8401-1a727f30402d │
+├──────────────────────────────────────┼─────────────┼────────┼─────────┼──────────────────────────────────────────────┼────────────┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+deploy command: npx wrangler pages deploy public --project-name finance-psu-guide --branch main --commit-hash b13e91d810272da38f068e43e1812c44ac8cbd36 --commit-message safe-mode-D38-13-20261010 --commit-dirty=true
+dry run: nothing deployed

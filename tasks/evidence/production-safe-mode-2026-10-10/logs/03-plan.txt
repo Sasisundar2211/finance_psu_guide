@@ -1,0 +1,4 @@
+target: project tiny-mode-61261264 endpoint ep-odd-hill-azmr9yq0 branch production (default)
+applied: 15; pending: 2
++ 0017_owner_analytics.sql (sha256 e066944e5258)
++ 0018_d38_collection_gate.sql (sha256 03478b48626b)

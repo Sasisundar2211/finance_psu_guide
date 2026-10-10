@@ -1,6 +1,7 @@
 """Safe-mode release (D38-13) PRODUCTION signed-in checks on https://financepsuguide.com — OPERATOR-RUN with `!`.
 
-    python 04_signed_in.py
+    python 04_signed_in.py                  # student + owner
+    python 04_signed_in.py --student-only   # student part only (password-login student; a Google-only account cannot be used)
 
 Masked prompts for a PRODUCTION student and the PRODUCTION owner (never printed or stored; not the dev passwords).
 D20: signing in here ends any other open session of the same account (newest login wins).
@@ -89,6 +90,9 @@ for fn, args in (("set_my_demographics", {"p_age": "AGE_99", "p_employment": Non
     check(s in (401, 403) and body.get("code") == "42501" and "permission denied for function" in str(body.get("message")),
           f"D38-13: database refuses {fn} (permission denied)", f"HTTP {s} {body.get('code')} {str(body.get('message'))[:60]}")
 call(op, "POST", "/api/auth/sign-out", {})
+if "--student-only" in sys.argv:   # owner part already PASSED in an earlier run
+    print("SAFE-MODE SIGNED-IN CHECKS (student only):", "PASS" if ok else "FAIL")
+    sys.exit(0 if ok else 1)
 
 op, nonce, _ = sign_in("OWNER")
 h = {"x-psu-session": nonce}

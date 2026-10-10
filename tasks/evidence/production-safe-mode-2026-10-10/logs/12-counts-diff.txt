@@ -1,0 +1,12 @@
+3c3
+< app_private.auth_throttle=5
+---
+> app_private.auth_throttle=2
+5c5
+< app_private.superseded_nonces=27
+---
+> app_private.superseded_nonces=31
+42c42
+< neon_auth.session=1
+---
+> neon_auth.session=0
