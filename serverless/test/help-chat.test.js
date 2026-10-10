@@ -96,6 +96,13 @@ describe("help site (separate origin): the only place the widget runs", () => {
   });
 });
 
+it("the help site is static only: no functions, a real 404, deployed from inside its own folder", () => {
+  const files = execFileSync("git", ["ls-files", "help-site"], { cwd: root, encoding: "utf8" }).trim().split(/\r?\n/).sort();
+  expect(files).toEqual(["help-site/404.html", "help-site/_headers", "help-site/deploy.sh", "help-site/help.css",
+    "help-site/index.html", "help-site/open.js"]);
+  expect(read("help-site/deploy.sh")).toMatch(/cd "\$\(dirname "\$0"\)"[\s\S]*refusing: help-site must contain no functions/);
+});
+
 it("the site build stays independent of the help site (help-site/ is not in the Pages output)", () => {
   expect(execFileSync("git", ["ls-files", "public/help-site"], { cwd: root, encoding: "utf8" })).toBe("");
 });
