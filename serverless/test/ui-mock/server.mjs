@@ -16,7 +16,7 @@ import { randomUUID } from 'node:crypto';
 const root = fileURLToPath(new URL('../../public/', import.meta.url));
 const port = Number(process.argv[2] || 8799);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
-const mode = { role: 'owner', fail: false, razorpay: 'up' };
+const mode = { role: 'owner', fail: false, razorpay: 'up', analytics: 'off' };  // analytics: D38-3 switch
 const fresh = () => ({ courses: [], subjects: [], chapters: [], assets: [], objects: [], students: [
   { id: randomUUID(), email: 'student.one@example.com', name: 'Student One', emailVerified: true, createdAt: new Date().toISOString(), access: [] },
 ] });
@@ -128,6 +128,8 @@ async function api(req, res, url) {
     if (b.kind === 'resources') b.ids.forEach((id, i) => { const a = db.assets.find((x) => x.id === id); if (a) a.sortOrder = i; });
     return send(res, 200, { ok: true });
   }
+  (await import('./analytics.mjs')).ownerHandle({ res, M, p, b, db, send, fail, find, bump, url, mode });
+  if (res.headersSent) return;  // a 0017 analytics / moderation route answered
   (await import('./learn.mjs')).handle({ res, M, p, b, db, send, fail, find, bump, now, randomUUID, url });
   if (res.headersSent) return;  // a practice / mock / blog route answered
   return (await import('./resources.mjs')).handle({ req, res, M, p, b, db, send, fail, find, bump, now, randomUUID });
@@ -140,20 +142,22 @@ createServer(async (req, res) => {
       if (url.searchParams.has('role')) mode.role = url.searchParams.get('role');
       if (url.searchParams.has('fail')) mode.fail = url.searchParams.get('fail') === '1';
       if (url.searchParams.has('razorpay')) mode.razorpay = url.searchParams.get('razorpay');
+      if (url.searchParams.has('analytics')) mode.analytics = url.searchParams.get('analytics');
       return send(res, 200, mode);
     }
     if (url.pathname === '/__mock/state') return send(res, 200, db);
     if (url.pathname === '/__mock/attempted') { for (const m of db.mocks || []) m.attemptCount = 1; return send(res, 200, { ok: true }); }
     if (url.pathname === '/__mock/reset') {
       db = fresh();
-      Object.assign(mode, { role: 'owner', fail: false, razorpay: 'up' });
+      Object.assign(mode, { role: 'owner', fail: false, razorpay: 'up', analytics: 'off' });
       return send(res, 200, { reset: true });
     }
     // Student side (P2b): test config pointing the Data API here, a token, the RPCs, public reads.
     const student = await import('./student.mjs');
+    const analytics = await import('./analytics.mjs');
     if (url.pathname === '/static/js/config.js') {
       res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
-      return res.end(`window.PSU_CONFIG = Object.freeze({ dataApiUrl: "http://${req.headers.host}/data" });
+      return res.end(`window.PSU_CONFIG = Object.freeze({ dataApiUrl: "http://${req.headers.host}/data", analyticsCollection: ${mode.analytics === 'on'} });
 `);
     }
     if (url.pathname === '/api/auth/token') {
@@ -163,8 +167,18 @@ createServer(async (req, res) => {
     }
     if (url.pathname.startsWith('/data/rpc/') && req.method === 'POST') {
       if (mode.role === 'none') return send(res, 401, { code: '28000', message: 'not_authenticated' });
-      const out = student.rpc(url.pathname.slice('/data/rpc/'.length), await body(req), db);
+      const rpcName = url.pathname.slice('/data/rpc/'.length);
+      const rpcArgs = await body(req);
+      const out = analytics.studentRpc(rpcName, rpcArgs, db, randomUUID) || student.rpc(rpcName, rpcArgs, db);
       return send(res, out.status || 200, out.body);
+    }
+    if (req.method === 'GET' && url.pathname === '/api/reviews') {
+      const r = analytics.publicReviews(db, url.searchParams.get('course'));
+      return r ? send(res, 200, r) : send(res, 404, { error: 'NOT_FOUND' });
+    }
+    if (req.method === 'POST' && url.pathname === '/api/analytics/collect') {
+      const out = analytics.collect(db, await body(req), mode, req.headers);
+      return send(res, out.status, out.body);
     }
     if (req.method === 'GET' && !url.pathname.startsWith('/api/admin/') && url.pathname.startsWith('/api/')) {
       const pub = student.publicRead(url.pathname, db);

@@ -108,7 +108,7 @@ export async function render(ctx, view) {
     if (r.error) { note.textContent = r.error; return; }
     choose('custom', r);
   });
-  const custom = node('div', 'd-flex gap-1 align-items-center');
+  const custom = node('div', 'd-flex flex-wrap gap-1 align-items-center');
   custom.append(node('span', 'small', 'Custom:'), from, node('span', 'small', 'to'), to, apply);
   presetBar.append(custom);
   filters.append(node('h2', 'h5', 'Analytics'), presetBar, note);
