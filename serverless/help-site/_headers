@@ -1,0 +1,8 @@
+# D40 help site (separate origin). Strict policy: the chat widget's script and frame only; framed ONLY by the
+# Finance PSU Guide site origins. Nothing here may be reused by the main site.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://www.thunderbolt.com; frame-src https://www.thunderbolt.com; connect-src https://api.thunderbolt.com; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors https://financepsuguide.com https://cms-dev.finance-psu-guide.pages.dev
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Cache-Control: public, max-age=0, must-revalidate
