@@ -81,6 +81,9 @@ describe("help site (separate origin): the only place the widget runs", () => {
     expect(dir["script-src"]).toBe("'self' https://www.thunderbolt.com");
     expect(dir["frame-src"]).toBe("https://www.thunderbolt.com");
     expect(dir["connect-src"]).toBe("https://api.thunderbolt.com");
+    // exactly one hash: the loader's own <style> for its phone/tablet chat bar (measured live); never unsafe-inline
+    expect(dir["style-src"]).toBe("'self' 'sha256-i0tAZizBpv4l7ZCkExP17EBUVsEXrWsBgcM11up+JwA='");
+    expect(csp).not.toMatch(/unsafe-inline|unsafe-hashes|nonce-/);
     expect(csp).not.toMatch(/unsafe-eval|\*|https: |data:/);
   });
 
