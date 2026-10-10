@@ -174,6 +174,7 @@
       const bytes = await loadPdfBytes(sourcePath());
       if (!bytes) return;
       pdfDoc = await pdfjsLib.getDocument({ data: bytes, ...DOCUMENT_OPTIONS }).promise;
+      window.PSUAnalytics?.track("resource_open", new URLSearchParams(location.search).get("id"));   // D38-4 (opt-in only)
     } catch (error) {
       showStatus(
         error instanceof ViewerError

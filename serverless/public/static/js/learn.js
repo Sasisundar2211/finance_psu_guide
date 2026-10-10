@@ -231,6 +231,83 @@
     }
     return grid;
   }
+  // D38-8: published (owner-moderated) reviews; signed-in, verified students may rate the course once (editing
+  // resubmits it for moderation). Text is shown with textContent only; no reviewer name or email is ever shown.
+  const STARS = (n) => `${"★".repeat(n)}${"☆".repeat(5 - n)}`;
+  function reviewsPanel(c) {
+    const s = el("section", "panel");
+    s.dataset.reviews = "";
+    s.append(el("h2", "", "Student reviews"));
+    const summary = el("p", "text-body-secondary", "Loading reviews…");
+    const list = el("ul", "list-unstyled mb-3");
+    s.append(summary, list);
+    api.publicJson(`/api/reviews?course=${encodeURIComponent(c.id)}`).then((r) => {
+      if (!r || !r.count) { summary.textContent = "No reviews yet."; return; }
+      summary.textContent = `${Number(r.average).toFixed(1)} out of 5 · ${plural(r.count, "review")}`;
+      for (const rv of r.reviews || []) {
+        const li = el("li", "border-top pt-2 mt-2");
+        li.append(el("div", "text-warning", STARS(rv.rating)), el("div", "small text-body-secondary", date(rv.date)));
+        if (rv.body) li.append(el("p", "mb-0", rv.body));
+        list.append(li);
+      }
+    }).catch(() => { summary.textContent = "Reviews could not be loaded."; });
+    if (!signedIn()) {
+      s.append(link("/accounts/login/", "Log in to review this course", "btn btn-outline-primary btn-sm"));
+      return s;
+    }
+    const form = el("form", "review-form");
+    form.noValidate = true;
+    const rating = el("select", "form-select w-auto");
+    rating.name = "rating";
+    rating.id = "review-rating";
+    for (const n of [5, 4, 3, 2, 1]) {
+      const o = el("option", "", `${n} — ${STARS(n)}`);
+      o.value = String(n);
+      rating.append(o);
+    }
+    const body = el("textarea", "form-control");
+    body.name = "body";
+    body.id = "review-body";
+    body.rows = 3;
+    body.maxLength = 2000;
+    const lr = el("label", "form-label", "Your rating");
+    lr.htmlFor = "review-rating";
+    const lb = el("label", "form-label mt-2", "Your review (optional)");
+    lb.htmlFor = "review-body";
+    const send = el("button", "btn btn-primary btn-sm mt-2", "Submit review");
+    send.type = "submit";
+    const status = el("p", "small mt-2 mb-0");
+    status.setAttribute("role", "status");
+    form.append(el("h3", "h6", "Rate this course"), lr, rating, lb, body, send, status);
+    s.append(form);
+    const mine = (r) => {
+      if (!r) return;
+      rating.value = String(r.rating);
+      body.value = r.body || "";
+      status.textContent = r.status === "published" ? "Your review is published." : r.status === "rejected"
+        ? "Your review was not published. You can edit and resubmit it." : "Your review is waiting for moderation.";
+    };
+    api.rpc("my_review", { p_course: c.id }).then(mine).catch(() => {});
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      send.disabled = true;
+      try {
+        mine(await api.rpc("submit_review", { p_course: c.id, p_rating: Number(rating.value), p_body: body.value.trim() }));
+        status.className = "small mt-2 mb-0 text-success";
+        status.textContent = "Thank you. Your review will appear after moderation.";
+      } catch (err) {
+        status.className = "small mt-2 mb-0 text-danger";
+        status.textContent = err && err.code === "42501" ? "Reviews are open to signed-in students with a verified email address."
+          : err && err.code === "PSU29" ? "Please wait a minute before changing your review again."
+            : err && (err.code === "23514" || err.code === "22023") ? "Please choose a rating and keep the review under 2000 characters."
+              : loadError(err);
+      } finally {
+        send.disabled = false;
+      }
+    });
+    return s;
+  }
+
   function supportPanel() {
     const s = el("section", "panel support-panel");
     s.append(el("h2", "h5", "Questions before you enroll?"),
@@ -460,6 +537,7 @@
       const c = UUID_RE.test(id || "") && courses.find((x) => x.id === id);
       if (!c) return show("warning", "This course is not available.");
       setTitle(c.title);
+      window.PSUAnalytics?.track("course_view", c.id);   // D38-4 (opt-in only)
       $("#page-lead").textContent = "";
       const root = $("#course");
       const meta = el("div", "d-flex flex-wrap gap-2 mb-3");
@@ -550,6 +628,7 @@
         rel.append(el("h2", "", "Related courses"), cardGrid(related, (x) => courseCard(x, "h3")));
         root.append(rel);
       }
+      root.append(reviewsPanel(c));
       root.append(supportPanel());
     },
 
@@ -807,6 +886,7 @@
         return show("warning", "This article is not available.");
       }
       setTitle(post.title);
+      window.PSUAnalytics?.track("blog_view");
       $("#page-lead").textContent = date(post.publishedAt);
       const root = $("#post");
       root.className = "panel";
@@ -828,6 +908,7 @@
       }
       if (!data) return;
       setTitle(`Practice: ${data.chapter.title}`);
+      window.PSUAnalytics?.track("practice_start", ch);
       $("#page-lead").textContent = data.chapter.subjectTitle;
       const root = $("#practice");
       if (!data.questions.length) return root.append(el("p", "empty-state", "Practice questions for this chapter are coming soon."));

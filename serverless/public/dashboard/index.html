@@ -92,6 +92,70 @@
                     </form>
                     <button id="signout" class="btn btn-outline-secondary" type="button">Sign out</button>
                 </section>
+                <!-- D38-10: optional, self-reported; never required; owner sees aggregates only. -->
+                <section class="panel" aria-labelledby="about-heading">
+                    <h2 id="about-heading">About you <span class="text-body-secondary fs-6">(optional)</span></h2>
+                    <p class="small text-body-secondary">Answering is optional and does not affect your account, study access or purchases. We use these answers only as anonymous totals to understand who our courses help. Choose "Prefer not to say" or leave a question blank.</p>
+                    <form id="about-form" novalidate>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label class="form-label" for="about-age">Age bracket</label>
+                                <select class="form-select" id="about-age" name="age">
+                                    <option value="">Not answered</option>
+                                    <option value="UNDER_18">Under 18</option>
+                                    <option value="AGE_18_24">18–24</option>
+                                    <option value="AGE_25_34">25–34</option>
+                                    <option value="AGE_35_44">35–44</option>
+                                    <option value="AGE_45_PLUS">45 or over</option>
+                                    <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="about-employment">Employment status</label>
+                                <select class="form-select" id="about-employment" name="employment">
+                                    <option value="">Not answered</option>
+                                    <option value="STUDENT">Student</option>
+                                    <option value="GOVT_EMPLOYEE">Government employee</option>
+                                    <option value="PRIVATE_EMPLOYEE">Private-sector employee</option>
+                                    <option value="SELF_EMPLOYED">Self-employed</option>
+                                    <option value="NOT_WORKING">Not working</option>
+                                    <option value="OTHER">Other</option>
+                                    <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" for="about-exam">Preparing for (optional)</label>
+                                <input class="form-control" id="about-exam" name="exam" maxlength="60" placeholder="For example, AAI Junior Executive">
+                            </div>
+                        </div>
+                        <button class="btn btn-outline-primary mt-3" type="submit">Save answers</button>
+                        <p class="small mt-2 mb-0" id="about-status" role="status"></p>
+                    </form>
+                </section>
+                <!-- D38-9: signed-in feedback, rate-limited on the server. -->
+                <section class="panel" aria-labelledby="feedback-heading">
+                    <h2 id="feedback-heading">Send feedback</h2>
+                    <form id="feedback-form" novalidate>
+                        <div class="mb-2">
+                            <label class="form-label" for="feedback-category">Topic</label>
+                            <select class="form-select" id="feedback-category" name="category" required>
+                                <option value="COURSE">Course</option>
+                                <option value="CONTENT">Content</option>
+                                <option value="MOCK_TEST">Mock test</option>
+                                <option value="PAYMENT">Payment</option>
+                                <option value="WEBSITE">Website</option>
+                                <option value="SUPPORT">Support</option>
+                                <option value="OTHER">Other</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label" for="feedback-message">Message</label>
+                            <textarea class="form-control" id="feedback-message" name="message" rows="3" maxlength="2000" required></textarea>
+                        </div>
+                        <button class="btn btn-outline-primary" type="submit">Send feedback</button>
+                        <p class="small mt-2 mb-0" id="feedback-status" role="status"></p>
+                    </form>
+                </section>
             </div>
         </div>
     </main>
@@ -130,6 +194,7 @@
                         <li><a href="/privacy-policy/">Privacy Policy</a></li>
                         <li><a href="/terms-and-conditions/">Terms &amp; Conditions</a></li>
                         <li><a href="/refund-policy/">Refund &amp; Cancellation Policy</a></li>
+                        <li data-analytics-prefs hidden><a href="#analytics-preferences">Analytics preferences</a></li>
                     </ul>
                 </nav>
             </div>
@@ -139,6 +204,7 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
             crossorigin="anonymous"></script>
+    <script src="/static/js/analytics.js" defer></script>
 <!-- /psu:footer -->
     <script src="/static/js/config.js"></script>
     <script src="/static/js/psu-auth.js"></script>

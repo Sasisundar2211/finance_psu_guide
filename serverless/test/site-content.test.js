@@ -156,3 +156,26 @@ describe("policy pages = the supplied PDFs, word for word", () => {
     }
   });
 });
+
+describe("D38 opt-in analytics wiring", () => {
+  const pages = ["index.html", "courses/index.html", "dashboard/index.html", "library/read/index.html", "admin/index.html"];
+  it.each(pages)("%s: loads the first-party analytics script (deferred) and a hidden preferences link", (p) => {
+    const html = read(p);
+    expect(html).toContain('<script src="/static/js/analytics.js" defer></script>');
+    expect(html).toContain('<li data-analytics-prefs hidden><a href="#analytics-preferences">Analytics preferences</a></li>');
+  });
+  it("the script is inert unless collection is switched on, and talks only to this site", () => {
+    const js = read("static/js/analytics.js");
+    expect(js).toContain("const enabled = cfg.analyticsCollection === true;");
+    expect(js).toMatch(/if \(!enabled\) return;/);
+    expect(js).toContain('fetch("/api/analytics/collect"');
+    expect(js).not.toMatch(/https?:\/\/(?!www\.w3\.org)/);              // no third-party endpoint
+    expect(js).not.toMatch(/navigator\.(userAgent|plugins|hardwareConcurrency|deviceMemory)|canvas|WebGL/i);  // no fingerprinting
+  });
+  it("the dashboard's optional answers say they are optional and offer 'Prefer not to say'", () => {
+    const html = read("dashboard/index.html");
+    expect(html).toContain("Answering is optional and does not affect your account, study access or purchases.");
+    expect((html.match(/value="PREFER_NOT_TO_SAY"/g) || []).length).toBe(2);
+    expect(html).not.toMatch(/date of birth|type="date"/i);
+  });
+});

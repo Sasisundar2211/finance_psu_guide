@@ -443,6 +443,10 @@ export function createApi(fetchFn) {
     updateAnnouncement: (p, b) => call('PATCH', `/api/admin/announcements/${id(p)}`, b),
     setAnnouncementStatus: (p, version, status) => call('POST', `/api/admin/announcements/${id(p)}/status`, { version, status }),
     deleteAnnouncement: (p, version) => call('DELETE', `/api/admin/announcements/${id(p)}?version=${id(version)}`),
+    // owner analytics + moderation (REQ-ANALYTICS-01, D38; migration 0017)
+    analytics: (from, to) => call('GET', `/api/admin/analytics?from=${id(from)}&to=${id(to)}`),
+    setReviewStatus: (p, version, status) => call('POST', `/api/admin/reviews/${id(p)}/status`, { version, status }),
+    setFeedbackStatus: (p, version, status) => call('POST', `/api/admin/feedback/${id(p)}/status`, { version, status }),
   };
 }
 
@@ -467,3 +471,32 @@ export function stateBadge(state) {
   return { draft: ['Unpublished', 'secondary'], published: ['Published', 'success'], archived: ['Archived', 'dark'] }[state]
     || [state, 'secondary'];
 }
+
+// ---- Analytics tab (REQ-ANALYTICS-01, D38): date presets and labels (pure; unit-tested).
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** "today" | "yesterday" | "7" | "30" → { from, to } as local calendar dates (YYYY-MM-DD). */
+export function analyticsPreset(preset, now = new Date()) {
+  const day = (offset) => { const d = new Date(now); d.setDate(d.getDate() - offset); return ymd(d); };
+  if (preset === 'yesterday') return { from: day(1), to: day(1) };
+  if (preset === '7') return { from: day(6), to: day(0) };
+  if (preset === '30') return { from: day(29), to: day(0) };
+  return { from: day(0), to: day(0) };
+}
+/** A custom range typed by the owner: both dates, from <= to, at most 366 days (the server checks again). */
+export function analyticsCustom(from, to) {
+  const ok = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && Number.isFinite(Date.parse(`${s}T00:00:00Z`));
+  if (!ok(from) || !ok(to)) return { error: 'Choose both dates.' };
+  const span = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
+  if (span < 0) return { error: 'The start date must be on or before the end date.' };
+  if (span > 365) return { error: 'Choose a range of at most 366 days.' };
+  return { from, to };
+}
+export const ANALYTICS_LABELS = Object.freeze({
+  age: { UNDER_18: 'Under 18', AGE_18_24: '18–24', AGE_25_34: '25–34', AGE_35_44: '35–44', AGE_45_PLUS: '45+', PREFER_NOT_TO_SAY: 'Prefer not to say' },
+  employment: { STUDENT: 'Student', GOVT_EMPLOYEE: 'Government employee', PRIVATE_EMPLOYEE: 'Private-sector employee',
+    SELF_EMPLOYED: 'Self-employed', NOT_WORKING: 'Not working', OTHER: 'Other', PREFER_NOT_TO_SAY: 'Prefer not to say' },
+  feedback: { COURSE: 'Course', CONTENT: 'Content', MOCK_TEST: 'Mock test', PAYMENT: 'Payment', WEBSITE: 'Website', SUPPORT: 'Support', OTHER: 'Other' },
+  device: { mobile: 'Mobile', tablet: 'Tablet', desktop: 'Desktop' },
+  referrer: { direct: 'Direct', internal: 'Internal', search: 'Search engines', social: 'Social media', other: 'Other sites' },
+});
+export const AWAITING_COLLECTION = 'Analytics collection awaiting consent/policy activation';

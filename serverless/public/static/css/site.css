@@ -333,3 +333,23 @@ a { text-underline-offset: .18em; }
 @media (prefers-reduced-motion: reduce) {
     .product-card { transition: none; }
 }
+
+/* ---- D38 owner analytics + opt-in banner (RC7) ---- */
+.analytics-banner { z-index: 1080; }
+.analytics-banner[hidden] { display: none !important; }
+.kpi-card { border: 1px solid var(--psu-border); border-radius: var(--psu-radius); padding: .75rem 1rem; background: #fff; }
+.kpi-value { color: var(--psu-navy); }
+.chart-svg { width: 100%; height: auto; max-height: 260px; }
+.chart-label, .chart-value { font-size: 12px; fill: var(--psu-muted); }
+.chart-value { fill: var(--psu-navy); font-weight: 600; }
+.chart-bar { fill: var(--psu-blue); }
+.chart-axis { stroke: var(--psu-border); stroke-width: 1; }
+.chart-line { fill: none; stroke-width: 2.5; stroke: var(--psu-blue); }
+.chart-dot { fill: var(--psu-blue); }
+.chart-line.series-b, .chart-dot.series-b { stroke: var(--psu-gold); fill: none; }
+.chart-dot.series-b { fill: var(--psu-gold); }
+.chart-line.series-c { stroke: #2e8b57; }
+.chart-key.series-a { color: var(--psu-blue); }
+.chart-key.series-b { color: var(--psu-gold-ink); }
+.chart-key.series-c { color: #2e8b57; }
+.analytics-section .table td { overflow-wrap: anywhere; }

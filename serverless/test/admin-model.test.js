@@ -110,3 +110,22 @@ describe("announcement payload", () => {
     expect(localToIso("not a date")).toBeUndefined();
   });
 });
+
+// REQ-ANALYTICS-01 (D38): Analytics tab date presets and custom ranges (the server re-checks the 366-day bound).
+import { analyticsCustom, analyticsPreset } from "../public/admin/model.js";
+
+describe("analytics date ranges", () => {
+  const now = new Date(2026, 9, 10, 15, 0);   // 10 Oct 2026, local time
+  it.each([
+    ["today", "2026-10-10", "2026-10-10"], ["yesterday", "2026-10-09", "2026-10-09"],
+    ["7", "2026-10-04", "2026-10-10"], ["30", "2026-09-11", "2026-10-10"],
+  ])("%s → %s .. %s", (preset, from, to) => {
+    expect(analyticsPreset(preset, now)).toEqual({ from, to });
+  });
+  it("custom range: both dates, ordered, at most 366 days", () => {
+    expect(analyticsCustom("2026-01-01", "2026-12-31")).toEqual({ from: "2026-01-01", to: "2026-12-31" });
+    expect(analyticsCustom("", "2026-10-10").error).toMatch(/both dates/);
+    expect(analyticsCustom("2026-10-10", "2026-10-01").error).toMatch(/on or before/);
+    expect(analyticsCustom("2025-01-01", "2026-10-10").error).toMatch(/366/);
+  });
+});

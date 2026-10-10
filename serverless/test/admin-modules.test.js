@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 const dir = new URL("../public/admin/ui/", import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith(".js"));
-const TABS = ["courses", "resources", "papers", "practice", "mocks", "blog", "announcements", "students"];
+const TABS = ["courses", "resources", "papers", "practice", "mocks", "blog", "announcements", "students", "analytics"];
 
 describe("owner page modules", () => {
   it.each(files)("%s imports resolve (module links)", async (f) => {

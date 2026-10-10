@@ -260,6 +260,8 @@
       $("#content").hidden = false;
       renderMyCourses($("#my-courses")); // REQ-DASH-02; a failure here never hides the profile
       renderMyMocks($("#my-mocks")); // REQ-DASH-03
+      aboutForm($("#about-form"), $("#about-status"));          // D38-10 optional demographics
+      feedbackForm($("#feedback-form"), $("#feedback-status")); // D38-9
       // Duplicate/invalid signup username → the account works; the student picks another.
       const form = $("#username-form");
       form.hidden = Boolean(p.username);
@@ -356,6 +358,55 @@
     } catch {
       return null; // labels fall back to "Open PDF"; the reader still asks the server
     }
+  }
+
+  // D38-10: optional self-reported answers (Data API RPCs on the student's own profile; blank = not answered).
+  async function aboutForm(form, status) {
+    if (!form) return;
+    const fill = (d) => {
+      form.elements.age.value = (d && d.ageBracket) || "";
+      form.elements.employment.value = (d && d.employmentStatus) || "";
+      form.elements.exam.value = (d && d.examInterest) || "";
+    };
+    try { fill(await PSU.rpc("my_demographics")); } catch { /* the form still works */ }
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      status.className = "small mt-2 mb-0";
+      try {
+        fill(await PSU.rpc("set_my_demographics", { p_age: form.elements.age.value || null,
+          p_employment: form.elements.employment.value || null, p_exam: form.elements.exam.value.trim() || null }));
+        status.textContent = "Saved. Thank you.";
+        status.classList.add("text-success");
+      } catch (err) {
+        status.textContent = err && err.code === "23514" ? "Please check the answers (at most 60 characters for the exam)." : loadError(err);
+        status.classList.add("text-danger");
+      }
+    });
+  }
+
+  // D38-9: signed-in feedback; the server limits it to 5 per hour and 20 per day.
+  function feedbackForm(form, status) {
+    if (!form) return;
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const message = form.elements.message.value.trim();
+      status.className = "small mt-2 mb-0";
+      if (!message) {
+        status.textContent = "Please write a message.";
+        status.classList.add("text-danger");
+        return;
+      }
+      try {
+        await PSU.rpc("submit_feedback", { p_category: form.elements.category.value, p_message: message });
+        form.reset();
+        status.textContent = "Thank you — your feedback has been sent to the Finance PSU Guide team.";
+        status.classList.add("text-success");
+      } catch (err) {
+        status.textContent = err && err.code === "PSU29" ? "You have sent several messages recently. Please try again later."
+          : err && err.code === "23514" ? "Please keep the message under 2000 characters." : loadError(err);
+        status.classList.add("text-danger");
+      }
+    });
   }
 
   // REQ-DASH-02: only courses the student holds (server-decided by public.my_courses, which
