@@ -427,6 +427,8 @@ a { text-underline-offset: .18em; }
 .chart-swatch.series-b { color: var(--psu-gold-ink); }
 .chart-swatch.series-c { color: var(--psu-chart-green); }
 .analytics-section .table td { overflow-wrap: anywhere; }
+/* Polish: a two-column Measure/Value table keeps its value near its label on wide screens. */
+.analytics-section .table-responsive:has(> table > thead > tr > th:nth-child(2):last-child) { max-width: 44rem; }
 
 /* ---- UI audit C17 (approved A4): course detail, content left + access/price right ---- */
 .course-layout { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
