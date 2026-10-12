@@ -50,3 +50,6 @@ node_modules/
 .wrangler/
 serverless/public/static/js/config.js
 serverless/public/_headers
+
+# Cloudflare Wrangler local state (dev bindings/cache)
+.wrangler/
