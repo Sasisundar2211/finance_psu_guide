@@ -474,3 +474,37 @@ body[data-page="admin"] .page-body { padding-top: var(--space-5); }
     .site-nav .nav-link, #tabs .nav-link { min-height: 2.75rem; display: flex; align-items: center; }
     .site-footer li a, .auth-card p.small a { display: inline-flex; align-items: center; min-height: 2.75rem; padding-block: 0; }
 }
+
+/* ---- Calm refinement layer (taste pass 2026-10-13): type, rhythm, surfaces, shape. ----
+   CSS only. No colour, image, copy, markup or behaviour change; the owner admin (a dashboard) is excluded.
+   Shape rule: surfaces (cards, panels, tiles) use --psu-radius (12px), controls (buttons, inputs) 8px, chips full. */
+:root { --bs-body-line-height: 1.6; }
+h1, h2, h3, .h1, .h2, .h3 { letter-spacing: -.02em; text-wrap: balance; }
+p, li { text-wrap: pretty; }
+
+/* Section labels: same words and colour, set as a quiet lead-in instead of a tracked uppercase stamp. */
+.home-kicker { text-transform: none; letter-spacing: 0; font-size: .9rem; font-weight: 600; margin-bottom: var(--space-1); }
+.home-section-head h2 { padding-bottom: var(--space-3); }
+.home-section-head h2::after { width: 2rem; height: 2px; }
+.section-head h2 { font-size: clamp(1.5rem, 1.25rem + .9vw, 1.875rem); }
+
+/* More air between sections on wide screens; phones keep their spacing. */
+@media (min-width: 992px) {
+    body:not([data-page="admin"]) .section { padding-block: 5rem; }
+    .section-head { margin-bottom: var(--space-6); }
+}
+.page-header .lead-sm, .section-head p, .home-cta p { max-width: 62ch; }
+
+/* Surfaces: a hairline at rest; depth only where something can be clicked. */
+body:not([data-page="admin"]) .card,
+body:not([data-page="admin"]) .panel,
+body:not([data-page="admin"]) .stat,
+.promo-link, .subject-group, .home-points li { box-shadow: none; }
+body:not([data-page="admin"]) .card-grid .card:hover, body:not([data-page="admin"]) .product-card:hover, .promo-link:hover { box-shadow: var(--psu-shadow-hover); }
+.home-points li, .plan-option, .site-nav .dropdown-menu { border-radius: var(--psu-radius); }
+
+/* Buttons answer a press. */
+@media (prefers-reduced-motion: no-preference) {
+    .btn { transition: transform var(--psu-dur) ease, background-color var(--psu-dur) ease, border-color var(--psu-dur) ease, color var(--psu-dur) ease; }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+}
