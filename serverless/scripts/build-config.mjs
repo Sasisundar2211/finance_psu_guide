@@ -81,6 +81,11 @@ writeFileSync(
 # private PDFs) set their own private, no-store headers and are never matched here.
 /static/vendor/pdfjs-6.3.289/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Self-hosted Bootstrap (same rule): byte-identical to the 5.3.3 release and pinned by each
+# page's sha384 integrity attribute; a new version gets a new folder.
+/static/vendor/bootstrap-5.3.3/*
+  Cache-Control: public, max-age=31536000, immutable
 `,
 );
 console.log(`config written (data API origin: ${dataOrigin || "<none>"})`);
