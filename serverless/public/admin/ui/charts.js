@@ -68,8 +68,11 @@ export function lineChart(title, days, series) {
   legend.className = 'small mb-0 chart-legend';
   for (const s of series) {
     const k = document.createElement('span');
-    k.className = `me-3 chart-key ${s.cls || ''}`;
-    k.textContent = `■ ${s.name}`;
+    k.className = 'me-3 chart-key';
+    const sw = document.createElement('span');   // series colour on the swatch only; the name stays body text (4.5:1)
+    sw.className = `chart-swatch ${s.cls || ''}`;
+    sw.setAttribute('aria-hidden', 'true');
+    k.append(sw, s.name);
     legend.append(k);
   }
   f.append(legend);

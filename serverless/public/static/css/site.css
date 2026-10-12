@@ -420,9 +420,12 @@ a { text-underline-offset: .18em; }
 .chart-line.series-b, .chart-dot.series-b { stroke: var(--psu-gold); fill: none; }
 .chart-dot.series-b { fill: var(--psu-gold); }
 .chart-line.series-c { stroke: var(--psu-chart-green); }
-.chart-key.series-a { color: var(--psu-blue); }
-.chart-key.series-b { color: var(--psu-gold-ink); }
-.chart-key.series-c { color: var(--psu-chart-green); }
+/* Legend: names in body text; the series colour sits on a swatch (non-text, 3:1 is enough: green 4.25:1). */
+.chart-key { color: var(--psu-text); display: inline-flex; align-items: center; gap: .4rem; }
+.chart-swatch { flex: none; width: .75rem; height: .75rem; border-radius: 2px; background: currentColor; }
+.chart-swatch.series-a { color: var(--psu-blue); }
+.chart-swatch.series-b { color: var(--psu-gold-ink); }
+.chart-swatch.series-c { color: var(--psu-chart-green); }
 .analytics-section .table td { overflow-wrap: anywhere; }
 
 /* ---- UI audit C17 (approved A4): course detail, content left + access/price right ---- */
