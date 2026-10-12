@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # P2 hosted journey on cms-dev against the REAL Worker API, Neon (phase9-development), Data API and R2.
 # The person signs in by hand in the headed browse window; this script never sees a password.
-#   B="<gstack browse> --headed" Q="<python> <scratch>/q.py" TAG=<run tag> \
+#   TEST_STUDENT_EMAIL=<test student login> B="<gstack browse> --headed" Q="<python> <scratch>/q.py" TAG=<run tag> \
 #     bash serverless/test/hosted/p2.browse.sh owner1|student1|owner2|student2|security
 # Q runs read-only SQL on phase9-development only (neon_dev.verify_branch guard).
 # Uses the P1 course (title "P1 Course $P1TAG", default 10011228) and its chapter "P1 Chapter One".
@@ -10,7 +10,7 @@ APP=${APP:-https://cms-dev.finance-psu-guide.pages.dev}
 : "${B:?}"; : "${Q:?}"; : "${TAG:?}"
 P1TAG=${P1TAG:-10011228}
 COURSE="P1 Course $P1TAG"
-STUDENT=hardinmr96@gmail.com
+STUDENT=${TEST_STUDENT_EMAIL:?TEST_STUDENT_EMAIL is required (the test student login email; set it in the environment, never commit it)}
 check() { if [ "$1" = "$2" ]; then echo "ok   $3"; else echo "FAIL $3 (got: $1)"; exit 1; fi; }
 q() { $Q "$@" | tr -d '\r'; }
 load() { $B goto about:blank >/dev/null; $B goto "$APP$1" >/dev/null; sleep "${2:-3}"; }
@@ -140,7 +140,7 @@ Second para." >/dev/null
 
   # ---- standalone mock access for the student: grant, revoke, grant again
   load /admin/#students
-  $B fill 'input[name="q"]' "hardinmr96" >/dev/null
+  $B fill 'input[name="q"]' "${STUDENT%@*}" >/dev/null
   $B click 'xpath=//button[normalize-space()="Search"]' >/dev/null; sleep 3
   $B click 'xpath=//button[normalize-space()="View access"]' >/dev/null; sleep 4
   grantB() { $B select 'select[name="mockId"]' "$(mock_id "$MB")" >/dev/null
@@ -250,7 +250,7 @@ owner2() {
   check "$(q "SELECT (results_released_at IS NOT NULL)::text FROM cms.mock_tests WHERE title=%s" "$MB")" "true" "DB: owner released mock B results"
   check "$($B js "document.querySelector('[data-mock-editor]').innerText.includes('Results released')")" "true" "owner page shows the release"
   load /admin/#students
-  $B fill 'input[name="q"]' "hardinmr96" >/dev/null
+  $B fill 'input[name="q"]' "${STUDENT%@*}" >/dev/null
   $B click 'xpath=//button[normalize-space()="Search"]' >/dev/null; sleep 3
   $B click 'xpath=//button[normalize-space()="View access"]' >/dev/null; sleep 4
   $B click "xpath=//li[@data-mock-id='$(mock_id "$MB")']//button[normalize-space()='Revoke']" >/dev/null

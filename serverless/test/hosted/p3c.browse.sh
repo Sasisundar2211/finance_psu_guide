@@ -4,7 +4,7 @@
 # per-resource grant; unpaid, expired and revoked students are refused; unpublish removes and republish
 # restores access; Public / Signed-in previous papers keep their own policies; nothing premium turns public.
 # The person signs in by hand in the headed browse window; this script never sees a password.
-#   B="<gstack browse> --headed" Q="<python> <scratch>/q.py" F=<fixture dir> TAG=<run tag> APP=<origin> \
+#   TEST_STUDENT_EMAIL=<active> TEST_UNPAID_EMAIL=<unpaid> TEST_EXPIRED_EMAIL=<expired> B="<gstack browse> --headed" Q="<python> <scratch>/q.py" F=<fixture dir> TAG=<run tag> APP=<origin> \
 #     bash serverless/test/hosted/p3c.browse.sh <step>
 # Each account signs in by hand ONCE on cms-dev; its browser state is saved and re-loaded between steps
 # (newest-session-wins is untouched: no account signs in twice). The runner confirms the identity first.
@@ -29,9 +29,10 @@ setv() { $B js "(()=>{const e=document.querySelector('#view form [name=$1]'); e.
 course_id() { q "SELECT id FROM cms.courses WHERE title=%s" "$COURSE"; }
 chapter_id() { q "SELECT c.id FROM cms.chapters c JOIN cms.subjects s ON s.id=c.subject_id WHERE s.title=%s AND c.title='P1 Chapter One'" "$SUBJECT"; }
 asset() { q "SELECT $2 FROM cms.assets WHERE title=%s" "$1"; }
-uid() { q "SELECT id FROM neon_auth.\"user\" WHERE lower(email)=%s" "$1"; }
-# Accounts: owner financepsuguide@ · active hardinmr96@ · unpaid→revoked sasisundhar2211@ · expired bsvss2628@
-ACTIVE=hardinmr96@gmail.com; UNPAID=sasisundhar2211@gmail.com; EXPIRED=bsvss2628@gmail.com
+uid() { : "${1:?this step needs TEST_STUDENT_EMAIL (active), TEST_UNPAID_EMAIL and TEST_EXPIRED_EMAIL set in the environment}"; q "SELECT id FROM neon_auth.\"user\" WHERE lower(email)=lower(%s)" "$1"; }
+# Accounts (emails come from the environment, never committed): owner financepsuguide@ · active TEST_STUDENT_EMAIL
+# · unpaid→revoked TEST_UNPAID_EMAIL · expired TEST_EXPIRED_EMAIL
+ACTIVE=${TEST_STUDENT_EMAIL:-}; UNPAID=${TEST_UNPAID_EMAIL:-}; EXPIRED=${TEST_EXPIRED_EMAIL:-}
 row() { echo "xpath=//li[contains(@class,'list-group-item')][.//strong[normalize-space()=\"$1\"]]"; }
 api() { $B js "(async()=>{const r=await PSU.apiFetch('$1',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify($2)}); return String(r.status)})()"; }
 # title → kind|file|marker. Assets live in the course's subject (chapter) or, for the papers, on the course.
@@ -49,7 +50,7 @@ publish_row() { # title — the P1 rights dialog
 
 owner_create() {
   : "${F:?}"
-  local HAR; HAR=$(uid $ACTIVE)
+  local HAR; HAR=$(uid "$ACTIVE")
   check "$(q "SELECT (revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now()))::text FROM cms.entitlements WHERE user_id=%s AND course_id=%s" "$HAR" "$(course_id)")" "true" "precondition: active student's course entitlement is already active"
   check "$(q "SELECT count(*) FROM cms.assets WHERE title LIKE %s" "P3C % $TAG")" "0" "precondition: nothing from this run exists yet"
   # ---- study material, notes, summary, mind map in the course's chapter (inherited through the subject)
@@ -111,12 +112,12 @@ owner_create() {
 owner_grant_short() {
   local END; END=$(date -u -d '+4 minutes' +%FT%TZ)
   load /admin/#students 2
-  check "$(api "/api/admin/students/$(uid $EXPIRED)/access" "{action:'grant',courseId:'$(course_id)',expiresAt:'$END',reason:'P3C short grant $TAG'}")" "200" "owner: 4-minute grant for the expired-case student"
+  check "$(api "/api/admin/students/$(uid "$EXPIRED")/access" "{action:'grant',courseId:'$(course_id)',expiresAt:'$END',reason:'P3C short grant $TAG'}")" "200" "owner: 4-minute grant for the expired-case student"
   echo "     expired-case access ends at $END — run 'student expired' after that"
 }
 # Owner: grant then revoke for the unpaid student (after its unpaid probe).
 owner_revoke() {
-  local FIN; FIN=$(uid $UNPAID)
+  local FIN; FIN=$(uid "$UNPAID")
   load /admin/#students 2
   check "$(api "/api/admin/students/$FIN/access" "{action:'grant',courseId:'$(course_id)',reason:'P3C grant $TAG'}")" "200" "owner: grant for the unpaid student"
   check "$(api "/api/admin/students/$FIN/access" "{action:'revoke',courseId:'$(course_id)',reason:'P3C revoke $TAG'}")" "200" "owner: revoke for the unpaid student"
@@ -147,11 +148,11 @@ probe() {
 student() {
   case "$1" in
     active)  probe yes active ;;
-    unpaid)  check "$(q "SELECT count(*) FROM cms.entitlements WHERE user_id=%s AND course_id=%s" "$(uid $UNPAID)" "$(course_id)")" "0" "DB: unpaid student has never had this course"
+    unpaid)  check "$(q "SELECT count(*) FROM cms.entitlements WHERE user_id=%s AND course_id=%s" "$(uid "$UNPAID")" "$(course_id)")" "0" "DB: unpaid student has never had this course"
              probe no unpaid ;;
-    expired) check "$(q "SELECT (expires_at <= now() AND revoked_at IS NULL)::text FROM cms.entitlements WHERE user_id=%s AND course_id=%s" "$(uid $EXPIRED)" "$(course_id)")" "true" "DB: expired-case grant has ended (not revoked)"
+    expired) check "$(q "SELECT (expires_at <= now() AND revoked_at IS NULL)::text FROM cms.entitlements WHERE user_id=%s AND course_id=%s" "$(uid "$EXPIRED")" "$(course_id)")" "true" "DB: expired-case grant has ended (not revoked)"
              probe no expired ;;
-    revoked) check "$(q "SELECT (revoked_at IS NOT NULL)::text FROM cms.entitlements WHERE user_id=%s AND course_id=%s" "$(uid $UNPAID)" "$(course_id)")" "true" "DB: unpaid student now revoked"
+    revoked) check "$(q "SELECT (revoked_at IS NOT NULL)::text FROM cms.entitlements WHERE user_id=%s AND course_id=%s" "$(uid "$UNPAID")" "$(course_id)")" "true" "DB: unpaid student now revoked"
              probe no revoked ;;
     hidden)  # active student after owner_unpublish: unpublished items gone, the rest still open
       $B goto "$APP/dashboard/" >/dev/null; sleep 4
@@ -164,7 +165,7 @@ student() {
       ;;
   esac
   check "$(q "SELECT count(*) FROM cms.mock_entitlements x JOIN cms.mock_tests m ON m.id=x.mock_id WHERE m.title=%s" "$MOCK")" "0" "DB: no per-mock grant for the new mock"
-  check "$(q "SELECT count(*)||'/'||(min(granted_at) < (SELECT min(created_at) FROM cms.assets WHERE title LIKE %s))::text FROM cms.entitlements WHERE user_id=%s AND course_id=%s" "P3C % $TAG" "$(uid $ACTIVE)" "$(course_id)")" "1/true" "DB: active student still has only the one course grant, made before the content"
+  check "$(q "SELECT count(*)||'/'||(min(granted_at) < (SELECT min(created_at) FROM cms.assets WHERE title LIKE %s))::text FROM cms.entitlements WHERE user_id=%s AND course_id=%s" "P3C % $TAG" "$(uid "$ACTIVE")" "$(course_id)")" "1/true" "DB: active student still has only the one course grant, made before the content"
 }
 
 mock_status() { # draft|published via the owner endpoint the Mocks tab uses
@@ -211,5 +212,10 @@ anon() {
   check "$(curl -s "$APP/api/mock-tests" | grep -c 'correctIndex\|P3C mock question' || true)" "0" "public mock catalogue carries no questions or keys"
 }
 
+if [ "${1:-}" != anon ]; then  # every signed-in step looks up these accounts
+  for v in TEST_STUDENT_EMAIL TEST_UNPAID_EMAIL TEST_EXPIRED_EMAIL; do
+    [ -n "${!v:-}" ] || { echo "$v is required for step '${1:-}' (set it in the environment, never commit it)" >&2; exit 2; }
+  done
+fi
 "$@"
 echo "$*: all checks passed"
