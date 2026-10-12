@@ -1,0 +1,5 @@
+[31mX [41;31m[[41;97mERROR[41;31m][0m [1mMissing deployment. In non-interactive mode, provide the deployment ID or URL as a positional argument.[0m
+
+
+🪵  Logs were written to "C:\Users\sasis\AppData\Roaming\xdg.config\.wrangler\logs\wrangler-2026-10-08_07-51-39_947.log"
+Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file src\win\async.c, line 94

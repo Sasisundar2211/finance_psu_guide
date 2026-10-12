@@ -1,0 +1,9 @@
+ok   bad year shown next to the field
+ok   name-only paper stores nothing invented
+ok   defaults: unpublished + Entitled
+ok   access set to Public; entered details only
+ok   published as Public
+ok   added to a course
+ok   course shown on the paper row
+ok   no script errors
+papers tab: all checks passed

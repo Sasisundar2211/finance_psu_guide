@@ -1,0 +1,44 @@
+== branch guard (phase9-development only)
+OK branch=phase9-development (br-wild-voice-b3s29q3b) endpoint=ep-twilight-voice-b3jjivst user=neondb_owner db=neondb pg=18.6
+Data API enabled (auth.user_id present): True
+== clean tree (the deployed commit must be exactly what was tested)
+== Preview secrets present (names only; D32 fails every covered sign-in closed without them)
+== tests: vitest
+
+> test
+> vitest run
+
+
+ RUN  v5.0.2 D:/financepsuguide-final-production/serverless
+
+ ❯ test/build-config.test.js (6 tests | 1 failed) 107ms
+   ❯ CSP (S6: WebAssembly stays blocked) (2)
+     × Razorpay Checkout is allowed only on the two checkout pages, and only its script + frames (P3) 7ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/build-config.test.js > CSP (S6: WebAssembly stays blocked) > Razorpay Checkout is allowed only on the two checkout pages, and only its script + frames (P3)
+AssertionError: expected 'default-src \'self\'; script-src \'se…' not to match /razorpay|frame-src/
+
+- Expected:
+/razorpay|frame-src/
+
++ Received:
+"default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://ep-x.apirest.c-4.ap-southeast-1.aws.neon.tech; img-src 'self' data:; frame-src https://help.financepsuguide.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+
+ ❯ test/build-config.test.js:72:22
+     70|     const site = rules(headers).find((x) => x.path === "/*").lines.fin…
+     71|       .replace(/^Content-Security-Policy: /, "");
+     72|     expect(site).not.toMatch(/razorpay|frame-src/);
+       |                      ^
+     73|     const r = rules(headers);
+     74|     for (const path of ["/courses/detail/*", "/mock-tests/detail/*"]) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 30 passed (31)
+      Tests  1 failed | 867 passed (868)
+   Start at  00:28:47
+   Duration  9.08s (tests 76%, transform 14%, import 8%, worker 1%)
+

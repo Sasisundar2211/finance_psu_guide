@@ -1,0 +1,31 @@
+ok   off by default (no help origin configured): no Help button
+ok   Help button on /
+ok   Help button on /courses/
+ok   Help button on /dashboard/
+ok   Help button on /blog/
+ok   no Help button on /admin/
+ok   no Help button on /mock-tests/attempt/
+ok   nothing framed (nothing sent) before the visitor asks for help
+ok   launcher is a real button with ARIA state
+ok   Enter opens the help dialog
+ok   focus moves to Close
+ok   launcher hidden while open
+ok   frame loads the separate help origin
+ok   no page URL sent to the help origin
+ok   frame sandboxed
+ok   frame is cross-origin (cannot read this site's storage/cookies/DOM)
+ok   Escape closes
+ok   focus returns to the launcher
+ok   re-open reuses one frame; Close button closes
+ok   320 px: launcher inside the viewport, no horizontal scroll
+ok   320 px: panel fills the screen, no horizontal scroll
+ok   360 px: launcher inside the viewport, no horizontal scroll
+ok   360 px: panel fills the screen, no horizontal scroll
+ok   390 px: launcher inside the viewport, no horizontal scroll
+ok   390 px: panel fills the screen, no horizontal scroll
+ok   360x740: Help button sits above the analytics banner
+ok   360x740: open help panel (incl. its message box) sits above the analytics banner
+ok   1280x800: Help button sits above the analytics banner
+ok   1280x800: open help panel (incl. its message box) sits above the analytics banner
+ok   no script errors
+help: all checks passed

@@ -1,0 +1,11 @@
+PASS owner /api/admin/catalog -> 200
+PASS AAI Finance Course Bundle visible (status published)
+PASS AAI Topics 1–30 visible and linked
+PASS 30 chapters Topic 1..30 (30)
+PASS 28 resources visible (28); states ['draft']
+PASS every resource is a draft (nothing published)
+PASS no resource under ['Topic 1 — Not specified', 'Topic 10 — Not specified', 'Topic 2 — Not specified']
+PASS Topic 4 = ['Topic 4 — Auditing', 'Topic 4 — Overheads']
+PASS /admin/ page served (200)
+owner signed out
+OWNER CMS VIEW: PASS (9/9)

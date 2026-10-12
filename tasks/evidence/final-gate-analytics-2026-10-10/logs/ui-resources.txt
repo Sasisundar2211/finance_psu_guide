@@ -1,0 +1,19 @@
+ok   non-PDF refused next to the file field
+ok   resource type preserved
+ok   uploads start unpublished
+ok   publish needs rights confirmation
+ok   published
+ok   published badge visible
+ok   replacement needs rights re-confirmation
+ok   failed replacement reported
+ok   failed replacement leaves the old file current
+ok   failed replacement leaves it published
+ok   replacement succeeded
+ok   old file kept as a version, new one current
+ok   stays published after replacement
+ok   unpublished
+ok   ever-published item offers no delete
+ok   archived
+ok   never-published draft deleted
+ok   no script errors
+resources tab: all checks passed

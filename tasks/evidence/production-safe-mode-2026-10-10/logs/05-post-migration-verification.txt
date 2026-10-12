@@ -1,0 +1,25 @@
+PASS production session is READ ONLY
+PASS ledger has one row per migration file (17, through 0018) — 17 rows, 17 files
+PASS 0017 recorded exactly once
+PASS 0018 recorded exactly once
+PASS every ledger digest equals the release file digest
+PASS cms.reviews exists with RLS enabled
+PASS cms.feedback exists with RLS enabled
+PASS cms.analytics_daily exists with RLS enabled
+PASS cms.analytics_sessions exists with RLS enabled
+PASS cms.analytics_active_users exists with RLS enabled
+PASS cms.analytics_budget exists with RLS enabled
+PASS no demographic answer stored
+PASS D38-13: authenticated cannot execute the 3 collection RPCs — {}
+PASS optional column public.profiles.age_bracket (nullable)
+PASS optional column public.profiles.employment_status (nullable)
+PASS optional column public.profiles.exam_interest (nullable)
+PASS tables identical to the release reference (36) — only in production: []; only in reference: []
+PASS functions identical to the release reference (188) — only in production: []; only in reference: []
+PASS policies identical to the release reference (1) — only in production: []; only in reference: []
+PASS views identical to the release reference (1) — only in production: []; only in reference: []
+PASS function_grants identical to the release reference (126) — only in production: []; only in reference: []
+PASS table_grants identical to the release reference (0) — only in production: []; only in reference: []
+PASS RLS enabled on every app table (36 outside the ledger)
+PASS row counts: 40 pre-existing tables unchanged; ledger +2; 6 new tables empty — {}
+RESULT: PASS

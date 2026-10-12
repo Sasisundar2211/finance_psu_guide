@@ -1,0 +1,11 @@
+Owner/admin API cache + freshness check (read-only; no code change) — 2026-10-10
+- lib/cms/http.mjs json(): every /api/admin/* response (incl. /api/admin/analytics) = Cache-Control: private, no-store, max-age=0
+- edge cache (cachedPublic, public, max-age=30, s-maxage=60) only for anonymous public GETs: /api/catalog, /api/courses,
+  /api/mock-tests, /api/blog, /api/blog/<slug>, /api/announcements, /api/reviews
+- production (eea5caa1): GET /api/admin/analytics -> 401, Cache-Control: private, no-store, max-age=0, cf-cache-status: DYNAMIC
+                         GET /api/admin/catalog   -> 401, Cache-Control: private, no-store, max-age=0, cf-cache-status: DYNAMIC
+- admin client (public/admin/model.js createApi.call) fetches on every tab load / filter change; no client cache
+- cms_owner_analytics() computes existing-data metrics live from neon_auth.user, cms.mock_attempts, cms.orders,
+  cms.entitlements on each request (no stored aggregate for them)
+Verdict: owner dashboard shows current database state on load/refresh. Visitor analytics is NOT realtime/collected
+(collection OFF).

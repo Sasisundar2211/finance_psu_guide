@@ -1,0 +1,9 @@
+ok   short search refused next to the field
+ok   student access view
+ok   grant without course/reason refused
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; e=json.load(sys.stdin)['students'][0]['access']; print(e[0]['source'], e[0]['expiresAt'], e[0]['reason'])
+                                                                            ~^^^
+IndexError: list index out of range
+FAIL granted as an owner grant with no end date (got: )

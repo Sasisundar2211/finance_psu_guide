@@ -1,0 +1,44 @@
+PASS GET /
+PASS GET /courses/
+PASS GET /courses/detail/?id=e2977c3e-f6ea-4694-bed9-c86a437d1a97
+PASS GET /mock-tests/
+PASS GET /library/
+PASS GET /library/practice/
+PASS GET /blog/
+PASS GET /privacy-policy/
+PASS GET /terms-and-conditions/
+PASS GET /refund-policy/
+PASS GET /accounts/login/
+PASS GET /accounts/signup/
+PASS GET /dashboard/
+PASS GET /admin/
+PASS GET /api/announcements
+PASS AAI course public: 30 chapters; count fields incl. previousPapers (PAPER_PDF capability)
+PASS announcement strip present
+PASS WhatsApp links on / (header, footer, CTA)
+PASS login page: Google sign-in button
+PASS signup page: Sign up with Google
+PASS phone login stays hidden
+PASS anonymous /api/admin/catalog
+PASS anonymous /api/admin/announcements
+PASS anonymous /api/auth/token
+PASS checkout fails closed without Razorpay credentials (503)
+PASS draft resource: anonymous PDF request refused
+PASS anonymous /api/admin/analytics
+PASS /admin/ serves the Analytics tab
+PASS config.js: analyticsCollection false (no banner, no beacons)
+PASS no consent banner markup on /
+PASS dashboard: About-you + feedback panels shipped hidden
+PASS valid beacon refused: 404 COLLECTION_OFF (no database work)
+PASS public reviews: none (none collected)
+PASS CSP identical to the rollback deployment
+PASS served static/js/learn.js = the release production build
+PASS served static/js/pages.js = the release production build
+PASS served static/js/config.js = the release production build
+PASS served static/js/analytics.js = the release production build
+PASS served static/css/site.css = the release production build
+PASS served admin/ui/analytics.js = the release production build
+PASS Topic 4 label
+PASS Topics 1, 2, 10 unchanged
+PASS homepage: no '130+ Previous Papers' claim
+SAFE-MODE PUBLIC SMOKE: PASS (43/43)

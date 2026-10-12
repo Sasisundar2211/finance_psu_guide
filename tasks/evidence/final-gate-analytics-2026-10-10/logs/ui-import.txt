@@ -1,0 +1,10 @@
+ok   mock: import panel offered for an unlocked test
+ok   mock: dry-run counts
+ok   mock: rejected line with its reason
+ok   mock: dry run wrote nothing
+ok   mock: imported with answers re-indexed past the blank option
+ok   mock: stays unpublished after import
+ok   mock: re-import skips what is already there
+ok   practice: explanation required
+ok   practice: imported unpublished, wording unchanged
+ALL IMPORT CHECKS PASSED

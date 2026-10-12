@@ -1,0 +1,8 @@
+ok   empty name shows a field error
+ok   course created
+ok   details saved
+ok   invalid price shows a field error
+ok   double submit creates one plan
+ok   chapter reorder
+ok   course published (editor badge)
+FAIL no script errors (got: 1)

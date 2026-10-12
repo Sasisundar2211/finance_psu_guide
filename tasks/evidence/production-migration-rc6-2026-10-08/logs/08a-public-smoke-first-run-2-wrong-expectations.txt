@@ -1,0 +1,42 @@
+PASS GET /
+PASS GET /courses/
+PASS GET /courses/detail/?id=e2977c3e-f6ea-4694-bed9-c86a437d1a97
+PASS GET /mock-tests/
+PASS GET /library/
+PASS GET /library/practice/
+PASS GET /blog/
+PASS GET /privacy-policy/
+PASS GET /terms-and-conditions/
+PASS GET /refund-policy/
+PASS GET /accounts/login/
+PASS GET /accounts/signup/
+PASS GET /dashboard/
+PASS GET /admin/
+PASS GET /api/announcements
+PASS no active announcement (strip stays hidden)
+PASS AAI course public: 30 chapters; additive 0015 count fields present
+PASS strip ships hidden
+PASS WhatsApp links on / (header, footer, CTA) to the support number
+PASS Previous Papers: placeholder text only (no link, no file)
+PASS login page: Google sign-in button
+PASS signup page: Sign up with Google
+PASS phone login stays hidden
+PASS phone link form stays hidden
+PASS anonymous /api/admin/catalog
+PASS anonymous /api/admin/announcements
+PASS anonymous /api/auth/token
+FAIL anonymous checkout refused (got: 503, want: 401)
+FAIL draft STUDY_PDF: anonymous PDF request refused (got: 404, want: 401)
+PASS no PDF bytes to anonymous
+PASS CSP identical to the RC5 rollback deployment
+PASS cache-control /static/js/learn.js
+PASS cache-control /static/js/pages.js
+PASS cache-control /static/js/psu-auth.js
+PASS cache-control /static/js/nav.js
+PASS cache-control /static/js/config.js
+PASS served static/js/learn.js = the RC6 49f2c97 production build
+PASS served static/js/pages.js = the RC6 49f2c97 production build
+PASS served static/js/config.js = the RC6 49f2c97 production build
+PASS served static/css/site.css = the RC6 49f2c97 production build
+PASS served admin/ui/announcements.js = the RC6 49f2c97 production build
+RC6 PUBLIC SMOKE: FAIL (39/41)

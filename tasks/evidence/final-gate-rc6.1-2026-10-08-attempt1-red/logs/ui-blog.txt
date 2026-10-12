@@ -1,0 +1,7 @@
+[browse] Starting server...
+ok   empty list
+ok   empty post: title and article errors
+ok   saved unpublished; web address made from the title
+ok   listed
+ok   edited with the version
+FAIL published (got: draft)

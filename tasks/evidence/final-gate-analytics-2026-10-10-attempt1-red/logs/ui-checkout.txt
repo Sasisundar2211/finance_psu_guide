@@ -1,0 +1,45 @@
+ok   signed out: Log in to buy, no Buy button
+ok   the browser sends the plan only (no amount)
+ok   checkout opened with the server's order, amount and test key
+ok   payment.failed handler registered
+ok   forged callback signature: refused on the page
+ok   callback sent to verify-payment
+ok   forged callback: no access
+ok   valid callback signature alone: still confirming
+ok   no access before the verified webhook
+ok   verified webhook → confirmed on the page
+ok   confirmed: Start learning link to the course library
+ok   purchased course appears in My Courses
+ok   after purchase: Continue Learning, Renew (no Buy)
+ok   after purchase: end date shown
+ok   renewal: the server's current price
+ok   renewal: confirmed after the verified webhook
+ok   renewal: one entitlement, 180 + 180 days
+ok   My Courses shows the access end date
+ok   no entitlement: Buy, no Renew
+ok   dismissed checkout: honest message
+ok   dismissed checkout: Buy enabled again
+ok   payment.failed: message with the provider reason
+ok   payment.failed: Buy enabled again
+ok   payment.failed: nothing granted
+ok   standalone mock: the server's price
+ok   standalone mock confirmed: Take the test link
+ok   purchased mock can be started
+ok   purchased mock appears in My Mock Tests
+ok   active finite standalone: Renew next to (not instead of) Start test
+ok   active finite standalone: end date shown
+ok   Renew: same create-order call, plan only
+ok   Renew: the existing checkout opens with the server's price
+ok   mock renewal: confirmed after the verified webhook
+ok   mock renewal: one entitlement, 30 + 30 days
+ok   permanent standalone: Start test, no Renew or Buy
+ok   course-included only: Start test, no standalone Renew
+ok   expired finite standalone: Buy again, no Start
+ok   expired finite standalone: end date shown
+ok   expired: buying again opens the existing checkout
+ok   off-sale plan, finite standalone: no Renew
+ok   off-sale plan, no entitlement: no purchase control
+ok   Razorpay down: plain message
+ok   Razorpay down: checkout never opened
+ok   no script errors
+checkout UI: all checks passed

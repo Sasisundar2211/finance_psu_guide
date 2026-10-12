@@ -1,0 +1,11 @@
+[browse] Starting server...
+ok   empty list
+ok   empty post: title and article errors
+ok   saved unpublished; web address made from the title
+ok   listed
+ok   edited with the version
+ok   published
+ok   a published post offers no Delete
+ok   unpublished
+ok   no script errors
+blog tab: all checks passed

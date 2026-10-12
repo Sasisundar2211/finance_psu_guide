@@ -1,0 +1,13 @@
+{
+  "project_id": "tiny-mode-61261264",
+  "endpoint_id": "ep-odd-hill-azmr9yq0",
+  "file": "E:/DevData/finance-psu-backups/production/production-tiny-mode-61261264-20261007T154915-pre-0001.dump.enc",
+  "encrypted_sha256": "ef8a533a909957935b008b5698fb3d966914196207aff345689588e83484c254",
+  "plaintext_sha256": "5d7b5db802fef22c307f3f3728a8891b8558af082b1a3984707c9c30ae078a57",
+  "created_at": 1791368355,
+  "restore_verified": true,
+  "restore_target": "disposable postgres:18-alpine container (removed)",
+  "tables_verified": 9,
+  "copy_rehearsal_neon_prod_migrate": true,
+  "release": "release/finance-psu-production-rc3 2255ae9ed373ccde023501e86d0c70ae0e5ffca2"
+}

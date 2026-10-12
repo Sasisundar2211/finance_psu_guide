@@ -1,0 +1,4 @@
+[browse] Starting server...
+--- BEGIN UNTRUSTED EXTERNAL CONTENT (source: about:blank) ---
+(no console messages)
+--- END UNTRUSTED EXTERNAL CONTENT ---

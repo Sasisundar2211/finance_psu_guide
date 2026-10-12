@@ -1,0 +1,26 @@
+ok   off: no consent banner
+ok   off: preferences link hidden
+ok   off: analytics script inert
+ok   Analytics tab present
+ok   off: activation notice
+ok   14 KPI cards
+ok   off: visitor KPI shows —, not an invented number
+ok   existing data: verified students
+ok   all sections
+ok   demographics: No data yet
+ok   registrations chart rendered
+ok   no revenue line without verified payments
+ok   30-day filter applied
+ok   custom range validated
+ok   no reviews yet
+ok   review stored pending moderation
+ok   student told it awaits moderation
+ok   optional answers saved
+ok   empty feedback refused
+ok   feedback stored
+ok   owner sees review text escaped
+ok   owner published the review
+ok   owner resolved the feedback
+ok   published review shown after moderation
+ok   public review rendered as text, not markup
+FAIL on: banner asks once (got: false)

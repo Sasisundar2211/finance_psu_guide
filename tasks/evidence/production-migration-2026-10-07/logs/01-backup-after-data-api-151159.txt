@@ -1,0 +1,31 @@
+[15:11:56] 1 guard: neon_prod identify (production target only)
+   target: project tiny-mode-61261264 endpoint ep-odd-hill-azmr9yq0 branch production (default)
+[15:11:59] 2 dump (read-only session, custom format, no owner, no acl)
+pg_dump (PostgreSQL) 18.6
+   dump bytes: 19549; TOC entries: 50; tables: 9
+   source rows per table: neon_auth.account=0 neon_auth.invitation=0 neon_auth.jwks=0 neon_auth.member=0 neon_auth.organization=0 neon_auth.project_config=1 neon_auth.session=0 neon_auth.user=0 neon_auth.verification=0 
+[15:12:12] 3 encrypt, wrong passphrase refused, decrypt round-trip, remove plaintext
+   wrong passphrase: refused
+   decrypted sha256 matches the dump; encrypted sha256 d2b55ea74fcf…
+[15:12:13] 4 restore into a NEW disposable PostgreSQL 18 (psu-prod-rehearsal-1791366116, 127.0.0.1:55434)
+   restored; excluded TOC entries: 2
+[15:12:18] 5 verify the restored copy
+   9 tables: row counts and content digests identical
+[15:12:19] 6 rehearsal on the COPY only: apply 0001..0014 in ledger order
+   ok  0001_profiles_session.sql
+   ok  0002_request_uid.sql
+   ok  0003_owner_cms.sql
+   ok  0004_cms_reader_access.sql
+   ok  0005_superseded_nonces_index.sql
+   ok  0007_my_courses.sql
+   ok  0008_cms_content.sql
+   ok  0009_practice_mocks_blog.sql
+   ok  0010_orders_payments.sql
+   ok  0011_renewal.sql
+   ok  0012_d32_limiter.sql
+   ok  0013_mock_access_metadata.sql
+   ok  0014_d32_sms_limits.sql
+[15:12:27] 7 manifest (restore verified by steps 4–5)
+   manifest: E:/DevData/finance-psu-backups/production/production-tiny-mode-61261264-20261007T151159-pre-0001.manifest.json
+   backup:   E:/DevData/finance-psu-backups/production/production-tiny-mode-61261264-20261007T151159-pre-0001.dump.enc
+   restore verified: yes; copy migration rehearsal: PASS

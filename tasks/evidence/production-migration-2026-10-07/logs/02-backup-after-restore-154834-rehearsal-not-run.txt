@@ -1,0 +1,20 @@
+[15:48:31] 1 guard: neon_prod identify (production target only)
+   target: project tiny-mode-61261264 endpoint ep-odd-hill-azmr9yq0 branch production (default)
+[15:48:34] 2 dump (read-only session, custom format, no owner, no acl)
+pg_dump (PostgreSQL) 18.6
+   dump bytes: 19549; TOC entries: 50; tables: 9
+   source rows per table: neon_auth.account=0 neon_auth.invitation=0 neon_auth.jwks=0 neon_auth.member=0 neon_auth.organization=0 neon_auth.project_config=1 neon_auth.session=0 neon_auth.user=0 neon_auth.verification=0 
+[15:48:50] 3 encrypt, wrong passphrase refused, decrypt round-trip, remove plaintext
+   wrong passphrase: refused
+   decrypted sha256 matches the dump; encrypted sha256 8709d3bb77e0…
+[15:48:50] 4 restore into a NEW disposable PostgreSQL 18 (psu-prod-rehearsal-1791368311, 127.0.0.1:55434)
+   restored; excluded TOC entries: 2
+[15:48:56] 5 verify the restored copy
+   9 tables: row counts and content digests identical
+[15:48:57] 6 rehearsal on the COPY only: the REAL RC3 neon_prod.py plan/migrate (rehearse_prod_tool.py)
+C:\Users\sasis\AppData\Local\Python\pythoncore-3.12-64\python.exe: can't open file 'D:\\e\\DevData\\Temp\\claude\\D--financepsuguide\\abd3c2a2-9967-4041-ae23-6f60e6fc6045\\scratchpad\\rehearse_prod_tool.py': [Errno 2] No such file or directory
+[15:48:57] 7 manifest (restore verified by steps 4–5)
+fatal: cannot change to '/d/financepsuguide-rc2': No such file or directory
+   manifest: E:/DevData/finance-psu-backups/production/production-tiny-mode-61261264-20261007T154834-pre-0001.manifest.json
+   backup:   E:/DevData/finance-psu-backups/production/production-tiny-mode-61261264-20261007T154834-pre-0001.dump.enc
+   restore verified: yes; copy migration rehearsal: FAIL

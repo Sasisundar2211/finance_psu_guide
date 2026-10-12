@@ -1,0 +1,38 @@
+ok   empty: strip and dynamic sections hidden
+ok   previous-papers teaser: text only, no link or file
+ok   tab: empty list
+ok   empty form: title and message errors
+ok   protocol-relative link refused in the browser
+ok   saved unpublished, priority 50, no end
+ok   list badge: Unpublished
+ok   published
+ok   list badge: Showing now
+ok   a published announcement offers no Delete
+ok   list badges: Scheduled and Ended
+ok   strip shown
+ok   strip: highest priority first
+ok   strip: site link
+ok   latest updates: live only (no scheduled, no expired), by priority
+ok   popular courses
+ok   course card: price, original, computed discount
+ok   course card: real practice count
+ok   no plan: Pricing to be announced, no Enroll
+ok   no plan: no invented original price
+ok   mock card: first highlight
+ok   practice module card: real count
+ok   practice modules: no progress shown
+ok   blog card: category
+ok   course detail without plan: no checkout
+ok   course detail: included-content summary
+ok   mock detail: highlights + exam pattern
+ok   blog list cards
+ok   homepage: no unsupported '130+ Previous Papers' claim
+ok   a DRAFT MCQ e-book is neither counted nor named
+ok   course detail: categories separate (MCQ e-books / practice / notes), no previous papers
+ok   chapter outline: MCQ e-book and notes separate
+ok   course card: category line
+ok   no price plan: no Enroll / checkout control
+ok   375 px: no horizontal scroll
+ok   unpublished
+ok   strip: next live announcement
+FAIL no script errors (got: 1)

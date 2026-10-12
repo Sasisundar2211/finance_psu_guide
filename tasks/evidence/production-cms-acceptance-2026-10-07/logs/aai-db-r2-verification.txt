@@ -1,0 +1,22 @@
+target: project tiny-mode-61261264 endpoint ep-odd-hill-azmr9yq0 branch production (default)
+PASS courses = 1
+PASS subjects = 1
+PASS subject linked to course (1 link)
+PASS chapters = 30
+PASS assets = 28
+PASS stored files (asset_objects) = 28
+PASS PAPER_PDF = 0
+PASS questions created = 0 (practice + mock)
+PASS every asset kind = STUDY_PDF
+PASS every asset state = draft (unpublished)
+PASS course status = draft
+PASS no duplicate chapters or resources
+PASS chapter titles = the RC4 plan (Topic 1..30)
+PASS Topics 1, 2, 10 have no resource (['Topic 1 — Not specified', 'Topic 10 — Not specified', 'Topic 2 — Not specified'])
+PASS Topic 4 = ['Topic 4 — Auditing', 'Topic 4 — Overheads']
+PASS every other supplied topic has exactly its one PDF (26/26: Topics 3, 5-9, 11-30)
+PASS every asset points at its current stored object
+PASS every storage key is under prod/assets/
+PASS database SHA-256 + size of all 28 = the client ZIP
+PASS R2: all objects present and byte-identical to the ZIP (28/28 downloaded + hashed)
+AAI PRODUCTION VERIFICATION: PASS (20/20)

@@ -201,7 +201,7 @@ Why a single upsert and not `SELECT … FOR UPDATE` then `UPDATE`:
 
 | Failure | Proposed behaviour | Reasoning |
 |---|---|---|
-| `d32_hit` error or timeout (> 5 s; was 1.5 s until RC6.1 — a suspended Neon compute's cold start plus the HTTP round trip exceeded 1.5 s and failed the first covered request after idle closed, production 2026-10-08; counting and fail-closed semantics unchanged) on **sign-in** and the e-mail actions | **Fail closed: 503** "Sign-in is briefly unavailable, please try again", no forward | Neon Auth keeps its users and sessions in the same Neon database (`neon_auth` schema). If the throttle call cannot reach Postgres, sign-in is very likely failing anyway, so failing closed costs little availability and never opens an unlimited guessing window. |
+| `d32_hit` error or timeout (> 1.5 s) on **sign-in** | **Fail closed: 503** "Sign-in is briefly unavailable, please try again", no forward | Neon Auth keeps its users and sessions in the same Neon database (`neon_auth` schema). If the throttle call cannot reach Postgres, sign-in is very likely failing anyway, so failing closed costs little availability and never opens an unlimited guessing window. |
 | Same, on **e-mail** actions | **Fail closed: 503**, no e-mail sent | An outage must not become an unmetered e-mail relay. |
 | Error only in `d32_reset` after a successful sign-in | Ignore; the student is signed in | The window expires by itself within ≤ 15 min. |
 | `D32_KEY_SECRET` missing in the environment | Worker refuses covered actions with 503 and logs a config error | Fail closed, like `CMS_R2_PREFIX`. |

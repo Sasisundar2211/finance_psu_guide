@@ -1,0 +1,10 @@
+ok   empty chapter lists no questions
+ok   empty question: all field errors shown
+ok   question saved
+ok   stored: blank option skipped, tick keeps its meaning, unpublished
+ok   published
+ok   edited with the version
+ok   an ever-published question offers no Delete
+ok   archived (never deleted)
+ok   never-published draft deleted
+FAIL no script errors (got: 1)

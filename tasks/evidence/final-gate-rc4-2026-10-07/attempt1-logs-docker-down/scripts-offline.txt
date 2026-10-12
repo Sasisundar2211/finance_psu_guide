@@ -1,0 +1,35 @@
+.....................................................
+----------------------------------------------------------------------
+Ran 53 tests in 1.426s
+
+OK
++ 0001_profiles_session.sql (pending, sha256 06b33f2e3af2)
++ 0002_request_uid.sql (pending, sha256 c5140c2f1d14)
++ 0003_owner_cms.sql (pending, sha256 217a5d255ede)
++ 0004_cms_reader_access.sql (pending, sha256 de5e7f8927fc)
++ 0005_superseded_nonces_index.sql (pending, sha256 59afca286084)
++ 0007_my_courses.sql (pending, sha256 c68c921fea17)
++ 0008_cms_content.sql (pending, sha256 217e35924e78)
++ 0009_practice_mocks_blog.sql (pending, sha256 7af225ae1c33)
++ 0010_orders_payments.sql (pending, sha256 28d45879e62e)
++ 0011_renewal.sql (pending, sha256 9bbfcb2df895)
++ 0012_d32_limiter.sql (pending, sha256 fa33142b8756)
++ 0013_mock_access_metadata.sql (pending, sha256 02194facdc7e)
++ 0014_d32_sms_limits.sql (pending, sha256 f0c502eaa463)
++ 0001_profiles_session.sql (pending, sha256 06b33f2e3af2)
++ 0002_request_uid.sql (pending, sha256 c5140c2f1d14)
++ 0003_owner_cms.sql (pending, sha256 217a5d255ede)
++ 0004_cms_reader_access.sql (pending, sha256 de5e7f8927fc)
++ 0005_superseded_nonces_index.sql (pending, sha256 59afca286084)
++ 0007_my_courses.sql (pending, sha256 c68c921fea17)
++ 0008_cms_content.sql (pending, sha256 217e35924e78)
++ 0009_practice_mocks_blog.sql (pending, sha256 7af225ae1c33)
++ 0010_orders_payments.sql (pending, sha256 28d45879e62e)
++ 0011_renewal.sql (pending, sha256 9bbfcb2df895)
++ 0012_d32_limiter.sql (pending, sha256 fa33142b8756)
++ 0013_mock_access_metadata.sql (pending, sha256 02194facdc7e)
++ 0014_d32_sms_limits.sql (pending, sha256 f0c502eaa463)
+OK     synthetic-jpeg.pdf  93289 B  pages≈1  codecs={'DCTDecode': 1, 'FlateDecode': 2}  fonts={'font_objects': 0, 'embedded_programs': 0}
+REJECT bad.pdf  9 B  pages≈0  codecs={}  fonts={'font_objects': 0, 'embedded_programs': 0}
+         REJECT: not a PDF (no %PDF- header; the CMS refuses it)
+         review: no %%EOF near the end (truncated or appended data?)
