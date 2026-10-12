@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # P1 hosted owner journey on cms-dev against the REAL Worker API, Neon (phase9-development) and R2.
 # The owner signs in by hand in the headed browse window first; this script never sees a password.
-#   B="<gstack browse> --headed" Q="<python> <scratch>/q.py" F=<fixture dir> TAG=<run tag> \
+#   TEST_STUDENT_EMAIL=<test student login> B="<gstack browse> --headed" Q="<python> <scratch>/q.py" F=<fixture dir> TAG=<run tag> \
 #     bash serverless/test/hosted/p1-owner.browse.sh courses|resources|papers|students
 # Q runs read-only SQL on phase9-development only (neon_dev.verify_branch guard).
 # Prints one line per step; any "FAIL" line or non-zero exit is a failure.
@@ -20,6 +20,7 @@ msg() { $B js "[...document.querySelectorAll('.form-message')].map(e=>e.textCont
 noerr() { check "$($B console | grep -i '\[error\]' | grep -v 'Failed to load resource' | grep -v 'Applying inline style violates' | grep -vc 'could not load section' || true)" "0" "$1: no script errors"; }
 course_id() { q "SELECT id FROM cms.courses WHERE title=%s" "$COURSE"; }
 asset() { q "SELECT $2 FROM cms.assets WHERE title=%s" "$1"; }
+need_student() { : "${TEST_STUDENT_EMAIL:?TEST_STUDENT_EMAIL is required (the test student login email; set it in the environment, never commit it)}"; }
 
 courses() {
   load courses
@@ -160,13 +161,13 @@ papers() {
 }
 
 students() {
-  local S="hardinmr96@gmail.com" ent
+  need_student; local S="$TEST_STUDENT_EMAIL" ent
   ent() { q "SELECT e.source||'/'||coalesce(to_char(e.expires_at,'YYYY-MM-DD'),'none')||'/'||(e.revoked_at IS NOT NULL)||'/'||coalesce(e.reason,'')||'/'||coalesce(e.revoke_reason,'') FROM cms.entitlements e JOIN neon_auth.\"user\" u ON u.id=e.user_id WHERE lower(u.email)=%s AND e.course_id=%s" "$S" "$(course_id)"; }
   load students
   $B fill 'input[name="q"]' "h" >/dev/null
   $B click 'xpath=//button[normalize-space()="Search"]' >/dev/null
   check "$($B js "document.querySelector('[data-error=q]').textContent")" "Type at least 2 characters." "short search refused next to the field"
-  $B fill 'input[name="q"]' "hardinmr96" >/dev/null
+  $B fill 'input[name="q"]' "${S%@*}" >/dev/null
   $B click 'xpath=//button[normalize-space()="Search"]' >/dev/null; sleep 3
   $B click 'xpath=//button[normalize-space()="View access"]' >/dev/null; sleep 3
   check "$($B js "[...document.querySelectorAll('#view h2')].map(h=>h.textContent).find(t=>t.startsWith('Access for'))")" "Access for $S" "student access view"
@@ -196,9 +197,9 @@ students() {
   noerr students
 }
 
-# Run while signed in as the STUDENT (hardinmr96@gmail.com), after `students` left an active grant.
+# Run while signed in as the STUDENT ($TEST_STUDENT_EMAIL), after `students` left an active grant.
 student() {
-  local N P SUM
+  need_student; local N P SUM
   N=$(asset "P1 notes $TAG" id); P=$(asset "P1 paper $TAG" id); SUM=$(asset "P1 summary $TAG" id)
   get() { $B js "(async()=>{const r=await PSU.apiFetch('$1'); if(!r) return 'null'; const t=new TextDecoder('latin1').decode(await r.arrayBuffer()); return r.status+' '+t.startsWith('%PDF')+' '+t.includes('$2')})()"; }
   $B goto "$APP/dashboard/" >/dev/null; sleep 4
@@ -206,7 +207,7 @@ student() {
   check "$(get "/api/assets/$N/pdf" 'notes v2')" "200 true true" "student: entitled notes open (current replacement file, real R2)"
   check "$(get "/api/assets/$P/pdf" 'previous paper')" "200 true true" "student: Public paper opens"
   check "$(get "/api/assets/$SUM/pdf" 'summary' | cut -d' ' -f1)" "404" "student: archived summary refused"
-  for path in "/api/admin/catalog" "/api/admin/students?q=hardinmr96" "/api/admin/resources/$N/versions" "/api/admin/assets/$N/preview"; do
+  for path in "/api/admin/catalog" "/api/admin/students?q=${TEST_STUDENT_EMAIL%@*}" "/api/admin/resources/$N/versions" "/api/admin/assets/$N/preview"; do
     check "$($B js "(async()=>{const r=await PSU.apiFetch('$path'); return String(r.status)})()")" "403" "student refused: GET $path"
   done
   check "$($B js "(async()=>{const r=await PSU.apiFetch('/api/admin/courses',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({title:'x',offeringKind:'generic'})}); return String(r.status)})()")" "403" "student refused: POST /api/admin/courses"
@@ -218,12 +219,13 @@ student() {
 
 # Owner again: P1 state unchanged, then one unpublished Entitled draft for the student refusal check.
 owner_recheck() {
+  need_student
   load courses
   check "$($B js "document.getElementById('tabs').hidden")" "false" "owner: /admin/ tabs visible again"
   check "$(q "SELECT status FROM cms.courses WHERE title=%s" "$COURSE")" "published" "DB: course still published"
   check "$(q "SELECT string_agg(title||'='||state, ',' ORDER BY title) FROM cms.assets WHERE title LIKE %s" "P1 % $TAG")" \
         "P1 notes $TAG=published,P1 paper $TAG=published,P1 summary $TAG=archived" "DB: resources/paper state unchanged"
-  check "$(q "SELECT (e.revoked_at IS NULL)::text FROM cms.entitlements e JOIN neon_auth.\"user\" u ON u.id=e.user_id WHERE lower(u.email)='hardinmr96@gmail.com' AND e.course_id=%s" "$(course_id)")" "true" "DB: student access still active"
+  check "$(q "SELECT (e.revoked_at IS NULL)::text FROM cms.entitlements e JOIN neon_auth.\"user\" u ON u.id=e.user_id WHERE lower(u.email)=lower(%s) AND e.course_id=%s" "$TEST_STUDENT_EMAIL" "$(course_id)")" "true" "DB: student access still active"
   local CH; CH=$(q "SELECT c.id FROM cms.chapters c JOIN cms.subjects s ON s.id=c.subject_id WHERE s.title=%s AND c.title='P1 Chapter One'" "P1 Accounts $TAG")
   load resources
   $B select 'select[name="where"]' "$CH" >/dev/null; sleep 2

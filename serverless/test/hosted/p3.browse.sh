@@ -2,13 +2,13 @@
 # P3 hosted Razorpay TEST MODE journey on cms-dev (real Worker, Neon phase9-development, Razorpay test).
 # The person signs in by hand and completes Razorpay's TEST checkout by hand; this script never sees a
 # password, a card, a key secret or the webhook secret.
-#   B="<gstack browse> --headed" Q="<python> <scratch>/q.py" TAG=<run tag> \
+#   TEST_STUDENT_EMAIL=<test student login> B="<gstack browse> --headed" Q="<python> <scratch>/q.py" TAG=<run tag> \
 #     bash serverless/test/hosted/p3.browse.sh owner|course_open|course_check|mock_open|mock_check|amount
 # Q = guarded read-only SQL on phase9-development.
 set -euo pipefail
 APP=${APP:-https://cms-dev.finance-psu-guide.pages.dev}
 : "${B:?}"; : "${Q:?}"; : "${TAG:?}"
-STUDENT=hardinmr96@gmail.com
+STUDENT=${TEST_STUDENT_EMAIL:?TEST_STUDENT_EMAIL is required (the test student login email; set it in the environment, never commit it)}
 COURSE="P3 Paid Course $TAG"
 MB=${MB:-P2 Standalone Mock 10011913}
 check() { if [ "$1" = "$2" ]; then echo "ok   $3"; else echo "FAIL $3 (got: $1)"; exit 1; fi; }
