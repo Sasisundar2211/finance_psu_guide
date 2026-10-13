@@ -353,3 +353,30 @@ a { text-underline-offset: .18em; }
 .chart-key.series-b { color: var(--psu-gold-ink); }
 .chart-key.series-c { color: #2e8b57; }
 .analytics-section .table td { overflow-wrap: anywhere; }
+
+/* ---- D40 Finance PSU Help chat launcher (the chat itself is a cross-origin frame) ---- */
+.help-launcher {
+    position: fixed; right: 1rem; bottom: calc(1rem + var(--help-banner, 0px)); z-index: 1070;
+    min-height: 44px; padding: .55rem 1.1rem; border: 0; border-radius: 999px;
+    background: var(--psu-blue); color: #fff; font-weight: 600;
+    box-shadow: 0 .25rem .75rem rgba(11, 31, 58, .25);
+}
+.help-launcher:hover { background: var(--psu-blue-hover); }
+.help-launcher:focus-visible, .help-panel__close:focus-visible { outline: 3px solid #ffbf47; outline-offset: 2px; }
+.help-launcher[hidden], .help-panel[hidden] { display: none !important; }
+.help-panel {
+    position: fixed; right: 1rem; bottom: calc(1rem + var(--help-banner, 0px)); z-index: 1075;
+    width: min(380px, calc(100vw - 2rem)); height: min(620px, calc(100vh - 2rem - var(--help-banner, 0px)));
+    display: flex; flex-direction: column; overflow: hidden;
+    background: #fff; border: 1px solid var(--psu-border); border-radius: var(--psu-radius);
+    box-shadow: 0 .5rem 1.5rem rgba(11, 31, 58, .3);
+}
+.help-panel__head { display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+    padding: .5rem .75rem; background: var(--psu-navy); color: #fff; }
+.help-panel__title { margin: 0; font-size: 1rem; color: #fff; }
+.help-panel__close { min-height: 44px; padding: .25rem .75rem; border: 1px solid rgba(255, 255, 255, .6);
+    border-radius: .5rem; background: transparent; color: #fff; }
+.help-panel__frame { flex: 1 1 auto; width: 100%; border: 0; }
+@media (max-width: 575.98px) {
+    .help-panel { inset: 0 0 var(--help-banner, 0px) 0; width: 100%; height: auto; border-radius: 0; border: 0; }
+}

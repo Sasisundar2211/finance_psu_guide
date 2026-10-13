@@ -30,7 +30,9 @@ beforeAll(() => {
   mkdirSync(join(dir, "public/static/js"), { recursive: true });
   cpSync(join(root, "scripts/build-config.mjs"), join(dir, "scripts/build-config.mjs"));
   execFileSync(process.execPath, [join(dir, "scripts/build-config.mjs")], {
-    env: { ...process.env, PUBLIC_NEON_DATA_API_URL: "https://ep-x.apirest.c-4.ap-southeast-1.aws.neon.tech/neondb/rest/v1" },
+    // Hermetic: the caller's PUBLIC_HELP_ORIGIN (set when deploying the preview) must not change this policy check.
+    env: { ...process.env, PUBLIC_NEON_DATA_API_URL: "https://ep-x.apirest.c-4.ap-southeast-1.aws.neon.tech/neondb/rest/v1",
+      PUBLIC_HELP_ORIGIN: "", PUBLIC_ANALYTICS_COLLECTION: "" },
   });
   headers = readFileSync(join(dir, "public/_headers"), "utf8");
 });

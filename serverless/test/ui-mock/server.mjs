@@ -7,6 +7,7 @@
 //   GET /__mock/short-attempts?seconds=N     new attempts last N seconds (deadline tests)
 //   GET /__mock/pay?order=<razorpay id>      stands in for the verified webhook (grants the order)
 //   GET /__mock/mode?razorpay=down|up        the fake create-order answers 503 (Razorpay down)
+//   GET /__mock/mode?help=https://…          D40: config.js names a help origin ('' = no Help button)
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -16,7 +17,7 @@ import { randomUUID } from 'node:crypto';
 const root = fileURLToPath(new URL('../../public/', import.meta.url));
 const port = Number(process.argv[2] || 8799);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
-const mode = { role: 'owner', fail: false, razorpay: 'up', analytics: 'off' };  // analytics: D38-3 switch
+const mode = { role: 'owner', fail: false, razorpay: 'up', analytics: 'off', help: '' };  // analytics: D38-3 switch; help: D40
 const fresh = () => ({ courses: [], subjects: [], chapters: [], assets: [], objects: [], students: [
   { id: randomUUID(), email: 'student.one@example.com', name: 'Student One', emailVerified: true, createdAt: new Date().toISOString(), access: [] },
 ] });
@@ -143,13 +144,14 @@ createServer(async (req, res) => {
       if (url.searchParams.has('fail')) mode.fail = url.searchParams.get('fail') === '1';
       if (url.searchParams.has('razorpay')) mode.razorpay = url.searchParams.get('razorpay');
       if (url.searchParams.has('analytics')) mode.analytics = url.searchParams.get('analytics');
+      if (url.searchParams.has('help')) mode.help = url.searchParams.get('help');
       return send(res, 200, mode);
     }
     if (url.pathname === '/__mock/state') return send(res, 200, db);
     if (url.pathname === '/__mock/attempted') { for (const m of db.mocks || []) m.attemptCount = 1; return send(res, 200, { ok: true }); }
     if (url.pathname === '/__mock/reset') {
       db = fresh();
-      Object.assign(mode, { role: 'owner', fail: false, razorpay: 'up', analytics: 'off' });
+      Object.assign(mode, { role: 'owner', fail: false, razorpay: 'up', analytics: 'off', help: '' });
       return send(res, 200, { reset: true });
     }
     // Student side (P2b): test config pointing the Data API here, a token, the RPCs, public reads.
@@ -157,7 +159,7 @@ createServer(async (req, res) => {
     const analytics = await import('./analytics.mjs');
     if (url.pathname === '/static/js/config.js') {
       res.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-store' });
-      return res.end(`window.PSU_CONFIG = Object.freeze({ dataApiUrl: "http://${req.headers.host}/data", analyticsCollection: ${mode.analytics === 'on'} });
+      return res.end(`window.PSU_CONFIG = Object.freeze({ dataApiUrl: "http://${req.headers.host}/data", analyticsCollection: ${mode.analytics === 'on'}, helpOrigin: ${JSON.stringify(mode.help)} });
 `);
     }
     if (url.pathname === '/api/auth/token') {

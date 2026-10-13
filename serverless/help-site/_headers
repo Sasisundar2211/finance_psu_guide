@@ -1,0 +1,10 @@
+# D40 help site (separate origin). Strict policy: the chat widget's script and frame only; framed ONLY by the
+# Finance PSU Guide site origins. Nothing here may be reused by the main site.
+# style-src hash = the widget loader's own <style> element for its phone/tablet chat bar (measured live 2026-10-10;
+# without it the message box is hidden on screens < 980 px). A vendor change to that CSS shows up as a CSP error, not a hole.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://www.thunderbolt.com; frame-src https://www.thunderbolt.com; connect-src https://api.thunderbolt.com; style-src 'self' 'sha256-i0tAZizBpv4l7ZCkExP17EBUVsEXrWsBgcM11up+JwA='; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors https://financepsuguide.com https://cms-dev.finance-psu-guide.pages.dev
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Cache-Control: public, max-age=0, must-revalidate
