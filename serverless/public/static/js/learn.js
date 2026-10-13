@@ -541,7 +541,14 @@
       setTitle(c.title);
       window.PSUAnalytics?.track("course_view", c.id);   // D38-4 (opt-in only)
       $("#page-lead").textContent = "";
-      const root = $("#course");
+      // Layout only (.course-layout): content left; access/price and support in a sticky side column on wide
+      // screens; related courses and reviews below. Phones keep one column in this same reading order.
+      const layout = el("div", "course-layout");
+      const root = el("div", "course-main");
+      const aside = el("div", "course-aside");
+      const more = el("div", "course-more");
+      layout.append(root, aside, more);
+      $("#course").append(layout);
       const meta = el("div", "d-flex flex-wrap gap-2 mb-3");
       meta.append(examBadge(c));
       const k = c.counts || {};
@@ -622,16 +629,15 @@
         // D36-3: a deliberate state, not an empty checkout.
         buy.append(el("p", "empty-state mb-0", "Pricing to be announced. Enrolment opens as soon as the price is published."));
       }
-      root.append(buy);
+      aside.append(buy, supportPanel());
 
       const related = courses.filter((x) => x.id !== c.id && (x.examTag || "") === (c.examTag || "")).slice(0, 3);
       if (related.length) {
         const rel = el("section", "panel");
         rel.append(el("h2", "", "Related courses"), cardGrid(related, (x) => courseCard(x, "h3")));
-        root.append(rel);
+        more.append(rel);
       }
-      root.append(reviewsPanel(c));
-      root.append(supportPanel());
+      more.append(reviewsPanel(c));
     },
 
     // ---- REQ-MOCK-02: mock-test listing

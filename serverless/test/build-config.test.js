@@ -48,9 +48,17 @@ describe("_headers caching (P1)", () => {
     expect(read("public/library/read/index.html")).toContain('src="/static/vendor/pdfjs-6.3.289/pdf.min.mjs"');
   });
 
+  it("caches the version-pinned Bootstrap folder for a year, immutable, and every page loads exactly that folder", () => {
+    const vendor = rules(headers).find((r) => r.path === "/static/vendor/bootstrap-5.3.3/*");
+    expect(vendor?.lines).toContain("Cache-Control: public, max-age=31536000, immutable");
+    const home = read("public/index.html");
+    expect(home).toContain('href="/static/vendor/bootstrap-5.3.3/css/bootstrap.min.css"');
+    expect(home).toContain('src="/static/vendor/bootstrap-5.3.3/js/bootstrap.bundle.min.js"');
+  });
+
   it("no other rule allows shared or long-lived caching", () => {
     for (const r of rules(headers)) {
-      if (r.path === "/static/vendor/pdfjs-6.3.289/*") continue;
+      if (r.path === "/static/vendor/pdfjs-6.3.289/*" || r.path === "/static/vendor/bootstrap-5.3.3/*") continue;
       for (const l of r.lines.filter((x) => /^cache-control:/i.test(x))) {
         expect(l, r.path).not.toMatch(/public|immutable|max-age=[1-9]/i);
       }

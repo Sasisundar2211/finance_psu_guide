@@ -57,6 +57,8 @@ async function show(tab) {
     const on = b.dataset.tab === tab;
     b.classList.toggle('active', on);
     b.setAttribute('aria-current', on ? 'page' : 'false');
+    // Phones: the tab row scrolls sideways (site.css); keep the active tab in view. Horizontal only.
+    if (on) tabs.scrollLeft = Math.max(0, b.offsetLeft - tabs.offsetLeft - 16);
   }
   if (location.hash !== `#${tab}`) history.replaceState(null, '', `#${tab}`);
   clear(view).append(node('p', 'text-body-secondary', 'Loading…'));
