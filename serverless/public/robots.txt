@@ -1,0 +1,12 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /api/
+Disallow: /accounts/google/
+Disallow: /accounts/verify-email/
+Disallow: /accounts/password/reset/key/
+Disallow: /dashboard/
+Disallow: /my/
+Disallow: /library/read/
+Disallow: /mock-tests/attempt/
+
+Sitemap: https://financepsuguide.com/sitemap.xml

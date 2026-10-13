@@ -100,6 +100,15 @@ def render(route, title, blks):
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{html.escape(title)} — Finance PSU Guide</title>
+    <meta name="description" content="{html.escape(title)} for Finance PSU Guide.">
+    <link rel="canonical" href="https://financepsuguide.com/{route}/">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Finance PSU Guide">
+    <meta property="og:title" content="{html.escape(title)} — Finance PSU Guide">
+    <meta property="og:description" content="{html.escape(title)} for Finance PSU Guide.">
+    <meta property="og:url" content="https://financepsuguide.com/{route}/">
+    <meta property="og:image" content="https://financepsuguide.com/static/img/site/homepage-banner-1536.jpg">
     <link rel="stylesheet"
           href="/static/vendor/bootstrap-5.3.3/css/bootstrap.min.css"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
