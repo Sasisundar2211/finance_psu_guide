@@ -51,6 +51,8 @@
     --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem;
     --space-5: 1.5rem; --space-6: 2rem; --space-7: 3rem; --space-8: 4rem;
     --psu-dur: .18s;
+    --psu-dur-press: 120ms;
+    --psu-ease-out: cubic-bezier(0.23, 1, 0.32, 1);   /* enter/exit and press feedback */
 
     --bs-body-font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
     --bs-body-color: var(--psu-text);
@@ -143,7 +145,7 @@ a { text-underline-offset: .18em; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.1; font-size: 1.1rem; }
 .brand-tagline { font-size: .7rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--psu-gold-ink); margin-top: .15rem; }
 .site-nav .nav-link { color: var(--psu-nav-text); font-weight: 500; padding-inline: .75rem !important; border-radius: .4rem; }
-.site-nav .nav-link:hover { color: var(--psu-navy); background: var(--psu-surface); }
+@media (hover: hover) and (pointer: fine) { .site-nav .nav-link:hover { color: var(--psu-navy); background: var(--psu-surface); } }
 .site-nav .nav-link.active { color: var(--psu-blue); font-weight: 650; box-shadow: inset 0 -2px 0 var(--psu-gold); border-radius: .4rem .4rem 0 0; }
 .site-nav .dropdown-menu { border-color: var(--psu-border); box-shadow: var(--psu-shadow); border-radius: .6rem; }
 @media (max-width: 1199.98px) {
@@ -191,7 +193,7 @@ a { text-underline-offset: .18em; }
 .card-grid > .col { width: auto; max-width: none; padding: 0; }
 .card { --bs-card-border-color: var(--psu-border); --bs-card-border-radius: var(--psu-radius); box-shadow: var(--psu-shadow); transition: box-shadow var(--psu-dur) ease; }
 /* C4: cards with buttons inside are not one big link, so hover is a quiet shadow only (no lift). */
-.card-grid .card:hover { box-shadow: var(--psu-shadow-hover); }
+@media (hover: hover) and (pointer: fine) { .card-grid .card:hover { box-shadow: var(--psu-shadow-hover); } }
 .card-grid .card-body { padding: var(--space-5) var(--space-5) var(--space-4); }
 .card-grid .card-footer { padding: 0 var(--space-5) var(--space-5); background: transparent; border: 0; }
 .card-title a { color: var(--psu-navy); text-decoration: none; }
@@ -323,16 +325,16 @@ a { text-underline-offset: .18em; }
 .promo-link {
     display: flex; flex-direction: column; height: 100%; text-decoration: none; color: inherit; background: #fff;
     border: 1px solid var(--psu-border); border-radius: var(--psu-radius); overflow: hidden; box-shadow: var(--psu-shadow);
-    transition: box-shadow .15s ease, transform .15s ease, border-color .15s ease;
+    transition: box-shadow var(--psu-dur) ease, border-color var(--psu-dur) ease;
 }
-.promo-link:hover { box-shadow: var(--psu-shadow-hover); transform: translateY(-2px); border-color: var(--psu-gold-line); }
+@media (hover: hover) and (pointer: fine) { .promo-link:hover { box-shadow: var(--psu-shadow-hover); border-color: var(--psu-gold-line); } }
 .promo-link:focus-visible { outline: 3px solid var(--psu-gold); outline-offset: 3px; }
 .promo-link picture { border-bottom: 3px solid var(--psu-gold); }
 .promo-body { display: flex; flex-direction: column; gap: .2rem; padding: 1rem 1.2rem 1.15rem; }
 .promo-title { font-size: 1.12rem; font-weight: 700; color: var(--psu-navy); }
 .promo-sub { font-size: .92rem; color: var(--psu-muted); }
 .promo-cta { margin-top: .45rem; font-weight: 650; color: var(--psu-blue); font-size: .93rem; }
-.promo-link:hover .promo-cta { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) { .promo-link:hover .promo-cta { text-decoration: underline; } }
 
 .home-points { list-style: none; padding: 0; margin: 0; display: grid; gap: .75rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
 .home-points li { background: #fff; border: 1px solid var(--psu-border); border-radius: .6rem; padding: var(--space-4); color: var(--psu-navy); font-weight: 600; display: flex; align-items: center; gap: var(--space-3); }
@@ -381,7 +383,7 @@ a { text-underline-offset: .18em; }
 .announce-strip a.announce-title:focus-visible { outline: 2px solid var(--psu-gold); outline-offset: 2px; }
 .announce-strip .announce-msg { color: var(--psu-on-navy-3); }
 .product-card { border-color: var(--psu-border); transition: box-shadow var(--psu-dur) ease; }
-.product-card:hover { box-shadow: var(--psu-shadow-hover); }
+@media (hover: hover) and (pointer: fine) { .product-card:hover { box-shadow: var(--psu-shadow-hover); } }
 .product-card .card-body { padding: var(--space-5); }
 @media (max-width: 575.98px) { .product-card .card-body { padding: var(--space-4); } }
 /* C10: a lone card (one course on the home page or catalogue) uses half the row instead of a third. */
@@ -500,11 +502,59 @@ body:not([data-page="admin"]) .card,
 body:not([data-page="admin"]) .panel,
 body:not([data-page="admin"]) .stat,
 .promo-link, .subject-group, .home-points li { box-shadow: none; }
-body:not([data-page="admin"]) .card-grid .card:hover, body:not([data-page="admin"]) .product-card:hover, .promo-link:hover { box-shadow: var(--psu-shadow-hover); }
+@media (hover: hover) and (pointer: fine) { body:not([data-page="admin"]) .card-grid .card:hover, body:not([data-page="admin"]) .product-card:hover, .promo-link:hover { box-shadow: var(--psu-shadow-hover); } }
 .home-points li, .plan-option, .site-nav .dropdown-menu { border-radius: var(--psu-radius); }
 
 /* Buttons answer a press. */
 @media (prefers-reduced-motion: no-preference) {
-    .btn { transition: transform var(--psu-dur) ease, background-color var(--psu-dur) ease, border-color var(--psu-dur) ease, color var(--psu-dur) ease; }
-    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn { transition: transform var(--psu-dur-press) var(--psu-ease-out), background-color .15s ease, border-color .15s ease, color .15s ease; }
+    .btn:active:not(:disabled) { transform: scale(.98); }
 }
+
+/* ---- Interaction polish (Emil Kowalski motion audit, tasks/ui/MOTION_AUDIT.md) + hero Tier 1 ---- */
+/* Mobile menu: 350ms ease on height read sluggish; 200ms ease-out. Bootstrap already removes it under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+    .site-nav .collapsing { transition: height 200ms var(--psu-ease-out); }
+}
+
+/* Desktop nav: one gold underline that grows from the centre (transform only). Active page keeps it. */
+@media (min-width: 1200px) {
+    .site-nav .nav-link { position: relative; }
+    .site-nav .nav-link.active { box-shadow: none; border-radius: .4rem; }
+    .site-nav .nav-link::after {
+        content: ""; position: absolute; left: .6rem; right: .6rem; bottom: .2rem; height: 2px; border-radius: 1px;
+        background: var(--psu-gold); transform: scaleX(0); transform-origin: center;
+    }
+    .site-nav .nav-link.active::after, .site-nav .nav-link:focus-visible::after { transform: scaleX(1); }
+}
+@media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+    .site-nav .nav-link:hover { background: transparent; }
+    .site-nav .nav-link:hover::after { transform: scaleX(1); }
+}
+@media (min-width: 1200px) and (prefers-reduced-motion: no-preference) {
+    .site-nav .nav-link::after { transition: transform 180ms var(--psu-ease-out); }
+}
+
+/* Home hero: seen on arrival, so one short entrance is allowed; nothing loops, nothing follows the pointer. */
+@media (prefers-reduced-motion: no-preference) {
+    .home-hero-img { animation: psu-rise-8 420ms var(--psu-ease-out) both; }
+    .home-hero-bar > .container { animation: psu-rise-6 340ms var(--psu-ease-out) 80ms both; }
+    .home-hero-bar .btn-gold { transition: transform 160ms var(--psu-ease-out), background-color .15s ease, border-color .15s ease, color .15s ease; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+    .home-hero-bar .btn-gold:hover { transform: translateY(-1px); }
+    .home-hero-bar .btn-gold:active:not(:disabled) { transform: scale(.98); }
+}
+@keyframes psu-rise-8 { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes psu-rise-6 { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.home-hero { overflow: clip; }
+/* Phones: CTAs stack full width; the log-in line sits centred under them. */
+@media (max-width: 575.98px) {
+    .home-hero-bar .d-flex { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: .625rem !important; }
+    .home-hero-bar .btn { width: 100%; }
+    .home-hero-note { text-align: center; margin-top: .25rem !important; }
+}
+
+/* Taste: legal text at a reading measure; chips are fully round (shape rule), admin excluded. */
+.legal { max-width: 70ch; }
+body:not([data-page="admin"]) .badge { --bs-badge-border-radius: 999px; }
