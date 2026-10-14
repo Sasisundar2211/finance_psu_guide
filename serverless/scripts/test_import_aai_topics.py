@@ -1,4 +1,4 @@
-"""The AAI module plan: topics 1–30, supplied files only, missing topics marked "Not specified" (no invention)."""
+"""The AAI "Model Question Sets" plan: one chapter per supplied file, topics 1, 2, 10 absent (no invention)."""
 import hashlib
 import io
 import json
@@ -18,19 +18,32 @@ class AaiPlanTests(unittest.TestCase):
     def setUp(self):
         self.plan = aai.plan()
 
-    def test_thirty_modules_in_order(self):
-        self.assertEqual([n for n, _, _ in self.plan], list(range(1, 31)))
+    def test_one_chapter_per_supplied_file_in_topic_order(self):
+        self.assertEqual([n for n, _, _ in self.plan], [3, 4, 4] + list(range(5, 10)) + list(range(11, 31)))
+        self.assertEqual(self.plan[0][1], "Topic 3 — Income Tax")
+        self.assertEqual(self.plan[-1][1], "Topic 30 — Deferred Revenue Expenditure")
+        for _n, chapter, files in self.plan:
+            self.assertEqual([t for _f, t in files], [chapter])
 
-    def test_missing_topics_are_not_specified_and_have_no_file(self):
-        missing = {n: (title, files) for n, title, files in self.plan if not files}
-        self.assertEqual(sorted(missing), [1, 2, 10])
-        for n, (title, _) in missing.items():
-            self.assertEqual(title, f"Topic {n} — Not specified")
+    def test_missing_topics_get_no_chapter_and_no_placeholder(self):
+        self.assertFalse({1, 2, 10} & {n for n, _, _ in self.plan})
+        titles = [c for _, c, _ in self.plan]
+        self.assertFalse([t for t in titles if aai.NOT_SPECIFIED in t or t in aai.legacy_chapters()])
+        self.assertEqual(aai.SUBJECT, "Model Question Sets")
 
-    def test_topic_4_holds_both_supplied_papers(self):
-        _, title, files = self.plan[3]
-        self.assertEqual(title, "Topic 4 — Auditing + Overheads")
-        self.assertEqual([t for _, t in files], ["Topic 4 — Auditing", "Topic 4 — Overheads"])
+    def test_topic_4_is_two_chapters_auditing_then_overheads(self):
+        self.assertEqual([(c, [t for _, t in fs]) for n, c, fs in self.plan if n == 4],
+                         [("Topic 4 — Auditing", ["Topic 4 — Auditing"]), ("Topic 4 — Overheads", ["Topic 4 — Overheads"])])
+
+    def test_legacy_plan_is_unchanged_for_reclassify(self):
+        legacy = aai.legacy_plan()
+        self.assertEqual([n for n, _, _ in legacy], list(range(1, 31)))
+        self.assertEqual({n: c for n, c, fs in legacy if not fs},
+                         {n: f"Topic {n} — Not specified" for n in (1, 2, 10)})
+        self.assertEqual(legacy[3][1], aai.LEGACY_TOPIC4)
+        self.assertEqual(sorted(f for _, _, fs in legacy for f, _ in fs), sorted(aai.TITLES))
+        self.assertEqual(aai.legacy_chapters(), sorted(["Topic 1 — Not specified", "Topic 2 — Not specified",
+                                                        "Topic 10 — Not specified", aai.LEGACY_TOPIC4, "Topic 4"]))
 
     def test_exactly_the_28_supplied_files_each_once(self):
         files = [f for _, _, fs in self.plan for f, _ in fs]
@@ -126,7 +139,8 @@ class AaiImportRunTests(unittest.TestCase):
         self.assertEqual(len(cms.cat["courses"]), 1)
         self.assertEqual(len(cms.cat["subjects"]), 1)
         self.assertEqual(cms.cat["courses"][0]["subjectIds"], [cms.cat["subjects"][0]["id"]])
-        self.assertEqual(len(cms.cat["chapters"]), 30)
+        self.assertEqual(len(cms.cat["chapters"]), 28)
+        self.assertEqual(cms.cat["subjects"][0]["title"], "Model Question Sets")
         self.assertEqual(len(cms.cat["assets"]), 28)
         self.assertTrue(all(a["accessPolicy"] == "entitled" and a["kind"] == "MCQ_PDF" for a in cms.cat["assets"]))
 
@@ -153,6 +167,34 @@ class AaiImportRunTests(unittest.TestCase):
         before = len(cms.writes)
         self.run_main(cms)                     # a further rerun changes nothing
         self.assertEqual(len(cms.writes), before)
+
+    def test_legacy_subject_stops_before_any_write_and_points_to_restructure(self):
+        cms = FakeCms([{"id": "c", "title": aai.COURSE["title"], "subjectIds": ["s"]}],
+                      [{"id": "s", "title": aai.LEGACY_SUBJECT}])
+        for dry in (True, False):
+            with self.subTest(dry=dry), self.assertRaises(SystemExit) as e:
+                self.run_main(cms, dry=dry)
+            self.assertIn("restructure_aai_mqs.py", str(e.exception))
+        self.assertEqual(cms.writes, [])
+
+    def test_legacy_chapters_in_the_canonical_subject_stop_before_any_write(self):
+        for title in aai.legacy_chapters():
+            with self.subTest(title=title):
+                cms = FakeCms([{"id": "c", "title": aai.COURSE["title"], "subjectIds": ["s"]}],
+                              [{"id": "s", "title": aai.SUBJECT}])
+                cms.cat["chapters"].append({"id": "x", "subjectId": "s", "title": title})
+                with self.assertRaises(SystemExit) as e:
+                    self.run_main(cms)
+                self.assertIn(repr(title), str(e.exception))
+                self.assertEqual(cms.writes, [])
+
+    def test_archived_legacy_chapters_do_not_block_and_are_not_reused(self):
+        cms = FakeCms([{"id": "c", "title": aai.COURSE["title"], "subjectIds": ["s"]}],
+                      [{"id": "s", "title": aai.SUBJECT}])
+        cms.cat["chapters"].append({"id": "x", "subjectId": "s", "title": "Topic 1 — Not specified", "archivedAt": "t"})
+        self.run_main(cms)
+        live = [c for c in cms.cat["chapters"] if not c.get("archivedAt")]
+        self.assertEqual(len(live), 28)
 
     def test_ambiguous_duplicate_titles_stop_before_any_write(self):
         dup = [{"id": "a", "title": aai.COURSE["title"], "subjectIds": []},
@@ -206,7 +248,7 @@ class AaiProductionTargetTests(unittest.TestCase):
         for f in aai.TITLES:
             b = (self.src / f).read_bytes()
             self.assertIn(f"sha256={hashlib.sha256(b).hexdigest()} bytes={len(b)}", out)
-        self.assertIn("planned: 30 chapters, 28 supplied PDFs, 28 uploads to make", out)
+        self.assertIn("planned: 28 chapters, 28 supplied PDFs, 28 uploads to make", out)
 
     def test_production_run_verifies_every_upload_then_rerun_reverifies_without_writes(self):
         cms = ProdCms()

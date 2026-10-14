@@ -29,10 +29,10 @@ class ReclassifyTests(C0Case):
         with self.connect() as c:          # one owner, as in production (the audit actor)
             c.execute("DELETE FROM cms.owners WHERE user_id <> %s", (self.owner[0],))
         course = self.w("cms_create_course", aai.COURSE["title"], "", "exam-specific", "AAI")
-        subject = self.subject(aai.SUBJECT)
+        subject = self.subject(aai.LEGACY_SUBJECT)
         self.w("cms_link_subject", course["id"], subject["id"])
         self.chapters = {}
-        for n, chapter_title, files in aai.plan():
+        for n, chapter_title, files in aai.legacy_plan():
             chapter_title = "Topic 4" if n == 4 else chapter_title   # production before RC6.2 (pre-rename importer)
             ch = self.chapter(subject, chapter_title)
             self.chapters[chapter_title] = ch

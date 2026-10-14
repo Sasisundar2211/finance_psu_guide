@@ -6,13 +6,16 @@
 Builds, through the EXISTING owner API only (no SQL, no new access path):
   course  "AAI Finance Course Bundle" (exam-specific, exam "AAI"), thumbnail = the supplied
           "AAI Finance Course Bundle Poster_Thumbnail.png" (--thumbnail), status left as it is;
-  subject "AAI Topics 1–30" linked to that course, so entitled access is inherited from the course
+  subject "Model Question Sets" linked to that course, so entitled access is inherited from the course
           entitlement (course_subjects → chapters → resources; never per-document or per-student grants);
-  chapters "Topic 1" … "Topic 30" in order; the client supplied no file for Topics 1, 2 and 10, so those
-          chapters are titled "Topic N — Not specified" and get no resource;
-  one MCQ_PDF ("Chapter-wise MCQ e-book", RC6.2) resource per supplied file (Topic 4 has two), access "entitled", titled from the file
+  one chapter per supplied file, in topic order (owner decisions 2026-10-14): the client supplied no file for
+          Topics 1, 2 and 10, so they get NO chapter; Topic 4 has two files and so two chapters,
+          "Topic 4 — Auditing" then "Topic 4 — Overheads";
+  one MCQ_PDF ("Chapter-wise MCQ e-book", RC6.2) resource per supplied file, access "entitled", titled from the file
           name only (TITLES below; nothing invented). Uploads are drafts: the CMS never publishes on upload.
 Idempotent by title: re-running creates nothing twice. --dry-run prints the plan and writes nothing.
+The RC4–RC6.2 layout ("AAI Topics 1–30", "Topic N — Not specified", "Topic 4 — Auditing + Overheads"; legacy_plan())
+is never recreated: if any of it exists the run stops before writing and points to restructure_aai_mqs.py.
 Production (RC4, 2026-10-07): only `--app https://financepsuguide.com --production` together; either one alone is
 refused before any request. Every resource's stored object (GET /api/admin/resources/<id>/versions, hashed by the
 server at upload) must match the supplied file's SHA-256 and byte size — after each upload and again on reruns.
@@ -34,8 +37,11 @@ PREVIEW_APP = re.compile(r"https://[a-z0-9-]+\.finance-psu-guide\.pages\.dev|htt
 PRODUCTION_APP = "https://financepsuguide.com"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36"
 COURSE = {"title": "AAI Finance Course Bundle", "offeringKind": "exam-specific", "examTag": "AAI"}
-SUBJECT = "AAI Topics 1–30"
+SUBJECT = "Model Question Sets"
+# The RC4–RC6.2 layout, kept only so reclassify_aai_mcq.py (and its test) and restructure_aai_mqs.py can recognise it.
+LEGACY_SUBJECT = "AAI Topics 1–30"
 NOT_SPECIFIED = "Not specified"
+LEGACY_TOPIC4 = "Topic 4 — Auditing + Overheads"
 # Supplied file → (topic, resource title). Titles are the cleaned file names (client directive list).
 TITLES = {
     "AAI_Topic_3 Income tax_100_Best_MCQs(1)_BEAUTIFUL_COLOURFUL_WITH_WHATSAPP.pdf": (3, "Income Tax"),
@@ -75,7 +81,15 @@ TITLES = {
 
 
 def plan():
-    """[(topic, chapter title, [(file, resource title)])] for topics 1..30."""
+    """[(topic, chapter title, [(file, resource title)])]: one chapter per supplied file, in topic order; within a
+    topic, files in title order (Topic 4: Auditing, then Overheads). Topics without a supplied file are absent."""
+    out = [(n, f"Topic {n} — {t}", [(f, f"Topic {n} — {t}")]) for f, (n, t) in TITLES.items()]
+    return sorted(out, key=lambda x: (x[0], x[1]))
+
+
+def legacy_plan():
+    """The RC4–RC6.2 layout (topics 1..30, "Not specified" placeholders, Topic 4 combined). Recognition only:
+    reclassify_aai_mcq.py targets it and restructure_aai_mqs.py converts it; nothing creates it any more."""
     by_topic = {}
     for f, (n, t) in TITLES.items():
         by_topic.setdefault(n, []).append((f, f"Topic {n} — {t}"))
@@ -90,6 +104,11 @@ def plan():
             chapter = f"Topic {n} — " + " + ".join(title.split(" — ", 1)[1] for _f, title in files)
         out.append((n, chapter, files))
     return out
+
+
+def legacy_chapters():
+    """Chapter titles that exist only in the legacy layout (placeholders and the combined Topic 4)."""
+    return sorted({c for _n, c, files in legacy_plan() if not files or len(files) > 1} | {"Topic 4"})
 
 
 class Api:
@@ -165,6 +184,13 @@ def main():
         sys.exit("set PSU_OWNER_COOKIE and PSU_OWNER_NONCE (the owner's signed-in session) for a real run")
     api = Api(app, cookie, nonce, a.dry_run)
     cat = api.call("GET", "/api/admin/catalog") if cookie else {"courses": [], "subjects": [], "chapters": [], "assets": []}
+    legacy = [f"subject {s['title']!r}" for s in cat["subjects"] if s["title"] == LEGACY_SUBJECT and not s.get("archivedAt")]
+    canonical_ids = {s["id"] for s in cat["subjects"] if s["title"] == SUBJECT}
+    legacy += [f"chapter {c['title']!r}" for c in cat["chapters"]
+               if c.get("subjectId") in canonical_ids and not c.get("archivedAt") and c["title"] in legacy_chapters()]
+    if legacy:
+        sys.exit(f"STOP: the legacy AAI layout exists ({', '.join(legacy)}); this importer never recreates or extends "
+                 "it. Run serverless/scripts/restructure_aai_mqs.py (dry run first) to convert it, then re-run this.")
 
     course = one(cat["courses"], lambda c: c["title"] == COURSE["title"], "course")
     if not course:
@@ -181,7 +207,8 @@ def main():
                   {"version": course.get("version", 1)}, (a.thumbnail.name, a.thumbnail.read_bytes(), "image/png"))
     created = verified = 0
     for n, chapter_title, files in plan():
-        chapter = one(cat["chapters"], lambda c: c.get("subjectId") == subject["id"] and c["title"] == chapter_title, "chapter")
+        chapter = one(cat["chapters"], lambda c: c.get("subjectId") == subject["id"] and c["title"] == chapter_title
+                      and not c.get("archivedAt"), "chapter")
         if not chapter:
             chapter = api.write(f"create chapter {chapter_title!r}", "POST", "/api/admin/chapters",
                                 {"title": chapter_title, "subjectId": subject["id"]}) or {"id": "<new>"}
@@ -201,8 +228,9 @@ def main():
                 verify_stored(api, res["id"], title, sha, size)
                 verified += 1
             created += 1
-    print(f"{'planned' if a.dry_run else 'done'}: 30 chapters, {len(TITLES)} supplied PDFs, {created} uploads "
-          f"{'to make' if a.dry_run else 'made'}, {verified} verified; Topics 1, 2, 10 = {NOT_SPECIFIED}; nothing published")
+    print(f"{'planned' if a.dry_run else 'done'}: {len(plan())} chapters, {len(TITLES)} supplied PDFs, {created} uploads "
+          f"{'to make' if a.dry_run else 'made'}, {verified} verified; no file supplied for Topics 1, 2, 10 "
+          "(no chapter); nothing published")
 
 
 if __name__ == "__main__":

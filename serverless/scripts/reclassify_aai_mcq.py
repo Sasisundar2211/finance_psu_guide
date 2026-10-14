@@ -35,7 +35,7 @@ class Refused(Exception):
 
 
 def expected_titles():
-    return sorted(title for _n, _chapter, files in aai.plan() for _f, title in files)
+    return sorted(title for _n, _chapter, files in aai.legacy_plan() for _f, title in files)
 
 
 def plan(c):
@@ -45,9 +45,9 @@ def plan(c):
         raise Refused(f"expected exactly one course {aai.COURSE['title']!r}, found {len(courses)}")
     course = courses[0][0]
     subjects = c.execute("""SELECT s.id FROM cms.course_subjects cs JOIN cms.subjects s ON s.id = cs.subject_id
-                            WHERE cs.course_id = %s AND s.title = %s""", (course, aai.SUBJECT)).fetchall()
+                            WHERE cs.course_id = %s AND s.title = %s""", (course, aai.LEGACY_SUBJECT)).fetchall()
     if len(subjects) != 1:
-        raise Refused(f"expected the course to link exactly one subject {aai.SUBJECT!r}, found {len(subjects)}")
+        raise Refused(f"expected the course to link exactly one subject {aai.LEGACY_SUBJECT!r}, found {len(subjects)}")
     subject = subjects[0][0]
     chapters = {t: i for i, t in c.execute(
         "SELECT id, title FROM cms.chapters WHERE subject_id = %s AND archived_at IS NULL", (subject,)).fetchall()}
@@ -72,7 +72,7 @@ def plan(c):
 
 
 def show(p):
-    print(f"course {aai.COURSE['title']!r} ({p['course']}), subject {aai.SUBJECT!r} ({p['subject']})")
+    print(f"course {aai.COURSE['title']!r} ({p['course']}), subject {aai.LEGACY_SUBJECT!r} ({p['subject']})")
     for a in p["assets"]:
         print(f"  asset {a['id']}  {a['title']!r}  {OLD_KIND} -> {NEW_KIND}  (state {a['state']}, access {a['access']}, "
               f"version {a['version']} -> {a['version'] + 1}; chapter {a['chapter']!r})")
