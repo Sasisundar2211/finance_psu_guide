@@ -26,11 +26,7 @@ export function pagePath(file) {
 const escape = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 export function renderPartial(partial, current, pageExists, year) {
-  // The most specific matching link is the active one (a page under /courses/ that has its own nav link
-  // marks only that link, not Courses as well).
-  const hrefs = [...partial.matchAll(/\{\{(?:nav|nav-in|link):([^:}]+):/g)].map((m) => m[1]);
-  const matches = (href) => (href === "/" ? current === "/" : current.startsWith(href));
-  const isActive = (href) => matches(href) && !hrefs.some((h) => h.length > href.length && h.startsWith(href) && matches(h));
+  const isActive = (href) => (href === "/" ? current === "/" : current.startsWith(href));
   const link = (href, label) =>
     `<a class="nav-link${isActive(href) ? " active" : ""}" href="${href}"${isActive(href) ? ' aria-current="page"' : ""}>${escape(label)}</a>`;
   return partial

@@ -32,7 +32,6 @@
                     <ul class="navbar-nav ms-xl-3 me-auto mb-2 mb-xl-0">
                         <li class="nav-item"><a class="nav-link active" href="/" aria-current="page">Home</a></li>
                         <li class="nav-item"><a class="nav-link" href="/courses/">Courses</a></li>
-                        <li class="nav-item"><a class="nav-link" href="/courses/aai-junior-executive/model-question-sets/">Model Set Questions</a></li>
                         <li class="nav-item"><a class="nav-link" href="/mock-tests/">Mock Tests</a></li>
                         <li class="nav-item"><a class="nav-link" href="/library/">Study Materials</a></li>
                         <li class="nav-item"><a class="nav-link" href="/blog/">Blog</a></li>
@@ -92,94 +91,66 @@
             </div>
         </section>
 
-        <section id="home-courses" class="section" aria-labelledby="courses-heading" hidden>
-            <div class="container">
-                <div class="section-head home-section-head">
-                    <div>
-                        <p class="home-kicker">Courses</p>
-                        <h2 id="courses-heading">Popular courses</h2>
-                    </div>
-                    <a class="btn btn-outline-primary btn-sm" href="/courses/">All courses</a>
-                </div>
-                <div data-list></div>
-            </div>
-        </section>
-
-        <section id="home-mocks" class="section section-alt" aria-labelledby="mocks-heading" hidden>
-            <div class="container">
-                <div class="section-head home-section-head">
-                    <div>
-                        <p class="home-kicker">Timed, scored on the server</p>
-                        <h2 id="mocks-heading">Mock tests</h2>
-                    </div>
-                    <a class="btn btn-outline-primary btn-sm" href="/mock-tests/">All mock tests</a>
-                </div>
-                <div data-list></div>
-            </div>
-        </section>
-
-        <section id="home-practice" class="section" aria-labelledby="practice-heading" hidden>
-            <div class="container">
-                <div class="section-head home-section-head">
-                    <div>
-                        <p class="home-kicker">Topic-wise practice</p>
-                        <h2 id="practice-heading">Practice modules</h2>
-                    </div>
-                </div>
-                <div data-list></div>
-            </div>
-        </section>
-
         <section class="section" aria-labelledby="offer-heading">
             <div class="container">
                 <div class="section-head home-section-head">
                     <div>
                         <p class="home-kicker">Learn &middot; Prepare &middot; Grow</p>
-                        <h2 id="offer-heading">Everything you need for PSU finance exams</h2>
+                        <h2 id="offer-heading">Everything You Need for PSU Finance Exams</h2>
                     </div>
                 </div>
-                <ul class="promo-grid">
+                <ul class="promo-grid promo-grid-4" aria-label="Learning modules">
                     <li class="promo-card">
                         <a class="promo-link" href="/library/">
                             <picture>
-                                <source type="image/webp" srcset="/static/img/site/study-bundle-480.webp 480w, /static/img/site/study-bundle-960.webp 960w, /static/img/site/study-bundle-1440.webp 1440w" sizes="(min-width: 1400px) 636px, (min-width: 768px) 46vw, 92vw">
+                                <source type="image/webp" srcset="/static/img/site/study-bundle-480.webp 480w, /static/img/site/study-bundle-960.webp 960w, /static/img/site/study-bundle-1440.webp 1440w" sizes="(min-width: 1400px) 306px, (min-width: 1200px) 262px, (min-width: 768px) 46vw, 92vw">
                                 <img class="site-img" src="/static/img/site/study-bundle-960.jpg" width="1672" height="941" loading="lazy" decoding="async"
                                      alt="Complete Study Material, Knowledge Bundle: concepts, notes, formulas, MCQs, diagrams and revision material">
                             </picture>
                             <span class="promo-body">
-                                <span class="promo-title">Complete Study Material</span>
-                                <span class="promo-sub">Topic-wise MCQs, summary notes and mind maps for all subjects.</span>
+                                <span class="promo-title">Study Materials</span>
+                                <span class="promo-sub">Topic-wise MCQ e-books, summary notes and mind maps for all subjects.</span>
                                 <span class="promo-cta">Open Study Materials <span aria-hidden="true">&rarr;</span></span>
                             </span>
                         </a>
                     </li>
                     <li class="promo-card">
-                        <a class="promo-link" href="/mock-tests/">
-                            <picture>
-                                <source type="image/webp" srcset="/static/img/site/mock-tests-480.webp 480w, /static/img/site/mock-tests-960.webp 960w, /static/img/site/mock-tests-1440.webp 1440w" sizes="(min-width: 1400px) 636px, (min-width: 768px) 46vw, 92vw">
-                                <img class="site-img" src="/static/img/site/mock-tests-960.jpg" width="1672" height="941" loading="lazy" decoding="async"
-                                     alt="PSU Exam Mock Tests: practice like real exam, prepared by analysing previous year papers">
-                            </picture>
+                        <a class="promo-link" href="/library/#previous-papers">
+                            <span class="promo-visual" aria-hidden="true"><span>Previous Papers</span></span>
                             <span class="promo-body">
-                                <span class="promo-title">PSU Exam Mock Tests</span>
-                                <span class="promo-sub">Practice like the real exam, then see your score.</span>
-                                <span class="promo-cta">Browse Mock Tests <span aria-hidden="true">&rarr;</span></span>
+                                <span class="promo-title">Previous Papers</span>
+                                <span class="promo-sub">Past PSU finance question papers. Papers appear here as they are added.</span>
+                                <span class="promo-cta">Open Previous Papers <span aria-hidden="true">&rarr;</span></span>
                             </span>
                         </a>
                     </li>
                     <li class="promo-card">
-                        <a class="promo-link" href="/courses/">
+                        <a class="promo-link" href="/model-question-sets/">
                             <picture>
-                                <source type="image/webp" srcset="/static/img/site/aai-bundle-480.webp 480w, /static/img/site/aai-bundle-960.webp 960w, /static/img/site/aai-bundle-1440.webp 1440w" sizes="(min-width: 1400px) 636px, (min-width: 768px) 46vw, 92vw">
-                                <img class="site-img" src="/static/img/site/aai-bundle-960.jpg" width="1672" height="941" loading="lazy" decoding="async"
-                                     alt="AAI Finance Course Bundle: complete preparation for AAI Manager Finance exam">
+                                <source type="image/webp" srcset="/static/img/site/model-question-sets-480.webp 480w, /static/img/site/model-question-sets-960.webp 960w, /static/img/site/model-question-sets-1440.webp 1440w" sizes="(min-width: 1400px) 306px, (min-width: 1200px) 262px, (min-width: 768px) 46vw, 92vw">
+                                <img class="site-img" src="/static/img/site/model-question-sets-960.jpg" width="1672" height="941" loading="lazy" decoding="async"
+                                     alt="Finance PSU Guide artwork: PSU Specific Model Question Sets, shown as question-set books for AAI, NMDC, ONGC, IndianOil, Coal India and BHEL">
                             </picture>
                             <span class="promo-body">
-                                <span class="promo-title">AAI Finance Course Bundle</span>
-                                <span class="promo-sub">Complete preparation for the AAI Manager Finance exam.</span>
-                                <span class="promo-cta">Browse Courses <span aria-hidden="true">&rarr;</span></span>
+                                <span class="promo-title">Model Question Sets</span>
+                                <span class="promo-sub">Exam-wise model question sets, starting with AAI Junior Executive.</span>
+                                <span class="promo-cta">Open Model Question Sets <span aria-hidden="true">&rarr;</span></span>
                             </span>
                         </a>
+                    </li>
+                    <li class="promo-card">
+                        <div class="promo-link promo-soon" data-module="mock-tests">
+                            <picture>
+                                <source type="image/webp" srcset="/static/img/site/mock-tests-480.webp 480w, /static/img/site/mock-tests-960.webp 960w, /static/img/site/mock-tests-1440.webp 1440w" sizes="(min-width: 1400px) 306px, (min-width: 1200px) 262px, (min-width: 768px) 46vw, 92vw">
+                                <img class="site-img" src="/static/img/site/mock-tests-960.jpg" width="1672" height="941" loading="lazy" decoding="async"
+                                     alt="PSU Exam Mock Tests: practice like real exam, prepared by analysing previous year papers">
+                            </picture>
+                            <span class="promo-body">
+                                <span class="promo-title">Mock Tests</span>
+                                <span class="promo-sub">Timed mock tests in the real exam pattern.</span>
+                                <span class="badge text-bg-light border promo-badge">Coming Soon</span>
+                            </span>
+                        </div>
                     </li>
                 </ul>
             </div>
@@ -251,17 +222,6 @@
                         <p class="text-body-secondary">The current price and access period of every course are shown on its course page.</p>
                         <a class="btn btn-primary btn-lg" href="/courses/">View courses and prices</a>
                     </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- D36-5: presentation only. No paper list, metadata or file is shown until the client decides access. -->
-        <section class="section" aria-labelledby="papers-heading">
-            <div class="container">
-                <div class="papers-teaser">
-                    <p class="home-kicker">Previous papers</p>
-                    <h2 id="papers-heading">Previous year question papers</h2>
-                    <p class="mb-0 text-body-secondary">Past PSU finance papers are being organised. How to access them will be announced here.</p>
                 </div>
             </div>
         </section>

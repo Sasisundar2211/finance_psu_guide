@@ -23,6 +23,8 @@ function load(page, forms, psu, search = "", extra = {}) {
     "#my-courses": make("div"),
     "#my-mocks": make("div"),
     "#model-sets": make("div"),
+    "#exam-folders": make("div"),
+    "#page-title": { textContent: "Model Question Sets" },
     "#message": { className: "", textContent: "", hidden: true },
     // Like a real <button>: it has querySelectorAll (every Element does), with no descendants.
     "#resend": { hidden: true, disabled: false, tagName: "BUTTON", querySelectorAll: () => [] },
@@ -556,5 +558,60 @@ describe("Model Set Questions page", () => {
     expect(els["#message"].hidden).toBe(false);
     expect(els["#message"].className).toMatch(/danger/);
     expect(byClass(made, "card")).toHaveLength(0);
+  });
+});
+
+// D42: /model-question-sets/ — one folder per examination (AAI first, later exams from the owner's CMS subjects).
+describe("Model Question Sets examination folders", () => {
+  const BHEL = "11111111-2222-4333-8444-555555555555";
+  const aai = Array.from({ length: 28 }, (_, i) => ({ id: `aai-${i}`, kind: "MCQ_PDF", subjectId: "s-aai",
+    subjectTitle: "Model Question Sets", chapterTitle: `Topic ${i + 3} — T${i}`, title: `Topic ${i + 3} — T${i}` }));
+  const bhel = [1, 2].map((n) => ({ id: `bhel-${n}`, kind: "MCQ_PDF", subjectId: BHEL,
+    subjectTitle: "Model Question Sets — BHEL Senior Accounts Officer", chapterTitle: `Topic ${n} — B${n}`, title: `B${n}` }));
+  const decoys = [
+    { id: "paper", kind: "PAPER_PDF", subjectId: "s-p", subjectTitle: "Previous Papers" },
+    { id: "study", kind: "STUDY_PDF", subjectId: BHEL, subjectTitle: "Model Question Sets — BHEL Senior Accounts Officer", chapterTitle: "Topic 9 — Notes" },
+    { id: "other", kind: "MCQ_PDF", subjectId: "s-x", subjectTitle: "Financial Accounting", chapterTitle: "Topic 1 — Ledger" },
+  ];
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+  const open = async (catalog, search = "") => {
+    const fetch = vi.fn(async () => ({ ok: true, json: async () => catalog }));
+    const view = load("model-question-set-exams", {}, {}, search, { fetch, localStorage: { getItem: () => null } });
+    await settle(); await settle();
+    return view;
+  };
+  const byClass = (made, cls) => made.filter((n) => n.className.split(" ").includes(cls));
+
+  it("one folder per examination, AAI first, linking to the existing AAI page; other subjects and kinds ignored", async () => {
+    const { made } = await open([...decoys, ...aai, ...bhel]);
+    expect(byClass(made, "card-title").map((n) => n.textContent)).toEqual([
+      "Model Question Sets for AAI Junior Executive", "Model Question Sets for BHEL Senior Accounts Officer"]);
+    expect(made.filter((n) => n.tag === "a").map((a) => a.href)).toEqual([
+      "/courses/aai-junior-executive/model-question-sets/", `/model-question-sets/?subject=${BHEL}`]);
+    expect(made.map((n) => n.textContent)).toEqual(expect.arrayContaining(["28 question sets", "2 question sets"]));
+  });
+
+  it("only AAI published → exactly one folder (no invented exams)", async () => {
+    const { made } = await open([...decoys, ...aai]);
+    expect(byClass(made, "card-title").map((n) => n.textContent)).toEqual(["Model Question Sets for AAI Junior Executive"]);
+  });
+
+  it("nothing published → the honest empty state, no folders", async () => {
+    const { made } = await open(decoys);
+    expect(made.map((n) => n.textContent)).toContain("Model question sets are coming soon.");
+    expect(byClass(made, "card")).toHaveLength(0);
+  });
+
+  it("?subject=<later exam> lists that exam's sets through the reader, titled by the exam", async () => {
+    const { made, els } = await open([...aai, ...bhel, ...decoys], `?subject=${BHEL}`);
+    expect(els["#page-title"].textContent).toBe("Model Question Sets for BHEL Senior Accounts Officer");
+    expect(made.filter((n) => n.tag === "a").map((a) => a.href)).toEqual([
+      "/model-question-sets/", "/library/read/?id=bhel-1", "/library/read/?id=bhel-2"]);
+  });
+
+  it("?subject=<unknown or not a question-set subject> → a notice and the folder list", async () => {
+    const { made, els } = await open([...aai, ...decoys], "?subject=99999999-2222-4333-8444-555555555555");
+    expect(els["#message"].hidden).toBe(false);
+    expect(byClass(made, "card-title").map((n) => n.textContent)).toEqual(["Model Question Sets for AAI Junior Executive"]);
   });
 });

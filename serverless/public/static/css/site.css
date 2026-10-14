@@ -254,6 +254,13 @@ a { text-underline-offset: .18em; }
 
 .promo-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.5rem; grid-template-columns: 1fr; }
 @media (min-width: 768px) { .promo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* D42 homepage modules: four in one row on wide screens; Previous Papers has no approved artwork, so a plain brand panel
+   of the same aspect ratio stands in; Mock Tests is a non-link "Coming Soon" card. */
+@media (min-width: 1200px) { .promo-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.promo-visual { display: grid; place-items: center; aspect-ratio: 1672 / 941; background: var(--psu-navy); border-bottom: 3px solid var(--psu-gold); }
+.promo-visual span { color: var(--psu-gold); font-weight: 700; font-size: 1.35rem; letter-spacing: .02em; }
+.promo-soon, .promo-soon:hover { transform: none; box-shadow: var(--psu-shadow); border-color: var(--psu-border); cursor: default; }
+.promo-badge { align-self: flex-start; margin-top: .45rem; }
 .promo-card { min-width: 0; }
 .promo-link {
     display: flex; flex-direction: column; height: 100%; text-decoration: none; color: inherit; background: #fff;
@@ -301,9 +308,6 @@ a { text-underline-offset: .18em; }
 @media (prefers-reduced-motion: reduce) { .promo-link, .promo-link:hover { transition: none; transform: none; } }
 /* The signed-in menu has 9 links: below 1200 px it lives in the toggler menu (navbar-expand-xl). */
 @media (min-width: 1200px) { .site-nav .nav-link { white-space: nowrap; } }
-/* With "Model Set Questions" in the bar: keep the one-line desktop nav (no wrapped Create account button). */
-@media (min-width: 1200px) { .site-nav .nav-actions .btn { white-space: nowrap; } }
-@media (min-width: 1200px) and (max-width: 1399.98px) { .site-nav .nav-link { padding-inline: .55rem !important; } }
 
 /* D35: phone log-in (login page) */
 .phone-login summary { cursor: pointer; font-weight: 600; color: var(--psu-blue); padding-block: .25rem; }
@@ -323,7 +327,6 @@ a { text-underline-offset: .18em; }
 .offer { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .4rem; }
 .offer-price { color: var(--psu-navy); }
 .home-updates .list-group-item { border-color: var(--psu-border); }
-.papers-teaser { background: var(--psu-blue-soft); border: 1px dashed var(--psu-border); border-radius: .75rem; padding: 1.5rem; }
 .topic-group { border-top: 1px solid var(--psu-border); padding-top: .6rem; margin-top: .6rem; }
 .topic-group > summary { cursor: pointer; }
 .included-facts .col { text-align: center; }

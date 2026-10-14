@@ -22,9 +22,13 @@ $B js "localStorage.clear(); sessionStorage.clear(); 1" >/dev/null
 
 # ---- nothing published: dynamic sections and the strip stay hidden; the static page still renders
 open /
-check "$($B js "['announce-strip','home-updates','home-courses','home-mocks','home-practice','home-blog'].map(i=>document.getElementById(i).hidden).join()")" \
-  "true,true,true,true,true,true" "empty: strip and dynamic sections hidden"
-check "$($B js "!!document.getElementById('papers-heading') && !document.querySelector('.papers-teaser a')")" "true" "previous-papers teaser: text only, no link or file"
+check "$($B js "['announce-strip','home-updates','home-blog'].map(i=>document.getElementById(i).hidden).join()")" \
+  "true,true,true" "empty: strip and dynamic sections hidden"
+# D42: the four static modules replace Popular courses / Mock tests / Practice modules / the papers teaser
+check "$($B js "['home-courses','home-mocks','home-practice','papers-heading'].filter(i=>document.getElementById(i)).length")" "0" "D42: removed homepage sections are gone"
+check "$($B js "[...document.querySelectorAll('[aria-labelledby=offer-heading] .promo-title')].map(e=>e.textContent).join('|')")" \
+  "Study Materials|Previous Papers|Model Question Sets|Mock Tests" "D42: four modules in order"
+check "$($B js "(()=>{const m=document.querySelector('[data-module=mock-tests]');return m.innerText.includes('Coming Soon')&&!m.querySelector('a')&&!m.closest('a')})()")" "true" "D42: Mock Tests is Coming Soon, not a link"
 
 # ---- owner: Announcements tab
 $B js "localStorage.setItem('psu.session','11111111-1111-4111-8111-111111111111'); 1" >/dev/null
@@ -86,17 +90,18 @@ check "$($B js "document.querySelector('#announce-strip .announce-title').textCo
 check "$($B js "document.querySelector('#announce-strip a.announce-title').getAttribute('href')")" "/courses/" "strip: site link"
 check "$($B js "[...document.querySelectorAll('#home-updates li .fw-semibold')].map(e=>e.textContent).join('|')")" \
   "AAI JE Finance 2026 notified|Mock test series live" "latest updates: live only (no scheduled, no expired), by priority"
-check "$($B js "[...document.querySelectorAll('#home-courses [data-course-id] h3')].map(e=>e.textContent).join('|')")" \
-  "AAI Finance Complete|Coming Soon Course" "popular courses"
-check "$($B js "document.querySelector('#home-courses [data-course-id=\"$C\"]').innerText.replace(/\s+/g,' ').includes('₹499 for 6 months ₹999 50% off')")" "true" "course card: price, original, computed discount"
-check "$($B js "document.querySelector('#home-courses [data-course-id=\"$C\"]').innerText.includes('3 practice MCQs')")" "true" "course card: real practice count"
-check "$($B js "document.querySelector('#home-courses [data-course-id=\"$NP\"]').innerText.includes('Pricing to be announced') && ![...document.querySelectorAll('#home-courses [data-course-id=\"$NP\"] a')].some(a=>a.textContent==='Enroll')")" \
-  "true" "no plan: Pricing to be announced, no Enroll"
-check "$($B js "!document.querySelector('#home-courses [data-course-id=\"$NP\"] s')")" "true" "no plan: no invented original price"
-check "$($B js "document.querySelector('#home-mocks [data-mock-id]').innerText.includes('Same pattern as the real exam')")" "true" "mock card: first highlight"
-check "$($B js "document.querySelector('#home-practice [data-chapter-id=\"$CH\"]').innerText.includes('3 practice questions')")" "true" "practice module card: real count"
-check "$($B js "/progress|%\s*complete/i.test(document.getElementById('home-practice').innerText)")" "false" "practice modules: no progress shown"
 check "$($B js "document.querySelector('#home-blog [data-slug] .badge').textContent")" "Exam pattern" "blog card: category"
+# D42: course and mock cards are no longer on the homepage; the same cards (courseCard / mockCard) on their own pages
+open /courses/ 3
+check "$($B js "[...document.querySelectorAll('#courses [data-course-id] h2')].map(e=>e.textContent).join('|')")" \
+  "AAI Finance Complete|Coming Soon Course" "courses page: published courses"
+check "$($B js "document.querySelector('#courses [data-course-id=\"$C\"]').innerText.replace(/\s+/g,' ').includes('₹499 for 6 months ₹999 50% off')")" "true" "course card: price, original, computed discount"
+check "$($B js "document.querySelector('#courses [data-course-id=\"$C\"]').innerText.includes('3 practice MCQs')")" "true" "course card: real practice count"
+check "$($B js "document.querySelector('#courses [data-course-id=\"$NP\"]').innerText.includes('Pricing to be announced') && ![...document.querySelectorAll('#courses [data-course-id=\"$NP\"] a')].some(a=>a.textContent==='Enroll')")" \
+  "true" "no plan: Pricing to be announced, no Enroll"
+check "$($B js "!document.querySelector('#courses [data-course-id=\"$NP\"] s')")" "true" "no plan: no invented original price"
+open /mock-tests/ 3
+check "$($B js "document.querySelector('#mocks [data-mock-id]').innerText.includes('Same pattern as the real exam')")" "true" "mock card: first highlight"
 
 # ---- detail pages
 open "/courses/detail/?id=$NP"

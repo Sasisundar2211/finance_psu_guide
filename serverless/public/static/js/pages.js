@@ -507,8 +507,9 @@
   // `outline`: a course's subjects → chapters (owner order) from /api/courses when the library is
   // opened for one course; otherwise chapters are grouped from the published material itself.
   function renderLibrary(root, assets, readable, outline = null) {
-    const section = (title) => {
+    const section = (title, id) => {
       const s = el("section", "panel");
+      if (id) s.id = id;   // D42: the homepage Previous Papers card links to /library/#previous-papers
       s.append(el("h2", "", title));
       root.append(s);
       return s;
@@ -546,11 +547,11 @@
       if (chapterId && chapterId !== "null") list.append(practiceLink(chapterId));
       study.append(list);
     }
-    for (const [kind, title, empty] of [
-      ["PAPER_PDF", "Previous question papers", "Previous question papers are coming soon."],
+    for (const [kind, title, empty, id] of [
+      ["PAPER_PDF", "Previous question papers", "Previous question papers are coming soon.", "previous-papers"],
       ["MODEL_PDF", "Model questions", "Model question sets are coming soon."],
     ]) {
-      const s = section(title);
+      const s = section(title, id);
       const found = assets.filter((a) => a.kind === kind);
       if (!found.length) { s.append(el("p", "empty-state", empty)); continue; }
       const list = el("ul", "list-group");
@@ -591,15 +592,37 @@
       root.append(bar);
     }
     renderLibrary(root, assets, await readableIds(), outline);
+    const hash = (window.location && window.location.hash) || "";
+    const target = hash.length > 1 && typeof document.getElementById === "function" ? document.getElementById(hash.slice(1)) : null;
+    if (target && target.scrollIntoView) target.scrollIntoView();   // D42: /library/#previous-papers
   };
 
-  // Model Set Questions (AAI Model Question Sets, 2026-10-14): the published MCQ_PDF resources of the
-  // "Model Question Sets" subject, in catalogue (owner chapter) order. Chapter titles are "Topic N — Title";
-  // a topic with no published set is named as not yet available, never linked. Opening uses the same
-  // reader and server-side authorization as Study Materials.
+  // Model Question Sets (D41, D42): an exam-based module, separate from Mock Tests and Previous Papers.
+  //   /model-question-sets/                    → one folder per examination
+  //   /courses/aai-junior-executive/model-question-sets/  → the AAI Junior Executive sets (D41)
+  //   /model-question-sets/?subject=<id>       → a later examination's sets
+  // A folder is a CMS subject titled "Model Question Sets" (the AAI sets, D41) or "Model Question Sets — <Exam>"
+  // (a later exam the owner creates in the CMS); it appears once it has a published MCQ_PDF. Lists show the
+  // published question sets in catalogue (owner chapter) order. Chapter titles are "Topic N — Title"; a topic with
+  // no published set is named as not yet available, never linked. Opening uses the same reader and server-side
+  // authorization as Study Materials.
   const MQS_SUBJECT = "Model Question Sets";
-  function renderModelSets(root, assets, readable) {
-    const sets = assets.filter((a) => a.subjectTitle === MQS_SUBJECT && a.kind === "MCQ_PDF");
+  const MQS_EXAM_RE = /^Model Question Sets — (.+)$/;
+  const MQS_AAI = { exam: "AAI Junior Executive", href: "/courses/aai-junior-executive/model-question-sets/" };
+
+  async function loadCatalog() {
+    try {
+      const res = await fetch("/api/catalog", { credentials: "same-origin", cache: "no-store" });
+      if (!res.ok) throw Object.assign(new Error(`HTTP_${res.status}`), { kind: "server" });
+      const assets = await res.json();
+      return Array.isArray(assets) ? assets : [];
+    } catch (err) {
+      show("danger", loadError(err.kind ? err : { kind: "network" }));
+      return null;
+    }
+  }
+
+  function renderModelSets(root, sets, readable) {
     if (!sets.length) {
       root.append(el("p", "empty-state", "Model question sets are coming soon."));
       return;
@@ -633,16 +656,64 @@
     if (gaps.length) root.append(el("p", "text-body-secondary small mt-3", `Not yet available: ${gaps.join(", ")}.`));
   }
 
+  const isSet = (a) => a.kind === "MCQ_PDF";
+
   pages["model-question-sets"] = async function modelSets() {
-    let assets;
-    try {
-      const res = await fetch("/api/catalog", { credentials: "same-origin", cache: "no-store" });
-      if (!res.ok) throw Object.assign(new Error(`HTTP_${res.status}`), { kind: "server" });
-      assets = await res.json();
-    } catch (err) {
-      return show("danger", loadError(err.kind ? err : { kind: "network" }));
+    const assets = await loadCatalog();
+    if (!assets) return;
+    renderModelSets($("#model-sets"), assets.filter((a) => isSet(a) && a.subjectTitle === MQS_SUBJECT), await readableIds());
+  };
+
+  pages["model-question-set-exams"] = async function examFolders() {
+    const assets = await loadCatalog();
+    if (!assets) return;
+    const root = $("#exam-folders");
+    const subject = params.get("subject");
+    if (subject && UUID_RE.test(subject)) {
+      const sets = assets.filter((a) => isSet(a) && a.subjectId === subject && MQS_EXAM_RE.test(a.subjectTitle || ""));
+      if (sets.length) {
+        const exam = MQS_EXAM_RE.exec(sets[0].subjectTitle)[1];
+        $("#page-title").textContent = `Model Question Sets for ${exam}`;
+        const back = el("a", "d-inline-block mb-3", "All examinations");
+        back.href = "/model-question-sets/";
+        root.append(back);
+        renderModelSets(root, sets, await readableIds());
+        return;
+      }
+      show("info", "That examination has no published question sets yet, so all examinations are shown.");
     }
-    renderModelSets($("#model-sets"), Array.isArray(assets) ? assets : [], await readableIds());
+    const folders = new Map();   // subjectId → { exam, href, count }, in catalogue order
+    for (const a of assets.filter(isSet)) {
+      const later = MQS_EXAM_RE.exec(a.subjectTitle || "");
+      if (a.subjectTitle !== MQS_SUBJECT && !later) continue;
+      if (!folders.has(a.subjectId)) {
+        folders.set(a.subjectId, later
+          ? { exam: later[1], href: `/model-question-sets/?subject=${encodeURIComponent(a.subjectId)}`, count: 0 }
+          : { ...MQS_AAI, count: 0 });
+      }
+      folders.get(a.subjectId).count += 1;
+    }
+    if (!folders.size) {
+      root.append(el("p", "empty-state", "Model question sets are coming soon."));
+      return;
+    }
+    const grid = el("ul", "card-grid list-unstyled");
+    grid.setAttribute("aria-label", "Examinations");
+    for (const { exam, href, count } of folders.values()) {
+      const body = el("div", "card-body");
+      body.append(el("p", "card-kicker", "Examination"), el("h2", "h5 card-title", `Model Question Sets for ${exam}`),
+        el("p", "small text-body-secondary mb-0", `${count} question ${count === 1 ? "set" : "sets"}`));
+      const foot = el("div", "card-footer");
+      const link = el("a", "btn btn-outline-primary btn-sm", "Open question sets");
+      link.href = href;
+      foot.append(link);
+      const card = el("div", "card h-100");
+      card.append(body, foot);
+      const li = el("li", "col");
+      li.append(card);
+      grid.append(li);
+    }
+    root.append(grid);
   };
 
   const page = document.body.dataset.page;

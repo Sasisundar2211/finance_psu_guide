@@ -199,29 +199,6 @@
     return art;
   }
 
-  // Topic-wise practice modules: chapters of published courses that have published practice questions.
-  function practiceModules(courses) {
-    const out = [];
-    for (const c of courses) {
-      for (const s of c.subjects || []) {
-        for (const ch of s.chapters || []) {
-          if (ch.practiceQuestions) out.push({ chapter: ch, course: c });
-        }
-      }
-    }
-    return out;
-  }
-  function practiceCard({ chapter, course }, headingTag = "h3") {
-    const card = el("article", "card h-100 product-card");
-    card.dataset.chapterId = chapter.id;
-    const body = el("div", "card-body d-flex flex-column");
-    body.append(el(headingTag, "h6 card-title", chapter.title),
-      el("p", "small text-body-secondary mb-1", plural(chapter.practiceQuestions, "practice question")),
-      el("p", "small mb-2", `With ${course.title} · untimed, instant feedback`),
-      link(`/library/practice/?chapter=${encodeURIComponent(chapter.id)}`, "Practice now", "btn btn-outline-primary btn-sm mt-auto align-self-start"));
-    card.append(body);
-    return card;
-  }
   function cardGrid(items, render, cls = "col-md-6 col-lg-4") {
     const grid = el("div", "row g-3");
     for (const it of items) {
@@ -842,12 +819,13 @@
       root.append(cardGrid(posts, (p) => blogCard(p)));
     },
 
-    // ---- D36: homepage dynamic sections (announcements strip, latest updates, popular courses/mocks,
-    // practice modules, latest blog). Each section stays hidden when the server has nothing to show.
+    // ---- D36: homepage dynamic sections (announcements strip, latest updates, latest blog). Each section stays
+    // hidden when the server has nothing to show. D42: popular courses, mock tests and practice modules are no
+    // longer homepage sections (the four static module cards replace them); their pages are unchanged.
     async home() {
-      const [ann, courses, mocks, posts] = await Promise.all([
+      const [ann, posts] = await Promise.all([
         api.publicJson("/api/announcements").then((d) => (d && Array.isArray(d.announcements) ? d.announcements : [])).catch(() => []),
-        api.courses().catch(() => []), api.mocks().catch(() => []), api.blog().catch(() => [])]);
+        api.blog().catch(() => [])]);
       announcementStrip(ann);
       const fill = (id, items, render, cls) => {
         const box = document.getElementById(id);
@@ -867,9 +845,6 @@
         }
         updates.hidden = false;
       }
-      fill("home-courses", courses.slice(0, 3), (c) => courseCard(c, "h3"));
-      fill("home-mocks", mocks.slice(0, 3), (m) => mockCard(m, "h3"));
-      fill("home-practice", practiceModules(courses).slice(0, 6), (x) => practiceCard(x));
       fill("home-blog", posts.slice(0, 3), (p) => blogCard(p, "h3"));
     },
 

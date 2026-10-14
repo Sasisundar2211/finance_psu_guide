@@ -37,12 +37,12 @@ describe("homepage: client artwork", () => {
   });
 
   it("an intentional selection: each artwork at most once, every delivered image used, no gallery", () => {
-    const order = ["study-bundle", "mock-tests", "aai-bundle"];
+    const order = ["study-bundle", "model-question-sets", "mock-tests"];   // D42 module order (Previous Papers: no artwork)
     const at = order.map((slug) => home.indexOf(`/static/img/site/${slug}-`));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     const css = read("static/css/site.css");
-    for (const slug of Object.keys(manifest).filter((k) => k !== "model-question-sets")) {   // that one: its own page
+    for (const slug of Object.keys(manifest)) {
       const inPage = imgs.filter((a) => attr(a, "src").includes(`/${slug}-`)).length;
       const inCss = css.includes(`/static/img/site/${slug}-`);
       expect(inPage + (inCss ? 1 : 0), slug).toBe(1);   // used exactly once: as content or as decoration
@@ -61,7 +61,7 @@ describe("homepage: client artwork", () => {
       expect(existsSync(join(pub, "static/img/site", `exam-package-poster-${f}`)), f).toBe(false);
     }
     expect(Object.keys(manifest).sort()).toEqual(
-      ["aai-bundle", "homepage-banner", "mock-tests", "model-question-sets", "prepare-for-success", "study-bundle"]);   // previous-papers withdrawn in RC6.2
+      ["homepage-banner", "mock-tests", "model-question-sets", "prepare-for-success", "study-bundle"]);   // previous-papers withdrawn in RC6.2, aai-bundle in D42
   });
 
   it("every image: exact intrinsic size, alt text, lazy below the fold, WebP srcset whose files exist", () => {
@@ -95,7 +95,7 @@ describe("homepage: client artwork", () => {
     const hrefs = [...home.matchAll(/<a\b[^>]*\bhref="([^"#]+)"/g)].map((m) => m[1]).filter((h) => h.startsWith("/"));
     expect(hrefs.length).toBeGreaterThan(20);
     for (const h of hrefs) expect(pageExists(h), h).toBe(true);
-    for (const href of ["/library/", "/mock-tests/", "/courses/"]) expect(home).toContain(`class="promo-link" href="${href}"`);
+    for (const href of ["/library/", "/library/#previous-papers", "/model-question-sets/"]) expect(home).toContain(`class="promo-link" href="${href}"`);
   });
 
   it("the subjects section is the verbatim text of the supplied 'Subjects details' image", () => {
@@ -200,17 +200,62 @@ describe("Model Set Questions page", () => {
     expect(srcset.split(", ").map((p) => p.split(" ")[0])).toEqual(Object.values(m.webp).map((f) => `/static/img/site/${f}`));
     for (const f of [...Object.values(m.webp), ...Object.values(m.jpeg)]) expect(existsSync(join(pub, "static/img/site", f)), f).toBe(true);
     expect(page).not.toMatch(/previous-papers|130\+/);
-    expect(home).not.toContain("model-question-sets-");
   });
 
-  it("is a pages.js page with the listing container, and every page's nav links to it", () => {
+  it("is a pages.js page with the listing container, reached from the examination folders, not from the top nav (D42)", () => {
     expect(page).toContain('data-page="model-question-sets"');
     expect(page).toContain('<div id="model-sets"');
     expect(page).toContain('<script src="/static/js/pages.js"></script>');
-    expect(page).toContain(`<a class="nav-link active" href="${href}" aria-current="page">Model Set Questions</a>`);
-    expect(page.match(/aria-current="page"/g)).toHaveLength(1);   // not Courses as well
-    for (const p of ["index.html", "courses/index.html", "library/index.html", "privacy-policy/index.html"]) {
-      expect(read(p), p).toContain(`<a class="nav-link" href="${href}">Model Set Questions</a>`);
+    expect(page).toContain('<li class="breadcrumb-item"><a href="/model-question-sets/">Model Question Sets</a></li>');
+    expect(page.match(/aria-current="page"/g)).toHaveLength(2);   // the Courses nav link and the breadcrumb item, nothing else
+    for (const p of ["index.html", "courses/index.html", "library/index.html", "privacy-policy/index.html",
+      "courses/aai-junior-executive/model-question-sets/index.html", "model-question-sets/index.html"]) {
+      expect(read(p), p).not.toMatch(/Model Set Questions/);
+      expect(read(p).slice(0, read(p).indexOf("<!-- /psu:header -->")), p).not.toContain(href);
     }
+  });
+});
+
+// D42 (client correction 2026-10-14): homepage = hero, then "Everything You Need for PSU Finance Exams" with exactly
+// four modules; Popular courses, the Mock tests cards and Practice modules are no longer homepage sections.
+describe("homepage modules (D42)", () => {
+  const modules = home.slice(home.indexOf('id="offer-heading"'), home.indexOf('id="why-heading"'));
+  const titles = [...modules.matchAll(/<span class="promo-title">([^<]+)<\/span>/g)].map((m) => m[1]);
+
+  it("keeps the hero banner and its calls to action", () => {
+    expect(home).toContain('<section class="home-hero" aria-labelledby="hero-heading">');
+    for (const a of ['href="/accounts/signup/" data-auth="out">Start your preparation', 'href="/courses/">Explore courses']) expect(home).toContain(a);
+  });
+
+  it("removes Popular courses, the Mock tests cards, Practice modules and the duplicate papers teaser", () => {
+    for (const gone of ["home-courses", "home-mocks", "home-practice", "Popular courses", "Practice modules", "papers-heading", "papers-teaser"]) {
+      expect(home, gone).not.toContain(gone);
+    }
+  });
+
+  it("one section titled 'Everything You Need for PSU Finance Exams' with exactly four modules, Mock Tests last", () => {
+    expect(home.match(/Everything You Need for PSU Finance Exams/g)).toHaveLength(1);
+    expect(titles).toEqual(["Study Materials", "Previous Papers", "Model Question Sets", "Mock Tests"]);
+    expect(modules.match(/<li class="promo-card">/g)).toHaveLength(4);
+  });
+
+  it("Mock Tests is a 'Coming Soon' card with no link and no mock inventory; the other three link to real pages", () => {
+    const mock = modules.slice(modules.indexOf('data-module="mock-tests"'));
+    expect(mock).toContain("Coming Soon");
+    expect(mock.slice(0, mock.indexOf("</li>"))).not.toMatch(/<a\b/);
+    expect(modules).not.toContain('href="/mock-tests/');
+    for (const h of ["/library/", "/model-question-sets/"]) expect(pageExists(h), h).toBe(true);
+    expect(read("static/js/pages.js")).toContain('"previous-papers"');   // the library section the card's #anchor targets
+  });
+});
+
+describe("Model Question Sets examination folders (D42)", () => {
+  const page = read("model-question-sets/index.html");
+  it("is a pages.js page with the folder container and no top-nav entry of its own", () => {
+    expect(page).toContain('data-page="model-question-set-exams"');
+    expect(page).toContain('<div id="exam-folders"');
+    expect(page).toContain('<h1 id="page-title">Model Question Sets</h1>');
+    expect(page).toContain('<script src="/static/js/pages.js"></script>');
+    expect(page).not.toMatch(/aria-current="page"/);   // not a nav destination
   });
 });

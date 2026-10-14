@@ -27,8 +27,9 @@ IMAGES = {
     # "130+ Previous Papers", which production data does not back. The original stays in design/client-assets.
     "study-bundle": ("2_Finance PSU Guide_ Complete Study Bundle.png", [480, 960, 1440], 960),
     "mock-tests": ("4_PSU Exam Mock Test Mastery.png", [480, 960, 1440], 960),
-    "aai-bundle": ("AAI Finance Course Bundle Poster_Thumbnail.png", [480, 960, 1440], 960),
-    # Model Set Questions page artwork (AAI Model Question Sets release, 2026-10-14); used on that page, not the homepage.
+    # "aai-bundle" (AAI Finance Course Bundle Poster_Thumbnail.png) is no longer delivered (D42): the homepage module
+    # section shows exactly four modules. The original stays in design/client-assets.
+    # Model Question Sets artwork (D41/D42): the homepage module card and the AAI question-set page.
     "model-question-sets": ("3_PSU Finance Model Question Sets.png", [480, 960, 1440], 960),
     "prepare-for-success": ("Finance PSU Guide_ Prepare for Success.png", [640, 1200, 1774], 1200),
 }

@@ -1,18 +1,4 @@
 {
- "aai-bundle": {
-  "height": 941,
-  "jpeg": {
-   "960": "aai-bundle-960.jpg"
-  },
-  "sha256": "c99d8f688db4437832f85b9985788e3addd1c17872832c7d5b7967892a2a1040",
-  "source": "AAI Finance Course Bundle Poster_Thumbnail.png",
-  "webp": {
-   "480": "aai-bundle-480.webp",
-   "960": "aai-bundle-960.webp",
-   "1440": "aai-bundle-1440.webp"
-  },
-  "width": 1672
- },
  "homepage-banner": {
   "height": 768,
   "jpeg": {
