@@ -23,8 +23,9 @@ OUT = ROOT / "public" / "static" / "img" / "site"
 # uses is delivered (client feedback 2026-10-05: no image gallery); every original stays in design/.
 IMAGES = {
     "homepage-banner": ("Finance PSU Guide_ Homepage Banner.png", [640, 1024, 1536, 2048], 1536),
-    # "previous-papers" (1_130+ PSU Finance Previous Papers.png) is no longer delivered (RC6.2): the artwork states
-    # "130+ Previous Papers", which production data does not back. The original stays in design/client-assets.
+    # "previous-papers" was withdrawn in RC6.2 (its "130+" was read as a published count). D43: the client uses it as
+    # the label of an UPCOMING collection, so it returns on a "Coming Soon" homepage module card only.
+    "previous-papers": ("1_130+ PSU Finance Previous Papers.png", [480, 960, 1440], 960),
     "study-bundle": ("2_Finance PSU Guide_ Complete Study Bundle.png", [480, 960, 1440], 960),
     "mock-tests": ("4_PSU Exam Mock Test Mastery.png", [480, 960, 1440], 960),
     # "aai-bundle" (AAI Finance Course Bundle Poster_Thumbnail.png) is no longer delivered (D42): the homepage module

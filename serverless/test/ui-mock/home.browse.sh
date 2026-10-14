@@ -27,8 +27,11 @@ check "$($B js "['announce-strip','home-updates','home-blog'].map(i=>document.ge
 # D42: the four static modules replace Popular courses / Mock tests / Practice modules / the papers teaser
 check "$($B js "['home-courses','home-mocks','home-practice','papers-heading'].filter(i=>document.getElementById(i)).length")" "0" "D42: removed homepage sections are gone"
 check "$($B js "[...document.querySelectorAll('[aria-labelledby=offer-heading] .promo-title')].map(e=>e.textContent).join('|')")" \
-  "Study Materials|Previous Papers|Model Question Sets|Mock Tests" "D42: four modules in order"
-check "$($B js "(()=>{const m=document.querySelector('[data-module=mock-tests]');return m.innerText.includes('Coming Soon')&&!m.querySelector('a')&&!m.closest('a')})()")" "true" "D42: Mock Tests is Coming Soon, not a link"
+  "130+ Previous Papers|Study Material|Model Question Sets|Mock Tests" "D43: four modules in order"
+check "$($B js "['previous-papers','study-material','mock-tests'].map(n=>{const m=document.querySelector('[data-module='+n+']');return m.innerText.includes('Coming Soon')&&!m.querySelector('a')&&!m.closest('a')}).join()")" \
+  "true,true,true" "D43: three Coming Soon modules, none a link"
+check "$($B js "(()=>{const m=document.querySelector('[data-module=model-question-sets]');return m.tagName+' '+m.getAttribute('href')+' '+m.innerText.includes('Available')})()")" \
+  "A /model-question-sets/ true" "D43: Model Question Sets is the available, linked module"
 
 # ---- owner: Announcements tab
 $B js "localStorage.setItem('psu.session','11111111-1111-4111-8111-111111111111'); 1" >/dev/null
@@ -114,7 +117,9 @@ open /blog/
 check "$($B js "[...document.querySelectorAll('[data-slug] h2')].map(h=>h.textContent).join('|')")" "AAI JE 2026 pattern" "blog list cards"
 
 # ---- RC6.2 content categories (0016): MCQ e-books, notes and previous papers counted separately, published only
-check "$(curl -s "$M/" | grep -c '130+')" "0" "homepage: no unsupported '130+ Previous Papers' claim"
+open /
+check "$($B js "(()=>{const c=document.querySelector('[data-module=previous-papers]');const out=document.body.innerText.replace(c.innerText,'');return c.innerText.includes('Coming Soon')&&!/130\+/.test(out)})()")" "true" \
+  "D43: '130+ Previous Papers' only as an upcoming (Coming Soon) module, nowhere else"
 PDF=$(mktemp --suffix=.pdf); printf '%%PDF-1.4\n%%%%EOF\n' > "$PDF"
 PDFW=$(cygpath -m "$PDF" 2>/dev/null || echo "$PDF")   # Windows curl needs a Windows path (path conversion is off above)
 up() { curl -s -X POST "$M/api/admin/resources" -F "metadata=$1" -F "file=@$PDFW;filename=$2;type=application/pdf" | id; }

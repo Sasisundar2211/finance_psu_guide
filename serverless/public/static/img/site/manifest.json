@@ -56,6 +56,20 @@
   },
   "width": 1774
  },
+ "previous-papers": {
+  "height": 941,
+  "jpeg": {
+   "960": "previous-papers-960.jpg"
+  },
+  "sha256": "6b5b750e0b648c428de1f231ad688346b9149130b00050808749d131914a158c",
+  "source": "1_130+ PSU Finance Previous Papers.png",
+  "webp": {
+   "480": "previous-papers-480.webp",
+   "960": "previous-papers-960.webp",
+   "1440": "previous-papers-1440.webp"
+  },
+  "width": 1672
+ },
  "study-bundle": {
   "height": 941,
   "jpeg": {

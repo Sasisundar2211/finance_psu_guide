@@ -507,9 +507,8 @@
   // `outline`: a course's subjects → chapters (owner order) from /api/courses when the library is
   // opened for one course; otherwise chapters are grouped from the published material itself.
   function renderLibrary(root, assets, readable, outline = null) {
-    const section = (title, id) => {
+    const section = (title) => {
       const s = el("section", "panel");
-      if (id) s.id = id;   // D42: the homepage Previous Papers card links to /library/#previous-papers
       s.append(el("h2", "", title));
       root.append(s);
       return s;
@@ -547,11 +546,11 @@
       if (chapterId && chapterId !== "null") list.append(practiceLink(chapterId));
       study.append(list);
     }
-    for (const [kind, title, empty, id] of [
-      ["PAPER_PDF", "Previous question papers", "Previous question papers are coming soon.", "previous-papers"],
+    for (const [kind, title, empty] of [
+      ["PAPER_PDF", "Previous question papers", "Previous question papers are coming soon."],
       ["MODEL_PDF", "Model questions", "Model question sets are coming soon."],
     ]) {
-      const s = section(title, id);
+      const s = section(title);
       const found = assets.filter((a) => a.kind === kind);
       if (!found.length) { s.append(el("p", "empty-state", empty)); continue; }
       const list = el("ul", "list-group");
@@ -592,9 +591,6 @@
       root.append(bar);
     }
     renderLibrary(root, assets, await readableIds(), outline);
-    const hash = (window.location && window.location.hash) || "";
-    const target = hash.length > 1 && typeof document.getElementById === "function" ? document.getElementById(hash.slice(1)) : null;
-    if (target && target.scrollIntoView) target.scrollIntoView();   // D42: /library/#previous-papers
   };
 
   // Model Question Sets (D41, D42): an exam-based module, separate from Mock Tests and Previous Papers.

@@ -24,7 +24,7 @@ function element() {
 
 async function runReader(search, respond) {
   const ids = ["pdf-viewer", "pdf-stage", "pdf-canvas", "pdf-status", "pdf-prev", "pdf-next", "pdf-zoom-out",
-    "pdf-zoom-in", "pdf-fullscreen", "pdf-print", "pdf-page-num", "pdf-page-count"];
+    "pdf-zoom-in", "pdf-fullscreen", "pdf-page-num", "pdf-page-count"];
   const els = Object.fromEntries(ids.map((id) => [id, element()]));
   const fetched = [];
   const docs = [];
@@ -41,26 +41,29 @@ async function runReader(search, respond) {
     PSU: { apiFetch: async (url) => { fetched.push(url); return respond(url); } },
   };
   const blobUrls = [];
+  const docHandlers = {};
   const ctx = {
     window, globalThis: null, URLSearchParams, Uint8Array,
     URL: { createObjectURL: (b) => { blobUrls.push(b); return "blob:x"; } },
-    document: { getElementById: (id) => els[id], addEventListener() {}, fullscreenElement: null },
+    document: { getElementById: (id) => els[id], addEventListener(type, fn) { docHandlers[type] = fn; }, fullscreenElement: null },
   };
   ctx.globalThis = { pdfjsLib };
   ctx.pdfjsLib = pdfjsLib;
   vm.runInContext(readerSrc, vm.createContext(ctx));
   await window.PSUReader.ready;
-  return { els, fetched, docs, blobUrls, window, pdfjsLib };
+  return { els, fetched, docs, blobUrls, window, pdfjsLib, docHandlers };
 }
 const pdf = () => new Response(new Uint8Array([37, 80, 68, 70]), { status: 200 });
 
 describe("reader page", () => {
-  it("has print and page controls but no download control or link", () => {
-    for (const id of ["pdf-prev", "pdf-next", "pdf-zoom-in", "pdf-zoom-out", "pdf-fullscreen", "pdf-print"]) {
+  it("D43: page, zoom and fullscreen controls; no print or download control, link or handler", () => {
+    for (const id of ["pdf-prev", "pdf-next", "pdf-zoom-in", "pdf-zoom-out", "pdf-fullscreen"]) {
       expect(readerHtml).toContain(`id="${id}"`);
     }
+    expect(readerHtml).not.toContain('id="pdf-print"');
+    expect(readerHtml).not.toMatch(/<button[^>]*>\s*Print\s*</i);
     expect(readerHtml).not.toMatch(/download/i);
-    expect(readerSrc).not.toMatch(/createObjectURL|\.download\b|location\.href\s*=/);
+    expect(readerSrc).not.toMatch(/createObjectURL|\.download\b|location\.href\s*=|window\.print|\bprint\(\)/);
   });
 
   it("loads the pinned, unmodified PDF.js files", () => {
@@ -103,9 +106,30 @@ describe("reader.js", () => {
     expect(r.pdfjsLib.GlobalWorkerOptions.workerSrc).toBe("/static/vendor/pdfjs-6.3.289/pdf.worker.min.mjs");
     expect(r.blobUrls).toHaveLength(0);
     expect(r.els["pdf-page-count"].textContent).toBe("2");
-    expect(r.els["pdf-print"].disabled).toBe(false);
-    r.els["pdf-print"].handlers.click();
-    expect(r.window.printed).toBe(true);
+    expect(r.els["pdf-zoom-in"].disabled).toBe(false);   // zoom, paging and fullscreen work once loaded
+    expect(r.els["pdf-next"].disabled).toBe(false);
+    r.els["pdf-next"].handlers.click();
+    expect(r.els["pdf-page-num"].textContent).toBe("2");
+    expect(typeof r.els["pdf-fullscreen"].handlers.click).toBe("function");
+    expect(r.window.printed).toBeUndefined();
+  });
+
+  it("D43: Ctrl/⌘+P, Ctrl/⌘+S and the canvas context menu are refused; other keys are untouched", async () => {
+    const r = await runReader(`?id=${ID}`, pdf);
+    const press = (init) => {
+      const e = { ...init, prevented: false, preventDefault() { e.prevented = true; } };
+      r.docHandlers.keydown(e);
+      return e.prevented;
+    };
+    expect(press({ key: "p", ctrlKey: true })).toBe(true);
+    expect(press({ key: "P", metaKey: true })).toBe(true);
+    expect(press({ key: "s", ctrlKey: true })).toBe(true);
+    for (const e of [{ key: "p" }, { key: "ArrowRight" }, { key: "Tab" }, { key: "c", ctrlKey: true }, { key: "p", ctrlKey: true, altKey: true }]) {
+      expect(press(e), JSON.stringify(e)).toBe(false);
+    }
+    const menu = { prevented: false, preventDefault() { menu.prevented = true; } };
+    r.els["pdf-canvas"].handlers.contextmenu(menu);
+    expect(menu.prevented).toBe(true);
   });
 
   it("owner preview uses the owner-only preview route", async () => {
@@ -126,7 +150,7 @@ describe("reader.js", () => {
       const r = await runReader(`?id=${ID}`, () => new Response("{}", { status }));
       expect(r.docs).toHaveLength(0);
       expect(r.els["pdf-status"].textContent).toContain(text);
-      expect(r.els["pdf-print"].disabled).toBe(true);
+      expect(r.els["pdf-zoom-in"].disabled).toBe(true);
     }
   });
 
@@ -234,20 +258,19 @@ describe("library", () => {
   });
 });
 
-// P5: printing must put the rendered page on the FIRST sheet (browser print verified in
-// tasks/evidence/p5-print-2026-09-29/); these pin the CSS that makes it so.
-describe("reader print layout (P5)", () => {
+// D43 (supersedes D15 / P5): printing study material is not offered. The print stylesheet leaves the rendered
+// page and the controls out of any printout; only the notice prints.
+describe("reader print policy (D43)", () => {
   const css = read("static/css/site.css").toString("utf8");
-  const print = css.slice(css.indexOf("@media print"));
-  it("hides the generic heading, toolbar and site chrome when printing", () => {
-    expect(readerHtml).toContain('id="reader-title"');
-    expect(print).toMatch(/body\[data-page="reader"\] #reader-title \{ display: none !important; \}/);
-    expect(print).toMatch(/body\[data-page="reader"\] header, body\[data-page="reader"\] footer/);
-    expect(readerHtml).toMatch(/class="pdf-toolbar d-print-none/);
+  const print = css.slice(css.indexOf("@media print"), css.indexOf("\n}\n", css.indexOf("@media print")) + 2);
+  it("hides everything in the viewer except the notice when printing", () => {
+    expect((css.match(/@media print/g) || []).length).toBe(1);
+    expect(print).toMatch(/body\[data-page="reader"\] #pdf-viewer > :not\(\.reader-print-notice\) \{ display: none !important; \}/);
+    expect(readerHtml).toContain('<p class="reader-print-notice d-none d-print-block">Printing is not available for study material.</p>');
+    expect(readerHtml.indexOf('id="pdf-viewer"')).toBeLessThan(readerHtml.indexOf("reader-print-notice"));
+    expect(readerHtml.indexOf('id="pdf-viewer"')).toBeLessThan(readerHtml.indexOf('<canvas id="pdf-canvas"'));
   });
-  it("fits the page into one printed sheet (no min-height, no padding, canvas capped to the page)", () => {
-    expect(print).toMatch(/body\[data-page="reader"\] \{ min-height: 0 !important; \}/);
-    expect(print).toMatch(/\.page-body \{ padding-block: 0 !important; \}/);
-    expect(print).toMatch(/#pdf-canvas \{[^}]*max-height: 97vh !important;[^}]*break-inside: avoid;/);
+  it("no P5 print-layout rules remain (they fitted the page onto one printed sheet)", () => {
+    expect(print).not.toMatch(/max-height: 97vh|break-inside: avoid/);
   });
 });

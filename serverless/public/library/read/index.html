@@ -71,13 +71,13 @@
                     <button type="button" class="btn btn-sm btn-outline-secondary" id="pdf-zoom-in" disabled>Zoom in</button>
                     <span class="vr mx-1"></span>
                     <button type="button" class="btn btn-sm btn-outline-secondary" id="pdf-fullscreen" disabled>Fullscreen</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="pdf-print" disabled>Print</button>
                 </div>
                 <div id="pdf-status" class="alert alert-secondary d-print-none" role="status">Loading study material&hellip;</div>
                 <div id="pdf-stage" class="overflow-auto border rounded bg-body-secondary p-2">
                     <canvas id="pdf-canvas" role="img" aria-label="Study material page"></canvas>
                 </div>
                 <noscript><p class="alert alert-warning mt-2">JavaScript is required to read study material.</p></noscript>
+                <p class="reader-print-notice d-none d-print-block">Printing is not available for study material.</p>
             </div>
         </div>
     </main>

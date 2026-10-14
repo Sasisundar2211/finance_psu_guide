@@ -229,15 +229,9 @@ a { text-underline-offset: .18em; }
 #pdf-viewer:fullscreen { display: flex; flex-direction: column; padding: .5rem; }
 #pdf-viewer:fullscreen #pdf-stage { flex: 1 1 auto; }
 @media print {
-    body[data-page="reader"] header, body[data-page="reader"] footer, body[data-page="reader"] .breadcrumb { display: none !important; }
-    /* P5: the generic heading pushed the page image onto a second sheet. Hide it and fit the
-       rendered page into one printed page (aspect ratio kept, also when zoomed in). */
-    body[data-page="reader"] #reader-title { display: none !important; }
-    body[data-page="reader"] { min-height: 0 !important; }
-    body[data-page="reader"] .page-body { padding-block: 0 !important; }
-    #pdf-stage { border: 0 !important; padding: 0 !important; overflow: visible !important; }
-    #pdf-canvas { width: auto !important; height: auto !important; max-width: 100% !important; max-height: 97vh !important;
-                  display: block; margin-inline: auto; break-inside: avoid; }
+    /* D43 (supersedes D15 / P5): study material is not printed. The rendered page and the reader controls are left
+       out of any printout; only the notice prints. Best-effort: it cannot stop screenshots or OS-level capture. */
+    body[data-page="reader"] #pdf-viewer > :not(.reader-print-notice) { display: none !important; }
 }
 
 /* ---------- Home (client artwork; client UI directive 2026-10-04) ---------- */
@@ -254,13 +248,13 @@ a { text-underline-offset: .18em; }
 
 .promo-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 1.5rem; grid-template-columns: 1fr; }
 @media (min-width: 768px) { .promo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* D42 homepage modules: four in one row on wide screens; Previous Papers has no approved artwork, so a plain brand panel
-   of the same aspect ratio stands in; Mock Tests is a non-link "Coming Soon" card. */
+/* D42/D43 homepage modules: four equal cards in one row on wide screens. Coming-soon cards are not links (no hover
+   lift); the one available module carries a gold "Available" label. Status labels use the brand navy and gold. */
 @media (min-width: 1200px) { .promo-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.promo-visual { display: grid; place-items: center; aspect-ratio: 1672 / 941; background: var(--psu-navy); border-bottom: 3px solid var(--psu-gold); }
-.promo-visual span { color: var(--psu-gold); font-weight: 700; font-size: 1.35rem; letter-spacing: .02em; }
 .promo-soon, .promo-soon:hover { transform: none; box-shadow: var(--psu-shadow); border-color: var(--psu-border); cursor: default; }
-.promo-badge { align-self: flex-start; margin-top: .45rem; }
+.promo-badge { align-self: flex-start; margin-top: .45rem; font-weight: 650; }
+.promo-badge-soon { background: var(--psu-navy); color: #fff; }
+.promo-badge-live { background: var(--psu-gold); color: var(--psu-navy); }
 .promo-card { min-width: 0; }
 .promo-link {
     display: flex; flex-direction: column; height: 100%; text-decoration: none; color: inherit; background: #fff;
@@ -359,6 +353,3 @@ a { text-underline-offset: .18em; }
 .chart-key.series-b { color: var(--psu-gold-ink); }
 .chart-key.series-c { color: #2e8b57; }
 .analytics-section .table td { overflow-wrap: anywhere; }
-
-/* Model Set Questions page (AAI Model Question Sets): artwork width; topic cards reuse .card-grid. */
-.mqs-art { max-width: 40rem; }
