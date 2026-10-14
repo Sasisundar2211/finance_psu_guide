@@ -42,7 +42,7 @@ describe("homepage: client artwork", () => {
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     const css = read("static/css/site.css");
-    for (const slug of Object.keys(manifest)) {
+    for (const slug of Object.keys(manifest).filter((k) => k !== "model-question-sets")) {   // that one: its own page
       const inPage = imgs.filter((a) => attr(a, "src").includes(`/${slug}-`)).length;
       const inCss = css.includes(`/static/img/site/${slug}-`);
       expect(inPage + (inCss ? 1 : 0), slug).toBe(1);   // used exactly once: as content or as decoration
@@ -61,7 +61,7 @@ describe("homepage: client artwork", () => {
       expect(existsSync(join(pub, "static/img/site", `exam-package-poster-${f}`)), f).toBe(false);
     }
     expect(Object.keys(manifest).sort()).toEqual(
-      ["aai-bundle", "homepage-banner", "mock-tests", "prepare-for-success", "study-bundle"]);   // previous-papers withdrawn in RC6.2
+      ["aai-bundle", "homepage-banner", "mock-tests", "model-question-sets", "prepare-for-success", "study-bundle"]);   // previous-papers withdrawn in RC6.2
   });
 
   it("every image: exact intrinsic size, alt text, lazy below the fold, WebP srcset whose files exist", () => {
@@ -177,5 +177,40 @@ describe("D38 opt-in analytics wiring", () => {
     expect(html).toContain("Answering is optional and does not affect your account, study access or purchases.");
     expect((html.match(/value="PREFER_NOT_TO_SAY"/g) || []).length).toBe(2);
     expect(html).not.toMatch(/date of birth|type="date"/i);
+  });
+});
+
+// AAI Model Question Sets (2026-10-14): the "Model Set Questions" page shows the supplied
+// "3_PSU Finance Model Question Sets.png" (and no other artwork) through the responsive pipeline.
+describe("Model Set Questions page", () => {
+  const href = "/courses/aai-junior-executive/model-question-sets/";
+  const page = read("courses/aai-junior-executive/model-question-sets/index.html");
+  const imgs = [...page.matchAll(/<img\b([^>]*)>/g)].map((m) => m[1]);
+  const attr = (a, name) => (a.match(new RegExp(`\\b${name}="([^"]*)"`)) || [])[1];
+
+  it("uses the supplied Model Question Sets artwork once, at exact size, with WebP copies that exist", () => {
+    const m = manifest["model-question-sets"];
+    expect(m.source).toBe("3_PSU Finance Model Question Sets.png");
+    expect(m.sha256).toBe("2b92d79af611ff2b47df6a12e349c5d6ca1b6f8936b623ba267a05b980d2f6d8");
+    expect(imgs).toHaveLength(1);
+    expect(attr(imgs[0], "src")).toBe("/static/img/site/model-question-sets-960.jpg");
+    expect([Number(attr(imgs[0], "width")), Number(attr(imgs[0], "height"))]).toEqual([m.width, m.height]);
+    expect((attr(imgs[0], "alt") || "").length).toBeGreaterThan(20);
+    const [, srcset] = page.match(/<source type="image\/webp" srcset="([^"]+)"/);
+    expect(srcset.split(", ").map((p) => p.split(" ")[0])).toEqual(Object.values(m.webp).map((f) => `/static/img/site/${f}`));
+    for (const f of [...Object.values(m.webp), ...Object.values(m.jpeg)]) expect(existsSync(join(pub, "static/img/site", f)), f).toBe(true);
+    expect(page).not.toMatch(/previous-papers|130\+/);
+    expect(home).not.toContain("model-question-sets-");
+  });
+
+  it("is a pages.js page with the listing container, and every page's nav links to it", () => {
+    expect(page).toContain('data-page="model-question-sets"');
+    expect(page).toContain('<div id="model-sets"');
+    expect(page).toContain('<script src="/static/js/pages.js"></script>');
+    expect(page).toContain(`<a class="nav-link active" href="${href}" aria-current="page">Model Set Questions</a>`);
+    expect(page.match(/aria-current="page"/g)).toHaveLength(1);   // not Courses as well
+    for (const p of ["index.html", "courses/index.html", "library/index.html", "privacy-policy/index.html"]) {
+      expect(read(p), p).toContain(`<a class="nav-link" href="${href}">Model Set Questions</a>`);
+    }
   });
 });

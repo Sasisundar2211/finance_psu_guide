@@ -301,6 +301,9 @@ a { text-underline-offset: .18em; }
 @media (prefers-reduced-motion: reduce) { .promo-link, .promo-link:hover { transition: none; transform: none; } }
 /* The signed-in menu has 9 links: below 1200 px it lives in the toggler menu (navbar-expand-xl). */
 @media (min-width: 1200px) { .site-nav .nav-link { white-space: nowrap; } }
+/* With "Model Set Questions" in the bar: keep the one-line desktop nav (no wrapped Create account button). */
+@media (min-width: 1200px) { .site-nav .nav-actions .btn { white-space: nowrap; } }
+@media (min-width: 1200px) and (max-width: 1399.98px) { .site-nav .nav-link { padding-inline: .55rem !important; } }
 
 /* D35: phone log-in (login page) */
 .phone-login summary { cursor: pointer; font-weight: 600; color: var(--psu-blue); padding-block: .25rem; }
@@ -353,3 +356,6 @@ a { text-underline-offset: .18em; }
 .chart-key.series-b { color: var(--psu-gold-ink); }
 .chart-key.series-c { color: #2e8b57; }
 .analytics-section .table td { overflow-wrap: anywhere; }
+
+/* Model Set Questions page (AAI Model Question Sets): artwork width; topic cards reuse .card-grid. */
+.mqs-art { max-width: 40rem; }

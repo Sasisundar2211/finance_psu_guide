@@ -19,7 +19,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "design" / "client-assets" / "images"
 OUT = ROOT / "public" / "static" / "img" / "site"
-# slug: (original file name, delivery widths, fallback JPEG width). Only artwork the homepage actually
+# slug: (original file name, delivery widths, fallback JPEG width). Only artwork a page actually
 # uses is delivered (client feedback 2026-10-05: no image gallery); every original stays in design/.
 IMAGES = {
     "homepage-banner": ("Finance PSU Guide_ Homepage Banner.png", [640, 1024, 1536, 2048], 1536),
@@ -28,6 +28,8 @@ IMAGES = {
     "study-bundle": ("2_Finance PSU Guide_ Complete Study Bundle.png", [480, 960, 1440], 960),
     "mock-tests": ("4_PSU Exam Mock Test Mastery.png", [480, 960, 1440], 960),
     "aai-bundle": ("AAI Finance Course Bundle Poster_Thumbnail.png", [480, 960, 1440], 960),
+    # Model Set Questions page artwork (AAI Model Question Sets release, 2026-10-14); used on that page, not the homepage.
+    "model-question-sets": ("3_PSU Finance Model Question Sets.png", [480, 960, 1440], 960),
     "prepare-for-success": ("Finance PSU Guide_ Prepare for Success.png", [640, 1200, 1774], 1200),
 }
 WEBP_QUALITY = 82

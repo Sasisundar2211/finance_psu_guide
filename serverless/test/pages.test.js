@@ -11,7 +11,7 @@ function input(name, value) {
   return { name, value, disabled: false, tagName: "INPUT" };
 }
 
-function load(page, forms, psu, search = "") {
+function load(page, forms, psu, search = "", extra = {}) {
   const made = [];
   const make = (tag) => {
     const n = { tag, children: [], dataset: {}, attrs: {}, className: "", textContent: "", href: "",
@@ -22,6 +22,7 @@ function load(page, forms, psu, search = "") {
   const els = {
     "#my-courses": make("div"),
     "#my-mocks": make("div"),
+    "#model-sets": make("div"),
     "#message": { className: "", textContent: "", hidden: true },
     // Like a real <button>: it has querySelectorAll (every Element does), with no descendants.
     "#resend": { hidden: true, disabled: false, tagName: "BUTTON", querySelectorAll: () => [] },
@@ -53,6 +54,7 @@ function load(page, forms, psu, search = "") {
     document: { body: { dataset: { page } }, querySelector: (s) => els[s], createElement: make },
     // Looked up at call time so vi.useFakeTimers() controls the page's countdown.
     setInterval: (...a) => setInterval(...a), clearInterval: (t) => clearInterval(t),
+    ...extra,
   };
   vm.runInContext(src, vm.createContext(ctx));
   const submit = async (sel) => handlers[sel]({ preventDefault() {} });
@@ -486,5 +488,73 @@ describe("phone OTP forms (D35)", () => {
     expect(psu.linkPhone).toHaveBeenCalledWith({ phoneNumber: "+919812345678", code: "654321" });
     expect(els["#message"].textContent).toBe("Phone number verified and linked. You can now also log in with it.");
     expect(els["#phone-link-form"].hidden).toBe(true);
+  });
+});
+
+// AAI Model Question Sets (2026-10-14): /courses/aai-junior-executive/model-question-sets/ lists the published
+// "Model Question Sets" MCQ_PDFs from /api/catalog in catalogue order; every open goes through the reader.
+describe("Model Set Questions page", () => {
+  // The 28 supplied sets as the restructure leaves them (Topics 1, 2, 10 absent; Topic 4 split in two).
+  const TOPICS = [[3, "Income Tax"], [4, "Auditing"], [4, "Overheads"], ...[5, 6, 7, 8, 9, ...Array.from({ length: 20 }, (_, i) => i + 11)]
+    .map((n) => [n, `Subject ${n}`])];
+  const sets = TOPICS.map(([n, t], i) => ({ id: `mqs-${i}`, title: `Topic ${n} — ${t}`, kind: "MCQ_PDF", accessPolicy: "entitled",
+    chapterId: `ch-${i}`, chapterTitle: `Topic ${n} — ${t}`, subjectTitle: "Model Question Sets", paper: null }));
+  const others = [
+    { id: "paper-1", title: "AAI 2023", kind: "PAPER_PDF", subjectTitle: "Previous Papers", chapterTitle: null, paper: { company: "AAI" } },
+    { id: "study-1", title: "Ledger", kind: "STUDY_PDF", subjectTitle: "Financial Accounting", chapterTitle: "Topic 1 — Ledger" },
+  ];
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+  const open = async (catalog, { psu = {}, session = null } = {}) => {
+    const fetch = vi.fn(async () => (catalog instanceof Error ? Promise.reject(catalog)
+      : { ok: true, json: async () => catalog }));
+    const localStorage = { getItem: () => session };
+    const view = load("model-question-sets", {}, psu, "", { fetch, localStorage });
+    await settle(); await settle();
+    return { ...view, fetch };
+  };
+  const byClass = (made, cls) => made.filter((n) => n.className.split(" ").includes(cls));
+
+  it("lists the 28 sets once each, in catalogue order, with topic numbers, both Topic 4 sets, and reader links", async () => {
+    const { made, fetch } = await open([...others, ...sets]);
+    expect(fetch).toHaveBeenCalledWith("/api/catalog", expect.objectContaining({ credentials: "same-origin" }));
+    const kickers = byClass(made, "card-kicker").map((n) => n.textContent);
+    const titles = byClass(made, "card-title").map((n) => n.textContent);
+    expect(kickers).toEqual(TOPICS.map(([n]) => `Topic ${n}`));
+    expect(titles).toEqual(TOPICS.map(([, t]) => t));
+    expect(titles.filter((t, i) => kickers[i] === "Topic 4")).toEqual(["Auditing", "Overheads"]);
+    const links = made.filter((n) => n.tag === "a");
+    expect(links.map((a) => a.textContent)).toEqual(Array(28).fill("View Questions"));
+    expect(links.map((a) => a.href)).toEqual(sets.map((s) => `/library/read/?id=${s.id}`));
+  });
+
+  it("names Topics 1, 2 and 10 as not yet available and never links them; other subjects are not shown", async () => {
+    const { made } = await open([...others, ...sets]);
+    const all = made.map((n) => n.textContent).join(" | ");
+    expect(all).toContain("Not yet available: Topic 1, Topic 2, Topic 10.");
+    expect(all).not.toMatch(/Ledger|AAI 2023|Previous|Not specified/);
+    expect(made.filter((n) => n.tag === "a").some((a) => /paper-1|study-1/.test(a.href))).toBe(false);
+  });
+
+  it("signed in: sets the server does not allow are marked 'Course access required', not linked", async () => {
+    const readable = sets.slice(0, 2).map((s) => s.id);
+    const psu = { apiFetch: vi.fn(async () => ({ ok: true, json: async () => readable })) };
+    const { made } = await open(sets, { psu, session: "s" });
+    expect(psu.apiFetch).toHaveBeenCalledWith("/api/assets/readable");
+    expect(made.filter((n) => n.tag === "a").map((a) => a.href)).toEqual(readable.map((id) => `/library/read/?id=${id}`));
+    expect(made.filter((n) => n.textContent === "Course access required")).toHaveLength(26);
+  });
+
+  it("nothing published yet → the honest empty state, no cards or links", async () => {
+    const { made } = await open(others);
+    expect(made.map((n) => n.textContent)).toContain("Model question sets are coming soon.");
+    expect(byClass(made, "card")).toHaveLength(0);
+    expect(made.some((n) => n.tag === "a")).toBe(false);
+  });
+
+  it("a catalogue failure shows the load error and renders nothing", async () => {
+    const { els, made } = await open(new TypeError("Failed to fetch"));
+    expect(els["#message"].hidden).toBe(false);
+    expect(els["#message"].className).toMatch(/danger/);
+    expect(byClass(made, "card")).toHaveLength(0);
   });
 });

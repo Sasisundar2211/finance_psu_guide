@@ -593,6 +593,58 @@
     renderLibrary(root, assets, await readableIds(), outline);
   };
 
+  // Model Set Questions (AAI Model Question Sets, 2026-10-14): the published MCQ_PDF resources of the
+  // "Model Question Sets" subject, in catalogue (owner chapter) order. Chapter titles are "Topic N — Title";
+  // a topic with no published set is named as not yet available, never linked. Opening uses the same
+  // reader and server-side authorization as Study Materials.
+  const MQS_SUBJECT = "Model Question Sets";
+  function renderModelSets(root, assets, readable) {
+    const sets = assets.filter((a) => a.subjectTitle === MQS_SUBJECT && a.kind === "MCQ_PDF");
+    if (!sets.length) {
+      root.append(el("p", "empty-state", "Model question sets are coming soon."));
+      return;
+    }
+    const grid = el("ul", "card-grid list-unstyled");
+    grid.setAttribute("aria-label", "Model question sets");
+    const topics = new Set();
+    for (const a of sets) {
+      const m = /^Topic (\d+) — (.+)$/.exec(a.chapterTitle || "");
+      if (m) topics.add(Number(m[1]));
+      const body = el("div", "card-body");
+      body.append(el("p", "card-kicker", m ? `Topic ${m[1]}` : "Question set"),
+        el("h2", "h5 card-title", m ? m[2] : a.chapterTitle || a.title));
+      const foot = el("div", "card-footer");
+      if (readable && !readable.has(a.id)) {
+        foot.append(el("span", "badge text-bg-light border", "Course access required"));
+      } else {
+        const link = el("a", "btn btn-outline-primary btn-sm", "View Questions");
+        link.href = `/library/read/?id=${encodeURIComponent(a.id)}`;
+        foot.append(link);
+      }
+      const card = el("div", "card h-100");
+      card.append(body, foot);
+      const li = el("li", "col");
+      li.append(card);
+      grid.append(li);
+    }
+    root.append(grid);
+    const gaps = [];
+    for (let n = 1; n < Math.max(0, ...topics); n += 1) if (!topics.has(n)) gaps.push(`Topic ${n}`);
+    if (gaps.length) root.append(el("p", "text-body-secondary small mt-3", `Not yet available: ${gaps.join(", ")}.`));
+  }
+
+  pages["model-question-sets"] = async function modelSets() {
+    let assets;
+    try {
+      const res = await fetch("/api/catalog", { credentials: "same-origin", cache: "no-store" });
+      if (!res.ok) throw Object.assign(new Error(`HTTP_${res.status}`), { kind: "server" });
+      assets = await res.json();
+    } catch (err) {
+      return show("danger", loadError(err.kind ? err : { kind: "network" }));
+    }
+    renderModelSets($("#model-sets"), Array.isArray(assets) ? assets : [], await readableIds());
+  };
+
   const page = document.body.dataset.page;
   if (pages[page]) pages[page]();
 })();

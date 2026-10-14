@@ -42,6 +42,20 @@
   },
   "width": 1672
  },
+ "model-question-sets": {
+  "height": 941,
+  "jpeg": {
+   "960": "model-question-sets-960.jpg"
+  },
+  "sha256": "2b92d79af611ff2b47df6a12e349c5d6ca1b6f8936b623ba267a05b980d2f6d8",
+  "source": "3_PSU Finance Model Question Sets.png",
+  "webp": {
+   "480": "model-question-sets-480.webp",
+   "960": "model-question-sets-960.webp",
+   "1440": "model-question-sets-1440.webp"
+  },
+  "width": 1672
+ },
  "prepare-for-success": {
   "height": 887,
   "jpeg": {
