@@ -96,6 +96,8 @@ describe("owner gate on every new owner route (REQ-CMS-09)", () => {
     ["GET", "/api/admin/students?q=ab"],
     ["GET", `/api/admin/students/${U}`],
     ["POST", `/api/admin/students/${U}/access`, { action: "grant", courseId: C, reason: "Scholarship" }],
+    ["GET", "/api/admin/student-directory?filter=today"],
+    ["GET", `/api/admin/students/${U}/details`],
   ];
 
   it.each(routes)("%s %s → student gets 403 and only the owner check runs", async (method, path, body) => {
@@ -525,5 +527,60 @@ describe("public reads (D22.1): course catalogue, thumbnails, Public PDFs", () =
     t.env.CMS_BUCKET.objects.set(OLD_KEY, "pdf");
     expect((await t.send(`/api/assets/${A}/pdf`)).status).toBe(200);
     expect(t.fns()).toEqual(["cms_actor", "cms_student_asset_key"]);
+  });
+});
+
+// D44: owner student directory (server-side filter/search/pagination) and read-only student details.
+describe("owner student directory and details (D44)", () => {
+  const ROW = { id: U, email: "a@example.com", name: "Asha", phone: null, emailVerified: true, createdAt: "2026-10-15T00:00:00Z", isOwner: false };
+
+  it("maps filter, search and offset to cms_student_list after the owner check; answers no-store", async () => {
+    const t = setup({ results: { cms_student_list: { total: 1, items: [ROW], filter: "verified", offset: 25, limit: 25 } } });
+    const res = await t.send("/api/admin/student-directory?filter=verified&q=%20asha%20&offset=25");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("private, no-store, max-age=0");
+    expect(t.fns()).toEqual(["cms_actor", "cms_student_list"]);
+    expect(t.params("cms_student_list").slice(3)).toEqual(["verified", "asha", 25]);
+    expect((await res.json()).items).toEqual([ROW]);
+    const all = setup({ results: { cms_student_list: { total: 0, items: [] } } });
+    expect((await all.send("/api/admin/student-directory")).status).toBe(200);
+    expect(all.params("cms_student_list").slice(3)).toEqual(["all", null, 0]);   // defaults
+  });
+
+  it.each([
+    ["filter=everyone"], ["q=a"], [`q=${"x".repeat(255)}`], ["offset=-1"], ["offset=1.5"], ["offset=100001"], ["offset=abc"],
+  ])("bad input %s → 422 before any directory query", async (qs) => {
+    const t = setup();
+    expect((await t.send(`/api/admin/student-directory?${qs}`)).status).toBe(422);
+    expect(t.fns()).toEqual(["cms_actor"]);
+  });
+
+  it("details map to cms_student_detail for that one id; bad id → 422; no-store", async () => {
+    const t = setup({ results: { cms_student_detail: { id: U, email: "a@example.com", phone: null, phoneRecorded: false } } });
+    const res = await t.send(`/api/admin/students/${U}/details`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toMatch(/no-store/);
+    expect(t.params("cms_student_detail").slice(3)).toEqual([U]);
+    const bad = setup();
+    expect((await bad.send("/api/admin/students/not-a-uuid/details")).status).toBe(404);
+    expect(bad.fns()).not.toContain("cms_student_detail");
+  });
+
+  it("anonymous (no session) gets 401 and the database is never asked", async () => {
+    for (const path of ["/api/admin/student-directory?filter=all", `/api/admin/students/${U}/details`]) {
+      const t = setup({ session: null });
+      const res = await t.send(path, { nonce: null, cookie: null });
+      expect(res.status, path).toBe(401);
+      expect(t.fns(), path).not.toContain("cms_student_list");
+      expect(t.fns(), path).not.toContain("cms_student_detail");
+    }
+  });
+
+  it("a student session gets 403 for both, before any student data is read", async () => {
+    for (const path of ["/api/admin/student-directory?filter=verified", `/api/admin/students/${U}/details`]) {
+      const t = setup({ results: { cms_actor: dbErr("42501") } });
+      expect((await t.send(path)).status, path).toBe(403);
+      expect(t.fns(), path).toEqual(["cms_actor"]);
+    }
   });
 });

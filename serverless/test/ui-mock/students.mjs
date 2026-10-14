@@ -7,6 +7,32 @@ export async function handle({ res, M, p, b, db, send, fail, now, url }) {
     return send(res, 200, db.students.filter((s) => s.email.includes(q) || s.name.toLowerCase().includes(q))
       .map(({ access, ...s }) => s));
   }
+  // D44 directory: same filters as the database (verified = e-mail verified; today = registered today), 25 a page.
+  if (M === 'GET' && p === '/student-directory') {
+    const filter = url.searchParams.get('filter') || 'all';
+    const q = (url.searchParams.get('q') || '').trim().toLowerCase();
+    const offset = Number(url.searchParams.get('offset') || 0);
+    if (!['all', 'verified', 'today'].includes(filter)) return fail(res, 422, 'INVALID_INPUT', 'Unknown student filter');
+    if (q && q.length < 2) return fail(res, 422, 'QUERY_TOO_SHORT', 'Type at least 2 characters of the e-mail, name or phone');
+    const today = new Date().toISOString().slice(0, 10);
+    const all = db.students.filter((s) => (filter === 'all' || (filter === 'verified' && s.emailVerified)
+      || (filter === 'today' && s.createdAt.slice(0, 10) === today))
+      && (!q || s.email.includes(q) || s.name.toLowerCase().includes(q) || (s.phone || '').includes(q)))
+      .sort((a, z) => z.createdAt.localeCompare(a.createdAt));
+    return send(res, 200, { filter, offset, limit: 25, total: all.length, items: all.slice(offset, offset + 25)
+      .map((s) => ({ id: s.id, email: s.email, name: s.name || null, phone: s.phone, emailVerified: s.emailVerified,
+        createdAt: s.createdAt, isOwner: false })) });
+  }
+  if ((r = p.match(/^\/students\/([^/]+)\/details$/)) && M === 'GET') {
+    const s = db.students.find((x) => x.id === r[1]);
+    if (!s) return fail(res, 404, 'NOT_FOUND');
+    return send(res, 200, { id: s.id, email: s.email, name: s.name || null, username: null, emailVerified: s.emailVerified,
+      phoneRecorded: true, phone: s.phone, phoneVerified: s.phone ? false : null, registeredAt: s.createdAt,
+      lastSignInAt: null, suspended: false, suspendedUntil: null, isOwner: false,
+      courses: s.access.map((e) => ({ ...e, courseTitle: db.courses.find((c) => c.id === e.courseId)?.title,
+        active: !e.revokedAt && (!e.expiresAt || Date.parse(e.expiresAt) > Date.now()) })),
+      mocks: [], orders: [] });
+  }
   const view = (s) => ({
     user: { id: s.id, email: s.email, name: s.name, emailVerified: s.emailVerified },
     courses: s.access.map((e) => ({ ...e, courseTitle: db.courses.find((c) => c.id === e.courseId)?.title,

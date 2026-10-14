@@ -41,12 +41,13 @@ function section(title, ...children) {
   return s;
 }
 
-function kpi(title, value, note) {
+function kpi(title, value, note, open) {
   const col = node('div', 'col-6 col-md-4 col-xl-3');
   const card = node('div', 'kpi-card h-100');
   card.dataset.kpi = title;
   card.append(node('div', 'small text-body-secondary', title), node('div', 'fs-3 fw-semibold kpi-value', value));
   if (note) card.append(node('div', 'small text-body-secondary', note));
+  if (open) card.append(button('View students', open, 'link', 'sm'));   // D44: the same set, listed in Students
   col.append(card);
   return col;
 }
@@ -71,6 +72,8 @@ function buckets(title, data, map) {
 }
 
 export async function render(ctx, view) {
+  // D44: a tile opens the Students tab filtered to exactly the accounts it counts (same server definition).
+  const openStudents = (filter) => { ctx.studentFilter = filter; location.hash = 'students'; };
   const filters = node('div', 'panel analytics-filters');
   const out = node('div');
   view.append(filters, out);
@@ -165,7 +168,8 @@ export async function render(ctx, view) {
     grid.append(
       kpi('Visitors today', ev(k.visitorsToday)), kpi('Visitors last 7 days', ev(k.visitors7)),
       kpi('Visitors last 30 days', ev(k.visitors30)), kpi('Active registered users today', ev(k.activeToday)),
-      kpi('New registrations today', k.registrationsToday), kpi('Total verified students', k.verifiedStudents),
+      kpi('New registrations today', k.registrationsToday, null, () => openStudents('today')),
+      kpi('Total verified students', k.verifiedStudents, null, () => openStudents('verified')),
       kpi('Returning visitors', ev(tr.returningPct === null ? '—' : `${tr.returningPct}%`), 'in the selected range'),
       kpi('Course views', ev(c.courseViews)), kpi('Study-resource opens', ev(c.resourceOpens)),
       kpi('Practice starts', ev(lg.practiceStarts)), kpi('Mock starts', lg.mockStarts), kpi('Mock completions', lg.mockCompletions),

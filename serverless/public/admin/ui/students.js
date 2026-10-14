@@ -1,43 +1,174 @@
-// Owner page — Students & access tab (REQ-CMS-08): search, see a student's course access, grant,
-// change the end date, or revoke — each with a reason, recorded in the audit log server-side.
+// Owner page — Students & access tab (REQ-CMS-08, D44): a server-filtered directory (all / verified / registered
+// today; search by name, e-mail or phone), a read-only student record ("View details", audited server-side), and the
+// existing access tools ("View access"): grant, change the end date, or revoke — each with a reason, audited.
 // A manual grant is its own source ("owner grant"), never a payment.
-import { endOfDayIso, validateAccessChange } from '../model.js';
+import { endOfDayIso, formatPaise, validateAccessChange } from '../model.js';
 import { badge, button, clear, confirmAction, field, formatDate, node, showErrors, values } from './common.js';
 
 const SOURCE = { 'owner-grant': 'Owner grant', payment: 'Payment', 'dev-grant': 'Development grant' };
+const FILTERS = [['all', 'All students'], ['verified', 'Verified students'], ['today', 'New registrations today']];
+const ORDER_STATUS = { verified: 'Paid (verified)', pending: 'Pending', created: 'Checkout started', failed: 'Failed' };
 let current = null; // selected student id
 
 export async function render(ctx, view) {
   const searchBox = node('div', 'panel');
+  const profile = node('div', 'panel');
+  profile.hidden = true;
   const detail = node('div', 'panel');
-  view.append(searchBox, detail);
+  view.append(searchBox, profile, detail);
 
-  const form = node('form', 'd-flex gap-2 align-items-start');
+  // The Analytics tiles open this tab pre-filtered (ctx.studentFilter, read once).
+  let filter = FILTERS.some(([k]) => k === ctx.studentFilter) ? ctx.studentFilter : 'all';
+  ctx.studentFilter = null;
+  let query = '';
+  let offset = 0;
+
+  const chips = node('div', 'd-flex flex-wrap gap-2 mb-3');
+  chips.setAttribute('role', 'group');
+  chips.setAttribute('aria-label', 'Show');
+  for (const [key, label] of FILTERS) {
+    const b = button(label, () => { filter = key; offset = 0; load(); }, 'outline-primary');
+    b.dataset.filter = key;
+    chips.append(b);
+  }
+  const form = node('form', 'd-flex gap-2 align-items-start flex-wrap');
   form.noValidate = true;
-  form.append(field({ label: 'Find a student by e-mail or name', name: 'q', attrs: { maxlength: '254', autocomplete: 'off' } }));
+  form.append(field({ label: 'Search by name, e-mail or phone (optional)', name: 'q', attrs: { maxlength: '254', autocomplete: 'off' } }));
   const go = node('button', 'btn btn-primary mt-4', 'Search');
   go.type = 'submit';
   form.append(go);
-  const results = node('ul', 'list-group mt-2');
-  searchBox.append(node('h2', 'h5', 'Students'), form, results);
+  const summary = node('p', 'small text-body-secondary mt-2 mb-2');
+  summary.setAttribute('aria-live', 'polite');
+  const results = node('ul', 'list-group');
+  results.dataset.studentList = '';
+  const pager = node('div', 'd-flex gap-2 mt-2');
+  searchBox.append(node('h2', 'h5', 'Students'), chips, form, summary, results, pager);
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const q = values(form).q.trim();
-    if (!showErrors(form, q.length >= 2 ? {} : { q: 'Type at least 2 characters.' })) return;
-    ctx.submit(form, 'student-search', async () => {
-      const found = await ctx.api.searchStudents(q);
-      clear(results);
-      if (!found.length) results.append(node('li', 'list-group-item text-body-secondary', 'No matching students.'));
-      for (const s of found) {
-        const li = node('li', 'list-group-item d-flex justify-content-between align-items-center');
-        li.append(node('span', '', `${s.email}${s.name ? ` — ${s.name}` : ''}`),
-          button('View access', () => { current = s.id; showStudent(); }, 'outline-primary'));
-        results.append(li);
-      }
-      return `${found.length} student${found.length === 1 ? '' : 's'} found.`;
-    });
+    if (!showErrors(form, !q || q.length >= 2 ? {} : { q: 'Type at least 2 characters, or leave it empty.' })) return;
+    query = q;
+    offset = 0;
+    load();
   });
+
+  async function load() {
+    for (const b of chips.children) {
+      const on = b.dataset.filter === filter;
+      b.className = `btn btn-sm btn-${on ? '' : 'outline-'}primary`;
+      b.setAttribute('aria-pressed', String(on));
+    }
+    clear(results);
+    clear(pager);
+    summary.textContent = 'Loading…';
+    let data;
+    try {
+      data = await ctx.api.studentDirectory(filter, query, offset);
+    } catch (err) {
+      summary.textContent = '';
+      results.append(node('li', 'list-group-item text-danger', err.message || 'Could not load students.'));
+      return;
+    }
+    const { total, items, limit } = data;
+    summary.textContent = total ? `Showing ${offset + 1}–${offset + items.length} of ${total}` : 'No matching students.';
+    for (const s of items) results.append(studentRow(s));
+    if (offset > 0) pager.append(button('Previous', () => { offset = Math.max(0, offset - limit); load(); }));
+    if (offset + items.length < total) pager.append(button('Next', () => { offset += limit; load(); }));
+  }
+
+  function studentRow(s) {
+    const li = node('li', 'list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap');
+    li.dataset.studentId = s.id;
+    const info = node('div');
+    const top = node('div', 'fw-semibold text-break', s.name || 'Name not provided');
+    top.append(' ', s.emailVerified ? badge('Verified', 'success') : badge('Not verified', 'secondary'));
+    if (s.isOwner) top.append(' ', badge('Owner', 'dark'));
+    info.append(top, node('div', 'small text-break', s.email),
+      node('div', 'small text-body-secondary', `${s.phone ? `${s.phone} · ` : ''}Registered ${formatDate(s.createdAt)}`));
+    const acts = node('div', 'd-flex gap-2');
+    acts.append(button('View details', () => { current = s.id; showDetails(); }, 'outline-primary'),
+      button('View access', () => { current = s.id; profile.hidden = true; showStudent(); }));
+    li.append(info, acts);
+    return li;
+  }
+
+  // Read-only student record (D44). Missing values are said plainly; nothing is inferred.
+  async function showDetails() {
+    profile.hidden = false;
+    clear(profile).append(node('p', 'text-body-secondary', 'Loading…'));
+    let d;
+    try {
+      d = await ctx.api.studentDetail(current);
+    } catch (err) {
+      clear(profile).append(node('div', 'alert alert-danger', err.message || 'Could not load this student.'));
+      return;
+    }
+    const head = node('div', 'd-flex justify-content-between align-items-center gap-2 flex-wrap mb-2');
+    head.append(node('h2', 'h5 mb-0 text-break', `Student details: ${d.name || d.email}`),
+      button('Close', () => { profile.hidden = true; clear(profile); }));
+    const dl = node('dl', 'row mb-3');
+    dl.dataset.studentDetails = '';
+    const row = (label, value) => {
+      const dd = node('dd', 'col-sm-8 col-lg-9 text-break');
+      dd.dataset.field = label;
+      dd.append(value);
+      dl.append(node('dt', 'col-sm-4 col-lg-3 fw-normal text-body-secondary', label), dd);
+    };
+    const verified = (v) => (v ? badge('Verified', 'success') : badge('Not verified', 'secondary'));
+    row('Full name', d.name || 'Not provided');
+    row('Username', d.username || 'Not provided');
+    row('E-mail', d.email);
+    row('E-mail verification', verified(d.emailVerified));
+    row('Phone', !d.phoneRecorded ? 'Not recorded' : d.phone || 'Not provided');
+    row('Phone verification', d.phoneRecorded && d.phone && typeof d.phoneVerified === 'boolean' ? verified(d.phoneVerified) : 'Not recorded');
+    row('Registered', formatDate(d.registeredAt));
+    row('Last sign-in', d.lastSignInAt ? formatDate(d.lastSignInAt) : 'Not recorded');
+    row('Account status', d.suspended ? `Suspended${d.suspendedUntil ? ` until ${formatDate(d.suspendedUntil)}` : ''}`
+      : d.isOwner ? 'Active (owner account)' : 'Active');
+    row('Course progress', 'Not recorded');
+    const status = (e) => (e.active ? badge('Active', 'success') : badge(e.revokedAt ? 'Revoked' : 'Expired', 'secondary'));
+    profile.replaceChildren(head, dl,
+      table('Course access', ['Course', 'Source', 'Granted', 'Ends', 'Status'], d.courses, 'No course access.', (e) => [
+        e.courseTitle || e.courseId, SOURCE[e.source] || e.source, formatDate(e.grantedAt),
+        e.expiresAt ? formatDate(e.expiresAt) : 'No end date', status(e)]),
+      table('Mock tests bought or granted separately', ['Mock test', 'Source', 'Granted', 'Ends', 'Status'], d.mocks,
+        'No separate mock-test access.', (g) => [g.mockTitle || g.mockId, SOURCE[g.source] || g.source, formatDate(g.grantedAt),
+          g.expiresAt ? formatDate(g.expiresAt) : 'No end date', status(g)]),
+      table('Orders', ['Product', 'Amount', 'Status', 'Started', 'Paid'], d.orders, 'No orders.', (o) => [
+        o.product, formatPaise(o.amountPaise), ORDER_STATUS[o.status] || o.status, formatDate(o.createdAt),
+        o.verifiedAt ? formatDate(o.verifiedAt) : '—']),
+      button('Manage access', () => showStudent(), 'outline-primary'));
+  }
+
+  function table(title, headers, rows, empty, cells) {
+    const box = node('div', 'mb-3');
+    box.append(node('h3', 'h6', title));
+    if (!rows.length) {
+      box.append(node('p', 'small text-body-secondary mb-0', empty));
+      return box;
+    }
+    const wrap = node('div', 'table-responsive');
+    const t = node('table', 'table table-sm align-middle mb-0');
+    const hr = node('tr');
+    for (const h of headers) hr.append(node('th', '', h));
+    const thead = node('thead');
+    thead.append(hr);
+    const tbody = node('tbody');
+    for (const r of rows) {
+      const tr = node('tr');
+      for (const c of cells(r)) {
+        const td = node('td');
+        td.append(c);
+        tr.append(td);
+      }
+      tbody.append(tr);
+    }
+    t.append(thead, tbody);
+    wrap.append(t);
+    box.append(wrap);
+    return box;
+  }
 
   async function showStudent() {
     clear(detail).append(node('p', 'text-body-secondary', 'Loading…'));
@@ -185,5 +316,6 @@ export async function render(ctx, view) {
     return f;
   }
 
+  await load();
   if (current) await showStudent();
 }

@@ -127,6 +127,8 @@ export function createCmsHttp(cms, deps = {}) {
     ['POST', re(`/api/admin/assets/${ID}/publish`), (r, m) => cms.publish(r, m[1])],
     ['POST', re(`/api/admin/assets/${ID}/unpublish`), (r, m) => cms.unpublish(r, m[1])],
     ['GET', re('/api/admin/students'), (r, m, url) => cms.searchStudents(r, url.searchParams.get('q'))],
+    ['GET', re('/api/admin/student-directory'), (r, m, url) => cms.studentDirectory(r, url.searchParams)],
+    ['GET', re(`/api/admin/students/${ID}/details`), (r, m) => cms.studentDetail(r, m[1])],
     ['GET', re(`/api/admin/students/${ID}`), (r, m) => cms.studentAccess(r, m[1])],
     ['POST', re(`/api/admin/students/${ID}/access`), async (r, m) => cms.changeAccess(r, m[1], await body(r))],
   ];

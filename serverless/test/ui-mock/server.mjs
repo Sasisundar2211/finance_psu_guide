@@ -18,7 +18,10 @@ const port = Number(process.argv[2] || 8799);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const mode = { role: 'owner', fail: false, razorpay: 'up', analytics: 'off' };  // analytics: D38-3 switch
 const fresh = () => ({ courses: [], subjects: [], chapters: [], assets: [], objects: [], students: [
-  { id: randomUUID(), email: 'student.one@example.com', name: 'Student One', emailVerified: true, createdAt: new Date().toISOString(), access: [] },
+  { id: randomUUID(), email: 'student.one@example.com', name: 'Student One', emailVerified: true, createdAt: new Date().toISOString(), access: [],
+    phone: '+919000000001' },
+  { id: randomUUID(), email: 'unverified.two@example.com', name: '', emailVerified: false,
+    createdAt: new Date(Date.now() - 3 * 86_400_000).toISOString(), access: [], phone: null },
 ] });
 let db = fresh();
 const now = () => new Date().toISOString();

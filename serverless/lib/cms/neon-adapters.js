@@ -198,6 +198,8 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     deleteAsset: (id, version) => call("cms_delete_asset", [id, version]),
     searchStudents: (q) => call("cms_student_search", [q]),
     studentAccess: (studentId) => call("cms_student_access", [studentId]),
+    studentList: (filter, q, offset) => call("cms_student_list", [filter, q, offset]),
+    studentDetail: (studentId) => call("cms_student_detail", [studentId]),
     grantAccess: (studentId, a) => call("cms_grant_access", [studentId, a.courseId, a.expiresAt, a.reason]),
     adjustAccess: (studentId, a) => call("cms_adjust_access", [studentId, a.courseId, a.expiresAt, a.reason]),
     revokeAccess: (studentId, a) => call("cms_revoke_access", [studentId, a.courseId, a.reason]),

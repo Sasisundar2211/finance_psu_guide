@@ -296,6 +296,18 @@ export function studentQuery(q) {
   return s;
 }
 
+/** Owner student directory (D44): filter all | verified | today, optional search (2–254 chars), page offset. */
+export function studentListInput(params) {
+  const get = (k) => (params && typeof params.get === 'function' ? params.get(k) : null);
+  const filter = get('filter') || 'all';
+  if (!['all', 'verified', 'today'].includes(filter)) throw bad('Unknown student filter');
+  const q = (get('q') || '').trim();
+  if (q && (q.length < 2 || q.length > 254)) throw new CmsError('QUERY_TOO_SHORT', 422, 'Type at least 2 characters of the e-mail, name or phone');
+  const raw = get('offset') || '0';
+  if (!/^\d{1,6}$/.test(raw) || Number(raw) > 100000) throw bad('Invalid page offset');
+  return { filter, q: q || null, offset: Number(raw) };
+}
+
 /** Owner access change: grant / adjust (expiry) / revoke, always with a reason. */
 export function accessInput(raw, now = Date.now()) {
   if (!isObject(raw) || !['grant', 'adjust', 'revoke'].includes(raw.action)) throw bad('Invalid access action');

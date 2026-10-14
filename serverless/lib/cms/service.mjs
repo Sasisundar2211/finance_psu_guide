@@ -1,7 +1,7 @@
 import {
   CmsError, LAUNCH_POLICIES, accessInput, assertImage, assertPdf, assetInput, assertPublishable, chapterInput, checkName,
   clearanceInput, courseEdit, courseInput, courseStatus, flag, nodeEdit, planInput, reorderInput, resourceEdit, resourceInput,
-  rightsInput, safePublicAsset, sha256Hex, studentQuery, uuid, version,
+  rightsInput, safePublicAsset, sha256Hex, studentListInput, studentQuery, uuid, version,
 } from './validation.mjs';
 import { learnMethods } from './learn-service.mjs';
 
@@ -338,6 +338,16 @@ export function createCmsService({ identity, db, r2, randomUUID = () => crypto.r
     async studentAccess(request, studentId) {
       await owner(request);
       return db.studentAccess(uuid(studentId, 'studentId'));
+    },
+    // D44: server-side filtered directory and the read-only student record (audited in the database).
+    async studentDirectory(request, params) {
+      await owner(request);
+      const { filter, q, offset } = studentListInput(params);
+      return db.studentList(filter, q, offset);
+    },
+    async studentDetail(request, studentId) {
+      await owner(request);
+      return db.studentDetail(uuid(studentId, 'studentId'));
     },
     async changeAccess(request, studentId, raw) {
       await owner(request);
