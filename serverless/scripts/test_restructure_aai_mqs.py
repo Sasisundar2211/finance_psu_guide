@@ -57,6 +57,14 @@ class FakeOwnerApi:
             for i, cid in enumerate(body["ids"]):
                 next(c for c in w["chapters"] if c["id"] == cid)["sortOrder"] = i
             return {}
+        if method == "POST" and part[3] == "resources" and path.endswith("/publish"):
+            a = next(x for x in w["assets"] if x["id"] == part[4])
+            assert body["accessPolicy"] == "entitled" and body["attest"] is True and body["editorialApproved"] is True
+            assert body["licenseKind"] and len(body["evidence"]) >= 12
+            if body["version"] != a["version"] or a["state"] != "draft":
+                raise SystemExit("HTTP 409 stale version or not a draft")
+            a["state"], a["version"] = "published", a["version"] + 2      # approve + publish
+            return {}
         if method == "POST" and path.endswith("/thumbnail"):
             assert files[2] == "image/webp" and body["version"] == w["courses"][0]["version"]
             w["courses"][0]["thumbnailId"] = U()
@@ -99,11 +107,13 @@ class RestructureTests(unittest.TestCase):
                 w["versions"][aid] = [{"id": oid, "sha256": hashlib.sha256(b).hexdigest(), "byteSize": len(b), "current": True}]
         return w
 
-    def run_script(self, w, apply=False, confirm=R.CONFIRM, production=False):
+    PUBLISH = ["--publish", "--license-kind", "owned", "--rights-evidence", "test rights record 2026-10-14"]
+
+    def run_script(self, w, apply=False, confirm=R.CONFIRM, production=False, extra=()):
         api = FakeOwnerApi(w)
         app = R.PRODUCTION_APP if production else "https://cms-dev.finance-psu-guide.pages.dev"
         argv = ["restructure_aai_mqs.py", "--app", app, "--src", str(self.src), "--thumbnail", str(self.thumb)]
-        argv += (["--production"] if production else []) + (["--apply"] if apply else [])
+        argv += (["--production"] if production else []) + (["--apply"] if apply else []) + list(extra)
         out = io.StringIO()
         with mock.patch.object(R, "Api", lambda *_a: api), mock.patch("sys.argv", argv), \
                 mock.patch.dict("os.environ", {"PSU_OWNER_COOKIE": "c=1", "PSU_OWNER_NONCE": "n" * 36}), \
@@ -205,6 +215,57 @@ class RestructureTests(unittest.TestCase):
                 break_it(w)
                 code, _out = self.run_script(w, apply=True)
                 self.assertTrue(str(code).startswith("REFUSED"), f"{name}: {code}")
+                self.assertEqual(w["writes"], [])
+
+    def test_dry_run_prints_the_exact_planned_counts(self):
+        w = self.legacy_world()
+        _code, out = self.run_script(w, production=True, extra=self.PUBLISH)
+        for line in ("PDF_UPLOADS_PLANNED=0", "IMAGE_UPLOADS_PLANNED=1", "DB_CREATES_PLANNED=2", "DB_UPDATES_PLANNED=5",
+                     "DB_ARCHIVES_PLANNED=3", "RESOURCE_PUBLISH_COUNT_PLANNED=28"):
+            self.assertIn(line, out)
+        _code, out = self.run_script(w, production=True)
+        self.assertIn("RESOURCE_PUBLISH_COUNT_PLANNED=0", out)
+        self.assertEqual(w["writes"], [])
+
+    def test_publish_publishes_all_28_entitled_and_keeps_files(self):
+        w = self.legacy_world()
+        objects = {a["id"]: (a["currentObjectId"], a["accessPolicy"], a["kind"]) for a in w["assets"]}
+        code, out = self.run_script(w, apply=True, extra=self.PUBLISH)
+        self.assertIsNone(code, out)
+        self.assertEqual({a["state"] for a in w["assets"]}, {"published"})
+        self.assertEqual({a["id"]: (a["currentObjectId"], a["accessPolicy"], a["kind"]) for a in w["assets"]}, objects)
+        self.assertEqual(sum(p.endswith("/publish") for _m, p in w["writes"]), 28)
+        self.assertEqual(self.live_titles(w), [c for _n, c, _f in aai.plan()])
+        n = len(w["writes"])
+        code, out = self.run_script(w, apply=True, extra=self.PUBLISH)              # rerun: nothing left to do
+        self.assertIsNone(code, out)
+        self.assertIn("RESOURCE_PUBLISH_COUNT_PLANNED=0", out)
+        self.assertEqual(len(w["writes"]), n)
+
+    def test_publish_after_an_earlier_structure_only_apply(self):
+        w = self.legacy_world()
+        self.run_script(w, apply=True)
+        self.assertEqual({a["state"] for a in w["assets"]}, {"draft"})
+        code, out = self.run_script(w, apply=True, extra=self.PUBLISH)
+        self.assertIsNone(code, out)
+        self.assertEqual({a["state"] for a in w["assets"]}, {"published"})
+
+    def test_publish_needs_the_owners_own_rights_record(self):
+        w = self.legacy_world()
+        for extra in (["--publish"], ["--publish", "--license-kind", "owned"],
+                      ["--publish", "--license-kind", "owned", "--rights-evidence", "short"]):
+            with self.subTest(extra=extra):
+                code, _ = self.run_script(w, apply=True, extra=extra)
+                self.assertIn("--license-kind", str(code))
+        self.assertEqual(w["writes"], [])
+
+    def test_non_entitled_or_archived_resources_refuse(self):
+        for change in ({"accessPolicy": "authenticated-free"}, {"accessPolicy": "public"}, {"state": "archived"}):
+            with self.subTest(change=change):
+                w = self.legacy_world()
+                w["assets"][3].update(change)
+                code, _ = self.run_script(w, apply=True, extra=self.PUBLISH)
+                self.assertTrue(str(code).startswith("REFUSED"), code)
                 self.assertEqual(w["writes"], [])
 
     def test_existing_thumbnail_is_left_alone(self):

@@ -15,13 +15,18 @@ the remaining steps and changes nothing already done). Changes, all metadata-onl
      state and access policy);
   4. chapters reordered numerically (Topic 4 Auditing, then Topic 4 Overheads);
   5. course thumbnail = the supplied pixel-identical WebP derivative, only if the course has NO thumbnail
-     (an existing different thumbnail is reported and left alone).
+     (an existing different thumbnail is reported and left alone);
+  6. only with --publish (owner authorization 2026-10-14): each of the 28 resources still in draft is published
+     through the CMS's own publish endpoint (POST /api/admin/resources/<id>/publish) with access "entitled" —
+     the same rights attestation the owner page asks for, supplied by the operator as --license-kind and
+     --rights-evidence (never defaulted here). Publishing changes visibility only: the PDFs stay in private R2
+     behind the entitlement check; no public URL exists.
 Refuses (exit 1, nothing written) unless: exactly one course; exactly one AAI subject linked only to that course;
-no other subject titled "Model Question Sets"; the 28 importer resources exist exactly once each and ALL 28 current
-stored objects match the supplied files (server SHA-256 + size); Topics 1/2/10 are empty; the Topic 4 chapter(s)
-hold exactly the expected resources and no practice questions. No PDF is uploaded, replaced or deleted; no course,
-plan, price, entitlement, publication state or access policy is changed. After --apply the state is re-read and
-verified, and every changed id is printed.
+no other subject titled "Model Question Sets"; the 28 importer resources exist exactly once each, all MCQ_PDF, all
+access "entitled", each draft or published, and ALL 28 current stored objects match the supplied files (server
+SHA-256 + size); Topics 1/2/10 are empty; the Topic 4 chapter(s) hold exactly the expected resources and no
+practice questions. No PDF is uploaded, replaced or deleted; no course status, plan, price, entitlement or access
+policy is changed. After --apply the state is re-read and verified, and every changed id is printed.
 """
 import argparse
 import hashlib
@@ -146,6 +151,10 @@ def plan(st, thumb_blob):
     kinds = sorted({a["kind"] for a in st["assets"]})
     if kinds != ["MCQ_PDF"]:
         raise Refused(f"the AAI resources must all be MCQ_PDF (RC6.2), found {kinds}")
+    if {a.get("accessPolicy") for a in st["assets"]} != {"entitled"}:
+        raise Refused(f"the AAI resources must all be access 'entitled', found {sorted({a.get('accessPolicy') for a in st['assets']})}")
+    if not {a["state"] for a in st["assets"]} <= {"draft", "published"}:
+        raise Refused(f"unexpected resource states {sorted({a['state'] for a in st['assets']})}")
     steps = []
     s = st["subject"]
     if s["title"] == OLD_SUBJECT:
@@ -204,10 +213,25 @@ def desired_order(st):
            [c["id"] for c in sorted(lv, key=lambda c: (c.get("sortOrder", 0)))]
 
 
-def invariants(st):
-    """Per resource: stored object, state, access policy, kind, subject link — must be identical before/after."""
-    return {a["id"]: (a.get("currentObjectId"), a["state"], a.get("accessPolicy"), a["kind"]) for a in st["assets"]} | {
-        "course": (st["course"]["status"], tuple(st["course"].get("subjectIds") or []))}
+def invariants(st, with_state=True):
+    """Per resource: stored object, (state), access policy, kind; course status + subject link — unchanged by apply."""
+    return {a["id"]: (a.get("currentObjectId"), a["state"] if with_state else None, a.get("accessPolicy"), a["kind"])
+            for a in st["assets"]} | {"course": (st["course"]["status"], tuple(st["course"].get("subjectIds") or []))}
+
+
+def drafts(st):
+    return sorted((a for a in st["assets"] if a["state"] == "draft"), key=lambda a: topic_key(a["title"]) + (a["title"],))
+
+
+def counts(steps, st, publish):
+    kinds = [s[0] for s in steps]
+    has = lambda word: sum(1 for k in kinds if k.startswith(word))
+    reorder = 1 if (has("create chapter") or desired_order(st)[0] != desired_order(st)[1]) else 0
+    return {"PDF_UPLOADS_PLANNED": 0, "IMAGE_UPLOADS_PLANNED": has("set course"),
+            "DB_CREATES_PLANNED": has("create chapter") + has("set course"),
+            "DB_UPDATES_PLANNED": has("rename subject") + has("rename chapter") + has("move resource") + reorder + has("set course"),
+            "DB_ARCHIVES_PLANNED": has("archive chapter"),
+            "RESOURCE_PUBLISH_COUNT_PLANNED": len(drafts(st)) if publish else 0}
 
 
 def summary(st):
@@ -227,7 +251,12 @@ def main():
     ap.add_argument("--thumbnail", required=True, type=Path)
     ap.add_argument("--production", action="store_true")
     ap.add_argument("--apply", action="store_true")
+    ap.add_argument("--publish", action="store_true", help="also publish the 28 drafts (access stays 'entitled')")
+    ap.add_argument("--license-kind", choices=["owned", "written-permission", "public-domain", "compatible-license"])
+    ap.add_argument("--rights-evidence", help="the owner's rights record (12–500 characters), as on the owner page")
     a = ap.parse_args()
+    if a.publish and (not a.license_kind or not a.rights_evidence or not 12 <= len(a.rights_evidence.strip()) <= 500):
+        sys.exit("--publish needs the owner's own --license-kind and --rights-evidence (12–500 characters)")
     app = a.app.rstrip("/")
     if a.production != (app == PRODUCTION_APP):
         sys.exit(f"UNSAFE: production needs exactly --app {PRODUCTION_APP} --production (both or neither)")
@@ -254,12 +283,18 @@ def main():
     for label, *_ in real:
         print("  -", label)
     print("  - reorder chapters numerically" + ("" if want != have or real else " (already in order: skipped)"))
+    if a.publish:
+        for x in drafts(st):
+            print(f"  - publish resource {x['id']} {x['title']!r} (access stays 'entitled'; file stays private)")
+    planned = counts(real, st, a.publish)
+    for k, v in planned.items():
+        print(f"{k}={v}")
     if not a.apply:
         print("dry run: nothing written")
         return
     if input(f"type {CONFIRM} to apply to {app}: ").strip() != CONFIRM:
         sys.exit("confirmation did not match; nothing written")
-    before = invariants(st)
+    before = invariants(st, with_state=not a.publish)
     api.writes = True
     changed, t4b = [], None
     for label, method, path, body, files in real:
@@ -276,14 +311,23 @@ def main():
         api.call("POST", "/api/admin/reorder", {"kind": "chapters", "parentId": st["subject"]["id"], "ids": want})
         changed.append(f"reorder {len(want)} chapters in subject {st['subject']['id']}")
         print("  done:", changed[-1])
+    if a.publish:
+        st = read_state(api, a.src)          # current versions (the move bumped one)
+        for x in drafts(st):
+            api.call("POST", f"/api/admin/resources/{x['id']}/publish", {
+                "version": x["version"], "accessPolicy": "entitled", "attest": True, "editorialApproved": True,
+                "licenseKind": a.license_kind, "evidence": a.rights_evidence.strip()})
+            changed.append(f"publish resource {x['id']} {x['title']!r} (entitled)")
+            print("  done:", changed[-1])
     st = read_state(api, a.src)              # verify the end state from scratch
     leftover = [s for s in plan(st, thumb) if s[1] != "REORDER"]
     want, have = desired_order(st)
-    after = invariants(st)
+    after = invariants(st, with_state=not a.publish)
     drift = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
-    if leftover or want != have or len(st["objects"]) != 28 or drift:
+    unpublished = [x["title"] for x in drafts(st)] if a.publish else []
+    if leftover or want != have or len(st["objects"]) != 28 or drift or unpublished:
         sys.exit(f"VERIFY FAILED after apply: leftover={[s[0] for s in leftover]} order_ok={want == have} "
-                 f"bytes={len(st['objects'])}/28 changed_object_state_or_access={drift}")
+                 f"bytes={len(st['objects'])}/28 changed_object_state_or_access={drift} still_draft={unpublished}")
     print("AFTER:")
     summary(st)
     print(f"CHANGED ({len(changed)}):")
