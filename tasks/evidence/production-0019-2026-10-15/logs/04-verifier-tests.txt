@@ -1,0 +1,37 @@
+test_identity_refusal_stops_before_connecting (test_verify_0019.NotMigratedAndIdentityTests.test_identity_refusal_stops_before_connecting) ... ok
+test_not_migrated_fails (test_verify_0019.NotMigratedAndIdentityTests.test_not_migrated_fails) ... ok
+test_restored_copy (test_verify_0019.RestoredProductionBackupTest.test_restored_copy) ... ok
+test_01_pass_after_0019 (test_verify_0019.VerifierTests.test_01_pass_after_0019) ... ok
+test_anonymous_granted (test_verify_0019.VerifierTests.test_anonymous_granted) ... ok
+test_authenticated_granted (test_verify_0019.VerifierTests.test_authenticated_granted) ... ok
+test_missing_function (test_verify_0019.VerifierTests.test_missing_function) ... ok
+test_old_audit_constraint (test_verify_0019.VerifierTests.test_old_audit_constraint) ... ok
+test_public_granted (test_verify_0019.VerifierTests.test_public_granted) ... ok
+test_record_added (test_verify_0019.VerifierTests.test_record_added) ... ok
+test_record_content_changed_same_count (test_verify_0019.VerifierTests.test_record_content_changed_same_count) ... ok
+test_signin_housekeeping_is_info_not_failure (test_verify_0019.VerifierTests.test_signin_housekeeping_is_info_not_failure) ... ok
+test_worker_gains_an_unrelated_function (test_verify_0019.VerifierTests.test_worker_gains_an_unrelated_function) ... ok
+test_worker_granted_the_helper (test_verify_0019.VerifierTests.test_worker_granted_the_helper) ... ok
+test_wrong_checksum (test_verify_0019.VerifierTests.test_wrong_checksum) ... ok
+----------------------------------------------------------------------
+Ran 15 tests in 10.485s
+OK
+PASS session is READ ONLY
+PASS release files end with 0019 at the pinned digest
+PASS ledger has one row per migration file (18)
+PASS every ledger digest equals the release file digest
+PASS 0019 recorded exactly once with sha256 a3a61b7efd53
+PASS the 3 functions exist
+PASS list and detail are SECURITY DEFINER
+PASS all 3 pin search_path
+PASS psu_worker may execute list + detail, not the helper
+PASS authenticated and anonymous may execute none of the 3
+PASS PUBLIC may execute none of the 3
+PASS cms.audit target CHECK admits exactly the 18 expected targets (incl. 'student')
+PASS psu_worker: executable functions = snapshot + list/detail
+PASS authenticated: executable functions = snapshot
+PASS anonymous: executable functions = snapshot
+PASS same 46 tables as the snapshot
+PASS existing records unchanged (count + content digest) outside auth/session housekeeping
+PASS ledger grew by exactly 1 row
+RESULT: PASS

@@ -1,0 +1,28 @@
+[19:40:31] 1 guard: neon_prod identify (production target only)
+   target: project [id] endpoint [endpoint] branch production (default)
+[19:40:34] 2 dump (read-only session, custom format, no owner, no acl)
+pg_dump (PostgreSQL) 18.6
+   dump bytes: 393387; TOC entries: 475; tables: 46
+[19:41:15] 3 encrypt, wrong passphrase refused, decrypt round-trip, remove plaintext
+   wrong passphrase: refused
+   decrypted sha256 matches the dump; encrypted sha256 3556468b0a50…
+[19:41:17] 4 restore into a NEW disposable PostgreSQL 18 (psu-prod-rehearsal-1792073430, 127.0.0.1:55434)
+   restored; excluded TOC entries: 2
+[19:41:23] 5 verify the restored copy
+   46 tables: row counts and content digests identical
+[19:41:23] 6 rehearsal on the COPY only: the REAL release neon_prod.py applies 0019 (rehearse_0019.py)
+Traceback (most recent call last):
+  File "[scratchpad]", line 84, in <module>
+    before = dict(q(COUNTS))
+                  ^^^^^^^^^
+  File "[scratchpad]", line 56, in q
+    return c.execute(sql, args).fetchall()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "D:\financepsuguide\.venv\Lib\site-packages\psycopg\connection.py", line 300, in execute
+    raise ex.with_traceback(None)
+psycopg.ProgrammingError: only '%s', '%b', '%t' are allowed as placeholders, got '%I'
+[19:41:24] 7 manifest (restore verified by steps 4–5)
+   manifest: E:/DevData/finance-psu-backups/production/production-[project]-20261015T194034-pre-0019.manifest.json
+   backup:   E:/DevData/finance-psu-backups/production/production-[project]-20261015T194034-pre-0019.dump.enc
+   restore verified: yes; copy migration rehearsal: FAIL
+exit 3
