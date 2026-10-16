@@ -493,46 +493,96 @@ describe("phone OTP forms (D35)", () => {
   });
 });
 
-// AAI Model Question Sets (2026-10-14): /courses/aai-junior-executive/model-question-sets/ lists the published
-// "Model Question Sets" MCQ_PDFs from /api/catalog in catalogue order; every open goes through the reader.
+// AAI Model Question Sets (2026-10-14; D45 2026-10-16): /courses/aai-junior-executive/model-question-sets/ shows one
+// card per topic from Topic 1 to the subject's highest live topic, in numeric order: published "Model Question Sets"
+// MCQ_PDFs (from /api/catalog) open in the reader; a topic without a published set is a disabled "Not yet
+// available" card in its place. The topic range comes from the subject's live chapters in /api/courses.
 describe("Model Set Questions page", () => {
   // The 28 supplied sets as the restructure leaves them (Topics 1, 2, 10 absent; Topic 4 split in two).
   const TOPICS = [[3, "Income Tax"], [4, "Auditing"], [4, "Overheads"], ...[5, 6, 7, 8, 9, ...Array.from({ length: 20 }, (_, i) => i + 11)]
     .map((n) => [n, `Subject ${n}`])];
+  const SUBJECT = "subj-mqs";
   const sets = TOPICS.map(([n, t], i) => ({ id: `mqs-${i}`, title: `Topic ${n} — ${t}`, kind: "MCQ_PDF", accessPolicy: "entitled",
-    chapterId: `ch-${i}`, chapterTitle: `Topic ${n} — ${t}`, subjectTitle: "Model Question Sets", paper: null }));
+    chapterId: `ch-${i}`, chapterTitle: `Topic ${n} — ${t}`, subjectId: SUBJECT, subjectTitle: "Model Question Sets", paper: null }));
+  // Live chapters (archived Topics 1, 2, 10 are not in the public outline).
+  const outline = { courses: [{ subjects: [{ id: SUBJECT, chapters: TOPICS.map(([n, t]) => ({ title: `Topic ${n} — ${t}` })) }] }] };
   const others = [
     { id: "paper-1", title: "AAI 2023", kind: "PAPER_PDF", subjectTitle: "Previous Papers", chapterTitle: null, paper: { company: "AAI" } },
     { id: "study-1", title: "Ledger", kind: "STUDY_PDF", subjectTitle: "Financial Accounting", chapterTitle: "Topic 1 — Ledger" },
   ];
+  const SEQUENCE = ["Topic 1", "Topic 2", "Topic 3", "Topic 4", "Topic 4", ...Array.from({ length: 26 }, (_, i) => `Topic ${i + 5}`)];
   const settle = () => new Promise((r) => setTimeout(r, 0));
-  const open = async (catalog, { psu = {}, session = null } = {}) => {
-    const fetch = vi.fn(async () => (catalog instanceof Error ? Promise.reject(catalog)
-      : { ok: true, json: async () => catalog }));
+  const open = async (catalog, { psu = {}, session = null, courses = outline } = {}) => {
+    const fetch = vi.fn(async (url) => {
+      const body = url === "/api/courses" ? courses : catalog;
+      return body instanceof Error ? Promise.reject(body) : { ok: true, json: async () => body };
+    });
     const localStorage = { getItem: () => session };
     const view = load("model-question-sets", {}, psu, "", { fetch, localStorage });
-    await settle(); await settle();
+    await settle(); await settle(); await settle();
     return { ...view, fetch };
   };
   const byClass = (made, cls) => made.filter((n) => n.className.split(" ").includes(cls));
+  const cards = (made) => byClass(made, "card");
+  const kickers = (made) => byClass(made, "card-kicker").map((n) => n.textContent);
+  const unavailable = (made) => cards(made).filter((c) => c.attrs["aria-disabled"] === "true");
+  const kickerOf = (card) => card.children[0].children[0].textContent;
 
-  it("lists the 28 sets once each, in catalogue order, with topic numbers, both Topic 4 sets, and reader links", async () => {
+  it("31 cards, Topic 1 to Topic 30 in numeric order: 28 sets with reader links + 3 disabled placeholders (1, 2, 10)", async () => {
     const { made, fetch } = await open([...others, ...sets]);
     expect(fetch).toHaveBeenCalledWith("/api/catalog", expect.objectContaining({ credentials: "same-origin" }));
-    const kickers = byClass(made, "card-kicker").map((n) => n.textContent);
+    expect(fetch).toHaveBeenCalledWith("/api/courses", expect.objectContaining({ credentials: "same-origin" }));
+    expect(cards(made)).toHaveLength(31);
+    expect(kickers(made)).toEqual(SEQUENCE);
+    const seq = kickers(made);
+    expect(seq.indexOf("Topic 10")).toBe(seq.lastIndexOf("Topic 9") + 1);
+    expect(seq.indexOf("Topic 11")).toBe(seq.indexOf("Topic 10") + 1);
     const titles = byClass(made, "card-title").map((n) => n.textContent);
-    expect(kickers).toEqual(TOPICS.map(([n]) => `Topic ${n}`));
-    expect(titles).toEqual(TOPICS.map(([, t]) => t));
-    expect(titles.filter((t, i) => kickers[i] === "Topic 4")).toEqual(["Auditing", "Overheads"]);
+    expect(titles.filter((t, i) => seq[i] === "Topic 4")).toEqual(["Auditing", "Overheads"]);
+    expect(unavailable(made).map(kickerOf)).toEqual(["Topic 1", "Topic 2", "Topic 10"]);
+    expect(made.filter((n) => n.textContent === "Not yet available" && n.tag === "span")).toHaveLength(3);
     const links = made.filter((n) => n.tag === "a");
     expect(links.map((a) => a.textContent)).toEqual(Array(28).fill("View Questions"));
     expect(links.map((a) => a.href)).toEqual(sets.map((s) => `/library/read/?id=${s.id}`));
+    for (const card of unavailable(made)) expect(JSON.stringify(card)).not.toMatch(/library\/read|View Questions/);
   });
 
-  it("names Topics 1, 2 and 10 as not yet available and never links them; other subjects are not shown", async () => {
+  it("orders numerically whatever the catalogue order (10 after 9, not after 1); Topic 4 keeps Auditing then Overheads", async () => {
+    const scrambled = [...sets].sort((a, b) => a.chapterTitle.localeCompare(b.chapterTitle));   // "Topic 11" < "Topic 3"
+    const { made } = await open(scrambled);
+    expect(kickers(made)).toEqual(SEQUENCE);
+    const titles = byClass(made, "card-title").map((n) => n.textContent);
+    expect(titles.slice(3, 5)).toEqual(["Auditing", "Overheads"]);
+  });
+
+  it("drafts keep their place: Topics 29 and 30 unpublished → 26 sets + 5 placeholders (1, 2, 10, 29, 30) with the live titles", async () => {
+    const { made } = await open(sets.slice(0, 26));
+    expect(cards(made)).toHaveLength(31);
+    expect(kickers(made)).toEqual(SEQUENCE);
+    expect(unavailable(made).map(kickerOf)).toEqual(["Topic 1", "Topic 2", "Topic 10", "Topic 29", "Topic 30"]);
+    const titles = byClass(made, "card-title").map((n) => n.textContent);
+    expect(titles.slice(-2)).toEqual(["Subject 29", "Subject 30"]);
+    expect(made.filter((n) => n.tag === "a")).toHaveLength(26);
+  });
+
+  it("publishing a missing topic replaces its placeholder (no duplicate card)", async () => {
+    const t10 = { ...sets[0], id: "mqs-t10", chapterId: "ch-t10", title: "Topic 10 — New", chapterTitle: "Topic 10 — New" };
+    const { made } = await open([...sets, t10]);
+    expect(cards(made)).toHaveLength(31);
+    expect(kickers(made).filter((k) => k === "Topic 10")).toHaveLength(1);
+    expect(unavailable(made).map(kickerOf)).toEqual(["Topic 1", "Topic 2"]);
+    expect(made.filter((n) => n.tag === "a").map((a) => a.href)).toContain("/library/read/?id=mqs-t10");
+  });
+
+  it("course outline unavailable → range from the published sets; placeholders still in place, no links on them", async () => {
+    const { made } = await open(sets, { courses: new TypeError("Failed to fetch") });
+    expect(kickers(made)).toEqual(SEQUENCE);
+    expect(unavailable(made).map(kickerOf)).toEqual(["Topic 1", "Topic 2", "Topic 10"]);
+  });
+
+  it("other subjects and kinds are never shown or linked", async () => {
     const { made } = await open([...others, ...sets]);
     const all = made.map((n) => n.textContent).join(" | ");
-    expect(all).toContain("Not yet available: Topic 1, Topic 2, Topic 10.");
     expect(all).not.toMatch(/Ledger|AAI 2023|Previous|Not specified/);
     expect(made.filter((n) => n.tag === "a").some((a) => /paper-1|study-1/.test(a.href))).toBe(false);
   });
@@ -544,6 +594,7 @@ describe("Model Set Questions page", () => {
     expect(psu.apiFetch).toHaveBeenCalledWith("/api/assets/readable");
     expect(made.filter((n) => n.tag === "a").map((a) => a.href)).toEqual(readable.map((id) => `/library/read/?id=${id}`));
     expect(made.filter((n) => n.textContent === "Course access required")).toHaveLength(26);
+    expect(unavailable(made)).toHaveLength(3);
   });
 
   it("nothing published yet → the honest empty state, no cards or links", async () => {

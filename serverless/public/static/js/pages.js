@@ -618,20 +618,58 @@
     }
   }
 
-  function renderModelSets(root, sets, readable) {
+  // Live chapter titles of one subject from the public course outline (D45: the topic range runs to the subject's
+  // highest live topic, so a topic whose set is still a draft keeps its place). Archived chapters are not listed
+  // there. Any failure → [] and the range falls back to the published sets.
+  async function subjectChapterTitles(subjectId) {
+    if (!subjectId) return [];
+    try {
+      const res = await fetch("/api/courses", { credentials: "same-origin" });
+      if (!res.ok) return [];
+      const data = await res.json();
+      for (const course of (data && data.courses) || []) {
+        for (const s of course.subjects || []) {
+          if (s.id === subjectId) return (s.chapters || []).map((c) => c.title);
+        }
+      }
+    } catch { /* outline unavailable: published sets alone set the range */ }
+    return [];
+  }
+
+  // D45 (owner correction, 2026-10-16): one card per topic from Topic 1 to the highest topic, in numeric order
+  // (a topic with several sets keeps their catalogue order, e.g. Topic 4 Auditing then Overheads). A topic with no
+  // published set is a disabled "Not yet available" card in its place, never a link; it disappears by itself once
+  // the topic's set is published. Sets without a "Topic N — …" chapter follow, in catalogue order.
+  function renderModelSets(root, sets, readable, chapterTitles = []) {
     if (!sets.length) {
       root.append(el("p", "empty-state", "Model question sets are coming soon."));
       return;
     }
+    const topicOf = (t) => {
+      const m = /^Topic (\d+) — (.+)$/.exec(t || "");
+      return m ? { n: Number(m[1]), title: m[2] } : null;
+    };
+    const entries = sets.map((a, i) => ({ a, i, t: topicOf(a.chapterTitle) }));
+    const numbered = entries.filter((e) => e.t).sort((x, y) => x.t.n - y.t.n || x.i - y.i);
+    const live = new Map();
+    for (const title of chapterTitles) {
+      const t = topicOf(title);
+      if (t && !live.has(t.n)) live.set(t.n, t.title);
+    }
+    const max = Math.max(0, ...numbered.map((e) => e.t.n), ...live.keys());
     const grid = el("ul", "card-grid list-unstyled");
     grid.setAttribute("aria-label", "Model question sets");
-    const topics = new Set();
-    for (const a of sets) {
-      const m = /^Topic (\d+) — (.+)$/.exec(a.chapterTitle || "");
-      if (m) topics.add(Number(m[1]));
+    const add = (kicker, title, foot, unavailable) => {
       const body = el("div", "card-body");
-      body.append(el("p", "card-kicker", m ? `Topic ${m[1]}` : "Question set"),
-        el("h2", "h5 card-title", m ? m[2] : a.chapterTitle || a.title));
+      body.append(el("p", "card-kicker", kicker), el("h2", "h5 card-title", title));
+      const card = el("div", unavailable ? "card h-100 opacity-75" : "card h-100");
+      if (unavailable) card.setAttribute("aria-disabled", "true");
+      card.append(body, foot);
+      const li = el("li", "col");
+      li.append(card);
+      grid.append(li);
+    };
+    const setCard = (a, t) => {
       const foot = el("div", "card-footer");
       if (readable && !readable.has(a.id)) {
         foot.append(el("span", "badge text-bg-light border", "Course access required"));
@@ -640,16 +678,20 @@
         link.href = `/library/read/?id=${encodeURIComponent(a.id)}`;
         foot.append(link);
       }
-      const card = el("div", "card h-100");
-      card.append(body, foot);
-      const li = el("li", "col");
-      li.append(card);
-      grid.append(li);
+      add(t ? `Topic ${t.n}` : "Question set", t ? t.title : a.chapterTitle || a.title, foot, false);
+    };
+    let next = 0;
+    for (let n = 1; n <= max; n += 1) {
+      if (next < numbered.length && numbered[next].t.n === n) {
+        while (next < numbered.length && numbered[next].t.n === n) { setCard(numbered[next].a, numbered[next].t); next += 1; }
+      } else {
+        const foot = el("div", "card-footer");
+        foot.append(el("span", "badge text-bg-light border", "Not yet available"));
+        add(`Topic ${n}`, live.get(n) || "Not yet available", foot, true);
+      }
     }
+    for (const e of entries.filter((x) => !x.t)) setCard(e.a, null);
     root.append(grid);
-    const gaps = [];
-    for (let n = 1; n < Math.max(0, ...topics); n += 1) if (!topics.has(n)) gaps.push(`Topic ${n}`);
-    if (gaps.length) root.append(el("p", "text-body-secondary small mt-3", `Not yet available: ${gaps.join(", ")}.`));
   }
 
   const isSet = (a) => a.kind === "MCQ_PDF";
@@ -657,7 +699,8 @@
   pages["model-question-sets"] = async function modelSets() {
     const assets = await loadCatalog();
     if (!assets) return;
-    renderModelSets($("#model-sets"), assets.filter((a) => isSet(a) && a.subjectTitle === MQS_SUBJECT), await readableIds());
+    const sets = assets.filter((a) => isSet(a) && a.subjectTitle === MQS_SUBJECT);
+    renderModelSets($("#model-sets"), sets, await readableIds(), await subjectChapterTitles(sets[0] && sets[0].subjectId));
   };
 
   pages["model-question-set-exams"] = async function examFolders() {
@@ -673,7 +716,7 @@
         const back = el("a", "d-inline-block mb-3", "All examinations");
         back.href = "/model-question-sets/";
         root.append(back);
-        renderModelSets(root, sets, await readableIds());
+        renderModelSets(root, sets, await readableIds(), await subjectChapterTitles(subject));
         return;
       }
       show("info", "That examination has no published question sets yet, so all examinations are shown.");
