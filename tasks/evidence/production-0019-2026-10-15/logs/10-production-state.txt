@@ -1,0 +1,15 @@
+2026-10-16 production state (read-only checks)
+- Migration 0019 applied by the owner at 14:28:11 IST (applied_at 08:58:11Z), from backup 14:01:03 IST
+  (manifest: restore_verified true, tables_verified 46, copy_rehearsal_neon_prod_migrate true, release 04b1a8a).
+- First migrate attempt (~13:50 IST) failed before any write: idle connection dropped when Neon scaled the compute
+  to zero (operations log: suspend_compute 08:20:32Z, start_compute 08:20:33Z; pg_postmaster_start_time 08:20:33Z);
+  read-only check at 13:51 showed the exact pre-migration state (verifier: only the 0019 checks failed).
+- Ledger after: applied 18, pending 0. Post-migration verifier: RESULT PASS (06-post-migration-verify.txt).
+- Deployment: 68a7a3e0-2b13-45f2-b519-a19316c6bce5, source 04b1a8a, branch main, https://68a7a3e0.finance-psu-guide.pages.dev
+  Rollback target: eea5caa1-5ca7-4b1b-bb0d-51f8f19c6bc5 (RC7 b13e91d) — still listed, serves 200 with the RC7 homepage.
+- First owner deploy run (~14:47 IST) stopped silently after step 4 (ANSI-coloured vitest summary + set -e);
+  fixed in c9478ad; nothing deployed by that run.
+- Public smoke on financepsuguide.com: 66/66 PASS. Custom-domain HTML differs from the deployment only by the zone's
+  Cloudflare Email Address Obfuscation (footer mailto rewritten, /cdn-cgi/…/email-decode.min.js injected).
+- Pages Functions 07:00–10:00Z: production 78 requests, 0 errors (CPU p50 3.29 ms, p99 29.18 ms).
+- AAI: 28 MCQ_PDF resources, all draft; public catalogue lists none; anonymous PDF request 404.

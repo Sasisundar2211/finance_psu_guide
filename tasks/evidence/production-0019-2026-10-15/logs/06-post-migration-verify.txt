@@ -1,0 +1,20 @@
+target: project [project] endpoint [endpoint] branch production (default)
+PASS session is READ ONLY
+PASS release files end with 0019 at the pinned digest
+PASS ledger has one row per migration file (18)
+PASS every ledger digest equals the release file digest
+PASS 0019 recorded exactly once with sha256 a3a61b7efd53
+PASS the 3 functions exist
+PASS list and detail are SECURITY DEFINER
+PASS all 3 pin search_path
+PASS psu_worker may execute list + detail, not the helper
+PASS authenticated and anonymous may execute none of the 3
+PASS PUBLIC may execute none of the 3
+PASS cms.audit target CHECK admits exactly the 18 expected targets (incl. 'student')
+PASS psu_worker: executable functions = snapshot + list/detail
+PASS authenticated: executable functions = snapshot
+PASS anonymous: executable functions = snapshot
+PASS same 46 tables as the snapshot
+PASS existing records unchanged (count + content digest) outside auth/session housekeeping
+PASS ledger grew by exactly 1 row
+RESULT: PASS
