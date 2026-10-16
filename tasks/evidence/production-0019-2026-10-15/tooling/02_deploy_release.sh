@@ -17,7 +17,7 @@
 # Preview is never touched (deploy goes to the production branch `main`).
 set -euo pipefail
 SHA=${SHA:?set SHA to the full release commit (the gate-green safe-mode candidate)}
-WT=/d/financepsuguide-0019-deploy
+WT=${WT:-/d/financepsuguide-0019-deploy}   # release worktree; guard 1 still requires a clean tree detached at exactly $SHA
 DATA_API=https://ep-odd-hill-azmr9yq0.apirest.c-3.ap-southeast-1.aws.neon.tech/neondb/rest/v1
 EV=$(cd "$(dirname "$0")/.." && pwd)/logs
 die() { echo "REFUSED: $*" >&2; exit 1; }
