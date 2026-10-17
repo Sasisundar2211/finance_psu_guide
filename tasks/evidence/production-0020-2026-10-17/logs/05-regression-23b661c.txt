@@ -1,0 +1,5 @@
+Release worktree D:/financepsuguide-0020-release @ 23b661c78d838a3a01a6008b1cee112932939f15 (clean), 2026-10-17
+SQL (serverless/db/tests, local PG 18 psu9b-pg):   Ran 407 tests — OK
+vitest (serverless, npm ci):                       Test Files 30 passed (30); Tests 935 passed (935)
+scripts (serverless/scripts):                      Ran 71 tests — OK
+Django reference (manage.py test, dev PG):         Ran 559 tests — OK

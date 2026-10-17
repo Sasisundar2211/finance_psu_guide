@@ -1,0 +1,85 @@
+# Production migration 0020 — D46 owner full learning access (prepared 2026-10-17, NOT applied)
+
+Status: **release gate reached — STOP before apply.** The owner authorizes the production execution separately.
+Production at preparation time: Pages deployment `137d252e` (commit `37146d6`), migration ledger 18/18 (through 0019),
+AAI: 26 published MCQ_PDF + 2 drafts (Topics 29, 30), exactly one `cms.owners` member (the verified owner account).
+No website redeploy, payment configuration change, entitlement change or owner-membership change is part of this release.
+
+| Item | Value |
+|---|---|
+| Release commit | `23b661c78d838a3a01a6008b1cee112932939f15` (branch `fix/d46-owner-full-access`, worktree `D:/financepsuguide-0020-release`, detached, clean) |
+| `0020_owner_full_access.sql` SHA-256 | `9bd3fc58abc23b8e6933065d75cb125a5812ff4edc3c7b3371e20799e899b36a` |
+| `0020_owner_full_access.down.sql` SHA-256 | `171b697e7c8c7f8688ace0f1a29f480e3a1fcf449ff975199b7440333a7b0f5d` |
+| Encrypted backup | `E:/DevData/finance-psu-backups/production/production-[project]-20261017T232820-pre-0020.dump.enc` (enc sha256 `09c45d76…6d4a42`, plaintext sha256 `b837dd22…f9d95bc`) |
+| Manifest | `E:/DevData/finance-psu-backups/production/production-[project]-20261017T232820-pre-0020.manifest.json` — accepted by the real `neon_prod.check_backup`; **valid until 2026-10-18 05:28 IST** (6-hour rule; take a fresh backup with `tooling/01_backup_0020.sh` after that) |
+| Passphrase | `E:/DevData/finance-psu-backups/production/keys/<backup name>.pass` (owner-only; never in the repo) |
+| Expected ledger after apply | 19/19: 0001…0005, 0007…0020 (no 0006 file), every row's digest equal to the file |
+
+## 1. Security review of 0020 (least privilege, SECURITY DEFINER safety)
+
+- **Exactly five bodies change** (`CREATE OR REPLACE`, same signatures): `cms_can_read`, `cms_can_practice`, `cms_can_take_mock` (SECURITY INVOKER predicates), `my_courses`, `mock_test_detail` (SECURITY DEFINER). Proven on the restored production copy: of 193 functions, exactly these 5 differ; security mode, volatility, `search_path` and ACL identical (log 04).
+- **search_path**: all five pin `search_path=pg_catalog, pg_temp`. Every relation is schema-qualified (`cms.*`, `app_private.*`); the only unqualified name is the CTE `held` inside `my_courses`. Built-ins resolve from `pg_catalog`.
+- **Grants (production, read-only)**: the three predicates have no EXECUTE grantee besides the owning role (callable only from definer code); `app_private.my_courses()` / `mock_test_detail(uuid)` are EXECUTE by `authenticated` only (reached through the `public.*` SECURITY INVOKER wrappers); `anonymous` has no USAGE on `app_private`. `CREATE OR REPLACE` keeps these ACLs (verified on the copy, before = after).
+- **Current-session validation**: the owner clause is evaluated for an actor that was already proven — `cms_actor()` (Neon Auth session unexpired and owned by the user + `profiles.active_session_id` + matching D20 nonce) for the reader/asset key, `require_current_session()` (claims trusted only from `authenticator`, nonce header = `profiles.active_session_nonce`) for the RPCs. A stale nonce is refused `PSU01` (proven on the production copy). `p_actor` NULL (anonymous) never matches an owner.
+- **Owner identity**: `cms.owners` membership only — no e-mail literal or comparison anywhere in 0020 (grep: none), nothing client-side. No migration or app function writes `cms.owners` (grep: none); the table has RLS and no privileges for `anonymous`/`authenticated`/`psu_worker` (production, read-only) — membership is operator-only, so there is no escalation path.
+- **Bounded bypass**: reading stays behind `cms_is_visible` (published, rights cleared, approved, chapter/subject not archived); mocks require `status = 'published'`; practice requires a live chapter and subject. Drafts are reachable only through the existing audited owner preview routes (unchanged). Private R2: unchanged — keys still issued only by `cms_student_asset_key`.
+- **No payment artefacts**: no INSERT/UPDATE anywhere in 0020; `cms_create_order`, `cms_payment_captured` and the webhook Worker are untouched.
+- **Drift**: production function definitions vs the repository's 0001…0019 — 191 functions compared, identical (text, security, volatility, config, EXECUTE grantees); `neon_prod.py plan` (read-only): applied 18 with matching digests, pending exactly 0020 (logs 01, 03).
+
+## 2. Results
+
+| Check | Result | Log |
+|---|---|---|
+| `neon_prod.py --production plan` (READ ONLY) | applied 18; pending 1: `0020_owner_full_access.sql` | 01 |
+| Tooling tests (fake production with owner/paid/expired/unpaid students, PDFs, draft, mock): happy path, wrong database, unexpected migrations, changed applied migration, failed restore, 7 manifest refusals, `test_neon_prod.py` (22) | 14/14 PASS | 02 |
+| Function drift, production vs repository | 191 compared, 0 drift | 03 |
+| Production backup: read-only dump (46 tables), AES-256 encrypt, wrong passphrase refused, decrypt round trip, restore into disposable PostgreSQL 18, digests | 46/46 tables identical | 04 |
+| Forward rehearsal on restored production (real `neon_prod.py`) | ledger 19/19 by digest; data unchanged except ledger +1; owner 0/26 → 26/26 visible PDFs, 0 drafts; my_courses 1/1 course with `ownerAccess`; 26/26 asset keys; stale nonce PSU01; 7 non-owner users' access identical; anonymous identical | 04 |
+| Rollback rehearsal | down.sql + ledger row removal → all 193 function definitions and all 46 table digests equal pre-0020 (no entitlement/order/data change); access = pre-0020; re-apply → 19/19, definitions = first apply | 04 |
+| Regression (release worktree 23b661c) | SQL 407/407 · vitest 935/935 · scripts 71/71 · Django reference 559/559 | 05 |
+| Secret scan (gitleaks): evidence folder + 0020 code changes | no leaks found | 06 |
+
+Note: production has no user with an active paid grant today, so "paid student can read" cannot be shown on real production rows; it is covered by the SQL suite and the fake-production rehearsal, and needs a test student for authenticated acceptance (§5).
+
+## 3. Production command (owner-authorized step)
+
+```bash
+cd /d/financepsuguide-0020-release/serverless/scripts
+/d/financepsuguide/.venv/Scripts/python.exe neon_prod.py --production plan        # wakes the compute; must say pending 1: 0020
+/d/financepsuguide/.venv/Scripts/python.exe neon_prod.py --production migrate \
+  --backup-manifest "E:/DevData/finance-psu-backups/production/production-<project>-20261017T232820-pre-0020.manifest.json"
+```
+
+Required typed confirmation (the tool prints it; `<project>` is the production project id):
+
+```
+APPLY 1 TO <project>
+```
+
+Expected output: `+ 0020_owner_full_access.sql applied`, `ledger verified: 19/19`, Data API schema refresh requested.
+No Pages deployment follows: `137d252e` keeps serving and reads the new behaviour from the database.
+
+## 4. Recovery procedure
+
+1. **Refused before apply** (identity, ledger, manifest, confirmation): nothing written. Fix the cause; a manifest older than 6 h needs a fresh `01_backup_0020.sh`.
+2. **Failure while the file runs**: 0020 is one `BEGIN … COMMIT`; PostgreSQL rolls it back. `plan` shows 0020 pending; re-run.
+3. **Connection lost after the file committed but before the ledger row** (the 0019 SSL incident shape): `plan` shows 0020 pending although the functions are new. 0020 is only `CREATE OR REPLACE` — re-running `migrate` (fresh manifest if > 6 h) re-applies identical bodies and writes the ledger row. Do not hand-insert ledger rows.
+4. **Post-apply ledger mismatch**: the tool stops with "STOP and investigate"; do nothing else, report.
+5. **Functional rollback** (owner access must be withdrawn): apply the rehearsed rollback — restores the exact 0019 bodies, changes no data:
+   ```bash
+   cd /d/financepsuguide-0020-release/serverless/scripts
+   /d/financepsuguide/.venv/Scripts/python.exe -c "import neon_prod as n; e=n.load_env(); ep,b=n.identify(e); c=n.connect(e); \
+   c.execute(open('../db/rollback/0020_owner_full_access.down.sql', encoding='utf-8').read()); \
+   c.execute(\"DELETE FROM psu_meta.applied_migrations WHERE name='0020_owner_full_access.sql'\"); n.refresh(e, b); print('rolled back')"
+   /d/financepsuguide/.venv/Scripts/python.exe neon_prod.py --production plan   # applied 18; pending 1: 0020
+   ```
+6. **Website**: unaffected; `137d252e` stays live (rollbacks available: `68a7a3e0`, `eea5caa1`).
+7. **Data restore** (not expected — 0020 changes no rows): decrypt the backup with its passphrase file and restore per DEPLOYMENT.md §10 / `rehearse_restore.sh`.
+
+## 5. After the owner applies 0020 (not part of this gate)
+
+Owner sign-in → Admin/CMS loads → every published course, all eligible PDFs (26 now, 28 after step 6) and mocks open without
+payment → unpaid / expired students still refused (needs test-student sessions; a paid-student check needs an audited
+temporary grant + revoke, only with owner approval) → publish Topics 29 and 30 individually in the CMS (no restructure
+script, no re-upload) → 28/28 published and entitlement-protected → D45 numeric order 1…30 intact. D46 is not
+production-complete until this authenticated acceptance passes.

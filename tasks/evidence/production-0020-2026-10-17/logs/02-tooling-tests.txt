@@ -1,0 +1,19 @@
+PASS  test copy differs from the release script in exactly 2 lines (SL, checker path)
+PASS  happy-path (exit 0)
+PASS  incorrect-database (exit 1)
+PASS  unexpected-migrations (exit 3)
+PASS  changed-applied-migration (exit 3)
+PASS  failed-restore (exit 1)
+backup precondition OK: production-fake-project-00000000-20261017T232613-pre-0020.dump.enc (sha256 e92dc7009e2c…, restore verified)
+PASS  check_backup valid manifest: accepted
+PASS  check_backup other project: REFUSED: the backup manifest is for a different target
+PASS  check_backup other endpoint: REFUSED: the backup manifest is for a different target
+PASS  check_backup missing dump: REFUSED: the backup file named by the manifest does not exist
+PASS  check_backup dump digest mismatch: REFUSED: the backup file does not match its manifest digest
+PASS  check_backup older than 6 hours: REFUSED: the backup is older than 6 hours (take a fresh one)
+PASS  check_backup restore not verified: REFUSED: the backup's restore has not been verified
+check_backup inside-repository refusal: covered by test_neon_prod.py::test_migrate_refuses_backup_inside_repository
+Ran 22 tests in 0.416s
+OK
+PASS  neon_prod.py guard suite (test_neon_prod.py)
+== 14 passed, 0 failed

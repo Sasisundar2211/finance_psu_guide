@@ -1,0 +1,3 @@
+target: project [project] endpoint [endpoint] branch production (default)
+applied: 18; pending: 1
++ 0020_owner_full_access.sql (sha256 9bd3fc58abc2)

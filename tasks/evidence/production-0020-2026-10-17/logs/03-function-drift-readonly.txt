@@ -1,0 +1,11 @@
+target: project [project] endpoint [endpoint] branch production (default)
+compared 191 functions (repository 0001..0019 vs production)
+in repository but not production: none
+in production but not repository (app_private/cms/psu_meta): none
+drift: none
+  0020 target app_private.cms_can_practice(uuid,uuid): present in both = True; identical = True
+  0020 target app_private.cms_can_read(uuid,uuid): present in both = True; identical = True
+  0020 target app_private.cms_can_take_mock(uuid,uuid): present in both = True; identical = True
+  0020 target app_private.mock_test_detail(uuid): present in both = True; identical = True
+  0020 target app_private.my_courses(): present in both = True; identical = True
+DRIFT CHECK PASS
