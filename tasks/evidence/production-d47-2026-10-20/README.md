@@ -55,6 +55,14 @@ Not run by Claude: the signed-in owner/student PDF journeys (`test/hosted/p1|p2|
 
 ## 4. Production deploy (owner-authorized step; not combined with 0020)
 
+**Guard v2 (2026-10-20 16:15 IST).** The three Razorpay production secrets were installed after the first guard was
+written, so step 3 now REQUIRES `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` together (names
+only) and still refuses SMS, any other `RAZORPAY_*` (e.g. an `RAZORPAY_ALLOW_LIVE` override) and collection overrides.
+New: 1c D47 scope (paths allow-list + only-added SEO head tags / pages.dev rules), 3b production has 0 price plans
+(read-only) — this deploy loads the Razorpay secrets, so it must not coincide with anything being purchasable.
+Gate functions: `tooling/lib_gates.sh`; tests `tooling/test_gates.sh` 33/33 (log 09); full dry run PASS, nothing
+deployed (log 10).
+
 ```bash
 cd /d/financepsuguide-d47-evidence/tasks/evidence/production-d47-2026-10-20/tooling
 SHA=cebba2a3f44a1c7bd62b733868aa256b233a849f bash 02_deploy_d47.sh --deploy

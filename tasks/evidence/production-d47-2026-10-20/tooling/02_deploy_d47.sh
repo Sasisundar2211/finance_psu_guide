@@ -10,11 +10,18 @@
 #   1. clean worktree $WT detached at EXACTLY $SHA; the release adds no migration/rollback file vs production 37146d6
 #   1b. production ledger recorded READ ONLY (18 applied with 0020 pending, or 19 if the owner applied 0020 separately)
 #   2. wrangler.toml production section unchanged (bucket, prefix, origins, Razorpay switch, ANALYTICS_COLLECTION="off")
-#   3. production secrets = the 4 core ones; RAZORPAY_*/SMS absent; no collection override
+#   1c. D47 scope: only SEO pages/assets, build-config.mjs, D47 tests, DECISIONS.md; HTML/build-config diffs only ADD
+#       the icon/canonical/description tags and the pages.dev noindex rules (no payment, checkout, CSP, analytics or db line)
+#   3. production secret NAMES = the 4 core ones + RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET (all
+#      three together, installed by the owner 2026-10-20); no other RAZORPAY_* (no RAZORPAY_ALLOW_LIVE override), no SMS,
+#      no collection override. Values are never read.
+#   3b. production has 0 price plans (READ ONLY): the deploy loads the Razorpay secrets but nothing is purchasable
 #   4. npm ci; vitest; build with the PRODUCTION Data API URL and PUBLIC_ANALYTICS_COLLECTION UNSET; pages check;
 #      collection off; CSP = production; D47 outputs present (sitemap, robots, favicons, pages.dev noindex rules)
 #   5. records the current production deployment (rollback target) before deploying
 set -euo pipefail
+TOOL=$(cd "$(dirname "$0")" && pwd)
+source "$TOOL/lib_gates.sh"
 SHA=${SHA:?set SHA to the full D47 release commit}
 BASE_SHA=37146d667f789036f97c8c82e3bfb071515dae96   # production before D47 (Pages 137d252e)
 WT=${WT:-/d/financepsuguide-d47-deploy}
@@ -32,6 +39,11 @@ cd "$WT" || die "worktree $WT missing (git worktree add --detach $WT $SHA)"
 git merge-base --is-ancestor "$BASE_SHA" "$SHA" || die "$SHA does not descend from production $BASE_SHA"
 git diff --name-only "$BASE_SHA" "$SHA" | grep -E '^serverless/db/' && die "D47 must not change serverless/db (migrations are a separate release)"
 echo "   OK: application-only diff vs $BASE_SHA ($(git diff --name-only "$BASE_SHA" "$SHA" | wc -l) files)"
+step "1c D47 scope (paths and added lines)"
+g=$(git diff --name-only "$BASE_SHA" "$SHA" | d47_paths_gate) || die "${g#REFUSED: }"
+echo "   $g"
+g=$(git diff -U0 "$BASE_SHA" "$SHA" -- '*.html' serverless/scripts/build-config.mjs | d47_lines_gate) || die "${g#REFUSED: }"
+echo "   $g"
 cd serverless
 
 step "1b production database ledger (READ ONLY record; D47 does not depend on it)"
@@ -49,15 +61,16 @@ grep -qE 'SMS_PROVIDER|MSG91' <<<"$toml" && die "wrangler.toml configures SMS"
 git diff --quiet "$BASE_SHA" "$SHA" -- wrangler.toml || die "wrangler.toml changed since production"
 echo "   OK (unchanged since $BASE_SHA; collection switch off)"
 
-step "3 production secrets (names only)"
+step "3 production secrets (names only; values are never read)"
 names=$(npx wrangler pages secret list --project-name finance-psu-guide --env production 2>/dev/null | sed -n 's/^ *- \([A-Z0-9_]*\):.*/\1/p' | sort | tr '\n' ' ')
 echo "   production: $names"
-for s in D32_DEVICE_SECRET D32_KEY_SECRET NEON_AUTH_BASE_URL NEON_WORKER_DATABASE_URL; do
-  grep -qw "$s" <<<"$names" || die "production secret $s missing"
-done
-grep -qE 'RAZORPAY_|SMS_PROVIDER|MSG91_' <<<"$names" && die "Razorpay/SMS secrets must be ABSENT for this deploy"
-grep -qw ANALYTICS_COLLECTION <<<"$names" && die "ANALYTICS_COLLECTION must not be overridden by a secret"
-echo "   OK: 4 core secrets; Razorpay + SMS absent; no collection override"
+g=$(secret_names_gate "$names") || die "${g#REFUSED: }"
+echo "   $g"
+
+step "3b production price plans (READ ONLY)"
+plans=$("$PY" -B "$TOOL/prod_plans_count.py" 2>&1 | tail -1)
+g=$(no_plans_gate "$plans") || die "${g#REFUSED: }"
+echo "   $g"
 
 step "4 install, test, build with the production Data API URL, collection OFF"
 npm ci --no-audit --no-fund >/dev/null 2>&1 || die "npm ci"

@@ -1,0 +1,38 @@
+== secret-name inventories
+PASS [ok] complete: core + all 3 Razorpay — OK: 4 core secrets; Razorpay KEY_ID + KEY_SECRET + WEBHOOK_SECRET present together; no SMS; no overrides
+PASS [ok] complete, different order — OK: 4 core secrets; Razorpay KEY_ID + KEY_SECRET + WEBHOOK_SECRET present together; no SMS; no overrides
+PASS [refused] missing: no Razorpay names (pre-2026-10-20 state) — REFUSED: Razorpay secrets must be present all three together (0/3; missing: RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET)
+PASS [refused] partial: KEY_ID only — REFUSED: Razorpay secrets must be present all three together (1/3; missing: RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET)
+PASS [refused] partial: KEY_SECRET only — REFUSED: Razorpay secrets must be present all three together (1/3; missing: RAZORPAY_KEY_ID RAZORPAY_WEBHOOK_SECRET)
+PASS [refused] partial: WEBHOOK_SECRET only — REFUSED: Razorpay secrets must be present all three together (1/3; missing: RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET)
+PASS [refused] partial: KEY_ID + KEY_SECRET (no webhook secret) — REFUSED: Razorpay secrets must be present all three together (2/3; missing: RAZORPAY_WEBHOOK_SECRET)
+PASS [refused] partial: KEY_ID + WEBHOOK_SECRET — REFUSED: Razorpay secrets must be present all three together (2/3; missing: RAZORPAY_KEY_SECRET)
+PASS [refused] partial: KEY_SECRET + WEBHOOK_SECRET — REFUSED: Razorpay secrets must be present all three together (2/3; missing: RAZORPAY_KEY_ID)
+PASS [refused] look-alike name RAZORPAY_KEY_ID_OLD, not KEY_ID — REFUSED: Razorpay secrets must be present all three together (2/3; missing: RAZORPAY_KEY_ID)
+PASS [refused] complete + RAZORPAY_ALLOW_LIVE override — REFUSED: unexpected Razorpay secret RAZORPAY_ALLOW_LIVE (e.g. a RAZORPAY_ALLOW_LIVE override of wrangler.toml)
+PASS [refused] complete + SMS_PROVIDER — REFUSED: SMS secret SMS_PROVIDER must be absent
+PASS [refused] complete + MSG91_AUTH_KEY — REFUSED: SMS secret MSG91_AUTH_KEY must be absent
+PASS [refused] complete + ANALYTICS_COLLECTION override — REFUSED: ANALYTICS_COLLECTION must not be overridden by a secret
+PASS [refused] complete but a core secret missing — REFUSED: production secret NEON_WORKER_DATABASE_URL missing
+PASS [refused] empty inventory (wrangler failed) — REFUSED: production secret D32_DEVICE_SECRET missing
+== price plans
+PASS [ok] 0 plans — OK: 0 production price plans — the loaded Razorpay secrets cannot take a payment
+PASS [refused] 1 plan — REFUSED: production has 1 price plan(s); deploying D47 would activate checkout with the new Razorpay secrets — owner decides the release order
+PASS [refused] unreadable count — REFUSED: production plan count unreadable (psycopg.OperationalError)
+== D47 scope, synthetic
+PASS [ok] SEO paths — OK: every changed path is an SEO page/asset, build-config.mjs, a D47 test or DECISIONS.md
+PASS [refused] payment code path — REFUSED: D47 changes files outside its SEO scope:
+PASS [refused] webhook function — REFUSED: D47 changes files outside its SEO scope:
+PASS [refused] migration — REFUSED: D47 changes files outside its SEO scope:
+PASS [refused] wrangler.toml — REFUSED: D47 changes files outside its SEO scope:
+PASS [refused] browser JS (checkout/analytics) — REFUSED: D47 changes files outside its SEO scope:
+PASS [ok] added canonical — OK: only icon/canonical/description tags and the pages.dev noindex rules are added; nothing removed
+PASS [refused] added script tag in a page — REFUSED: D47 adds lines that are not SEO head tags or the pages.dev noindex rules:
+PASS [refused] added analytics beacon — REFUSED: D47 adds lines that are not SEO head tags or the pages.dev noindex rules:
+PASS [refused] removed line (e.g. CSP) — REFUSED: D47 removes lines from pages/build-config:
+PASS [refused] added CSP header line — REFUSED: D47 adds lines that are not SEO head tags or the pages.dev noindex rules:
+== D47 scope, real diff 37146d6..cebba2a
+PASS [ok] real D47 paths — OK: every changed path is an SEO page/asset, build-config.mjs, a D47 test or DECISIONS.md
+PASS [ok] real D47 added lines — OK: only icon/canonical/description tags and the pages.dev noindex rules are added; nothing removed
+PASS [refused] control: real payment commit diff 9c6c967..95f6a01 — REFUSED: D47 changes files outside its SEO scope:
+summary: 33 PASS, 0 FAIL

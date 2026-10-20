@@ -1,0 +1,4 @@
+attempt 1: HTTP 503 PAYMENT_UNAVAILABLE in 0.66 s
+attempt 2: HTTP 503 PAYMENT_UNAVAILABLE in 0.62 s
+orders (status, has razorpay id, created→failed seconds): [('failed', False, Decimal('0.13')), ('failed', False, Decimal('0.09'))]
+account kept: psu9b-e2e-pay-84df6a-diag@example.com

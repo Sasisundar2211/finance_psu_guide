@@ -1,0 +1,215 @@
+
+ RUN  v5.0.2 D:/financepsuguide-d47/serverless
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > a correctly signed payment.captured/captured is processed once with the order fields
+razorpay_webhook_outcome=granted http_status=200
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > a wrong signature → 400 before any parsing or database step
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > the signature is over the RAW bytes: re-serialised JSON with the same content fails
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > missing or malformed signature header → 400
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > missing or malformed signature header → 400
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > missing or malformed signature header → 400
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > missing or malformed signature header → 400
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > missing or malformed signature header → 400
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > a signature made with another secret → 400
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > missing webhook secret → fail closed (5xx), nothing processed
+razorpay_webhook_outcome=not_configured http_status=500
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > payment.authorized whose entity status already reads 'captured' is IGNORED (200), never granted
+razorpay_webhook_outcome=ignored http_status=200
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > other events (order.paid, refund.created, …) are acknowledged and ignored
+razorpay_webhook_outcome=ignored http_status=200
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > other events (order.paid, refund.created, …) are acknowledged and ignored
+razorpay_webhook_outcome=ignored http_status=200
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > other events (order.paid, refund.created, …) are acknowledged and ignored
+razorpay_webhook_outcome=ignored http_status=200
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > other events (order.paid, refund.created, …) are acknowledged and ignored
+razorpay_webhook_outcome=ignored http_status=200
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > payment.captured whose entity status is not 'captured' → 400, not processed
+razorpay_webhook_outcome=not_captured http_status=400
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > payment.captured whose entity status is not 'captured' → 400, not processed
+razorpay_webhook_outcome=not_captured http_status=400
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > payment.captured whose entity status is not 'captured' → 400, not processed
+razorpay_webhook_outcome=not_captured http_status=400
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > payment.captured whose entity status is not 'captured' → 400, not processed
+razorpay_webhook_outcome=not_captured http_status=400
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > incomplete or malformed entity fields → 400
+razorpay_webhook_outcome=incomplete_entity http_status=400
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > incomplete or malformed entity fields → 400
+razorpay_webhook_outcome=incomplete_entity http_status=400
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > incomplete or malformed entity fields → 400
+razorpay_webhook_outcome=incomplete_entity http_status=400
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > incomplete or malformed entity fields → 400
+razorpay_webhook_outcome=incomplete_entity http_status=400
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > incomplete or malformed entity fields → 400
+razorpay_webhook_outcome=incomplete_entity http_status=400
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > incomplete or malformed entity fields → 400
+razorpay_webhook_outcome=incomplete_entity http_status=400
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > a correctly signed but malformed JSON body → 400
+razorpay_webhook_outcome=malformed_json http_status=400
+
+stdout | test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome granted → HTTP 200
+razorpay_webhook_outcome=granted http_status=200
+
+stdout | test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome duplicate → HTTP 200
+razorpay_webhook_outcome=duplicate http_status=200
+
+stdout | test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome anomaly → HTTP 200
+razorpay_webhook_outcome=anomaly http_status=200
+
+stdout | test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome unknown_order → HTTP 400
+razorpay_webhook_outcome=unknown_order http_status=400
+
+stdout | test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome mismatch → HTTP 400
+razorpay_webhook_outcome=mismatch http_status=400
+
+stdout | test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome something-else → HTTP 500
+razorpay_webhook_outcome=unexpected_outcome http_status=500
+
+stdout | test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > database unavailable → 503 so Razorpay retries (nothing is granted by the Worker itself)
+razorpay_webhook_outcome=unavailable http_status=503
+
+stdout | test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > non-POST → 405
+razorpay_webhook_outcome=method_not_allowed http_status=405
+
+ ✓ test/razorpay-webhook.test.js > signature (steps 1–3) > a correctly signed payment.captured/captured is processed once with the order fields 37ms
+ ✓ test/razorpay-webhook.test.js > signature (steps 1–3) > a wrong signature → 400 before any parsing or database step 2ms
+ ✓ test/razorpay-webhook.test.js > signature (steps 1–3) > the signature is over the RAW bytes: re-serialised JSON with the same content fails 5ms
+ ✓ test/razorpay-webhook.test.js > signature (steps 1–3) > missing or malformed signature header → 400 6ms
+ ✓ test/razorpay-webhook.test.js > signature (steps 1–3) > a signature made with another secret → 400 2ms
+ ✓ test/razorpay-webhook.test.js > signature (steps 1–3) > missing webhook secret → fail closed (5xx), nothing processed 1ms
+ ✓ test/razorpay-webhook.test.js > signature (steps 1–3) > signatureValid accepts upper-case hex from the header 1ms
+ ✓ test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > payment.authorized whose entity status already reads 'captured' is IGNORED (200), never granted 1ms
+ ✓ test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > other events (order.paid, refund.created, …) are acknowledged and ignored 3ms
+ ✓ test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > payment.captured whose entity status is not 'captured' → 400, not processed 3ms
+ ✓ test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > incomplete or malformed entity fields → 400 6ms
+ ✓ test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > a correctly signed but malformed JSON body → 400 1ms
+ ✓ test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > classify decides on the event alone for non-captured events (a garbage payload is still just ignored) 0ms
+ ✓ test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome granted → HTTP 200 1ms
+ ✓ test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome duplicate → HTTP 200 1ms
+ ✓ test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome anomaly → HTTP 200 1ms
+ ✓ test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome unknown_order → HTTP 400 1ms
+ ✓ test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome mismatch → HTTP 400 1ms
+ ✓ test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome something-else → HTTP 500 1ms
+ ✓ test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > database unavailable → 503 so Razorpay retries (nothing is granted by the Worker itself) 1ms
+ ✓ test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > non-POST → 405 0ms
+ ✓ test/razorpay-webhook.test.js > safe outcome log > database outcome granted → one line with that outcome and HTTP 200 2ms
+ ✓ test/razorpay-webhook.test.js > safe outcome log > database outcome duplicate → one line with that outcome and HTTP 200 1ms
+ ✓ test/razorpay-webhook.test.js > safe outcome log > database outcome anomaly → one line with that outcome and HTTP 200 1ms
+ ✓ test/razorpay-webhook.test.js > safe outcome log > database outcome unknown_order → one line with that outcome and HTTP 400 1ms
+ ✓ test/razorpay-webhook.test.js > safe outcome log > database outcome mismatch → one line with that outcome and HTTP 400 1ms
+ ✓ test/razorpay-webhook.test.js > safe outcome log > invalid_signature → one safe line, HTTP 400 1ms
+ ✓ test/razorpay-webhook.test.js > safe outcome log > malformed_json → one safe line, HTTP 400 1ms
+ ✓ test/razorpay-webhook.test.js > safe outcome log > not_captured → one safe line, HTTP 400 1ms
+ ✓ test/razorpay-webhook.test.js > safe outcome log > incomplete_entity → one safe line, HTTP 400 1ms
+ ✓ test/razorpay-webhook.test.js > safe outcome log > ignored → one safe line, HTTP 200 1ms
+ ✓ test/razorpay-webhook.test.js > safe outcome log > not_configured → one safe line, HTTP 500 1ms
+ ✓ test/razorpay-webhook.test.js > safe outcome log > unavailable → one safe line, HTTP 503 1ms
+ ✓ test/razorpay-webhook.test.js > safe outcome log > unexpected_outcome → one safe line, HTTP 500 1ms
+ ✓ test/razorpay-webhook.test.js > safe outcome log > a non-POST is logged as method_not_allowed 0ms
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > valid captured payment → one call with the exact values → 200 granted
+razorpay_webhook_outcome=granted http_status=200
+
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > invalid signature → NaN and no database call
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > payment.authorized → NaN and no database call
+razorpay_webhook_outcome=ignored http_status=200
+
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > order.paid → NaN and no database call
+razorpay_webhook_outcome=ignored http_status=200
+
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > captured event, authorized status → NaN and no database call
+razorpay_webhook_outcome=not_captured http_status=400
+
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > database outcome duplicate → 200
+razorpay_webhook_outcome=duplicate http_status=200
+
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > database outcome anomaly → 200
+razorpay_webhook_outcome=anomaly http_status=200
+
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > database outcome mismatch → 400
+razorpay_webhook_outcome=mismatch http_status=400
+
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > database outcome unknown_order → 400
+razorpay_webhook_outcome=unknown_order http_status=400
+
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > database down → 503 so Razorpay retries
+razorpay_webhook_outcome=unavailable http_status=503
+
+ ✓ test/checkout.test.js > create-order: refusals before any database call > GET → NaN 29ms
+ ✓ test/checkout.test.js > create-order: refusals before any database call > POST no origin → NaN 1ms
+ ✓ test/checkout.test.js > create-order: refusals before any database call > POST cross-site → NaN 1ms
+ ✓ test/checkout.test.js > create-order: refusals before any database call > POST text/plain → NaN 1ms
+ ✓ test/checkout.test.js > create-order: refusals before any database call > invalid product {} → 422 2ms
+ ✓ test/checkout.test.js > create-order: refusals before any database call > invalid product {"targetType":"bundle","planId":"44444444-4444-4444-8444-444444444444"} → 422 1ms
+ ✓ test/checkout.test.js > create-order: refusals before any database call > invalid product {"targetType":"course","planId":"1"} → 422 1ms
+ ✓ test/checkout.test.js > create-order: refusals before any database call > invalid product {"targetType":"course"} → 422 1ms
+ ✓ test/checkout.test.js > create-order: refusals before any database call > missing keys or a live key → 503 and no local order is ever created 2ms
+ ✓ test/checkout.test.js > create-order: refusals before any database call > no session nonce → 401 before any SQL 2ms
+ ✓ test/checkout.test.js > create-order: the server's price only > course order: DB amount to Razorpay (browser amount ignored), id attached, checkout-safe reply 2ms
+ ✓ test/checkout.test.js > create-order: the server's price only > standalone mock order uses the same path 1ms
+ ✓ test/checkout.test.js > create-order: the server's price only > database refusal NOT_PURCHASABLE → 409, Razorpay never called 1ms
+ ✓ test/checkout.test.js > create-order: the server's price only > database refusal ALREADY_ENTITLED → 409, Razorpay never called 1ms
+ ✓ test/checkout.test.js > create-order: the server's price only > database refusal TOO_MANY_ORDERS → 409, Razorpay never called 1ms
+ ✓ test/checkout.test.js > create-order: the server's price only > unknown plan → 404; displaced session → 409; never a Razorpay call 1ms
+ ✓ test/checkout.test.js > create-order: Razorpay failure never opens checkout > HTTP 500 → 503, order marked failed, nothing attached 1ms
+ ✓ test/checkout.test.js > create-order: Razorpay failure never opens checkout > network error → 503, order marked failed, nothing attached 1ms
+ ✓ test/checkout.test.js > create-order: Razorpay failure never opens checkout > no order id → 503, order marked failed, nothing attached 1ms
+ ✓ test/checkout.test.js > create-order: Razorpay failure never opens checkout > malformed id → 503, order marked failed, nothing attached 1ms
+ ✓ test/checkout.test.js > create-order: Razorpay failure never opens checkout > amount differs → 503, order marked failed, nothing attached 1ms
+ ✓ test/checkout.test.js > create-order: Razorpay failure never opens checkout > currency differs → 503, order marked failed, nothing attached 0ms
+ ✓ test/checkout.test.js > create-order: Razorpay failure never opens checkout > the Orders API call is bounded by a timeout signal 1ms
+ ✓ test/checkout.test.js > create-order: Razorpay failure never opens checkout > createRazorpayOrder never invents an id 0ms
+ ✓ test/checkout.test.js > webhook route: HMAC → captured → one database step > valid captured payment → one call with the exact values → 200 granted 5ms
+ ✓ test/checkout.test.js > webhook route: HMAC → captured → one database step > invalid signature → NaN and no database call 2ms
+ ✓ test/checkout.test.js > webhook route: HMAC → captured → one database step > payment.authorized → NaN and no database call 1ms
+ ✓ test/checkout.test.js > webhook route: HMAC → captured → one database step > order.paid → NaN and no database call 1ms
+ ✓ test/checkout.test.js > webhook route: HMAC → captured → one database step > captured event, authorized status → NaN and no database call 1ms
+ ✓ test/checkout.test.js > webhook route: HMAC → captured → one database step > database outcome duplicate → 200 1ms
+ ✓ test/checkout.test.js > webhook route: HMAC → captured → one database step > database outcome anomaly → 200 1ms
+ ✓ test/checkout.test.js > webhook route: HMAC → captured → one database step > database outcome mismatch → 400 1ms
+ ✓ test/checkout.test.js > webhook route: HMAC → captured → one database step > database outcome unknown_order → 400 1ms
+ ✓ test/checkout.test.js > webhook route: HMAC → captured → one database step > database down → 503 so Razorpay retries 1ms
+ ✓ test/checkout.test.js > verify-payment: Standard Checkout callback signature (grants nothing) > a genuine signature → signatureValid true; only the session check touches the database 1ms
+ ✓ test/checkout.test.js > verify-payment: Standard Checkout callback signature (grants nothing) > tampered payment id → signatureValid false 1ms
+ ✓ test/checkout.test.js > verify-payment: Standard Checkout callback signature (grants nothing) > signature from another secret → signatureValid false 1ms
+ ✓ test/checkout.test.js > verify-payment: Standard Checkout callback signature (grants nothing) > missing signature → signatureValid false 0ms
+ ✓ test/checkout.test.js > verify-payment: Standard Checkout callback signature (grants nothing) > cross-site, non-JSON, malformed ids, no keys, no session are refused before any signature work 1ms
+
+ Test Files  2 passed (2)
+      Tests  74 passed (74)
+   Start at  13:13:19
+   Duration  469ms (transform 46%, tests 33%, import 18%, worker 2%)
+

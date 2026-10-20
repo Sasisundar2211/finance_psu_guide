@@ -1,0 +1,10 @@
+run 353ff0: https://cms-dev.finance-psu-guide.pages.dev; course plan 49900 paise/180d; mock plan 9900 paise
+
+[FAIL] course order: server price, INR (tampered amount/currency ignored) — HTTP 503; amount=None
+[FAIL] Razorpay TEST Orders API returned a real order id — order_… (id not printed)
+[FAIL] cms-dev key is TEST mode — key prefix 
+Traceback (most recent call last):
+  File "E:\DevData\Temp\claude\D--financepsuguide\00d759d5-323a-45cb-b92b-82d70462254c\scratchpad\razorpay\hosted_test_mode.py", line 66, in <module>
+    row = db.execute("SELECT status::text, amount_paise, currency, razorpay_order_id IS NOT NULL FROM cms.orders WHERE id=%s", (d["orderId"],)).fetchone()
+                                                                                                                                ~^^^^^^^^^^^
+KeyError: 'orderId'
