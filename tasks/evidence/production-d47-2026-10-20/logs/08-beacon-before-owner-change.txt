@@ -1,0 +1,7 @@
+FAIL beacon still present on / (3)
+FAIL beacon still present on /courses/ (3)
+FAIL beacon still present on /model-question-sets/ (3)
+FAIL beacon still present on /refund-policy/ (3)
+FAIL beacon still present on /accounts/login/ (3)
+PASS CSP does not allow the beacon (unchanged)
+RESULT: beacon still injected (setting not saved yet, or cached HTML; retry in a few minutes)

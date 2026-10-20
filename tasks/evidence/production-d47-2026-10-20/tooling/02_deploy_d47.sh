@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# PRODUCTION deploy of D47 (technical SEO) to Cloudflare Pages — operator script, adapted from
+# production-0019-2026-10-15/tooling/02_deploy_release.sh. D47 is an application-only release: it never touches the
+# database and is never combined with migration 0020 (separate, owner-gated).
+#
+#   SHA=<full D47 commit> bash 02_deploy_d47.sh            # all guards + build, prints the deploy command, deploys NOTHING
+#   SHA=<full D47 commit> bash 02_deploy_d47.sh --deploy   # same, then typed confirmation, then `wrangler pages deploy --branch main`
+#
+# Guards (any failure stops before deploy):
+#   1. clean worktree $WT detached at EXACTLY $SHA; the release adds no migration/rollback file vs production 37146d6
+#   1b. production ledger recorded READ ONLY (18 applied with 0020 pending, or 19 if the owner applied 0020 separately)
+#   2. wrangler.toml production section unchanged (bucket, prefix, origins, Razorpay switch, ANALYTICS_COLLECTION="off")
+#   3. production secrets = the 4 core ones; RAZORPAY_*/SMS absent; no collection override
+#   4. npm ci; vitest; build with the PRODUCTION Data API URL and PUBLIC_ANALYTICS_COLLECTION UNSET; pages check;
+#      collection off; CSP = production; D47 outputs present (sitemap, robots, favicons, pages.dev noindex rules)
+#   5. records the current production deployment (rollback target) before deploying
+set -euo pipefail
+SHA=${SHA:?set SHA to the full D47 release commit}
+BASE_SHA=37146d667f789036f97c8c82e3bfb071515dae96   # production before D47 (Pages 137d252e)
+WT=${WT:-/d/financepsuguide-d47-deploy}
+REL0020=/d/financepsuguide-0020-release/serverless/scripts   # read-only ledger plan only (knows 0020)
+DATA_API=https://ep-odd-hill-azmr9yq0.apirest.c-3.ap-southeast-1.aws.neon.tech/neondb/rest/v1
+PY=/d/financepsuguide/.venv/Scripts/python.exe
+EV=$(cd "$(dirname "$0")/.." && pwd)/logs; mkdir -p "$EV"
+die() { echo "REFUSED: $*" >&2; exit 1; }
+step() { echo "[$(date +%H:%M:%S)] $*"; }
+
+step "1 clean worktree at $SHA"
+cd "$WT" || die "worktree $WT missing (git worktree add --detach $WT $SHA)"
+[ "$(git rev-parse HEAD)" = "$SHA" ] || die "HEAD is not $SHA"
+[ -z "$(git status --porcelain)" ] || die "worktree not clean"
+git merge-base --is-ancestor "$BASE_SHA" "$SHA" || die "$SHA does not descend from production $BASE_SHA"
+git diff --name-only "$BASE_SHA" "$SHA" | grep -E '^serverless/db/' && die "D47 must not change serverless/db (migrations are a separate release)"
+echo "   OK: application-only diff vs $BASE_SHA ($(git diff --name-only "$BASE_SHA" "$SHA" | wc -l) files)"
+cd serverless
+
+step "1b production database ledger (READ ONLY record; D47 does not depend on it)"
+plan=$(cd "$REL0020" && "$PY" neon_prod.py --production plan 2>&1) || die "neon_prod plan: $plan"
+grep -qE "applied: 18; pending: 1|applied: 19; pending: 0" <<<"$plan" || die "unexpected production ledger: $(tail -2 <<<"$plan")"
+grep -E "^applied" <<<"$plan" | tee "$EV/02-ledger-before-d47.txt"
+
+step "2 wrangler.toml production section"
+toml=$(sed 's/#.*$//' wrangler.toml | sed -n '/^\[vars\]/,$p')
+for want in 'ALLOWED_ORIGINS = "https://financepsuguide.com"' 'CMS_R2_PREFIX = "prod"' 'RAZORPAY_ALLOW_LIVE = "true"' \
+            'ANALYTICS_COLLECTION = "off"' 'bucket_name = "finance-psu-content"'; do
+  grep -qF "$want" <<<"$toml" || die "wrangler.toml production section lacks: $want"
+done
+grep -qE 'SMS_PROVIDER|MSG91' <<<"$toml" && die "wrangler.toml configures SMS"
+git diff --quiet "$BASE_SHA" "$SHA" -- wrangler.toml || die "wrangler.toml changed since production"
+echo "   OK (unchanged since $BASE_SHA; collection switch off)"
+
+step "3 production secrets (names only)"
+names=$(npx wrangler pages secret list --project-name finance-psu-guide --env production 2>/dev/null | sed -n 's/^ *- \([A-Z0-9_]*\):.*/\1/p' | sort | tr '\n' ' ')
+echo "   production: $names"
+for s in D32_DEVICE_SECRET D32_KEY_SECRET NEON_AUTH_BASE_URL NEON_WORKER_DATABASE_URL; do
+  grep -qw "$s" <<<"$names" || die "production secret $s missing"
+done
+grep -qE 'RAZORPAY_|SMS_PROVIDER|MSG91_' <<<"$names" && die "Razorpay/SMS secrets must be ABSENT for this deploy"
+grep -qw ANALYTICS_COLLECTION <<<"$names" && die "ANALYTICS_COLLECTION must not be overridden by a secret"
+echo "   OK: 4 core secrets; Razorpay + SMS absent; no collection override"
+
+step "4 install, test, build with the production Data API URL, collection OFF"
+npm ci --no-audit --no-fund >/dev/null 2>&1 || die "npm ci"
+LOG="$EV/02-vitest-d47.txt"
+NO_COLOR=1 FORCE_COLOR=0 npx vitest run > "$LOG" 2>&1 || { tail -20 "$LOG"; die "vitest"; }
+summary=$(grep -E "Tests +[0-9]+ passed" "$LOG") || die "vitest passed but its summary line was not found ($LOG)"
+echo "   $summary"
+env -u PUBLIC_ANALYTICS_COLLECTION PUBLIC_NEON_DATA_API_URL="$DATA_API" npm run build >/dev/null || die "build"
+node scripts/build-pages.mjs --check >/dev/null || die "pages check"
+grep -qF "$DATA_API" public/static/js/config.js || die "config.js lacks the production Data API URL"
+grep -qF '"analyticsCollection":false' public/static/js/config.js || die "config.js does not say analyticsCollection:false"
+[ "$(grep -c 'data-d38-collect hidden>' public/dashboard/index.html)" = 2 ] || die "dashboard D38 panels are not shipped hidden"
+grep -qF "connect-src 'self' https://ep-odd-hill-azmr9yq0.apirest.c-3.ap-southeast-1.aws.neon.tech" public/_headers || die "CSP connect-src is not production"
+grep -q 'cloudflareinsights' public/_headers && die "CSP must not allow the Cloudflare beacon"
+grep -rqE "ep-twilight-voice|wandering-pine|cms-dev\.finance-psu-guide" public && die "development endpoint found in build output"
+grep -rqE "rzp_(test|live)_[A-Za-z0-9]{6}|RAZORPAY_KEY_SECRET|npg_" public && die "secret-looking value in build output"
+for f in sitemap.xml robots.txt favicon.ico favicon.svg; do [ -s "public/$f" ] || die "public/$f missing"; done
+grep -qxF 'https://:project.pages.dev/*' public/_headers && grep -qxF 'https://:version.:project.pages.dev/*' public/_headers \
+  || die "_headers lacks the pages.dev noindex rules"
+grep -v '^#' public/_headers | grep -q 'financepsuguide\.com' && die "_headers rules must not name the custom domain"
+git -C .. status --porcelain | grep -vE ' serverless/public/(static/js/config\.js|_headers)$' | grep -q . && die "build changed files other than config.js/_headers"
+echo "   OK: built for production with collection off; D47 outputs present; only config.js and _headers regenerated"
+
+step "5 current production deployment (rollback target)"
+npx wrangler pages deployment list --project-name finance-psu-guide --environment production 2>/dev/null | sed -n '1,8p' \
+  | tee "$EV/02-production-deployments-before-d47.txt"
+
+CMD="npx wrangler pages deploy public --project-name finance-psu-guide --branch main --commit-hash $SHA --commit-message release-D47-seo-$(date +%Y%m%d) --commit-dirty=true"
+echo "deploy command: $CMD"
+[ "${1:-}" = "--deploy" ] || { echo "dry run: nothing deployed"; exit 0; }
+read -r -p "Type exactly 'DEPLOY D47 ${SHA:0:7} TO PRODUCTION': " ok
+[ "$ok" = "DEPLOY D47 ${SHA:0:7} TO PRODUCTION" ] || die "confirmation did not match; nothing deployed"
+$CMD

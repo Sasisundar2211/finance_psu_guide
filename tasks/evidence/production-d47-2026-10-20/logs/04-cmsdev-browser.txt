@@ -1,0 +1,30 @@
+== viewport 1366x900
+/                                                    {"url":"/","overflow":false,"icons":2,"canon":"https://financepsuguide.com/","h1":1,"brokenImg":0}
+/courses/                                            {"url":"/courses/","overflow":false,"icons":2,"canon":"https://financepsuguide.com/courses/","h1":1,"brokenImg":0}
+/model-question-sets/                                {"url":"/model-question-sets/","overflow":false,"icons":2,"canon":"https://financepsuguide.com/model-question-sets/","h1":1,"brokenImg":0}
+/courses/aai-junior-executive/model-question-sets/   {"url":"/courses/aai-junior-executive/model-question-sets/","overflow":false,"icons":2,"canon":"https://financepsuguide.com/courses/aai-junior-executive/model-question-sets/","h1":1,"brokenImg":0}
+/mock-tests/                                         {"url":"/mock-tests/","overflow":false,"icons":2,"canon":"https://financepsuguide.com/mock-tests/","h1":1,"brokenImg":0}
+/library/                                            {"url":"/library/","overflow":false,"icons":2,"canon":"https://financepsuguide.com/library/","h1":1,"brokenImg":0}
+/blog/                                               {"url":"/blog/","overflow":false,"icons":2,"canon":"https://financepsuguide.com/blog/","h1":1,"brokenImg":0}
+/refund-policy/                                      {"url":"/refund-policy/","overflow":false,"icons":2,"canon":"https://financepsuguide.com/refund-policy/","h1":1,"brokenImg":0}
+/accounts/login/                                     {"url":"/accounts/login/","overflow":false,"icons":2,"canon":"-","h1":1,"brokenImg":0}
+/accounts/signup/                                    {"url":"/accounts/signup/","overflow":false,"icons":2,"canon":"-","h1":1,"brokenImg":0}
+/library/read/                                       {"url":"/library/read/","overflow":false,"icons":2,"canon":"-","h1":1,"brokenImg":0}
+/admin/                                              {"url":"/accounts/login/","overflow":false,"icons":2,"canon":"-","h1":1,"brokenImg":0}
+== viewport 360x780
+/                                                    {"url":"/","overflow":false,"icons":2,"canon":"https://financepsuguide.com/","h1":1,"brokenImg":0}
+/courses/                                            {"url":"/courses/","overflow":false,"icons":2,"canon":"https://financepsuguide.com/courses/","h1":1,"brokenImg":0}
+/model-question-sets/                                {"url":"/model-question-sets/","overflow":false,"icons":2,"canon":"https://financepsuguide.com/model-question-sets/","h1":1,"brokenImg":0}
+/courses/aai-junior-executive/model-question-sets/   {"url":"/courses/aai-junior-executive/model-question-sets/","overflow":false,"icons":2,"canon":"https://financepsuguide.com/courses/aai-junior-executive/model-question-sets/","h1":1,"brokenImg":0}
+/mock-tests/                                         {"url":"/mock-tests/","overflow":false,"icons":2,"canon":"https://financepsuguide.com/mock-tests/","h1":1,"brokenImg":0}
+/library/                                            {"url":"/library/","overflow":false,"icons":2,"canon":"https://financepsuguide.com/library/","h1":1,"brokenImg":0}
+/blog/                                               {"url":"/blog/","overflow":false,"icons":2,"canon":"https://financepsuguide.com/blog/","h1":1,"brokenImg":0}
+/refund-policy/                                      {"url":"/refund-policy/","overflow":false,"icons":2,"canon":"https://financepsuguide.com/refund-policy/","h1":1,"brokenImg":0}
+/accounts/login/                                     {"url":"/accounts/login/","overflow":false,"icons":2,"canon":"-","h1":1,"brokenImg":0}
+/accounts/signup/                                    {"url":"/accounts/signup/","overflow":false,"icons":2,"canon":"-","h1":1,"brokenImg":0}
+/library/read/                                       {"url":"/library/read/","overflow":false,"icons":2,"canon":"-","h1":1,"brokenImg":0}
+/admin/                                              {"url":"/accounts/login/","overflow":false,"icons":2,"canon":"-","h1":1,"brokenImg":0}
+== favicon fetch from the page context
+/favicon.ico 200 image/vnd.microsoft.icon | /favicon.svg 200 image/svg+xml
+== console (errors/CSP) across the run
+      1 [error] Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' violates the following Content Security Policy directive: "script-src 'self' https://cdn.jsdelivr.net". Note that 'script-src-elem' was not explicitly set, so 'script-src' is used as a fallback. The action has been blocked.

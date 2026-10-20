@@ -1,0 +1,68 @@
+== D47-1 sitemap + robots (2026-10-20T07:27:07Z, https://cms-dev.finance-psu-guide.pages.dev)
+PASS GET /sitemap.xml
+PASS sitemap content-type
+PASS sitemap parses (XML) and lists exactly the 10 indexable pages on https://financepsuguide.com
+PASS sitemap URL resolves on https://cms-dev.finance-psu-guide.pages.dev: /
+PASS sitemap URL resolves on https://cms-dev.finance-psu-guide.pages.dev: /courses/
+PASS sitemap URL resolves on https://cms-dev.finance-psu-guide.pages.dev: /model-question-sets/
+PASS sitemap URL resolves on https://cms-dev.finance-psu-guide.pages.dev: /courses/aai-junior-executive/model-question-sets/
+PASS sitemap URL resolves on https://cms-dev.finance-psu-guide.pages.dev: /mock-tests/
+PASS sitemap URL resolves on https://cms-dev.finance-psu-guide.pages.dev: /library/
+PASS sitemap URL resolves on https://cms-dev.finance-psu-guide.pages.dev: /blog/
+PASS sitemap URL resolves on https://cms-dev.finance-psu-guide.pages.dev: /privacy-policy/
+PASS sitemap URL resolves on https://cms-dev.finance-psu-guide.pages.dev: /terms-and-conditions/
+PASS sitemap URL resolves on https://cms-dev.finance-psu-guide.pages.dev: /refund-policy/
+PASS GET /robots.txt
+PASS robots.txt names the sitemap once
+PASS our robots.txt part disallows nothing
+== D47-2/3 canonical + description
+PASS canonical /
+PASS one description /
+PASS canonical /courses/
+PASS one description /courses/
+PASS canonical /model-question-sets/
+PASS one description /model-question-sets/
+PASS canonical /courses/aai-junior-executive/model-question-sets/
+PASS one description /courses/aai-junior-executive/model-question-sets/
+PASS canonical /mock-tests/
+PASS one description /mock-tests/
+PASS canonical /library/
+PASS one description /library/
+PASS canonical /blog/
+PASS one description /blog/
+PASS canonical /privacy-policy/
+PASS one description /privacy-policy/
+PASS canonical /terms-and-conditions/
+PASS one description /terms-and-conditions/
+PASS canonical /refund-policy/
+PASS one description /refund-policy/
+PASS no canonical on /accounts/login/
+PASS no canonical on /dashboard/
+PASS no canonical on /admin/
+PASS no canonical on /library/read/
+== D47-4 favicon
+PASS GET /favicon.ico
+PASS favicon.ico is an ICO
+PASS favicon.svg content-type
+== D47-5 indexing headers
+PASS X-Robots-Tag on /
+PASS X-Robots-Tag on /courses/
+PASS X-Robots-Tag on /model-question-sets/
+PASS X-Robots-Tag on /courses/aai-junior-executive/model-question-sets/
+PASS X-Robots-Tag on /mock-tests/
+PASS X-Robots-Tag on /library/
+PASS X-Robots-Tag on /blog/
+PASS X-Robots-Tag on /privacy-policy/
+PASS X-Robots-Tag on /terms-and-conditions/
+PASS X-Robots-Tag on /refund-policy/
+== unchanged: CSP, analytics, auth, protected PDFs
+PASS CSP identical to https://6f60a51f.finance-psu-guide.pages.dev
+PASS config.js analyticsCollection
+PASS build output carries no analytics beacon
+PASS anonymous /api/admin/students?filter=all
+PASS anonymous /api/admin/analytics?from=2026-10-01&to=2026-10-07
+PASS anonymous /api/admin/catalog
+PASS anonymous /api/auth/token
+PASS unknown asset: 404
+PASS every published entitled PDF refused anonymously (401)
+RESULT: 62 passed, 0 failed

@@ -1,0 +1,9 @@
+
+ RUN  v5.0.2 D:/financepsuguide-d47-deploy/serverless
+
+
+ Test Files  31 passed (31)
+      Tests  949 passed (949)
+   Start at  13:01:12
+   Duration  9.13s (tests 73%, transform 14%, import 11%, worker 2%)
+

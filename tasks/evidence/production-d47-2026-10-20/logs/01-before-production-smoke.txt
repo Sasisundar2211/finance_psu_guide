@@ -1,0 +1,76 @@
+== D47-1 sitemap + robots (2026-10-20T07:17:36Z, https://financepsuguide.com)
+FAIL GET /sitemap.xml (got: 404, want: 200)
+FAIL sitemap content-type (got: text/html, want: application/xml)
+Traceback (most recent call last):
+  File "<string>", line 3, in <module>
+  File "C:\Users\sasis\AppData\Local\Python\pythoncore-3.12-64\Lib\xml\etree\ElementTree.py", line 1335, in XML
+    parser.feed(text)
+xml.etree.ElementTree.ParseError: mismatched tag: line 13, column 2
+FAIL sitemap parses (XML) and lists exactly the 10 indexable pages on https://financepsuguide.com (got: , want: / /courses/ /model-question-sets/ /courses/aai-junior-executive/model-question-sets/ /mock-tests/ /library/ /blog/ /privacy-policy/ /terms-and-conditions/ /refund-policy/)
+PASS sitemap URL resolves on https://financepsuguide.com: /
+PASS sitemap URL resolves on https://financepsuguide.com: /courses/
+PASS sitemap URL resolves on https://financepsuguide.com: /model-question-sets/
+PASS sitemap URL resolves on https://financepsuguide.com: /courses/aai-junior-executive/model-question-sets/
+PASS sitemap URL resolves on https://financepsuguide.com: /mock-tests/
+PASS sitemap URL resolves on https://financepsuguide.com: /library/
+PASS sitemap URL resolves on https://financepsuguide.com: /blog/
+PASS sitemap URL resolves on https://financepsuguide.com: /privacy-policy/
+PASS sitemap URL resolves on https://financepsuguide.com: /terms-and-conditions/
+PASS sitemap URL resolves on https://financepsuguide.com: /refund-policy/
+PASS GET /robots.txt
+FAIL robots.txt names the sitemap once (got: 0, want: 1)
+PASS our robots.txt part disallows nothing
+PASS Cloudflare managed block still prepended (zone rules intact)
+== D47-2/3 canonical + description
+FAIL canonical / (got: , want: <link rel="canonical" href="https://financepsuguide.com/"> )
+PASS one description /
+FAIL canonical /courses/ (got: , want: <link rel="canonical" href="https://financepsuguide.com/courses/"> )
+FAIL one description /courses/ (got: 0, want: 1)
+FAIL canonical /model-question-sets/ (got: , want: <link rel="canonical" href="https://financepsuguide.com/model-question-sets/"> )
+FAIL one description /model-question-sets/ (got: 0, want: 1)
+FAIL canonical /courses/aai-junior-executive/model-question-sets/ (got: , want: <link rel="canonical" href="https://financepsuguide.com/courses/aai-junior-executive/model-question-sets/"> )
+FAIL one description /courses/aai-junior-executive/model-question-sets/ (got: 0, want: 1)
+FAIL canonical /mock-tests/ (got: , want: <link rel="canonical" href="https://financepsuguide.com/mock-tests/"> )
+FAIL one description /mock-tests/ (got: 0, want: 1)
+FAIL canonical /library/ (got: , want: <link rel="canonical" href="https://financepsuguide.com/library/"> )
+FAIL one description /library/ (got: 0, want: 1)
+FAIL canonical /blog/ (got: , want: <link rel="canonical" href="https://financepsuguide.com/blog/"> )
+FAIL one description /blog/ (got: 0, want: 1)
+FAIL canonical /privacy-policy/ (got: , want: <link rel="canonical" href="https://financepsuguide.com/privacy-policy/"> )
+FAIL one description /privacy-policy/ (got: 0, want: 1)
+FAIL canonical /terms-and-conditions/ (got: , want: <link rel="canonical" href="https://financepsuguide.com/terms-and-conditions/"> )
+FAIL one description /terms-and-conditions/ (got: 0, want: 1)
+FAIL canonical /refund-policy/ (got: , want: <link rel="canonical" href="https://financepsuguide.com/refund-policy/"> )
+FAIL one description /refund-policy/ (got: 0, want: 1)
+PASS no canonical on /accounts/login/
+PASS no canonical on /dashboard/
+PASS no canonical on /admin/
+PASS no canonical on /library/read/
+== D47-4 favicon
+FAIL GET /favicon.ico (got: 404, want: 200)
+FAIL favicon.ico is an ICO (got: 3c21444f, want: 00000100)
+FAIL favicon.svg content-type (got: text/html, want: image/svg+xml)
+== D47-5 indexing headers
+PASS X-Robots-Tag on /
+PASS X-Robots-Tag on /courses/
+PASS X-Robots-Tag on /model-question-sets/
+PASS X-Robots-Tag on /courses/aai-junior-executive/model-question-sets/
+PASS X-Robots-Tag on /mock-tests/
+PASS X-Robots-Tag on /library/
+PASS X-Robots-Tag on /blog/
+PASS X-Robots-Tag on /privacy-policy/
+PASS X-Robots-Tag on /terms-and-conditions/
+PASS X-Robots-Tag on /refund-policy/
+FAIL production pages.dev alias: noindex (got: , want: noindex)
+PASS /admin/ keeps noindex, nofollow
+== unchanged: CSP, analytics, auth, protected PDFs
+PASS CSP identical to https://137d252e.finance-psu-guide.pages.dev
+PASS config.js analyticsCollection
+PASS build output carries no analytics beacon
+PASS anonymous /api/admin/students?filter=all
+PASS anonymous /api/admin/analytics?from=2026-10-01&to=2026-10-07
+PASS anonymous /api/admin/catalog
+PASS anonymous /api/auth/token
+PASS unknown asset: 404
+PASS every published entitled PDF refused anonymously (401)
+RESULT: 38 passed, 27 failed
