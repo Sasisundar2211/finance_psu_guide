@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- D47-1: public, indexable pages only (no accounts, dashboard, my, admin, reader, practice, attempt or ?id= detail pages). -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://financepsuguide.com/</loc></url>
+  <url><loc>https://financepsuguide.com/courses/</loc></url>
+  <url><loc>https://financepsuguide.com/model-question-sets/</loc></url>
+  <url><loc>https://financepsuguide.com/courses/aai-junior-executive/model-question-sets/</loc></url>
+  <url><loc>https://financepsuguide.com/mock-tests/</loc></url>
+  <url><loc>https://financepsuguide.com/library/</loc></url>
+  <url><loc>https://financepsuguide.com/blog/</loc></url>
+  <url><loc>https://financepsuguide.com/privacy-policy/</loc></url>
+  <url><loc>https://financepsuguide.com/terms-and-conditions/</loc></url>
+  <url><loc>https://financepsuguide.com/refund-policy/</loc></url>
+</urlset>

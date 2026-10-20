@@ -87,3 +87,27 @@ describe("CSP (S6: WebAssembly stays blocked)", () => {
     expect(csp).not.toMatch(/unsafe-eval/);
   });
 });
+
+describe("indexing (D47-5: only https://financepsuguide.com is indexable)", () => {
+  // Cloudflare Pages: a host placeholder matches one DNS label (the period is its delimiter).
+  const hostMatches = (pattern, host) =>
+    new RegExp(`^${pattern.replace(/^https:\/\//, "").replace(/\/\*$/, "").replace(/\./g, "\\.").replace(/:[a-z]+/g, "[^.]+")}$`).test(host);
+  const noindexRules = () => rules(headers).filter((r) => r.lines.some((l) => /^X-Robots-Tag: noindex/i.test(l)));
+
+  it("noindex for the production pages.dev alias, branch aliases (cms-dev) and per-deployment hosts", () => {
+    const hosts = noindexRules().filter((r) => r.path.startsWith("https://")).map((r) => r.path);
+    expect(hosts).toEqual(["https://:project.pages.dev/*", "https://:version.:project.pages.dev/*"]);
+    for (const h of ["finance-psu-guide.pages.dev", "cms-dev.finance-psu-guide.pages.dev", "137d252e.finance-psu-guide.pages.dev"]) {
+      expect(hosts.some((p) => hostMatches(p, h)), h).toBe(true);
+    }
+  });
+
+  it("no noindex rule can match the custom domain or its www host", () => {
+    for (const r of noindexRules()) {
+      for (const h of ["financepsuguide.com", "www.financepsuguide.com"]) {
+        expect(r.path.startsWith("https://") ? hostMatches(r.path, h) : false, `${r.path} vs ${h}`).toBe(false);
+      }
+      if (!r.path.startsWith("https://")) expect(r.path).toBe("/admin/*");   // the only path-wide noindex
+    }
+  });
+});

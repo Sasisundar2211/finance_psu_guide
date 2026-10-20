@@ -207,7 +207,8 @@ describe("Model Question Sets pages (D42/D43): clean, image-free browsing", () =
     for (const p of ["index.html", "courses/index.html", "library/index.html", "privacy-policy/index.html",
       "courses/aai-junior-executive/model-question-sets/index.html", "model-question-sets/index.html"]) {
       expect(read(p), p).not.toMatch(/Model Set Questions/);
-      const header = read(p).slice(0, read(p).indexOf("<!-- /psu:header -->"));
+      // the stamped site header (nav) only; <head> may name the page's own canonical URL (D47)
+      const header = read(p).slice(read(p).indexOf("<!-- psu:header -->"), read(p).indexOf("<!-- /psu:header -->"));
       expect(header, p).not.toContain(href);
       expect(header, p).not.toContain('href="/model-question-sets/"');
     }
