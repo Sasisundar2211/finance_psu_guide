@@ -83,3 +83,21 @@ payment → unpaid / expired students still refused (needs test-student sessions
 temporary grant + revoke, only with owner approval) → publish Topics 29 and 30 individually in the CMS (no restructure
 script, no re-upload) → 28/28 published and entitlement-protected → D45 numeric order 1…30 intact. D46 is not
 production-complete until this authenticated acceptance passes.
+
+## 6. Refresh 2026-10-20 (the 2026-10-17 backup expired; 0020 still NOT applied)
+
+Re-run with the unchanged tooling and release worktree (`23b661c`, clean). Logs: `logs-2026-10-20/`.
+
+| Check | Result | Log |
+|---|---|---|
+| Production ledger (read-only, 2026-10-18 and 2026-10-20) | applied 18; pending 1: `0020_owner_full_access.sql` (sha256 9bd3fc58abc2) | 04 |
+| Fresh backup: read-only dump (46 tables, 478 TOC entries), AES-256 encrypt, wrong passphrase refused, decrypt round trip | PASS (enc sha256 `6941bc85e074…`) | 04 |
+| Restore into a new disposable PostgreSQL 18 | 46/46 tables: row counts and content digests identical | 04 |
+| Forward 0020 on the restored copy (real `neon_prod.py`) | ledger 19/19 by digest; data identical except ledger +1; exactly the 5 intended function bodies changed; ACL/security/search_path identical; owner 0/26 → 26/26 readable, 0 drafts; 8 non-owner users + anonymous identical | 04 |
+| Rollback on the copy, then re-apply | 193 function definitions and 46 table digests = pre-0020; re-apply 19/19, definitions = first apply | 04 |
+| Function drift, production vs repository 0001…0019 (READ ONLY) | 191 compared, 0 drift; the 5 targets present and identical | 03 |
+| Tooling tests (fake production) + `test_neon_prod.py` (22) | all PASS | 02 |
+
+New manifest: `E:/DevData/finance-psu-backups/production/production-[project]-20261020T123609-pre-0020.manifest.json`
+(created 2026-10-20 12:37 IST; **valid until about 18:36 IST on 2026-10-20** — after that, rerun `tooling/01_backup_0020.sh`).
+The §3 command is unchanged except for this manifest path. 0020 remains a separate release from D47 (application-only).

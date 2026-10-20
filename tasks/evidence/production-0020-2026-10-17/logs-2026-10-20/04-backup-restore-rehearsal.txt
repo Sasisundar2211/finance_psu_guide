@@ -1,0 +1,31 @@
+2026-10-20T07:06:04Z
+[12:36:05] 1 guard: release worktree at RELEASE_SHA; neon_prod identify (production target only)
+   target: project [project] endpoint [redacted] branch production (default)
+[12:36:09] 2 dump (read-only session, custom format, no owner, no acl)
+pg_dump (PostgreSQL) 18.6
+   dump bytes: 402913; TOC entries: 478; tables: 46
+   source rows per table: app_private.auth_device_epoch=0 app_private.auth_email_budget=4 app_private.auth_throttle=2 app_private.auth_throttle_shard=16 app_private.superseded_nonces=64 cms.analytics_active_users=0 cms.analytics_budget=0 cms.analytics_daily=0 cms.analytics_sessions=0 cms.announcements=0 cms.asset_objects=28 cms.assets=28 cms.audit=152 cms.blog_posts=0 cms.chapters=31 cms.course_assets=0 cms.course_mocks=0 cms.course_subjects=1 cms.courses=1 cms.entitlements=0 cms.feedback=0 cms.images=1 cms.mock_attempts=0 cms.mock_entitlements=0 cms.mock_price_plans=0 cms.mock_questions=0 cms.mock_tests=0 cms.orders=0 cms.owners=1 cms.paper_metadata=0 cms.payment_anomalies=0 cms.practice_questions=0 cms.price_plans=0 cms.reviews=0 cms.subjects=1 neon_auth.account=9 neon_auth.invitation=0 neon_auth.jwks=1 neon_auth.member=0 neon_auth.organization=0 neon_auth.project_config=1 neon_auth.session=4 neon_auth.user=9 neon_auth.verification=1 psu_meta.applied_migrations=18 public.profiles=5 
+[12:37:19] 3 encrypt, wrong passphrase refused, decrypt round-trip, remove plaintext
+   wrong passphrase: refused
+   decrypted sha256 matches the dump; encrypted sha256 6941bc85e074…
+[12:37:20] 4 restore into a NEW disposable PostgreSQL 18 (psu-prod-rehearsal-1792479965, 127.0.0.1:55434)
+   restored; excluded TOC entries: 2
+[12:37:27] 5 verify the restored copy
+   46 tables: row counts and content digests identical
+[12:37:27] 6 rehearsal on the COPY only: the REAL release neon_prod.py applies 0020 (rehearse_0020.py)
+   copy: users=9 owners=1 visible assets=26 unpublished assets=2 published mocks=0 published courses=1 tables=46 functions=193
+   pre-0020 owner: reads 0/26 visible assets, 0/0 published mocks
+   0020 (tool): plan applied 18 / pending 1; applied; ledger 19/19 by digest; re-plan pending 0
+   data: 46 tables, row counts and content digests identical except the ledger (+1)
+   functions: 193 compared; exactly the 5 intended bodies changed; SECURITY mode, volatility, search_path (pinned) and ACL identical; predicates INVOKER, my_courses/mock_test_detail DEFINER
+   access: 8 non-owner users identical before/after (0 with readable assets); anonymous identical (0 public); owner now 26/26 visible, 0 unpublished, 0/0 mocks
+   session path (owner): my_courses 1/1 published courses, ownerAccess, no dates, 26 assets listed; readable 26/26; asset keys 26/26; mock_test_detail owner on 0 mocks; stale nonce PSU01
+   session path (students): 1 non-owner users' my_courses = exactly their active grants, no ownerAccess rows
+   rollback: down.sql + ledger row removed -> all 193 function definitions (text, security, config, ACL) = pre-0020; all 46 table digests = pre-0020 (no entitlement/order/data change); access = pre-0020
+   re-apply with the real tool: plan pending exactly 0020 -> ledger 19/19; definitions = first apply
+REHEARSAL PASS
+[12:37:29] 7 manifest (restore verified by steps 4–5, copy rehearsal passed in step 6)
+   manifest: E:/DevData/finance-psu-backups/production/production-[project]-20261020T123609-pre-0020.manifest.json
+   backup:   E:/DevData/finance-psu-backups/production/production-[project]-20261020T123609-pre-0020.dump.enc
+   restore verified: yes; copy migration rehearsal: PASS
+EXIT=0
