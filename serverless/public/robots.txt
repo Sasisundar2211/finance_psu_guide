@@ -1,0 +1,3 @@
+# D47-1: on financepsuguide.com Cloudflare's managed robots.txt is prepended to this file (its rules stay the
+# zone owner's); this file only adds the sitemap location.
+Sitemap: https://financepsuguide.com/sitemap.xml

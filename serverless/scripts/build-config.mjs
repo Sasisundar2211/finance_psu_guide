@@ -66,6 +66,15 @@ writeFileSync(
   Cache-Control: private, no-store
   X-Robots-Tag: noindex, nofollow
 
+# D47-5: the Pages deployment hosts (production alias, branch aliases such as cms-dev, per-deployment URLs) are never
+# indexed; https://financepsuguide.com is the only canonical host. A host placeholder matches one DNS label, so these
+# rules cannot match the custom domain.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
+
 # Checkout pages (P3): the site CSP is detached and replaced by one that also allows Razorpay
 # Checkout's script and frames. Every other page keeps the strict policy above.
 /courses/detail/*

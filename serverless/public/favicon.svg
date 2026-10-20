@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- D47-4: the site's existing brand mark (.brand-mark in static/css/site.css): navy tile, gold "FP", gold bottom edge. -->
+  <clipPath id="tile"><rect width="64" height="64" rx="16"/></clipPath>
+  <g clip-path="url(#tile)">
+    <rect width="64" height="64" fill="#0b1f3a"/>
+    <rect y="58" width="64" height="6" fill="#f2b01e"/>
+  </g>
+  <text x="32" y="42" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="30" font-weight="800" letter-spacing="0.6" fill="#f2b01e">FP</text>
+</svg>
