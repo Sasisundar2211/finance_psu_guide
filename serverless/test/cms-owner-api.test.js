@@ -460,6 +460,16 @@ describe("public reads (D22.1): course catalogue, thumbnails, Public PDFs", () =
     expect(res.headers.get("cache-control")).toBe("public, max-age=30, s-maxage=60");
   });
 
+  // 2026-10-23 hosted CRUD run: a published Public previous paper opened signed-out but never appeared in the
+  // library, because the Worker's second-line filter predated the Public access rule (D25.2 item 3).
+  it("GET /api/catalog lists published items of every launch access rule (Public, Signed-in, Entitled), never others", async () => {
+    const row = (id, accessPolicy) => ({ id, title: id, kind: "PAPER_PDF", accessPolicy, paper: { company: "X" } });
+    const t = setup({ results: { cms_published_catalog: [row("pub", "public"), row("free", "authenticated-free"),
+                                                          row("ent", "entitled"), row("priv", "private-preview")] } });
+    const res = await t.send("/api/catalog", { nonce: null, cookie: null });
+    expect((await res.json()).map((a) => [a.id, a.accessPolicy])).toEqual([["pub", "public"], ["free", "authenticated-free"], ["ent", "entitled"]]);
+  });
+
   it("a catalogue failure is not cached and says nothing about the database", async () => {
     const cache = memoryCache();
     const t = setup({ cache, results: { cms_public_catalog: dbErr("XX000", "postgres://secret") } });

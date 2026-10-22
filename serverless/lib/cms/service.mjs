@@ -123,7 +123,8 @@ export function createCmsService({ identity, db, r2, randomUUID = () => crypto.r
     async publishedCatalog() {
       const rows = await db.listPublished();
       // Second line of defence if adapter accidentally returns a draft or uncleared item.
-      return rows.filter(a => a.state === 'published' && a.rightsStatus === 'cleared' && a.editorialApproved === true && ['authenticated-free','entitled'].includes(a.accessPolicy))
+      // LAUNCH_POLICIES (Public, Signed-in, Entitled): a Public item was dropped here before 2026-10-23.
+      return rows.filter(a => a.state === 'published' && a.rightsStatus === 'cleared' && a.editorialApproved === true && LAUNCH_POLICIES.includes(a.accessPolicy))
         .map(safePublicAsset);
     },
     async previewPdf(request, assetId) {
