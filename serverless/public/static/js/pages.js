@@ -593,7 +593,8 @@
     }
     renderLibrary(root, assets, await readableIds(), outline);
     // The sections are drawn after load, so the browser could not scroll to a #section link by itself.
-    const target = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+    const hash = window.location.hash || "";
+    const target = hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
     if (target) target.scrollIntoView();
   };
 

@@ -53,3 +53,9 @@
 - **What happened:** 95f6a01 added `rzp.on("payment.failed", …)`. vitest stayed 812/812, but the checkout browser suite stubs `window.Razorpay` with only `open()`, so the page threw before opening checkout (check 3 of 37). The real SDK has `.on()`; only the full browser gate caught it.
 - **Rule:** when page code starts using a new method of a third-party object, extend every stub of that object in the same commit (same rule as 2026-09-29: fakes model the real API surface).
 - **Rule:** a new Worker route the page calls needs a matching ui-mock route that mirrors the Worker's status codes (422 for malformed input), or the browser suite never exercises it.
+
+## 2026-10-22 — vitest "green" can still exit 1
+- Pattern: filtering vitest output for `Tests ` hid 9 unhandled rejections (`Errors  9 errors`); the deploy gate caught it.
+- Rule: judge a test run by its EXIT CODE and the `Errors` line, never by the pass count alone.
+- Rule: page scripts read the URL via `window.location.*` (the test shims provide `window.location`, not a bare `location`).
+- Rule: on Windows, Python `write_text` writes CRLF; patch files with `write_bytes`/`newline=""` or the Edit tool, then `file` check.
