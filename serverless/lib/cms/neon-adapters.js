@@ -311,5 +311,8 @@ export function createR2Adapter(env) {
 /** Neon Auth's own validation of the caller's session cookie (as /api/session/claim). */
 export async function neonAuthSession(request, env) {
   const res = await forwardToNeonAuth(request, env, "get-session", { method: "GET", body: undefined });
+  // Unavailable (5xx / rate limited) is not "signed out": throwing gives the caller its 503, so a brief Neon Auth
+  // hiccup never makes the browser drop a live session (2026-10-23 hosted CMS run).
+  if (res.status >= 500 || res.status === 429) throw new Error(`Neon Auth unavailable (${res.status})`);
   return res.ok ? res.json() : null;
 }

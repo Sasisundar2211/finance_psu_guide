@@ -280,3 +280,27 @@ describe("route scoping", () => {
     }
   });
 });
+
+// 2026-10-23 hosted run: the owner was sent to "session ended" with a live cookie and nonce. The default session
+// lookup turned ANY non-2xx Neon Auth answer into "no session" (401 → the browser drops its nonce and logs out),
+// while auth-proxy.js documents that an unavailable Neon Auth must give the CMS a 503. Upstream 5xx / 429 = unavailable.
+describe("default Neon Auth session lookup (neonAuthSession)", () => {
+  const ORIGIN = "https://cms-dev.finance-psu-guide.pages.dev";
+  const env = { NEON_AUTH_BASE_URL: "https://ep-x.neonauth.example.neon.tech/neondb/auth" };
+  const ask = (upstream) => {
+    vi.stubGlobal("fetch", vi.fn(async () => upstream));
+    const headers = new Headers({ cookie: "__Secure-neon-auth.session_token=tok.sig", "x-psu-session": "33333333-3333-4333-8333-333333333333" });
+    return handleCms(new Request(`${ORIGIN}/api/admin/catalog`, { headers }), env, { sql: vi.fn(async () => [{ r: null }]) });
+  };
+  it.each([502, 503, 500, 429])("Neon Auth answering %i → 503 (try again), never a logout", async (status) => {
+    const res = await ask(new Response("upstream", { status }));
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toBe("AUTH_UNAVAILABLE");
+    vi.unstubAllGlobals();
+  });
+  it("Neon Auth saying there is no session (200 null) is still 401", async () => {
+    const res = await ask(new Response("null", { status: 200, headers: { "content-type": "application/json" } }));
+    expect(res.status).toBe(401);
+    vi.unstubAllGlobals();
+  });
+});
