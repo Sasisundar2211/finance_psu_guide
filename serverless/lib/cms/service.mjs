@@ -1,6 +1,7 @@
 import {
   CmsError, LAUNCH_POLICIES, accessInput, assertImage, assertPdf, assetInput, assertPublishable, chapterInput, checkName,
-  clearanceInput, courseEdit, courseInput, courseStatus, flag, nodeEdit, planInput, reorderInput, resourceEdit, resourceInput,
+  clearanceInput, courseEdit, courseInput, courseStatus, flag, homepageEdit, homepageImageInput, nodeEdit, planInput,
+  reorderInput, resourceEdit, resourceInput,
   rightsInput, safePublicAsset, sha256Hex, studentListInput, studentQuery, uuid, version,
 } from './validation.mjs';
 import { learnMethods } from './learn-service.mjs';
@@ -358,7 +359,39 @@ export function createCmsService({ identity, db, r2, randomUUID = () => crypto.r
       return db.revokeAccess(sid, a);
     },
 
+    // ---- 0021 homepage hero + module cards (D48): Read / Update / restore default; the five slots are fixed.
+    async homepageList(request) {
+      await owner(request);
+      return db.homepageList();
+    },
+    async updateHomepage(request, slot, raw) {
+      await owner(request);
+      const e = homepageEdit(slot, raw);
+      return db.updateHomepage(slot, e.version, e.fields);
+    },
+    /** Same path as a course thumbnail: bytes checked, stored under a new server key, recorded; removed if refused. */
+    async setHomepageImage(request, slot, raw, file) {
+      await owner(request);
+      const meta = homepageImageInput(slot, raw);
+      const { contentType, ext } = await assertImage(file);
+      const imageId = randomUUID();
+      const storageKey = r2.imageKey(imageId, ext);
+      await r2.put(storageKey, file, { httpMetadata: { contentType } });
+      try {
+        return await db.setHomepageImage(slot, meta.version, { imageId, storageKey, contentType, byteSize: file.size, imageAlt: meta.imageAlt });
+      } catch (err) {
+        try { await r2.delete(storageKey); } catch { /* reconciled by the storage report */ }
+        throw err;
+      }
+    },
+
     // ---- public (no session; D22.1)
+    /** The homepage's dynamic parts in one read: announcements (D36) and the owner's homepage changes (D48). */
+    async publicHome() {
+      const [announcements, homepage] = await Promise.all([db.publicAnnouncements(), db.publicHomepage()]);
+      const isObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+      return { announcements: Array.isArray(announcements) ? announcements : [], homepage: isObj(homepage) ? homepage : {} };
+    },
     async publicCourses() {
       const out = await db.publicCatalog();
       return { courses: Array.isArray(out?.courses) ? out.courses : [] };

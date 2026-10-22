@@ -130,6 +130,34 @@ export function fileProblem(file, kind) {
 }
 
 // ---------------------------------------------------------------------------
+// Model Question Sets examination folders (D42-4, F2): the CMS writes the exact titles the public pages read.
+// A folder is a subject "Model Question Sets — <Exam>" (the AAI folder is plain "Model Question Sets"); its
+// chapters are "Topic N — Title".
+// ---------------------------------------------------------------------------
+const MQS = 'Model Question Sets';
+const FOLDER_RE = /^Model Question Sets\s+[—–-]\s+(.+)$/;
+
+export function examFolderTitle(exam) {
+  const name = trimmed(exam);
+  const title = `${MQS} — ${name}`;
+  return name && title.length <= 140 ? title : null;
+}
+
+export function examFolderName(subjectTitle) {
+  if (subjectTitle === MQS) return 'AAI Junior Executive';
+  const m = FOLDER_RE.exec(subjectTitle || '');
+  return m ? m[1].trim() : null;
+}
+
+export function topicTitle(number, title) {
+  const n = trimmed(String(number ?? ''));
+  const t = trimmed(title);
+  if (!/^[1-9]\d{0,2}$/.test(n) || !t) return null;
+  const out = `Topic ${n} — ${t}`;
+  return out.length <= 140 ? out : null;
+}
+
+// ---------------------------------------------------------------------------
 // Form validation: { field: message } for the owner, shown next to each field. Empty = valid.
 // ---------------------------------------------------------------------------
 const need = (errors, field, ok, message) => { if (!ok) errors[field] = message; };
@@ -309,6 +337,47 @@ export function announcementPayload(v) {
   return { errors: e, payload: { title, kind: v.kind, shortMessage: message, linkUrl: link, priority, startsAt, expiresAt } };
 }
 
+// Homepage hero image and module cards (D48, migration 0021). These are the SHIPPED values in public/index.html
+// (test/admin-model.test.js keeps them in step); an empty field restores them. Links are fixed per card.
+export const HOMEPAGE_SLOTS = Object.freeze([
+  { slot: 'hero', label: 'Banner (top of the homepage)', image: '/static/img/site/homepage-banner-1536.jpg',
+    size: '2048 × 768 pixels (wide banner)' },
+  { slot: 'previous-papers', label: 'Previous Papers card', title: '130+ Previous Papers',
+    subtitle: 'Past PSU finance exam papers, organised by PSU. Upcoming collection.', availability: 'coming-soon',
+    image: '/static/img/site/previous-papers-960.jpg', link: '/library/#previous-papers', size: '1672 × 941 pixels' },
+  { slot: 'study-material', label: 'Study Material card', title: 'Study Material',
+    subtitle: 'Topic-wise notes, summaries and mind maps for every subject.', availability: 'coming-soon',
+    image: '/static/img/site/study-bundle-960.jpg', link: '/library/', size: '1672 × 941 pixels' },
+  { slot: 'model-question-sets', label: 'Model Question Sets card', title: 'Model Question Sets',
+    subtitle: 'Exam-wise model question sets, starting with AAI Junior Executive.', availability: 'available',
+    image: '/static/img/site/model-question-sets-960.jpg', link: '/model-question-sets/', size: '1672 × 941 pixels' },
+  { slot: 'mock-tests', label: 'Mock Tests card', title: 'Mock Tests',
+    subtitle: 'Timed mock tests in the real exam pattern.', availability: 'coming-soon',
+    image: '/static/img/site/mock-tests-960.jpg', link: '/mock-tests/', size: '1672 × 941 pixels' },
+]);
+export const AVAILABILITY = Object.freeze({ 'coming-soon': 'Coming Soon (not a link)', available: 'Available (opens the module)' });
+
+/** Card text + status. '' = the shipped wording / status (sent as null). */
+export function homepagePayload(v) {
+  const e = {};
+  const title = trimmed(v.title);
+  const subtitle = trimmed(v.subtitle);
+  need(e, 'title', title.length <= 60, 'Title: up to 60 characters (leave empty for the original).');
+  need(e, 'subtitle', subtitle.length <= 200, 'Short text: up to 200 characters (leave empty for the original).');
+  need(e, 'availability', v.availability === '' || Object.hasOwn(AVAILABILITY, v.availability), 'Choose a status.');
+  return { errors: e, payload: { title: title || null, subtitle: subtitle || null, availability: v.availability || null } };
+}
+
+/** Image replacement: a JPEG/PNG/WebP of at most 2 MB and its description for screen readers. */
+export function homepageImagePayload(v, file) {
+  const e = {};
+  const imageAlt = trimmed(v.imageAlt);
+  const problem = fileProblem(file, 'image');
+  need(e, 'file', !problem, problem);
+  need(e, 'imageAlt', imageAlt.length >= 1 && imageAlt.length <= 250, 'Describe the image in a sentence (up to 250 characters).');
+  return { errors: e, imageAlt };
+}
+
 /** Blog post (REQ-WEB-05): plain text body (rendered escaped), slug from the title if blank. */
 export function blogPayload(v) {
   const slug = (trimmed(v.slug) || trimmed(v.title)).toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '')
@@ -446,6 +515,10 @@ export function createApi(fetchFn) {
     updateAnnouncement: (p, b) => call('PATCH', `/api/admin/announcements/${id(p)}`, b),
     setAnnouncementStatus: (p, version, status) => call('POST', `/api/admin/announcements/${id(p)}/status`, { version, status }),
     deleteAnnouncement: (p, version) => call('DELETE', `/api/admin/announcements/${id(p)}?version=${id(version)}`),
+    // D48 (0021): homepage hero image + module cards
+    homepageList: () => call('GET', '/api/admin/homepage'),
+    updateHomepage: (slot, b) => call('PATCH', `/api/admin/homepage/${id(slot)}`, b),
+    setHomepageImage: (slot, version, imageAlt, file) => upload(`/api/admin/homepage/${id(slot)}/image`, { version, imageAlt }, file),
     // owner analytics + moderation (REQ-ANALYTICS-01, D38; migration 0017)
     analytics: (from, to) => call('GET', `/api/admin/analytics?from=${id(from)}&to=${id(to)}`),
     setReviewStatus: (p, version, status) => call('POST', `/api/admin/reviews/${id(p)}/status`, { version, status }),

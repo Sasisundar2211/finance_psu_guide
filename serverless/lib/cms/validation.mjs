@@ -322,6 +322,54 @@ export function accessInput(raw, now = Date.now()) {
   return { action: raw.action, courseId: uuid(raw.courseId, 'courseId'), expiresAt, reason };
 }
 
+// ---------------------------------------------------------------------------
+// 0021 homepage hero + module cards (D48). The database re-checks every rule.
+// ---------------------------------------------------------------------------
+export const HOMEPAGE_SLOTS = Object.freeze(['hero', 'previous-papers', 'study-material', 'model-question-sets', 'mock-tests']);
+const HOMEPAGE_FIELDS = ['version', 'title', 'subtitle', 'availability', 'imageAlt', 'image'];
+
+function imageAlt(value) {
+  const alt = typeof value === 'string' ? value.trim() : '';
+  if (alt.length < 1 || alt.length > 250) throw bad('Describe the image for screen readers (1–250 characters)');
+  return alt;
+}
+
+/** Text / availability edit or restore-default ({image: null}); a field sent as null or '' = the built-in default. */
+export function homepageEdit(slot, raw) {
+  if (!HOMEPAGE_SLOTS.includes(slot)) throw new CmsError('NOT_FOUND', 404, 'Not found');
+  if (!isObject(raw) || Object.keys(raw).some((k) => !HOMEPAGE_FIELDS.includes(k))) throw bad('Invalid homepage change');
+  const fields = {};
+  const text = (k, limit, label) => {
+    if (!(k in raw)) return;
+    const v = raw[k] === null ? '' : raw[k];
+    if (typeof v !== 'string' || v.trim().length > limit) throw bad(`${label} must be at most ${limit} characters`);
+    fields[k] = v.trim() || null;
+  };
+  text('title', 60, 'The title');
+  text('subtitle', 200, 'The short text');
+  if ('availability' in raw) {
+    if (raw.availability !== null && !['coming-soon', 'available'].includes(raw.availability)) throw bad('Choose Coming Soon or Available');
+    fields.availability = raw.availability;
+  }
+  if ('imageAlt' in raw) fields.imageAlt = imageAlt(raw.imageAlt);
+  if ('image' in raw) {
+    if (raw.image !== null) throw bad('Upload a new image, or restore the default artwork');
+    fields.image = null;
+  }
+  if (slot === 'hero' && ['title', 'subtitle', 'availability'].some((k) => k in fields)) {
+    throw bad('The banner takes an image only; its text is part of the artwork');
+  }
+  if (!Object.keys(fields).length) throw bad('Nothing to change');
+  return { version: version(raw.version), fields };
+}
+
+/** Metadata of a homepage image upload: the slot's version and the new image's description. */
+export function homepageImageInput(slot, raw) {
+  if (!HOMEPAGE_SLOTS.includes(slot)) throw new CmsError('NOT_FOUND', 404, 'Not found');
+  if (!isObject(raw)) throw bad('Invalid metadata');
+  return { version: version(raw.version), imageAlt: imageAlt(raw.imageAlt) };
+}
+
 /** JPEG, PNG or WebP by content signature (never by name or declared type); at most 2 MB. */
 export async function assertImage(file) {
   if (!file || typeof file !== 'object' || typeof file.slice !== 'function') throw new CmsError('INVALID_IMAGE', 422, 'Image attachment required');

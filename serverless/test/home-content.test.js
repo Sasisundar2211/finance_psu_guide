@@ -1,0 +1,178 @@
+// D48: public/static/js/home-content.js applied to the REAL homepage markup (public/index.html hero + module grid).
+// A tiny parser + DOM shim (no jsdom in this project) is enough for the few selectors the script uses.
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { describe, expect, it } from "vitest";
+
+const src = readFileSync(new URL("../public/static/js/home-content.js", import.meta.url), "utf8");
+const page = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const ID = "77777777-7777-4777-8777-777777777777";
+const VOID = new Set(["img", "source", "br", "meta", "link", "input", "hr"]);
+
+class Node {
+  constructor(tag) { this.tagName = tag.toUpperCase(); this.attrs = new Map(); this.childNodes = []; this.parent = null; }
+  get className() { return this.attrs.get("class") || ""; }
+  set className(v) { this.attrs.set("class", v); }
+  get textContent() { return this.childNodes.map((c) => (typeof c === "string" ? c : c.textContent)).join(""); }
+  set textContent(v) { this.replaceChildren(String(v)); }
+  getAttribute(k) { return this.attrs.has(k) ? this.attrs.get(k) : null; }
+  setAttribute(k, v) { this.attrs.set(k, String(v)); }
+  removeAttribute(k) { this.attrs.delete(k); }
+  hasAttribute(k) { return this.attrs.has(k); }
+  append(...nodes) {
+    for (const n of nodes) {
+      if (n instanceof Node) { n.remove(); n.parent = this; }
+      this.childNodes.push(n);
+    }
+  }
+  replaceChildren(...nodes) { for (const c of this.childNodes) if (c instanceof Node) c.parent = null; this.childNodes = []; this.append(...nodes); }
+  remove() {
+    if (!this.parent) return;
+    this.parent.childNodes = this.parent.childNodes.filter((c) => c !== this);
+    this.parent = null;
+  }
+  replaceWith(other) {
+    const p = this.parent;
+    other.remove();
+    p.childNodes[p.childNodes.indexOf(this)] = other;
+    other.parent = p;
+    this.parent = null;
+  }
+  *all() { for (const c of this.childNodes) if (c instanceof Node) { yield c; yield* c.all(); } }
+  matches(simple) {
+    const tag = /^[a-z]+/.exec(simple)?.[0];
+    if (tag && this.tagName !== tag.toUpperCase()) return false;
+    for (const [, cls] of simple.matchAll(/\.([\w-]+)/g)) if (!this.className.split(/\s+/).includes(cls)) return false;
+    for (const [, k, v] of simple.matchAll(/\[([\w-]+)="([^"]*)"\]/g)) if (this.getAttribute(k) !== v) return false;
+    return true;
+  }
+  querySelectorAll(selector) {
+    const parts = selector.trim().split(/\s+/);
+    const hits = [];
+    for (const n of this.all()) {
+      if (!n.matches(parts.at(-1))) continue;
+      let i = parts.length - 2;
+      for (let a = n.parent; a && i >= 0; a = a.parent) if (a.matches(parts[i])) i -= 1;
+      if (i < 0) hits.push(n);
+    }
+    return hits;
+  }
+  querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
+}
+
+function parse(html) {
+  const root = new Node("root");
+  const stack = [root];
+  for (const [, close, tag, attrs, txt] of html.matchAll(/<(\/?)([a-zA-Z0-9]+)([^>]*)>|([^<]+)/g)) {
+    if (txt !== undefined) { if (txt.trim()) stack.at(-1).append(txt.replace(/&rarr;/g, "→").replace(/&amp;/g, "&")); continue; }
+    if (close) { stack.pop(); continue; }
+    const n = new Node(tag);
+    for (const [, k, v] of attrs.matchAll(/([a-zA-Z_:][\w:.-]*)(?:="([^"]*)")?/g)) n.attrs.set(k, v ?? "");
+    stack.at(-1).append(n);
+    if (!VOID.has(tag.toLowerCase())) stack.push(n);
+  }
+  return root;
+}
+
+function homepage() {
+  const hero = page.slice(page.indexOf('<section class="home-hero"'), page.indexOf("</section>") + 10);
+  const grid = page.slice(page.indexOf('<ul class="promo-grid'), page.indexOf("</ul>", page.indexOf('<ul class="promo-grid')) + 5);
+  const doc = parse(hero + grid);
+  doc.createElement = (tag) => new Node(tag);
+  return doc;
+}
+
+function run(overrides, { image } = {}) {
+  const doc = homepage();
+  const window = {};
+  vm.runInNewContext(src, { window, Image: image, Object, Array, String });
+  window.PSUHomeContent.apply(doc, overrides);
+  return doc;
+}
+
+const card = (doc, slot) => doc.querySelector(`.promo-card [data-module="${slot}"]`);
+const snapshot = (doc) => JSON.stringify([...doc.all()].map((n) => [n.tagName, [...n.attrs], n.childNodes.filter((c) => typeof c === "string")]));
+
+describe("homepage owner changes (D48)", () => {
+  it("nothing changed (empty, null, array or junk) → the shipped markup exactly", () => {
+    const shipped = snapshot(homepage());
+    for (const o of [{}, null, [], "x", { hero: "x", "mock-tests": [] }, { footer: { title: "x" } }]) {
+      expect(snapshot(run(o)), JSON.stringify(o)).toBe(shipped);
+    }
+  });
+
+  it("Coming Soon → Available: a link to the fixed target, Available badge, CTA; same artwork node kept", () => {
+    const before = homepage();
+    const pic = card(before, "previous-papers").querySelector("picture");
+    expect(pic).not.toBeNull();
+    const doc = run({ "previous-papers": { availability: "available" } });
+    const c = card(doc, "previous-papers");
+    expect([c.tagName, c.getAttribute("href"), c.className]).toEqual(["A", "/library/#previous-papers", "promo-link"]);
+    expect(c.querySelector(".promo-badge").className).toBe("badge promo-badge promo-badge-live");
+    expect(c.querySelector(".promo-badge").textContent).toBe("Available");
+    expect(c.querySelector(".promo-cta").textContent).toBe("Explore 130+ Previous Papers →");
+    expect(c.querySelector(".promo-cta span").getAttribute("aria-hidden")).toBe("true");
+    expect(c.querySelector("picture img").getAttribute("src")).toBe("/static/img/site/previous-papers-960.jpg");
+    expect(doc.querySelectorAll(".promo-card").length).toBe(4);
+  });
+
+  it.each([["study-material", "/library/"], ["mock-tests", "/mock-tests/"]])("%s Available → %s", (slot, href) => {
+    expect(card(run({ [slot]: { availability: "available" } }), slot).getAttribute("href")).toBe(href);
+  });
+
+  it("Available → Coming Soon: not a link, Coming Soon badge, no CTA", () => {
+    const c = card(run({ "model-question-sets": { availability: "coming-soon" } }), "model-question-sets");
+    expect([c.tagName, c.hasAttribute("href"), c.className]).toEqual(["DIV", false, "promo-link promo-soon"]);
+    expect(c.querySelector(".promo-badge").textContent).toBe("Coming Soon");
+    expect(c.querySelector(".promo-cta")).toBeNull();
+  });
+
+  it("a link sent by the server is never used; the target is fixed per card", () => {
+    const c = card(run({ "mock-tests": { availability: "available", href: "https://evil.example", link: "javascript:alert(1)" } }), "mock-tests");
+    expect(c.getAttribute("href")).toBe("/mock-tests/");
+  });
+
+  it("title and short text replace the shipped wording as plain text; the CTA follows the title", () => {
+    const doc = run({ "model-question-sets": { title: "<b>PSU Question Sets</b>", subtitle: "AAI and NMDC sets." } });
+    const c = card(doc, "model-question-sets");
+    expect(c.querySelector(".promo-title").textContent).toBe("<b>PSU Question Sets</b>");
+    expect(c.querySelector(".promo-title").childNodes.every((n) => typeof n === "string")).toBe(true);
+    expect(c.querySelector(".promo-sub").textContent).toBe("AAI and NMDC sets.");
+    expect(c.querySelector(".promo-cta").textContent).toBe("Explore <b>PSU Question Sets</b> →");
+  });
+
+  it("over-long or blank text is ignored (the shipped wording stays)", () => {
+    const c = card(run({ "study-material": { title: "x".repeat(61), subtitle: "  " } }), "study-material");
+    expect(c.querySelector(".promo-title").textContent).toBe("Study Material");
+    expect(c.querySelector(".promo-sub").textContent).toMatch(/^Topic-wise notes/);
+  });
+
+  it("card artwork: responsive defaults removed, owner image + description, marked for the fixed shape", () => {
+    const img = card(run({ "mock-tests": { imageId: ID, imageAlt: "Mock test artwork" } }), "mock-tests").querySelector("picture img");
+    expect(card(run({ "mock-tests": { imageId: ID, imageAlt: "x" } }), "mock-tests").querySelectorAll("source")).toHaveLength(0);
+    expect([img.getAttribute("src"), img.getAttribute("alt"), img.hasAttribute("srcset"), img.hasAttribute("data-cms-image")])
+      .toEqual([`/api/thumbs/${ID}`, "Mock test artwork", false, true]);
+  });
+
+  it("an image id that is not a uuid never becomes a URL", () => {
+    for (const bad of ["../admin", "javascript:alert(1)", `${ID}/x`, 7]) {
+      const img = card(run({ "mock-tests": { imageId: bad, imageAlt: "x" } }), "mock-tests").querySelector("picture img");
+      expect(img.getAttribute("src")).toBe("/static/img/site/mock-tests-960.jpg");
+    }
+  });
+
+  it("hero: swapped only after the new banner has loaded; a failed load keeps the shipped banner", () => {
+    const probes = [];
+    class Image { constructor() { probes.push(this); } }
+    const doc = run({ hero: { imageId: ID, imageAlt: "New banner" } }, { image: Image });
+    const img = doc.querySelector(".home-hero picture img");
+    expect(img.getAttribute("src")).toBe("/static/img/site/homepage-banner-1536.jpg");   // not yet loaded
+    expect(probes[0].src).toBe(`/api/thumbs/${ID}`);
+    probes[0].onload();
+    expect([img.getAttribute("src"), img.getAttribute("alt")]).toEqual([`/api/thumbs/${ID}`, "New banner"]);
+    expect(doc.querySelectorAll(".home-hero source")).toHaveLength(0);
+    // a banner that never loads: nothing changes
+    const kept = run({ hero: { imageId: ID, imageAlt: "x" } }, { image: class { } });
+    expect(kept.querySelector(".home-hero picture img").getAttribute("src")).toBe("/static/img/site/homepage-banner-1536.jpg");
+  });
+});

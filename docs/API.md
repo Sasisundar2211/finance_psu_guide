@@ -280,3 +280,11 @@ Django's built-in admin site (`django.contrib.admin`) is the confirmed, final in
 - **During migration:** operator-only local Django Admin against Supabase, using a least-privilege content role. Chapter PDF upload stays server-side with a deterministic private key, and **no public URL** is ever produced. This is the unchanged §7 rule set.
 - **Final client-operable admin workflow:** decided before handover.
 - §8 (receipts) and §9 (out of scope) are unchanged.
+
+### 10.8 Homepage banner and module cards (new — D48, migration 0021)
+
+- `GET /api/home` — public, no session, edge-cached (D22.1): `{ announcements: [...], homepage: { <slot>: { title?, subtitle?, availability?, imageId?, imageAlt? } } }`. `homepage` carries only owner changes; `{}` = the shipped homepage. Replaces the homepage's `/api/announcements` read (that route stays).
+- Owner only (same gate as every `/api/admin/*` route; slots `hero | previous-papers | study-material | model-question-sets | mock-tests`):
+  - `GET /api/admin/homepage` — the five slots with `version`.
+  - `PATCH /api/admin/homepage/<slot>` — `{ version, title?, subtitle?, availability?, imageAlt?, image: null? }`; null/empty = original; `image: null` restores the original artwork. The banner accepts image fields only.
+  - `POST /api/admin/homepage/<slot>/image` — multipart `metadata = { version, imageAlt }`, `file` = JPEG/PNG/WebP ≤ 2 MB (checked by content). Stored in private R2; served by `GET /api/thumbs/<imageId>` only while a slot uses it.

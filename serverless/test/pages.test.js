@@ -660,6 +660,26 @@ describe("Model Question Sets examination folders", () => {
       "/model-question-sets/", "/library/read/?id=bhel-1", "/library/read/?id=bhel-2"]);
   });
 
+  // F2 (2026-10-22): an owner who types a hyphen or en dash instead of the em dash still gets the folder and topics.
+  it("a folder titled with '-' or '–' (and topics 'Topic N - …') is recognised and named by the exam", async () => {
+    const NMDC = "22222222-2222-4333-8444-555555555555";
+    const nmdc = [2, 1].map((n) => ({ id: `nmdc-${n}`, kind: "MCQ_PDF", subjectId: NMDC,
+      subjectTitle: "Model Question Sets - NMDC Executive", chapterTitle: `Topic ${n} – N${n}`, title: `N${n}` }));
+    const list = await open([...aai, ...nmdc]);
+    expect(byClass(list.made, "card-title").map((n) => n.textContent)).toEqual([
+      "Model Question Sets for AAI Junior Executive", "Model Question Sets for NMDC Executive"]);
+    const exam = await open([...aai, ...nmdc], `?subject=${NMDC}`);
+    expect(exam.els["#page-title"].textContent).toBe("Model Question Sets for NMDC Executive");
+    expect(exam.made.filter((n) => n.tag === "a").map((a) => a.href)).toEqual([
+      "/model-question-sets/", "/library/read/?id=nmdc-1", "/library/read/?id=nmdc-2"]);
+  });
+
+  it("a subject that merely starts with the words (no separator) is not a folder", async () => {
+    const odd = [{ id: "odd", kind: "MCQ_PDF", subjectId: "s-odd", subjectTitle: "Model Question Sets 2024", chapterTitle: "Topic 1 — X" }];
+    const { made } = await open([...aai, ...odd]);
+    expect(byClass(made, "card-title").map((n) => n.textContent)).toEqual(["Model Question Sets for AAI Junior Executive"]);
+  });
+
   it("?subject=<unknown or not a question-set subject> → a notice and the folder list", async () => {
     const { made, els } = await open([...aai, ...decoys], "?subject=99999999-2222-4333-8444-555555555555");
     expect(els["#message"].hidden).toBe(false);

@@ -34,6 +34,8 @@ export async function render(ctx, view) {
       node('div', 'small text-body-secondary', `/blog/post/?slug=${p.slug}${p.publishedAt ? ` · first published ${formatDate(p.publishedAt)}` : ''}`));
     const bar = node('div', 'd-flex gap-1');
     bar.append(button('Edit', () => { drawEditor(p); editor.scrollIntoView(); }));
+    // F3: see the article as readers will, before publishing (owner-only; drafts stay invisible to everyone else).
+    bar.append(button('Preview', () => window.open(`/blog/post/?preview=${encodeURIComponent(p.id)}`, '_blank', 'noopener')));
     const publishing = p.status !== 'published';
     const toggle = button(publishing ? 'Publish' : 'Unpublish', () => {
       if (!publishing && !confirmAction(`Unpublish "${p.title}"? Readers will no longer find it.`)) return;

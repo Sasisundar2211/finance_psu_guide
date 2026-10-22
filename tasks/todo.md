@@ -1,3 +1,15 @@
+# 2026-10-22 Owner CMS CRUD completion (branch feat/owner-cms-crud from prod 37146d6)
+
+Audit: tasks/cms-crud-audit-2026-10-22.md. Not combined with 0020/D46, D47 or Razorpay LIVE. No production change.
+
+- [x] Phase 1a static audit + matrix; baseline vitest 935/935, SQL 278/278
+- [ ] Phase 1b hosted cms-dev owner run of every matrix row (owner signs in by hand; disposable `crud-<tag>` records)
+- [ ] F2 examination-folder helper + tolerant title matcher (D42-4 scope) → vitest + pages tests
+- [ ] F1 homepage module cards / hero (needs client decision D48 first) → migration 0021 + SQL tests + rollback, API, CMS tab, homepage hydration with static fallback
+- [ ] F3 draft previews (blog, mock student view) — only if approved
+- [ ] Phase 5 full regression (vitest, SQL, Django), security regression, hosted browser re-run
+- [ ] Deliverables: matrix, client CMS guide, prod deploy + rollback plan (separate guarded approval)
+
 # 2026-09-30 execution plan (single implementation session; CMS first)
 
 Authorised 2026-09-30 for **development/testing only** (no production, DNS, live Razorpay, purchases or

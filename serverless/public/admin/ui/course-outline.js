@@ -1,6 +1,6 @@
 // Owner page — a course's subjects/books and their chapters/topics (REQ-CMS-02). A subject can
 // belong to several courses (linked, not copied). Order changes show to students on next load.
-import { moved } from '../model.js';
+import { examFolderName, examFolderTitle, moved, topicTitle } from '../model.js';
 import { badge, button, confirmAction, field, node, showErrors, values } from './common.js';
 
 export function renderOutline(ctx, course, redraw) {
@@ -58,6 +58,8 @@ function subjectBlock(ctx, course, s, ids, redraw) {
   const box = node('div', 'border rounded p-2 mb-3');
   const head = node('div', 'd-flex flex-wrap align-items-center gap-1');
   head.append(node('strong', 'me-auto', s.title));
+  const exam = examFolderName(s.title);
+  if (exam) head.append(badge(`Model Question Sets folder: ${exam}`, 'info'));
   if (s.archivedAt) head.append(badge('Archived', 'dark'));
   const move = (step, label) => act(ctx, label, `order-${course.id}`, null, async () => {
     await ctx.api.reorder('course-subjects', course.id, moved(ids, s.id, step));
@@ -94,8 +96,35 @@ function subjectBlock(ctx, course, s, ids, redraw) {
     list.append(li);
   }
   if (!chapters.length) list.append(node('li', 'text-body-secondary', 'No chapters yet.'));
-  box.append(list, addChapterForm(ctx, s, redraw));
+  box.append(list, exam ? addTopicForm(ctx, s, redraw) : addChapterForm(ctx, s, redraw));
   return box;
+}
+
+// F2: a Model Question Sets folder's chapters must be "Topic N — Title" for the public topic cards (D45).
+function addTopicForm(ctx, s, redraw) {
+  const form = node('form', 'd-flex flex-wrap gap-2 align-items-start');
+  form.noValidate = true;
+  form.append(field({ label: 'Topic number', name: 'number', type: 'number', attrs: { min: '1', max: '999', step: '1' } }),
+    field({ label: 'Topic title', name: 'title', attrs: { maxlength: '120' } }));
+  const b = node('button', 'btn btn-outline-primary btn-sm mt-4', 'Add topic');
+  b.type = 'submit';
+  form.append(b);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = values(form);
+    const title = topicTitle(v.number, v.title);
+    const errors = {};
+    if (!/^[1-9]\d{0,2}$/.test(String(v.number).trim())) errors.number = 'Enter a whole number from 1 to 999.';
+    else if (!title) errors.title = 'Enter the topic title.';
+    if (!showErrors(form, errors)) return;
+    ctx.submit(form, `chapter-new-${s.id}`, async () => {
+      await ctx.api.createChapter({ subjectId: s.id, title, description: '' });
+      form.reset();
+      await redraw();
+      return `Added "${title}".`;
+    });
+  });
+  return form;
 }
 
 function addChapterForm(ctx, s, redraw) {
@@ -120,18 +149,22 @@ function addChapterForm(ctx, s, redraw) {
 }
 
 function addSubjectForm(ctx, course, redraw) {
-  const form = node('form', 'd-flex gap-2 align-items-start');
+  const form = node('form', 'd-flex flex-wrap gap-2 align-items-start');
   form.noValidate = true;
   const f = field({ label: 'New subject / book in this course', name: 'title', attrs: { maxlength: '140' } });
   const b = node('button', 'btn btn-outline-primary mt-4', 'Add subject');
   b.type = 'submit';
-  form.append(f, b);
+  // F2: an examination folder for Model Question Sets; the name typed is then the examination's name.
+  const folder = field({ label: 'This is a Model Question Sets examination folder (type the examination name above)',
+    name: 'examFolder', type: 'checkbox', value: false });
+  form.append(f, b, folder);
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const { title } = values(form);
-    if (!showErrors(form, title.trim() ? {} : { title: 'Enter the subject name.' })) return;
+    const v = values(form);
+    const title = v.examFolder ? examFolderTitle(v.title) : v.title.trim();
+    if (!showErrors(form, title ? {} : { title: v.examFolder ? 'Enter the examination name (up to 118 characters).' : 'Enter the subject name.' })) return;
     ctx.submit(form, `subject-new-${course.id}`, async () => {
-      const s = await ctx.api.createSubject({ title: title.trim(), description: '' });
+      const s = await ctx.api.createSubject({ title, description: '' });
       await ctx.api.linkSubject(course.id, s.id);
       form.reset();
       await redraw();

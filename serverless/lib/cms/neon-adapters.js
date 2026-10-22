@@ -245,6 +245,11 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     deleteAnnouncement: (id, version) => call("cms_delete_announcement", [id, version]),
     publicAnnouncements: () => call("cms_public_announcements", [], { proof: false }),
     publicBlogPost: (slug) => call("cms_public_blog_post", [slug], { proof: false }),
+    // ---- 0021 (D48): homepage hero + module cards (owner proof), public overrides (no proof)
+    homepageList: () => call("cms_homepage_list"),
+    updateHomepage: (slot, version, fields) => call("cms_update_homepage", [slot, version, JSON.stringify(fields)]),
+    setHomepageImage: (slot, version, img) => call("cms_set_homepage_image", [slot, version, JSON.stringify(img)]),
+    publicHomepage: () => call("cms_public_homepage", [], { proof: false }),
     // ---- 0017 (D38): owner analytics + moderation (owner proof), ingestion + public reviews (no proof),
     // the once-a-day active mark (student proof)
     ownerAnalytics: (from, to) => call("cms_owner_analytics", [from, to]),

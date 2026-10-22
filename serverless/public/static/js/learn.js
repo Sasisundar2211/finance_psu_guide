@@ -183,6 +183,16 @@
     return card;
   }
 
+  // One article page, as readers see it (also the owner's draft preview): plain-text paragraphs, never markup.
+  function renderPost(post) {
+    setTitle(post.title);
+    $("#page-lead").textContent = date(post.publishedAt);
+    const root = $("#post");
+    root.className = "panel";
+    for (const para of post.body.split(/\n\s*\n/).filter((x) => x.trim())) root.append(el("p", "", para.trim()));
+    root.append(link("/blog/", "← All articles", "small"));
+  }
+
   function blogCard(p, headingTag = "h2") {
     const art = el("article", "card h-100 product-card");
     art.dataset.slug = p.slug;
@@ -822,10 +832,14 @@
     // ---- D36: homepage dynamic sections (announcements strip, latest updates, latest blog). Each section stays
     // hidden when the server has nothing to show. D42: popular courses, mock tests and practice modules are no
     // longer homepage sections (the four static module cards replace them); their pages are unchanged.
+    // D48: one /api/home read carries the announcements AND the owner's hero/card changes (home-content.js); a
+    // failure leaves the shipped homepage as it is.
     async home() {
-      const [ann, posts] = await Promise.all([
-        api.publicJson("/api/announcements").then((d) => (d && Array.isArray(d.announcements) ? d.announcements : [])).catch(() => []),
+      const [home, posts] = await Promise.all([
+        api.publicJson("/api/home").catch(() => null),
         api.blog().catch(() => [])]);
+      const ann = home && Array.isArray(home.announcements) ? home.announcements : [];
+      if (home && window.PSUHomeContent) window.PSUHomeContent.apply(document, home.homepage);
       announcementStrip(ann);
       const fill = (id, items, render, cls) => {
         const box = document.getElementById(id);
@@ -850,7 +864,26 @@
 
     async "blog-post"() {
       const slug = params.get("slug") || "";
+      const previewId = params.get("preview") || "";
       let post = null;
+      if (UUID_RE.test(previewId)) {
+        // F3 (2026-10-22): the owner's preview of an unpublished post, read from the owner-only list (the server
+        // refuses anyone else). Not counted as a reader view.
+        let posts = null;
+        try {
+          const res = await PSU.apiFetch("/api/admin/blog");
+          if (!res) return;   // session ended: leaving for the login page
+          if (res.ok) posts = await res.json();
+        } catch { /* shown below */ }
+        post = Array.isArray(posts) ? posts.find((p) => p.id === previewId) : null;
+        if (!post) {
+          setTitle("Preview not available");
+          return show("warning", "Only the site owner can preview unpublished articles.");
+        }
+        show("info", post.status === "published" ? "Owner preview of a published article."
+          : "Preview: this article is NOT published. Readers cannot see it until you publish it in the Content Manager.");
+        return renderPost(post);
+      }
       if (SLUG_RE.test(slug)) {
         try {
           post = await api.post(slug);
@@ -862,13 +895,8 @@
         setTitle("Article not found");
         return show("warning", "This article is not available.");
       }
-      setTitle(post.title);
       window.PSUAnalytics?.track("blog_view");
-      $("#page-lead").textContent = date(post.publishedAt);
-      const root = $("#post");
-      root.className = "panel";
-      for (const para of post.body.split(/\n\s*\n/).filter((x) => x.trim())) root.append(el("p", "", para.trim()));
-      root.append(link("/blog/", "← All articles", "small"));
+      renderPost(post);
     },
 
     // ---- REQ-COURSE-05, D23: chapter practice with immediate feedback
