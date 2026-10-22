@@ -3,7 +3,7 @@
 // R2 binding). Proves identity/nonce plumbing, error mapping, route scoping and R2
 // prefix isolation. The database checks themselves are proven in db/tests/test_owner_cms.py.
 import { describe, expect, it, vi } from "vitest";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { handleCms } from "../lib/cms/handler.js";
 import { createR2Adapter, mapDbError } from "../lib/cms/neon-adapters.js";
 
@@ -260,8 +260,23 @@ describe("student PDF and public catalog", () => {
 describe("route scoping", () => {
   it("CMS routes sit beside, never over, /api/auth/* and /api/session/claim", () => {
     const dir = new URL("../functions/api/", import.meta.url);
-    expect(readdirSync(dir).sort()).toEqual(["admin", "analytics", "announcements.js", "assets", "auth", "auth-webhooks", "blog", "catalog.js", "checkout", "courses.js", "mock-tests.js", "razorpay", "reviews.js", "session", "thumbs"]);
+    expect(readdirSync(dir).sort()).toEqual(["admin", "analytics", "announcements.js", "assets", "auth", "auth-webhooks", "blog", "catalog.js", "checkout", "courses.js", "home.js", "mock-tests.js", "razorpay", "reviews.js", "session", "thumbs"]);
     expect(existsSync(new URL("auth/[[path]].js", dir))).toBe(true);
     expect(existsSync(new URL("session/claim.js", dir))).toBe(true);
+  });
+
+  // 2026-10-23: /api/home was answered by the router but had no Pages mount, so cms-dev served the static 404 page.
+  // Every exact public path the router answers must have its own functions/api/<name>.js mount.
+  it("every exact public path in the CMS router is mounted as a Pages Function", () => {
+    const http = readFileSync(new URL("../lib/cms/http.mjs", import.meta.url), "utf8");
+    const paths = [...http.matchAll(/path === '(\/api\/[a-z0-9/-]+)'/g)].map((m) => m[1]);
+    expect(paths).toEqual(expect.arrayContaining(["/api/catalog", "/api/announcements", "/api/home"]));
+    for (const p of paths) {
+      // Pages resolves an exact file, or an optional catch-all [[path]].js in the path's own or any ancestor directory.
+      const parts = p.split("/").filter(Boolean);
+      const catchAll = parts.some((_, i) => existsSync(new URL(`../functions/${parts.slice(0, i + 1).join("/")}/[[path]].js`, import.meta.url)));
+      const mounted = existsSync(new URL(`../functions${p}.js`, import.meta.url)) || catchAll;
+      expect(mounted, `${p} has no Pages Function mount`).toBe(true);
+    }
   });
 });
