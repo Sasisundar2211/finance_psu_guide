@@ -239,6 +239,9 @@ a { text-underline-offset: .18em; }
 .site-img, .home-hero-img { display: block; width: 100%; height: auto; }
 .home-hero { background: #fff; }
 .home-hero-img { max-height: none; }
+/* D48: an owner-uploaded image keeps the shipped artwork's shape (banner 8:3, cards 1672:941) and is shown whole. */
+.home-hero-img[data-cms-image] { aspect-ratio: 8 / 3; object-fit: contain; background: #fff; }
+.site-img[data-cms-image] { aspect-ratio: 1672 / 941; object-fit: contain; background: #fff; }
 .home-hero-bar { background: var(--psu-surface); border-bottom: 1px solid var(--psu-border); padding-block: 1.1rem; }
 .home-hero-note { color: var(--psu-muted); font-size: .95rem; }
 .home-hero-note a { font-weight: 600; }

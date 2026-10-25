@@ -4,7 +4,7 @@
 import { ApiError, createApi, createLocks } from './model.js';
 import { banner, button, clear, formMessage, node, setBusy } from './ui/common.js';
 
-const TABS = ['courses', 'resources', 'papers', 'practice', 'mocks', 'blog', 'announcements', 'students', 'analytics'];
+const TABS = ['courses', 'resources', 'papers', 'practice', 'mocks', 'blog', 'announcements', 'homepage', 'students', 'analytics'];
 const view = document.getElementById('view');
 const tabs = document.getElementById('tabs');
 

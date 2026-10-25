@@ -507,8 +507,9 @@
   // `outline`: a course's subjects → chapters (owner order) from /api/courses when the library is
   // opened for one course; otherwise chapters are grouped from the published material itself.
   function renderLibrary(root, assets, readable, outline = null) {
-    const section = (title) => {
+    const section = (title, id) => {
       const s = el("section", "panel");
+      if (id) s.id = id;   // D48: the homepage Previous Papers card links to /library/#previous-papers
       s.append(el("h2", "", title));
       root.append(s);
       return s;
@@ -546,11 +547,11 @@
       if (chapterId && chapterId !== "null") list.append(practiceLink(chapterId));
       study.append(list);
     }
-    for (const [kind, title, empty] of [
-      ["PAPER_PDF", "Previous question papers", "Previous question papers are coming soon."],
-      ["MODEL_PDF", "Model questions", "Model question sets are coming soon."],
+    for (const [kind, title, empty, id] of [
+      ["PAPER_PDF", "Previous question papers", "Previous question papers are coming soon.", "previous-papers"],
+      ["MODEL_PDF", "Model questions", "Model question sets are coming soon.", "model-questions"],
     ]) {
-      const s = section(title);
+      const s = section(title, id);
       const found = assets.filter((a) => a.kind === kind);
       if (!found.length) { s.append(el("p", "empty-state", empty)); continue; }
       const list = el("ul", "list-group");
@@ -591,6 +592,10 @@
       root.append(bar);
     }
     renderLibrary(root, assets, await readableIds(), outline);
+    // The sections are drawn after load, so the browser could not scroll to a #section link by itself.
+    const hash = window.location.hash || "";
+    const target = hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
+    if (target) target.scrollIntoView();
   };
 
   // Model Question Sets (D41, D42): an exam-based module, separate from Mock Tests and Previous Papers.
@@ -603,7 +608,8 @@
   // no published set is named as not yet available, never linked. Opening uses the same reader and server-side
   // authorization as Study Materials.
   const MQS_SUBJECT = "Model Question Sets";
-  const MQS_EXAM_RE = /^Model Question Sets — (.+)$/;
+  // F2 (2026-10-22): the separator may be typed as an em dash, en dash or hyphen, always with spaces around it.
+  const MQS_EXAM_RE = /^Model Question Sets\s+[—–-]\s+(.+)$/;
   const MQS_AAI = { exam: "AAI Junior Executive", href: "/courses/aai-junior-executive/model-question-sets/" };
 
   async function loadCatalog() {
@@ -646,7 +652,7 @@
       return;
     }
     const topicOf = (t) => {
-      const m = /^Topic (\d+) — (.+)$/.exec(t || "");
+      const m = /^Topic (\d+)\s+[—–-]\s+(.+)$/.exec(t || "");
       return m ? { n: Number(m[1]), title: m[2] } : null;
     };
     const entries = sets.map((a, i) => ({ a, i, t: topicOf(a.chapterTitle) }));

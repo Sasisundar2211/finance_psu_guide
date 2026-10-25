@@ -245,6 +245,11 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     deleteAnnouncement: (id, version) => call("cms_delete_announcement", [id, version]),
     publicAnnouncements: () => call("cms_public_announcements", [], { proof: false }),
     publicBlogPost: (slug) => call("cms_public_blog_post", [slug], { proof: false }),
+    // ---- 0021 (D48): homepage hero + module cards (owner proof), public overrides (no proof)
+    homepageList: () => call("cms_homepage_list"),
+    updateHomepage: (slot, version, fields) => call("cms_update_homepage", [slot, version, JSON.stringify(fields)]),
+    setHomepageImage: (slot, version, img) => call("cms_set_homepage_image", [slot, version, JSON.stringify(img)]),
+    publicHomepage: () => call("cms_public_homepage", [], { proof: false }),
     // ---- 0017 (D38): owner analytics + moderation (owner proof), ingestion + public reviews (no proof),
     // the once-a-day active mark (student proof)
     ownerAnalytics: (from, to) => call("cms_owner_analytics", [from, to]),
@@ -306,5 +311,8 @@ export function createR2Adapter(env) {
 /** Neon Auth's own validation of the caller's session cookie (as /api/session/claim). */
 export async function neonAuthSession(request, env) {
   const res = await forwardToNeonAuth(request, env, "get-session", { method: "GET", body: undefined });
+  // Unavailable (5xx / rate limited) is not "signed out": throwing gives the caller its 503, so a brief Neon Auth
+  // hiccup never makes the browser drop a live session (2026-10-23 hosted CMS run).
+  if (res.status >= 500 || res.status === 429) throw new Error(`Neon Auth unavailable (${res.status})`);
   return res.ok ? res.json() : null;
 }

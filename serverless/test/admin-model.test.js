@@ -1,9 +1,11 @@
 // Owner CMS page helpers (public/admin/model.js): what the owner types → API payloads.
 import { describe, expect, it } from "vitest";
 import {
-  endOfDayIso, fileProblem, formatPaise, formatValidity, moved, needsChapter, paperMeta, resourceMeta,
-  rightsPayload, rupeesToPaise, typeLabel,
+  HOMEPAGE_SLOTS, endOfDayIso, examFolderName, examFolderTitle, fileProblem, formatPaise, formatValidity,
+  homepageImagePayload, homepagePayload, moved, needsChapter, paperMeta, resourceMeta, rightsPayload, rupeesToPaise,
+  topicTitle, typeLabel,
 } from "../public/admin/model.js";
+import { readFileSync } from "node:fs";
 
 describe("money and validity", () => {
   it.each([["499", 49900], ["499.5", 49950], ["1,499.00", 149900], ["₹ 99", 9900], ["0.99", 99]])("%s → %i paise", (t, p) => {
@@ -127,5 +129,57 @@ describe("analytics date ranges", () => {
     expect(analyticsCustom("", "2026-10-10").error).toMatch(/both dates/);
     expect(analyticsCustom("2026-10-10", "2026-10-01").error).toMatch(/on or before/);
     expect(analyticsCustom("2025-01-01", "2026-10-10").error).toMatch(/366/);
+  });
+});
+
+// F2 (2026-10-22): the CMS writes the exact titles the public Model Question Sets pages read (D42-4).
+describe("examination folders and topics", () => {
+  it("composes the folder title with the em dash; trims; refuses an empty or over-long exam name", () => {
+    expect(examFolderTitle("  NMDC Executive ")).toBe("Model Question Sets — NMDC Executive");
+    expect(examFolderTitle("")).toBeNull();
+    expect(examFolderTitle("x".repeat(119))).toBeNull(); // the whole title must fit 140 characters
+  });
+  it("reads the exam back from any accepted separator; other subjects are not folders", () => {
+    expect(examFolderName("Model Question Sets — NMDC")).toBe("NMDC");
+    expect(examFolderName("Model Question Sets - NMDC")).toBe("NMDC");
+    expect(examFolderName("Model Question Sets")).toBe("AAI Junior Executive");
+    expect(examFolderName("Model Question Sets 2024")).toBeNull();
+    expect(examFolderName("Financial Accounting")).toBeNull();
+  });
+  it("composes 'Topic N — Title' for whole numbers 1–999 only", () => {
+    expect(topicTitle("7", " Overheads ")).toBe("Topic 7 — Overheads");
+    expect(topicTitle("0", "x")).toBeNull();
+    expect(topicTitle("2.5", "x")).toBeNull();
+    expect(topicTitle("3", " ")).toBeNull();
+  });
+});
+
+// D48: the Homepage tab. Defaults must match the shipped homepage, or the owner would be shown the wrong "original".
+describe("homepage slots", () => {
+  const home = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const card = (slot) => { const c = home.slice(home.indexOf(`data-module="${slot}"`)); return c.slice(0, c.indexOf("</li>")); };
+  it("the five slots, in page order, with the shipped wording, status, artwork and link", () => {
+    expect(HOMEPAGE_SLOTS.map((s) => s.slot)).toEqual(["hero", "previous-papers", "study-material", "model-question-sets", "mock-tests"]);
+    expect(home).toContain(`src="${HOMEPAGE_SLOTS[0].image}"`);
+    for (const s of HOMEPAGE_SLOTS.slice(1)) {
+      const c = card(s.slot);
+      expect(c, s.slot).toContain(`<span class="promo-title">${s.title}</span>`);
+      expect(c, s.slot).toContain(`<span class="promo-sub">${s.subtitle}</span>`);
+      expect(c, s.slot).toContain(`src="${s.image}"`);
+      expect(c, s.slot).toContain(s.availability === "available" ? "promo-badge-live" : "promo-badge-soon");
+    }
+  });
+  it("text edits: empty = original wording (null); limits; status '' = as shipped", () => {
+    expect(homepagePayload({ title: " Papers ", subtitle: "", availability: "available" }, "previous-papers"))
+      .toEqual({ errors: {}, payload: { title: "Papers", subtitle: null, availability: "available" } });
+    expect(homepagePayload({ title: "", subtitle: "", availability: "" }, "mock-tests").payload)
+      .toEqual({ title: null, subtitle: null, availability: null });
+    expect(Object.keys(homepagePayload({ title: "x".repeat(61), subtitle: "y".repeat(201), availability: "live" }, "mock-tests").errors))
+      .toEqual(["title", "subtitle", "availability"]);
+  });
+  it("image upload: an image file and a description are required", () => {
+    expect(homepageImagePayload({ imageAlt: " Banner " }, { name: "b.webp", size: 1000 })).toEqual({ errors: {}, imageAlt: "Banner" });
+    expect(Object.keys(homepageImagePayload({ imageAlt: "" }, null).errors)).toEqual(["file", "imageAlt"]);
+    expect(Object.keys(homepageImagePayload({ imageAlt: "x".repeat(251) }, { name: "b.gif", size: 10 }).errors)).toEqual(["file", "imageAlt"]);
   });
 });

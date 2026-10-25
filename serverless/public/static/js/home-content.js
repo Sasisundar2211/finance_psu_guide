@@ -1,0 +1,98 @@
+// D48 (migration 0021): the owner's homepage changes, applied over the static homepage (public/index.html).
+// GET /api/home → `homepage` carries ONLY what the owner changed, keyed by slot; anything absent keeps the shipped
+// markup, so a failed or empty answer leaves the page exactly as built. Card links are fixed here (D42/D43 targets),
+// never taken from the server, and every text is set with textContent. Images come from /api/thumbs/<uuid> (served
+// only while a slot uses them) and keep the shipped artwork's shape (site.css [data-cms-image]).
+(function () {
+  "use strict";
+
+  const LINKS = Object.freeze({
+    "previous-papers": "/library/#previous-papers",
+    "study-material": "/library/",
+    "model-question-sets": "/model-question-sets/",
+    "mock-tests": "/mock-tests/",
+  });
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const text = (v, max) => (typeof v === "string" && v.trim() && v.trim().length <= max ? v.trim() : null);
+
+  // The owner's image replaces the responsive defaults. The hero swaps only once the new image has loaded, so the
+  // banner never goes blank; a failed load keeps the shipped banner.
+  function useImage(picture, o, preload) {
+    const img = picture && picture.querySelector("img");
+    if (!img || !UUID_RE.test(String(o.imageId))) return;
+    const src = `/api/thumbs/${o.imageId.toLowerCase()}`;
+    const swap = () => {
+      for (const s of picture.querySelectorAll("source")) s.remove();
+      img.removeAttribute("srcset");
+      img.removeAttribute("sizes");
+      img.setAttribute("src", src);
+      const alt = text(o.imageAlt, 250);
+      if (alt) img.setAttribute("alt", alt);
+      img.setAttribute("data-cms-image", "");
+    };
+    if (preload && typeof Image === "function") {
+      const probe = new Image();
+      probe.onload = swap;
+      probe.src = src;
+    } else {
+      swap();
+    }
+  }
+
+  function useCard(doc, slot, o) {
+    let card = doc.querySelector(`.promo-card [data-module="${slot}"]`);
+    if (!card) return;
+    const available = o.availability === "available" ? true : o.availability === "coming-soon" ? false : null;
+    if (available !== null) {
+      const tag = available ? "A" : "DIV";
+      if (card.tagName !== tag) {
+        const next = doc.createElement(tag.toLowerCase());
+        next.setAttribute("data-module", slot);
+        next.append(...card.childNodes);
+        card.replaceWith(next);
+        card = next;
+      }
+      card.className = available ? "promo-link" : "promo-link promo-soon";
+      if (available) card.setAttribute("href", LINKS[slot]);
+      else card.removeAttribute("href");
+      const badge = card.querySelector(".promo-badge");
+      if (badge) {
+        badge.className = `badge promo-badge ${available ? "promo-badge-live" : "promo-badge-soon"}`;
+        badge.textContent = available ? "Available" : "Coming Soon";
+      }
+      const cta = card.querySelector(".promo-cta");
+      if (!available && cta) cta.remove();
+      if (available && !cta) {
+        const span = doc.createElement("span");
+        span.className = "promo-cta";
+        card.querySelector(".promo-body").append(span);
+      }
+    }
+    const title = text(o.title, 60);
+    const titleEl = card.querySelector(".promo-title");
+    if (title && titleEl) titleEl.textContent = title;
+    const sub = text(o.subtitle, 200);
+    const subEl = card.querySelector(".promo-sub");
+    if (sub && subEl) subEl.textContent = sub;
+    const cta = card.querySelector(".promo-cta");
+    if (cta && (title || available)) {
+      const arrow = doc.createElement("span");
+      arrow.setAttribute("aria-hidden", "true");
+      arrow.textContent = "→";
+      cta.replaceChildren(`Explore ${titleEl ? titleEl.textContent : ""} `, arrow);
+    }
+    if (o.imageId) useImage(card.querySelector("picture"), o, false);
+  }
+
+  function apply(doc, overrides) {
+    if (!overrides || typeof overrides !== "object" || Array.isArray(overrides)) return;
+    const hero = overrides.hero;
+    if (hero && typeof hero === "object" && hero.imageId) useImage(doc.querySelector(".home-hero picture"), hero, true);
+    for (const slot of Object.keys(LINKS)) {
+      const o = overrides[slot];
+      if (o && typeof o === "object" && !Array.isArray(o)) useCard(doc, slot, o);
+    }
+  }
+
+  window.PSUHomeContent = Object.freeze({ apply, LINKS });
+})();

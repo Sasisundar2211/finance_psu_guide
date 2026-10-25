@@ -17,6 +17,7 @@ export const UPLOAD_MAX_BODY_BYTES = PDF_MAX_BYTES + 1024 * 1024;
 export const PUBLIC_CATALOG_CACHE = 'public, max-age=30, s-maxage=60';
 
 const ID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
+const SLOT = '(hero|previous-papers|study-material|model-question-sets|mock-tests)';
 
 // A create handler's answer (201). Lists are plain arrays, so a status is never smuggled in one.
 class Created { constructor(body) { this.body = body; } }
@@ -116,6 +117,13 @@ export function createCmsHttp(cms, deps = {}) {
       collectionEnabled: deps.analytics === true,
     })],
     ['POST', re(`/api/admin/reviews/${ID}/status`), async (r, m) => cms.setReviewStatus(r, m[1], await body(r))],
+    // 0021 (D48): homepage hero image + the four module cards; fixed slots, no create/delete
+    ['GET', re('/api/admin/homepage'), (r) => cms.homepageList(r)],
+    ['PATCH', re(`/api/admin/homepage/${SLOT}`), async (r, m) => cms.updateHomepage(r, m[1].toLowerCase(), await body(r))],
+    ['POST', re(`/api/admin/homepage/${SLOT}/image`), async (r, m) => {
+      const u = await upload(r);
+      return cms.setHomepageImage(r, m[1].toLowerCase(), u.metadata, u.file);
+    }],
     ['POST', re(`/api/admin/feedback/${ID}/status`), async (r, m) => cms.setFeedbackStatus(r, m[1], await body(r))],
     // 0003 draft routes (kept for compatibility; the owner page uses /resources)
     ['POST', re('/api/admin/assets'), async (r) => {
@@ -152,6 +160,7 @@ export function createCmsHttp(cms, deps = {}) {
       if (method === 'GET' && path === '/api/mock-tests') return await cachedPublic(request, deps, () => cms.publicMocks());
       if (method === 'GET' && path === '/api/blog') return await cachedPublic(request, deps, () => cms.publicBlogList());
       if (method === 'GET' && path === '/api/announcements') return await cachedPublic(request, deps, () => cms.publicAnnouncements());
+      if (method === 'GET' && path === '/api/home') return await cachedPublic(request, deps, () => cms.publicHome());
       if (method === 'GET' && path === '/api/reviews') {
         const course = url.searchParams.get('course') || '';
         return await cachedPublic(request, deps, () => cms.publicReviews(course));
