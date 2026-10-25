@@ -72,3 +72,26 @@ The gate forbids combining D46 + D47 + LIVE checkout in one release (G32); the o
 10. Owner settings: Cloudflare Web Analytics auto-injection off (CSP block); `main` branch protection.
 
 **Verdict: not certifiable for handover today.** No production change was made on 2026-10-25.
+
+## 7. Update 2026-10-25 late evening — D46 accepted in production; 0021 prepared (not applied)
+
+**D46 / migration 0020: ACCEPTED in production.** Owner ran the typed APPLY at 23:13 IST from the 0020-only release
+worktree (`23b661c`) with a fresh verified backup. Read-only verification: ledger 19 (row = reviewed sha256
+`9bd3fc58…`), owner 26/26 published PDFs and 0/2 drafts, 8 non-owner users and anonymous unchanged (0), 401 without a
+valid session, no function drift against 0001..0020, row counts unchanged except the ledger. Owner browser acceptance
+(owner signed in personally): 9/9 PASS. Evidence: branch `evidence/production-0020-2026-10-17` §7.1–§8 (`22f5a56`).
+Gate G04 moves to PASS for D46. Pages deployment unchanged (`137d252e`).
+
+**D48 / migration 0021: prepared, NOT applied.** Separate release worktree (`f84bf29`, pending exactly 0021) and
+separate evidence branch `evidence/production-0021-2026-10-25`. APPLY needs its own typed confirmation; the D48
+website deploy is a further separate authorization.
+
+### Outstanding issues register (recorded, not acted on; no client content altered)
+
+| # | Issue | Owner of the action | Status |
+|---|---|---|---|
+| I1 | Cloudflare Web Analytics automatic injection (account-level site for financepsuguide.com) is still on; the site's CSP blocks the beacon, producing console errors on every page (30 in the owner walkthrough) and no analytics | Client/owner — Cloudflare dashboard → Web Analytics → disable automatic setup | Open |
+| I2 | Topic 28 PDF cover reads "AAI Manager Finance" while the website describes the AAI Junior Executive (Finance) material. The PDF is client content and is served unchanged | Client — confirm the wording or supply a corrected PDF (then owner republishes via CMS) | Open — client content approval |
+| I3 | PR #2 (show/hide password, C51), PR #3 (this traceability + acceptance pack), PR #4 (CI on every PR, prerequisite for a required check) await review/merge decisions; `main` has no branch protection | Owner (repository admin) | Open |
+| I4 | Production backup automation never ran: `production-backup` environment exists without secrets; the operator backup path is proven (three verified encrypted backups today) but scheduled backups + restore test are unverified | Owner installs credentials (`tasks/backup-automation-setup-2026-10-25.md`), then manual run + restore + schedule | Open (G30/C29 FAIL) |
+| I5 | Commercial pricing (0 price plans in production) and refund policy §2 wording are pending; Razorpay key mode unverified, so no price plan should be created before TEST verification | Client (prices, refund wording); owner (TEST keys) | Open (G15 FAIL; payments not live) |
