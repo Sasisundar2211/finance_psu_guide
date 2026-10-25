@@ -1,0 +1,11 @@
+2026-10-25T09:54:29Z
+PRE-APPLY baseline
+target: project [project] endpoint [redacted] branch production (default)
+ledger: 18 applied; 0020 recorded: False
+owners: 1
+assets: visible 26, unpublished 2
+owner reads: visible 0/26, unpublished 0/2
+non-owner users: 8; with any readable asset: 0; readable pairs: 0
+anonymous readable: 0
+published mocks: 0; owner can take: 0
+exit 0
