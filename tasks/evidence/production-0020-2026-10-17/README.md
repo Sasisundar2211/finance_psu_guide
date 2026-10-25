@@ -137,3 +137,20 @@ cd /d/financepsuguide-0020-release/serverless/scripts
 ```
 
 Recovery is §4 unchanged. After 0020 is applied and verified (§5), 0021 is prepared as its own release from `main`.
+
+### 7.1 Second refresh 2026-10-25 23:02 IST (first manifest expired ≈20:34 IST; APPLY still not authorized)
+
+Logs: `logs-2026-10-25-2302/`. Same release worktree `23b661c` (clean; that commit adds only `0020_owner_full_access.sql`).
+
+| Check | Result | Log |
+|---|---|---|
+| Fresh read-only dump, AES-256, wrong passphrase refused, decrypt round trip | PASS (enc sha256 `887a041ec58b…`); 46 tables, row counts identical to the 14:34 backup | 01 |
+| Restore into a new disposable PostgreSQL 18 | 46/46 tables: row counts and content digests identical | 01 |
+| Forward + rollback + re-apply of 0020 on the copy (real `neon_prod.py`) | REHEARSAL PASS (owner 0/26 → 26/26; 8 non-owners + anonymous identical) | 01 |
+| Production ledger (READ ONLY) | applied 18; pending exactly `0020_owner_full_access.sql` (sha256 9bd3fc58abc2) | 02 |
+| Function drift (READ ONLY) | 191 compared, none; the 5 targets identical | 02 |
+| Checksums | `0020_owner_full_access.sql` 9bd3fc58…b36a, `.down.sql` 171b697e…0f5d (unchanged) | 02 |
+| `neon_prod.check_backup` | ACCEPTED | 02 |
+
+Manifest (valid ≈6 h, until about **05:02 IST on 2026-10-26**):
+`E:/DevData/finance-psu-backups/production/production-[project]-20261025T230227-pre-0020.manifest.json`

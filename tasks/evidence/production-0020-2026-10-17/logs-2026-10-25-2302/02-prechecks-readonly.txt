@@ -1,0 +1,33 @@
+== 2026-10-25T17:35:17Z release worktree
+23b661c78d838a3a01a6008b1cee112932939f15
+porcelain: []
+migrations dir:
+0017_owner_analytics.sql
+0018_d38_collection_gate.sql
+0019_owner_student_details.sql
+0020_owner_full_access.sql
+files changed by 23b661c vs parent:
+ .../db/migrations/0020_owner_full_access.sql       | 172 +++++++++++++++++++++
+ 1 file changed, 172 insertions(+)
+== checksums
+9bd3fc58abc23b8e6933065d75cb125a5812ff4edc3c7b3371e20799e899b36a *serverless/db/migrations/0020_owner_full_access.sql
+== plan (read-only)
+target: project [project] endpoint [redacted] branch production (default)
+applied: 18; pending: 1
++ 0020_owner_full_access.sql (sha256 9bd3fc58abc2)
+== check_backup
+target: project [project] endpoint [redacted] branch production (default)
+backup precondition OK: production-[project]-20261025T230227-pre-0020.dump.enc (sha256 887a041ec58b…, restore verified)
+check_backup: ACCEPTED
+== drift (read-only)
+target: project [project] endpoint [redacted] branch production (default)
+compared 191 functions (repository 0001..0019 vs production)
+in repository but not production: none
+in production but not repository (app_private/cms/psu_meta): none
+drift: none
+  0020 target app_private.cms_can_practice(uuid,uuid): present in both = True; identical = True
+  0020 target app_private.cms_can_read(uuid,uuid): present in both = True; identical = True
+  0020 target app_private.cms_can_take_mock(uuid,uuid): present in both = True; identical = True
+  0020 target app_private.mock_test_detail(uuid): present in both = True; identical = True
+  0020 target app_private.my_courses(): present in both = True; identical = True
+DRIFT CHECK PASS
