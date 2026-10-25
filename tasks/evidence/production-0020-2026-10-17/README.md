@@ -101,3 +101,39 @@ Re-run with the unchanged tooling and release worktree (`23b661c`, clean). Logs:
 New manifest: `E:/DevData/finance-psu-backups/production/production-[project]-20261020T123609-pre-0020.manifest.json`
 (created 2026-10-20 12:37 IST; **valid until about 18:36 IST on 2026-10-20** — after that, rerun `tooling/01_backup_0020.sh`).
 The §3 command is unchanged except for this manifest path. 0020 remains a separate release from D47 (application-only).
+
+## 7. Refresh 2026-10-25 (owner-approved preparation; APPLY not authorized; 0020 still NOT applied)
+
+Same tooling and release worktree (`23b661c78d838a3a01a6008b1cee112932939f15`, clean). Logs: `logs-2026-10-25/`.
+Since 2026-10-25 `main` = `f84bf29` carries 0020 **and** 0021: the APPLY below must run from the 0020-only release
+worktree, never from `main` (`neon_prod.py migrate` applies every pending file, so from `main` it would ask for
+`APPLY 2` and apply 0020 and 0021 together). The operator must see `pending 1` and type `APPLY 1`.
+
+| Check | Result | Log |
+|---|---|---|
+| Production identity + ledger (READ ONLY, 09:02 UTC) | default branch `production`; applied 18; pending exactly `0020_owner_full_access.sql` (sha256 9bd3fc58abc2) | 01 |
+| Tooling tests (fake production) + `test_neon_prod.py` | 14/14 scenarios PASS; 22/22 unit tests OK | 02 |
+| Function drift, production vs repository 0001…0019 (READ ONLY) | 191 compared, 0 drift; the 5 targets present and identical | 03 |
+| Fresh backup: read-only dump (pg_dump 18.6, 46 tables, 478 TOC entries), AES-256, wrong passphrase refused, decrypt round trip | PASS (enc sha256 `0a4e2d1e594a…`) | 04 |
+| Restore into a new disposable PostgreSQL 18 | 46/46 tables: row counts and content digests identical | 04 |
+| Forward 0020 on the restored copy (real `neon_prod.py`) | ledger 19/19 by digest; data identical except ledger +1; exactly the 5 intended bodies changed (193 compared), ACL/security/search_path identical; owner 0/26 → 26/26 readable, 0 unpublished; 8 non-owner users + anonymous identical; stale nonce PSU01 | 04 |
+| Rollback on the copy, then re-apply | 193 definitions + 46 table digests = pre-0020; re-apply 19/19, definitions = first apply | 04 |
+| Migration checksums | `0020_owner_full_access.sql` 9bd3fc58…b36a and `.down.sql` 171b697e…0f5d — identical in `23b661c` and `main` (`f84bf29`) | — |
+| Owner identity (READ ONLY) | `cms.owners` has exactly 1 member, `fin***@gmail.com`, email verified | — |
+| Manifest accepted by the real `neon_prod.check_backup` | ACCEPTED; enc sha256 re-computed = manifest | — |
+| Authorization regression on the release commit (SQL, fresh PostgreSQL 18; owner/student/expired/revoked/anonymous + 0020 suite) | 407/407 OK, exit 0 | 05 |
+
+Manifest: `E:/DevData/finance-psu-backups/production/production-[project]-20261025T143413-pre-0020.manifest.json`
+(created 14:34 IST; **valid until about 20:34 IST on 2026-10-25** — after that rerun `tooling/01_backup_0020.sh`).
+
+**Prepared production command — NOT executed (requires the owner's typed confirmation):**
+
+```bash
+cd /d/financepsuguide-0020-release/serverless/scripts
+/d/financepsuguide/.venv/Scripts/python.exe neon_prod.py --production plan        # must say: applied 18; pending 1: 0020
+/d/financepsuguide/.venv/Scripts/python.exe neon_prod.py --production migrate \
+  --backup-manifest "E:/DevData/finance-psu-backups/production/production-<project>-20261025T143413-pre-0020.manifest.json"
+# the tool prints and requires:  APPLY 1 TO <project>
+```
+
+Recovery is §4 unchanged. After 0020 is applied and verified (§5), 0021 is prepared as its own release from `main`.

@@ -1,0 +1,5 @@
+2026-10-25T09:02:09Z
+target: project [project] endpoint [redacted] branch production (default)
+applied: 18; pending: 1
++ 0020_owner_full_access.sql (sha256 9bd3fc58abc2)
+exit 0
