@@ -172,4 +172,4 @@ Logs: `logs-2026-10-25-post-apply/`.
 | Anonymous HTTP: `/api/assets/<id>/pdf`, admin preview; no auth and forged bearer | 401 ×4 — PASS |
 | Function drift vs repository 0001..0020 | 191 compared, none; 5 targets identical — PASS |
 | Row counts vs 23:02 backup | 46/46 tables; only ledger 18→19; no content/payment/account change — PASS |
-| Owner browser acceptance | prepared (`tooling/04_owner_browser_test.md`); NOT yet run |
+| Owner browser acceptance (owner signed in personally; 9 steps) | 9/9 PASS — `logs-2026-10-25-post-apply/03-owner-browser-acceptance.txt` |

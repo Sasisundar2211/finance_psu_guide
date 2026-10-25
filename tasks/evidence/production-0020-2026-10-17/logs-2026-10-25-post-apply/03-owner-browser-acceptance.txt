@@ -1,0 +1,51 @@
+Owner browser acceptance, financepsuguide.com (Pages 137d252e = 37146d6), 2026-10-25 23:24–23:32 IST
+gstack browse; the owner signed in personally through `handoff` (operator never saw the password); control resumed
+after the owner confirmed. Owner email, asset ids beyond an 8-char prefix and the Data API host are redacted.
+Screenshots (contain account details) kept outside the repository.
+
+1 Dashboard: My Courses = "AAI Finance Course Bundle · AAI · 26 materials · Continue Learning"; no "Access until" date
+  rpc my_profile 200, my_courses 200, my_mock_tests 200                                                    PASS
+2 /library/?course=<id> ("Course: AAI Finance Course Bundle"): 26 "Open PDF", 26 distinct asset ids (Topics 3–28,
+  Topic 4 has two sets); /library/ (all materials): 26 "Open PDF"                                          PASS
+3 Drafts: /api/catalog has no Topic 29/30; all-materials view has no Topic 29/30; the course outline lists the two
+  chapter titles as "Chapter-wise MCQ e-book · Coming soon" with no link (by design, pages.js: a draft topic keeps
+  its place in the outline). Learner reader on the 2 draft ids: /api/assets/<id>/pdf -> 404, "This document isn't
+  available to your account", no page rendered                                                            PASS
+4 Reader, all 26 published ids: /api/assets/<id>/pdf -> 200 (123,882–155,636 B, 518–1,193 ms); page canvas rendered;
+  no error text. Visual check of #26 (Topic 28): page 1/28 rendered                                        PASS
+    1 fdcf8ab8… api:[200 (811ms, 126601B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    2 23281bc9… api:[200 (606ms, 129998B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    3 b027ff02… api:[200 (904ms, 127536B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    4 d21ac745… api:[200 (1005ms, 124667B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    5 6f0560e7… api:[200 (898ms, 126362B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    6 bf905fa2… api:[200 (662ms, 125378B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    7 6d29bb87… api:[200 (1193ms, 126416B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    8 3925d8c4… api:[200 (616ms, 128580B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    9 a1b08243… api:[200 (644ms, 131142B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    10 b7be74f7… api:[200 (586ms, 131232B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    11 8cd28378… api:[200 (666ms, 130067B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    12 78ae408a… api:[200 (587ms, 130708B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    13 2c430b85… api:[200 (518ms, 127126B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    14 f4a86b7a… api:[200 (774ms, 124350B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    15 8b7f9f71… api:[200 (594ms, 124359B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    16 6e999b05… api:[200 (613ms, 123882B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    17 32dc5a57… api:[200 (648ms, 125710B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    18 2616cfbe… api:[200 (761ms, 155636B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    19 08797e0a… api:[200 (982ms, 150117B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    20 6ada503a… api:[200 (772ms, 149818B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    21 454176dd… api:[200 (818ms, 149084B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    22 2d732c4d… api:[200 (662ms, 150161B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    23 45cda311… api:[200 (626ms, 133900B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    24 732d4dca… api:[200 (681ms, 130314B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    25 6bd70ffd… api:[200 (950ms, 128433B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+    26 c96932a8… api:[200 (630ms, 127660B)] ui:{"pages":1,"title":"Study material","ctl":[],"err":false}
+5 Reader controls on all 26: Previous / Next / Zoom out / Zoom in / Fullscreen; no button or link matching
+  print|download                                                                                          PASS
+6 /my/mock-tests/: "You have no mock tests yet. Browse mock tests"; /mock-tests/: "Mock tests are being prepared.
+  Please check back soon."; dashboard: "You have no mock tests yet…" (0 published mocks)                  PASS
+7 Console over the whole test: 0 application errors; 2 × "Failed to load resource: 404" = the two intended draft
+  denials in step 3; 30 × Cloudflare Web Analytics beacon blocked by CSP (known, pre-existing; owner setting —
+  dashboard auto-injection). No 5xx seen in any captured request                                          PASS (beacon noted)
+8 Log out: POST /api/auth/sign-out 200 -> /accounts/login/; psu.session removed; header shows "Log in"   PASS
+9 After logout: in-browser fetch /api/assets/<id>/pdf -> 401 application/json; reader and /dashboard/ redirect to
+  /accounts/login/; curl on all 26 PDF endpoints -> 26 × 401                                              PASS
