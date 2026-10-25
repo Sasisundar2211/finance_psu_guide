@@ -1,0 +1,7 @@
+2026-10-25 ~17:50 UTC, financepsuguide.com (Pages 137d252e = 37146d6, unchanged), signed out
+gstack browse, no session: /library/ lists 26 "Open PDF" links (the 26 visible assets); Topics 29/30 not listed
+/library/read/?id=<Topic 3 asset> signed out -> redirected to /accounts/login/
+curl GET /api/assets/<id>/pdf               no auth        -> 401 {"error":"UNAUTHORIZED","message":"Please log in again"}
+curl GET /api/assets/<id>/pdf               forged bearer  -> 401 (same body)
+curl GET /api/admin/assets/<id>/preview     no auth        -> 401 (same body)
+curl GET /api/admin/assets/<id>/preview     forged bearer  -> 401 (same body)

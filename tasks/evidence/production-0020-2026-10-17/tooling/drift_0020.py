@@ -1,6 +1,7 @@
 """Function-definition drift check before 0020 (D46). READ-ONLY on production.
 
-    python drift_0020.py
+    python drift_0020.py            # before APPLY: repository 0001..0019
+    python drift_0020.py 0020       # after APPLY:  repository 0001..0020
 
 Builds a LOCAL reference database from the release worktree's migrations 0001..0019 (make_fakeprod.py, psu9b-pg),
 then compares, for every function in the app_private / cms / psu_meta schemas and every public function the
@@ -22,6 +23,7 @@ sys.path.insert(0, str(REL / "scripts"))
 import neon_prod  # noqa: E402
 
 PY = sys.executable
+UPTO = sys.argv[1] if len(sys.argv) > 1 else "0019"
 SQL = """SELECT p.oid::regprocedure::text, pg_get_functiondef(p.oid), p.prosecdef, p.provolatile::text,
        coalesce(p.proconfig, '{}'),
        coalesce((SELECT array_agg(x ORDER BY x) FROM (
@@ -40,7 +42,7 @@ def fetch(conn):
 
 
 make = [PY, str(HERE / "test" / "make_fakeprod.py")]
-ref_db = subprocess.run(make + ["create", "--upto", "0019"], capture_output=True, text=True, check=True).stdout.split()[-1]
+ref_db = subprocess.run(make + ["create", "--upto", UPTO], capture_output=True, text=True, check=True).stdout.split()[-1]
 try:
     sys.path.insert(0, str(REL / "db" / "tests"))
     import test_profiles_session as h  # noqa: E402  (local cluster only)
@@ -63,7 +65,7 @@ extra_public = sorted(s for s in set(prod) - set(ref) if not s.startswith("publi
 fields = ("definition", "security definer", "volatility", "proconfig", "execute grantees")
 drift = {s: [fields[i] for i in range(5) if ref[s][i] != prod[s][i]] for s in compared}
 drift = {s: d for s, d in drift.items() if d}
-print(f"compared {len(compared)} functions (repository 0001..0019 vs production)")
+print(f"compared {len(compared)} functions (repository 0001..{UPTO} vs production)")
 print(f"in repository but not production: {missing or 'none'}")
 print(f"in production but not repository (app_private/cms/psu_meta): {extra_public or 'none'}")
 print(f"drift: {drift or 'none'}")

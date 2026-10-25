@@ -154,3 +154,22 @@ Logs: `logs-2026-10-25-2302/`. Same release worktree `23b661c` (clean; that comm
 
 Manifest (valid ≈6 h, until about **05:02 IST on 2026-10-26**):
 `E:/DevData/finance-psu-backups/production/production-[project]-20261025T230227-pre-0020.manifest.json`
+
+## 8. Production APPLY 2026-10-25 (owner-executed) and post-apply verification
+
+The owner ran `neon_prod.py --production migrate` from the release worktree with the 23:02 manifest and typed the
+confirmation. Ledger row: `0020_owner_full_access.sql`, sha256 `9bd3fc58…b36a`, applied 2026-10-25 17:43:04 UTC.
+Logs: `logs-2026-10-25-post-apply/`.
+
+| Check (READ ONLY unless stated) | Result |
+|---|---|
+| Plan | applied 19, pending 0 — PASS |
+| Ledger row checksum = reviewed file | PASS |
+| Owner reads published assets | 26/26 — PASS |
+| Owner reads drafts on the learner path | 0/2 — PASS |
+| Non-owner users (8) readable assets / pairs | 0 / 0 (= baseline) — PASS |
+| Anonymous readable (database) | 0 (= baseline) — PASS |
+| Anonymous HTTP: `/api/assets/<id>/pdf`, admin preview; no auth and forged bearer | 401 ×4 — PASS |
+| Function drift vs repository 0001..0020 | 191 compared, none; 5 targets identical — PASS |
+| Row counts vs 23:02 backup | 46/46 tables; only ledger 18→19; no content/payment/account change — PASS |
+| Owner browser acceptance | prepared (`tooling/04_owner_browser_test.md`); NOT yet run |

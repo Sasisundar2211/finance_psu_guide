@@ -1,0 +1,37 @@
+== 2026-10-25T17:45:20Z plan (read-only)
+target: project [project] endpoint [redacted] branch production (default)
+applied: 19; pending: 0
+exit 0
+== access verifier (read-only)
+target: project [project] endpoint [redacted] branch production (default)
+ledger: 19 applied; 0020 recorded: True
+owners: 1
+assets: visible 26, unpublished 2
+owner reads: visible 26/26, unpublished 0/2
+non-owner users: 8; with any readable asset: 0; readable pairs: 0
+anonymous readable: 0
+published mocks: 0; owner can take: 0
+exit 0
+== drift vs repository 0001..0020 (read-only)
+target: project [project] endpoint [redacted] branch production (default)
+compared 191 functions (repository 0001..0020 vs production)
+in repository but not production: none
+in production but not repository (app_private/cms/psu_meta): none
+drift: none
+  0020 target app_private.cms_can_practice(uuid,uuid): present in both = True; identical = True
+  0020 target app_private.cms_can_read(uuid,uuid): present in both = True; identical = True
+  0020 target app_private.cms_can_take_mock(uuid,uuid): present in both = True; identical = True
+  0020 target app_private.mock_test_detail(uuid): present in both = True; identical = True
+  0020 target app_private.my_courses(): present in both = True; identical = True
+DRIFT CHECK PASS
+exit 0
+== row counts vs pre-APPLY backup (read-only)
+target: project [project] endpoint [redacted] branch production (default)
+tables: before 46, now 46; added none; removed none
+ledger psu_meta.applied_migrations: (18, 19)
+activity tables changed (normal site use): none
+content/payment/account tables changed: none
+ROW COUNT CHECK PASS
+exit 0
+== ledger row (read-only)
+0020_owner_full_access.sql sha256 9bd3fc58abc23b8e6933065d75cb125a5812ff4edc3c7b3371e20799e899b36a applied_at 2026-10-25 17:43:04.608529+00:00
