@@ -26,7 +26,7 @@ from core.models import UserProfile
 User = get_user_model()
 
 CONFLICT_URL = "/accounts/login/?error=session_conflict"
-PASSWORD = "correct-horse-battery-staple-9"
+PASSWORD = "correct-horse-battery-staple-9"  # gitleaks:allow (test-only password)
 NEW_PASSWORD = "another-long-passphrase-42"
 
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"

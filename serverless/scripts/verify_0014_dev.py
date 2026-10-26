@@ -38,7 +38,7 @@ def main():
     with neon_dev.connect(env) as c:
         c.execute("SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY")
         ledger = neon_dev.applied_migrations(c)
-        for name in ("0012_d32_limiter.sql", "0013_mock_access_metadata.sql", "0014_d32_sms_limits.sql"):
+        for name in ("0012_d32_limiter.sql", "0013_mock_access_metadata.sql", "0014_d32_sms_limits.sql"):  # gitleaks:allow (a migration file name, not a secret)
             check(ledger.get(name) == neon_dev.migration_digest(neon_dev.MIGRATIONS / name), f"{name} in the ledger with the file's digest")
         owner = c.execute("SELECT current_user").fetchone()[0]
         rows = c.execute("""

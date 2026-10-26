@@ -1,0 +1,7 @@
+# gitleaks findings reviewed 2026-10-26 (security audit) — all false positives, none is a credential:
+#   verify_0014_dev.py: a migration file name; measure-quota.mjs: password of a fake a@example.com account in a dev-only
+#   measurement; tests/payment_support.py: dummy Razorpay TEST secret beside rzp_test_phase8_dummy; tests/test_auth.py: test password.
+638aa69873df2da117ec4cdbc1af1dd839d97553:serverless/scripts/verify_0014_dev.py:generic-api-key:41
+d948d446a2d32b81c9dea9f0c3153b4d97952bb8:serverless/scripts/measure-quota.mjs:generic-api-key:121
+f822b8455d964c6658b67553823cda2bae5d8a6c:tests/payment_support.py:generic-api-key:35
+265827f6e66ff79d36ff7a022517e363ccfee3aa:tests/test_auth.py:generic-api-key:29
