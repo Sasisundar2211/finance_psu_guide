@@ -1,0 +1,52 @@
+# Test-only CI for every pushed branch and pull request touching the serverless app (2026-10-23).
+# No deploy job, no environment, no secrets: vitest, SQL tests on a throwaway Postgres 18, tooling tests.
+# Previews stay with serverless-preview.yml; production stays the guarded operator procedure (DEPLOYMENT.md).
+name: serverless-ci
+
+on:
+  push:
+    paths: ["serverless/**", ".github/workflows/serverless-ci.yml"]
+  pull_request:
+    paths: ["serverless/**", ".github/workflows/serverless-ci.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: serverless-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
+    defaults:
+      run:
+        working-directory: serverless
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: serverless/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "psycopg[binary]==3.3.5"
+      - name: SQL tests (local throwaway Postgres 18)
+        env:
+          PSU_TEST_PG_DSN: postgresql://postgres:postgres@127.0.0.1:55432/postgres
+        run: python -m unittest discover -s db/tests
+      - name: Tooling / branch-guard offline tests
+        run: python -m unittest discover -s scripts -p "test_*.py"
