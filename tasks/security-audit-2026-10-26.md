@@ -190,3 +190,68 @@ Steps 1–7 (manual DB backup, R2 backup, checksums, isolated restore, record ch
 | Owner approvals / actions outstanding | R1 key-mode check + ALLOW_LIVE decision; R2 HSTS steps A/B; R4 credentials, then backup steps 1–7; D47/D48 releases; LIVE activation |
 
 Passing dependency audits does not make the production site secure: R1 (high) and R4 (high, operational) are open.
+
+## 9. Resolution of R1–R4 and D47/D48 preparation — 2026-10-26 (21:50–22:45 IST)
+
+Owner approvals of 2026-10-26: R1 LIVE allowance → `"false"`; R2 staged HSTS plan; PR #7 conditional merge; R4
+checksum/manifest work; D47/D48 preparation. Production was not modified (no deploy, no Cloudflare/Neon/Razorpay
+change); every production read below is read-only.
+
+### 9.1 R1 — Razorpay
+
+| Control | State | Evidence |
+|---|---|---|
+| Effective Cloudflare production config | `RAZORPAY_ALLOW_LIVE = "true"` (plain), 3 Razorpay secrets (encrypted), current deployment `137d252e` / `37146d6` | `check_live_flag.py` (read-only) → FAIL, as expected before a deploy |
+| Code rejects LIVE when the flag is false | **PASS (automated)** | create-order 503 with no SQL / no Razorpay call for a live key with `"false"`, `"TRUE"`, `" true"`, `"1"`, `""`; verify-payment 503 for `"false"`; TEST key unaffected; mutation-checked (PR #8) |
+| Flag change | code: PR #8 (`e183522`, CI green) — **not merged** (auto-mode refused an unreviewed merge; owner to merge). Releases carry it independently: D47 `2d9c6c9`, D48 `a13a1d0`, identical patch (patch-id `fc880b84`) | `ci-cd-evidence-2026-10-26.md` |
+| Needs a deployment? | **Yes.** Pages binds `[vars]` per deployment, and a dashboard edit would be overwritten by `wrangler.toml` on the next deploy. Delivered through the guarded D47 release; separate deploy authorization required | — |
+| Fresh deploy cannot activate LIVE | guards: D47/D48 refuse unless production `[vars]` has `RAZORPAY_ALLOW_LIVE = "false"` exactly once and the payment-config diff is exactly the reviewed patch (`test_gates.sh` 44/44); CI pins `"false"` (`release-config.test.js`); post-deploy `check_live_flag.py <sha>` must print `"false"` | **PASS (tooling)**; production still `"true"` until the D47 deploy |
+| Price plans | **0** (production, read-only, 22:01 and 22:36/22:37 IST) | `prod_plans_count.py`, dry-run logs |
+| Key mode | **UNVERIFIED** — owner runs `rzp_key_check.py` (hidden prompts); engineering cannot read Cloudflare secrets | — |
+| LIVE checkout / price plans created | none | — |
+
+### 9.2 R2 — HSTS
+
+Inventory and staged plan with rollback: `tasks/hsts-hardening-plan-2026-10-26.md`. Hosts found: apex, `www`, `help`
+— all HTTPS-only with valid certificates. Full DNS list unavailable to engineering → coverage **PARTIAL**. Stage A
+(12 months, no includeSubDomains, no preload) ready for the owner; B1/B2 blocked until the DNS export confirms
+coverage; preload not proposed. Not applied.
+
+### 9.3 R3 — PR #7 merged; legal template
+
+PR #7 merged at `2782d9a` (head `021aabc`, CI 40350488713; audits 0; images 25/25; legal fixtures byte-identical;
+3 files, no application code; no secrets). Legal-page generator template fixed separately in PR #10: regeneration +
+stamping now reproduces the 3 published pages byte-identically (D47 head tags kept). Open.
+
+### 9.4 R4 — backup integrity (PR #9, open)
+
+Implemented: SHA-256 of dump and encrypted object; write-once upload read back and compared; write-once manifest
+(identifiers, timestamps, sizes, checksums, TOC count, tool version, run id); `verify` subcommand and verified
+`restore` (explicit failure on any mismatch); `neon-backup.yml` verifies its own upload; R2 content copy hashes both
+sides every run, writes a run manifest, `restore <manifest> <empty dir>` rebuilds with SHA-256 checks; retention =
+no deletion/overwrite (D28) + read-only `inventory`. Tests: Django 575/575. Rehearsal on `phase9-development`
+(real image/entrypoint/helper; R2 replaced by a directory): 7/7 PASS including 1-bit and manifest tampering refused
+and a restore into disposable PG18 with 47 tables' row counts and digests equal to the source.
+Not done: credentials (owner), real R2 run, production backup, production restore, schedules — **backup automation
+is not PASS.** Finding: `entrypoint.sh restore` restores into a fresh **Neon** branch; vanilla PostgreSQL needs the
+`rehearse_restore.sh` preparation (Neon-only `pg_session_jwt`).
+
+### 9.5 D47 / D48 — GO/NO-GO
+
+| Release | SHA | Engineering checks | Rollback target | Result |
+|---|---|---|---|---|
+| D47 (SEO) | `2d9c6c9` = `cebba2a` (cms-dev-accepted) + live-off patch | CI 40365147910 (tree-identical `b6074d2`); vitest 956/956; guarded dry run all OK (scope, ledger 20/0, flag `"false"` + patch-id, secret names, 0 plans, production build) | Pages `137d252e` (`37146d6`), instant rollback; no DB step | **NO-GO** until (1) owner key-mode check and (2) separate deploy authorization. No engineering blocker |
+| D48 (homepage CMS + fixes) | `a13a1d0` = `b7b3862` (reviewed; serverless = tested `e436698`) + live-off patch | CI 40364724795; vitest 1015/1015; guarded dry run all OK; requires 0021 (applied 2026-10-26, verified; guard 1b ledger 20/0) | the D47 deployment (after D47); no DB step (0021 stays) | **NO-GO** until D47 is deployed and accepted (guard 1d), plus the same two conditions |
+
+Manifests: `evidence/production-d47-2026-10-20` (`e978939`) and `evidence/release-d48-2026-10-26` (`a5fe863`).
+Post-deploy: smoke plan of each README plus `check_live_flag.py <sha>` → `"false"`.
+
+### 9.6 Status by stage (supersedes 8.6)
+
+| Stage | Items |
+|---|---|
+| Code-level remediation completed | PR #6, PR #7, PR #8 (flag), PR #9 (backups), PR #10 (legal template); D47/D48 guards |
+| Merged | PR #6 (`7e20cb4`), PR #7 (`2782d9a`). PR #8/#9/#10 open |
+| Deployed to production | **nothing** — production `137d252e` (`37146d6`) |
+| Production behaviour verified (read-only) | headers/CSP/CORS/CSRF/access control (§4–5); HSTS on 3 hosts; flag `"true"` bound today; 0 price plans; ledger 20/0 |
+| Owner actions outstanding | key-mode check; merge PR #8 (+ #9, #10 review); D47 then D48 deploy authorization; HSTS Stage A + DNS export; 13 backup credentials, then real backup/restore/schedule |
