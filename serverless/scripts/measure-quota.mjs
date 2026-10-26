@@ -128,7 +128,7 @@ async function measure(label, fn) {
 const browser = makeBrowser();
 let tab = browser.newTab();
 const results = [];
-results.push(await measure("sign up", () => tab.PSU.signUp({ username: "asha", email: "a@example.com", password: "pw-123456789" })));
+results.push(await measure("sign up", () => tab.PSU.signUp({ username: "asha", email: "a@example.com", password: "pw-123456789" })));  // gitleaks:allow (fake test account, dev-only measurement)
 results.push(await measure("resend verification email", () => tab.PSU.resendVerification("a@example.com")));
 results.push(await measure("log in (email + password, incl. session claim)", () => tab.PSU.signIn({ email: "a@example.com", password: "x" })));
 results.push(await measure("protected page view #1 after login", () => tab.PSU.rpc("my_profile")));
