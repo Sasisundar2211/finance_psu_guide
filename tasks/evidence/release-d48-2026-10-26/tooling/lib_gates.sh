@@ -55,3 +55,27 @@ no_plans_gate() {
   [ "$1" = 0 ] || { echo "REFUSED: production has $1 price plan(s); deploying D47 would activate checkout with the new Razorpay secrets — owner decides the release order"; return 1; }
   echo "OK: 0 production price plans — the loaded Razorpay secrets cannot take a payment"
 }
+
+# Security audit R1 (owner decision 2026-10-26): production ships RAZORPAY_ALLOW_LIVE = "false". The ONLY change allowed
+# to these files is the reviewed patch (PR #8; cherry-picked as 2d9c6c9 on D47 and a13a1d0 on D48), identified by its
+# stable patch-id, so no other payment, checkout or config line can ride along. Same functions as the D47 tooling
+# (production-d47-2026-10-20/tooling/lib_gates.sh, tested by its test_gates.sh).
+LIVE_OFF_PATCH_ID=fc880b8441c0366c1fafc5fbfc598224c35336aa
+LIVE_OFF_FILES="serverless/wrangler.toml serverless/test/checkout.test.js serverless/test/release-config.test.js"
+
+# stdin = a git diff restricted to $LIVE_OFF_FILES (or the whole serverless/ tree vs the tested candidate)
+live_off_patch_gate() {
+  local id
+  id=$(git patch-id --stable | cut -d' ' -f1)
+  [ "$id" = "$LIVE_OFF_PATCH_ID" ] || { echo "REFUSED: diff is not exactly the reviewed RAZORPAY_ALLOW_LIVE=false patch (patch-id ${id:-none})"; return 1; }
+  echo "OK: diff is exactly the reviewed RAZORPAY_ALLOW_LIVE=false patch (${LIVE_OFF_PATCH_ID:0:12})"
+}
+
+# $1 = wrangler.toml production section ([vars] onward), comments stripped
+live_off_toml_gate() {
+  local lines
+  lines=$(grep -E '^[[:space:]]*RAZORPAY_ALLOW_LIVE[[:space:]]*=' <<<"$1" || true)
+  [ "$(grep -c . <<<"$lines")" = 1 ] || { echo "REFUSED: production must set RAZORPAY_ALLOW_LIVE exactly once"; return 1; }
+  grep -qE '^RAZORPAY_ALLOW_LIVE = "false"[[:space:]]*$' <<<"$lines" || { echo "REFUSED: production RAZORPAY_ALLOW_LIVE is not \"false\" — LIVE activation is a separate release"; return 1; }
+  echo "OK: production RAZORPAY_ALLOW_LIVE = \"false\" (LIVE keys refused, checkout 503)"
+}

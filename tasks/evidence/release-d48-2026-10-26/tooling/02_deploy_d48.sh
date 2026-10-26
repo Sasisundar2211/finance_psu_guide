@@ -10,14 +10,16 @@
 # listed; 01e1823 Neon Auth 5xx keeps the session), C51 password Show/Hide (PR #2), D49 "Read on Website" (PR #5).
 # Guards (any failure stops before deploy):
 #   0. remote CI: serverless-ci concluded success on exactly $SHA
-#   1. clean worktree $WT detached at EXACTLY $SHA; $SHA descends from production 37146d6; its serverless/ tree is
-#      byte-identical to the cms-dev-tested candidate e436698 (deployment 45d6f3c1)
+#   1. clean worktree $WT at EXACTLY $SHA; $SHA descends from production 37146d6; its serverless/ tree differs from the
+#      cms-dev-tested candidate e436698 (deployment 45d6f3c1) by EXACTLY the reviewed live-off patch (patch-id gate)
 #   1b. the release's OWN neon_prod.py (READ ONLY) sees production at applied 20, pending 0: every migration file in the
 #       release is applied in production with the same digest (0021 included), and nothing is pending
 #   1c. no payment / auth / session / config path changed vs 37146d6 (checkout, Razorpay, webhooks, /api/auth, session
-#       claim, neon-auth, psu-auth, wrangler.toml)
-#   1d. release order: the current production deployment is the D47 release cebba2a (D47 accepted first)
-#   2. wrangler.toml production section as reviewed (bucket, prefix, origins, Razorpay switch, collection off)
+#       claim, neon-auth, psu-auth) except the live-off files, whose whole diff must be the reviewed patch
+#   1d. release order: the current production deployment is the D47 live-off release 2d9c6c9 (D47 accepted first)
+#   2. wrangler.toml production section as reviewed (bucket, prefix, origins, collection off) with
+#      RAZORPAY_ALLOW_LIVE = "false" (security audit R1, owner decision 2026-10-26)
+# Release SHA since 2026-10-26: a13a1d0 = b7b3862 (reviewed D48) + the live-off patch (same patch as PR #8 / 2d9c6c9).
 #   3. production secret NAMES as reviewed (values never read); 3b. production has 0 price plans (READ ONLY)
 #   4. npm ci; vitest; production build; pages check; collection off; production CSP; D47 + D48 outputs present
 #   5. records the current production deployment (rollback target) before deploying
@@ -26,9 +28,9 @@ TOOL=$(cd "$(dirname "$0")" && pwd)
 source "$TOOL/lib_gates.sh"
 SHA=${SHA:?set SHA to the full D48 release commit}
 BASE_SHA=37146d667f789036f97c8c82e3bfb071515dae96      # production code before D47/D48 (Pages 137d252e)
-D47_SHA=cebba2a3f44a1c7bd62b733868aa256b233a849f       # D47 release (must be in production first)
+D47_SHA=2d9c6c9faf678aa79af0e673e5ac4a46ab933c5a       # D47 live-off release = cebba2a + live-off patch (production first)
 TESTED=e436698f049bde621d560f5a956e82afa6b4fd28        # cms-dev-tested candidate (main + PR #2 + PR #5)
-WT=${WT:-/d/financepsuguide-d48-deploy}
+WT=${WT:-/d/financepsuguide-d48-live-off}
 DATA_API=https://ep-odd-hill-azmr9yq0.apirest.c-3.ap-southeast-1.aws.neon.tech/neondb/rest/v1
 PY=/d/financepsuguide/.venv/Scripts/python.exe
 EV=$(cd "$(dirname "$0")/.." && pwd)/logs; mkdir -p "$EV"
@@ -46,8 +48,9 @@ cd "$WT" || die "worktree $WT missing (git worktree add --detach $WT $SHA)"
 [ "$(git rev-parse HEAD)" = "$SHA" ] || die "HEAD is not $SHA"
 [ -z "$(git status --porcelain)" ] || die "worktree not clean"
 git merge-base --is-ancestor "$BASE_SHA" "$SHA" || die "$SHA does not descend from production $BASE_SHA"
-git diff --quiet "$TESTED" "$SHA" -- serverless || die "serverless/ differs from the cms-dev-tested candidate $TESTED"
-echo "   OK: serverless/ identical to the cms-dev-tested candidate ${TESTED:0:7}"
+g=$(git diff "$TESTED" "$SHA" -- serverless | live_off_patch_gate) \
+  || die "serverless/ vs the cms-dev-tested candidate $TESTED: ${g#REFUSED: }"
+echo "   OK: serverless/ = the cms-dev-tested candidate ${TESTED:0:7} + only the reviewed live-off patch"
 cd serverless
 
 step "1b production ledger through the release's own neon_prod.py (READ ONLY)"
@@ -57,9 +60,12 @@ grep -qE "applied: 20; pending: 0" <<<"$plan" || die "release migrations do not 
 grep -E "^applied" <<<"$plan" | tee "$EV/02-ledger-before-d48.txt"
 
 step "1c no payment / auth / session / config change vs $BASE_SHA"
-bad=$(git diff --name-only "$BASE_SHA" "$SHA" -- . | grep -iE 'checkout|razorpay|payment|webhook|/api/auth|session|neon-auth|psu-auth|wrangler\.toml' || true)
+bad=$(git diff --name-only "$BASE_SHA" "$SHA" -- . | grep -iE 'checkout|razorpay|payment|webhook|/api/auth|session|neon-auth|psu-auth|wrangler\.toml' \
+      | grep -vxF -e serverless/wrangler.toml -e serverless/test/checkout.test.js -e serverless/test/release-config.test.js || true)
 [ -z "$bad" ] || die "release touches payment/auth/session/config files: $bad"
-echo "   OK: no checkout, Razorpay, webhook, auth, session or wrangler.toml file changed"
+# shellcheck disable=SC2086
+g=$(git -C .. diff "$BASE_SHA" "$SHA" -- $LIVE_OFF_FILES | live_off_patch_gate) || die "live-off files: ${g#REFUSED: }"
+echo "   OK: no checkout, Razorpay, webhook, auth or session file changed; wrangler.toml + 2 tests = $g"
 
 step "1d release order: production must be the D47 release"
 deps=$(npx wrangler pages deployment list --project-name finance-psu-guide --environment production 2>/dev/null)
@@ -72,14 +78,16 @@ else
   echo "   PENDING: production is '$current', not D47 ${D47_SHA:0:7} — a --deploy run refuses until D47 is in production"
 fi
 
-step "2 wrangler.toml production section"
+step "2 wrangler.toml production section (RAZORPAY_ALLOW_LIVE must be \"false\", audit R1 2026-10-26)"
 toml=$(sed 's/#.*$//' wrangler.toml | sed -n '/^\[vars\]/,$p')
-for want in 'ALLOWED_ORIGINS = "https://financepsuguide.com"' 'CMS_R2_PREFIX = "prod"' 'RAZORPAY_ALLOW_LIVE = "true"' \
+for want in 'ALLOWED_ORIGINS = "https://financepsuguide.com"' 'CMS_R2_PREFIX = "prod"' \
             'ANALYTICS_COLLECTION = "off"' 'bucket_name = "finance-psu-content"'; do
   grep -qF "$want" <<<"$toml" || die "wrangler.toml production section lacks: $want"
 done
 grep -qE 'SMS_PROVIDER|MSG91' <<<"$toml" && die "wrangler.toml configures SMS"
-echo "   OK (unchanged since $BASE_SHA; collection switch off)"
+g=$(live_off_toml_gate "$toml") || die "${g#REFUSED: }"
+echo "   $g"
+echo "   OK (only the reviewed live-off change since $BASE_SHA; collection switch off)"
 
 step "3 production secrets (names only; values are never read)"
 names=$(npx wrangler pages secret list --project-name finance-psu-guide --env production 2>/dev/null | sed -n 's/^ *- \([A-Z0-9_]*\):.*/\1/p' | sort | tr '\n' ' ')
