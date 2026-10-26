@@ -255,3 +255,21 @@ Post-deploy: smoke plan of each README plus `check_live_flag.py <sha>` → `"fal
 | Deployed to production | **nothing** — production `137d252e` (`37146d6`) |
 | Production behaviour verified (read-only) | headers/CSP/CORS/CSRF/access control (§4–5); HSTS on 3 hosts; flag `"true"` bound today; 0 price plans; ledger 20/0 |
 | Owner actions outstanding | key-mode check; merge PR #8 (+ #9, #10 review); D47 then D48 deploy authorization; HSTS Stage A + DNS export; 13 backup credentials, then real backup/restore/schedule |
+
+## 10. Release decisions — 2026-10-26 (22:52–23:10 IST)
+
+Owner decisions of 2026-10-26 22:52: conditional merge of PRs #8–#11; LIVE allowance stays disabled; D47/D48 NO-GO
+until the key-mode result and guards are verified; D47 before D48, never together; HSTS Stage A only (no
+includeSubDomains/preload); backup schedules stay disabled; no LIVE payments, price plans or handover certification.
+
+| Item | Result | Evidence |
+|---|---|---|
+| PR #8 / #9 / #10 / #11 | **merged** (`ebdee8f`, `7014588`, `625e6d2`, `9eceb40`); each: `serverless-ci` success on the exact head (#8 40359543925/40359530687, #9 40364272697/40364221605, #10 40366330146/40366320226, #11 40366733422), gitleaks `main..head` no leaks, scope = described files | `ci-cd-evidence-2026-10-26.md` §2 |
+| `main` after merges | `RAZORPAY_ALLOW_LIVE = "false"`; backup schedules still commented out | — |
+| Branch protection on `main` | **none** (classic protection 404, no rulesets): the `test` check is not enforced by GitHub; merges here were gated manually | finding (low) |
+| LIVE fails closed (runtime) | **PASS** — D47 tree `2d9c6c9` under `wrangler pages dev`, flag from its own `[vars]` = `"false"`: fake LIVE key → 503 on create-order and verify-payment; controls (LIVE+`"true"`, TEST+`"false"`) reach the session check (401) | `evidence/production-d47-2026-10-20` `f366b3e` |
+| Production today | still `137d252e` / `37146d6`, binds `"true"` (`check_live_flag.py` → FAIL, expected); 0 price plans | — |
+| Razorpay key mode | **UNVERIFIED** — owner result not yet received | — |
+| D47 / D48 | **NO-GO** (key mode; separate deploy authorization). D48 strictly after D47 production checks | §9.5 |
+| HSTS Stage A | current policy re-validated (30 d, no includeSubDomains/preload on apex, `www`, `help`; HTTP→301; certificates valid). **Approved for the owner to apply** in Cloudflare (engineering token has no zone-settings access); not yet applied | `hsts-hardening-plan-2026-10-26.md` |
+| Backups | schedules disabled; 0/13 secrets; no real Neon/R2 backup or restore | — |

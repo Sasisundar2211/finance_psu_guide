@@ -25,3 +25,17 @@ Upload (Git provider "No"): merging cannot deploy. Production deploys only throu
 
 `main` is `2782d9a` and still carries `RAZORPAY_ALLOW_LIVE = "true"` until PR #8 is merged. The D47/D48 release
 commits carry `"false"` independently of `main`; any other deploy from `main` before PR #8 would bind `"true"`.
+
+## 2. Merges of 2026-10-26 22:55 IST (owner-approved, conditional)
+
+| PR | Head | Exact-head CI | gitleaks `main..head` | Merge commit |
+|---|---|---|---|---|
+| #8 | `e183522` | 40359543925 (PR), 40359530687 (push) success | no leaks | `ebdee8f` |
+| #9 | `7f73586` | 40364272697, 40364221605 success | no leaks | `7014588` |
+| #10 | `35c74a2` | 40366330146, 40366320226 success | no leaks | `625e6d2` |
+| #11 | `f278eb1` | 40366733422 success | no leaks | `9eceb40` |
+
+`main` push runs: `ebdee8f` and `7014588` were cancelled by the workflow's `cancel-in-progress` concurrency when the next
+merge landed (not failures); `625e6d2` (the last `serverless/` change) is the run of record — run 40368178950 **success**; `9eceb40` is docs-only
+(path filter, no push run). **Finding:** `main` has no branch protection and no rulesets, so the required `test` check
+is a convention, not enforced. Recommendation (owner): add a ruleset requiring `test` on `main`.

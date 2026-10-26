@@ -128,3 +128,13 @@ production releases. PASS (prod) needs production evidence; development or tooli
 
 Other production controls: HSTS staged plan (Stage A ready, owner; includeSubDomains blocked on DNS export);
 backups NOT PASS (credentials, real run, restore, schedule outstanding); LIVE payments not activated.
+
+### Update 2026-10-26 23:10 IST
+
+- R5 also verified at runtime on `2d9c6c9` (`wrangler pages dev`, LIVE key + `"false"` → 503 on both checkout
+  endpoints; controls 401). `main` now carries `"false"` too (PR #8, `ebdee8f`).
+- R6 key mode: still **UNVERIFIED** → D47 and D48 remain **NO-GO**. D47 is deployed alone; D48 is prepared for its own
+  authorization only after D47's production SEO, security, payment-disable (`check_live_flag.py 2d9c6c9` → `"false"`)
+  and rollback checks pass.
+- HSTS Stage A approved (owner applies; no includeSubDomains, no preload). Backup schedules stay disabled.
+- No LIVE payments, no price plans, no handover certification.
