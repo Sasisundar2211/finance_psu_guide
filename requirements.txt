@@ -1,6 +1,13 @@
 Django==5.2.17
-django-allauth[socialaccount]==65.19.3
+django-allauth[socialaccount]==65.20.1
 psycopg[binary]==3.3.5
 razorpay==2.0.1
 boto3==1.43.93
 gunicorn==26.2.0
+# Security pins for transitive dependencies (pip-audit 2026-10-26; Django reference / operator tooling only, never the
+# production Cloudflare runtime): urllib3 PYSEC-2026-4175/4176/4177, certifi PYSEC-2026-4320 (revoked eMudhra
+# intermediates), PyJWT PYSEC-2026-4141/4183, oauthlib PYSEC-2026-4114 (needs django-allauth >= 65.20).
+urllib3==2.8.0
+certifi==2026.10.19
+PyJWT==2.15.0
+oauthlib==4.0.0
