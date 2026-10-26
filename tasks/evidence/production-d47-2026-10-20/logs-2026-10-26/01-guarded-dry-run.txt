@@ -1,0 +1,28 @@
+[16:10:06] 1 clean worktree at cebba2a3f44a1c7bd62b733868aa256b233a849f
+   OK: application-only diff vs 37146d667f789036f97c8c82e3bfb071515dae96 (36 files)
+[16:10:07] 1c D47 scope (paths and added lines)
+   OK: every changed path is an SEO page/asset, build-config.mjs, a D47 test or DECISIONS.md
+   OK: only icon/canonical/description tags and the pages.dev noindex rules are added; nothing removed
+[16:10:07] 1b production database ledger (READ ONLY record; D47 does not depend on it)
+applied: 20; pending: 0
+[16:10:13] 2 wrangler.toml production section
+   OK (unchanged since 37146d667f789036f97c8c82e3bfb071515dae96; collection switch off)
+[16:10:14] 3 production secrets (names only; values are never read)
+   production: D32_DEVICE_SECRET D32_KEY_SECRET NEON_AUTH_BASE_URL NEON_WORKER_DATABASE_URL RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET
+   OK: 4 core secrets; Razorpay KEY_ID + KEY_SECRET + WEBHOOK_SECRET present together; no SMS; no overrides
+[16:10:29] 3b production price plans (READ ONLY)
+   OK: 0 production price plans — the loaded Razorpay secrets cannot take a payment
+[16:10:35] 4 install, test, build with the production Data API URL, collection OFF
+         Tests  950 passed (950)
+   OK: built for production with collection off; D47 outputs present; only config.js and _headers regenerated
+[16:10:58] 5 current production deployment (rollback target)
+
+ ⛅️ wrangler 4.141.0 (update available 4.152.0)
+───────────────────────────────────────────────
+┌──────────────────────────────────────┬─────────────┬────────┬─────────┬──────────────────────────────────────────────┬─────────────┬────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Id                                   │ Environment │ Branch │ Source  │ Deployment                                   │ Status      │ Build                                                                                                                          │
+├──────────────────────────────────────┼─────────────┼────────┼─────────┼──────────────────────────────────────────────┼─────────────┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ <id> │ Production  │ main   │ 37146d6 │ https://137d252e.finance-psu-guide.pages.dev │ 1 week ago  │ https://dash.cloudflare.com/<account>/pages/view/finance-psu-guide/<id> │
+├──────────────────────────────────────┼─────────────┼────────┼─────────┼──────────────────────────────────────────────┼─────────────┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+deploy command: npx wrangler pages deploy public --project-name finance-psu-guide --branch main --commit-hash cebba2a3f44a1c7bd62b733868aa256b233a849f --commit-message release-D47-seo-20261026 --commit-dirty=true
+dry run: nothing deployed

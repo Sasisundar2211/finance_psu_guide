@@ -8,7 +8,7 @@
 #
 # Guards (any failure stops before deploy):
 #   1. clean worktree $WT detached at EXACTLY $SHA; the release adds no migration/rollback file vs production 37146d6
-#   1b. production ledger recorded READ ONLY (18 applied with 0020 pending, or 19 if the owner applied 0020 separately)
+#   1b. production ledger recorded READ ONLY: exactly 20 applied, 0 pending (0020 applied 2026-10-25, 0021 2026-10-26)
 #   2. wrangler.toml production section unchanged (bucket, prefix, origins, Razorpay switch, ANALYTICS_COLLECTION="off")
 #   1c. D47 scope: only SEO pages/assets, build-config.mjs, D47 tests, DECISIONS.md; HTML/build-config diffs only ADD
 #       the icon/canonical/description tags and the pages.dev noindex rules (no payment, checkout, CSP, analytics or db line)
@@ -25,7 +25,7 @@ source "$TOOL/lib_gates.sh"
 SHA=${SHA:?set SHA to the full D47 release commit}
 BASE_SHA=37146d667f789036f97c8c82e3bfb071515dae96   # production before D47 (Pages 137d252e)
 WT=${WT:-/d/financepsuguide-d47-deploy}
-REL0020=/d/financepsuguide-0020-release/serverless/scripts   # read-only ledger plan only (knows 0020)
+RELLEDGER=/d/financepsuguide-0021-release/serverless/scripts   # read-only ledger plan only (knows 0001..0021)
 DATA_API=https://ep-odd-hill-azmr9yq0.apirest.c-3.ap-southeast-1.aws.neon.tech/neondb/rest/v1
 PY=/d/financepsuguide/.venv/Scripts/python.exe
 EV=$(cd "$(dirname "$0")/.." && pwd)/logs; mkdir -p "$EV"
@@ -47,8 +47,8 @@ echo "   $g"
 cd serverless
 
 step "1b production database ledger (READ ONLY record; D47 does not depend on it)"
-plan=$(cd "$REL0020" && "$PY" neon_prod.py --production plan 2>&1) || die "neon_prod plan: $plan"
-grep -qE "applied: 18; pending: 1|applied: 19; pending: 0" <<<"$plan" || die "unexpected production ledger: $(tail -2 <<<"$plan")"
+plan=$(cd "$RELLEDGER" && "$PY" neon_prod.py --production plan 2>&1) || die "neon_prod plan: $plan"
+grep -qE "applied: 20; pending: 0" <<<"$plan" || die "unexpected production ledger: $(tail -2 <<<"$plan")"
 grep -E "^applied" <<<"$plan" | tee "$EV/02-ledger-before-d47.txt"
 
 step "2 wrangler.toml production section"

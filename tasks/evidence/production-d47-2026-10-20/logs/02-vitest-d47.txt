@@ -4,6 +4,6 @@
 
  Test Files  31 passed (31)
       Tests  950 passed (950)
-   Start at  16:15:53
-   Duration  9.44s (tests 72%, transform 16%, import 10%, worker 1%)
+   Start at  16:10:44
+   Duration  9.38s (tests 76%, transform 13%, import 10%, worker 1%)
 

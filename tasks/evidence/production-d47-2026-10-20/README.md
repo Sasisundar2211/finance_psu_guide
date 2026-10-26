@@ -115,3 +115,14 @@ has the same empty list. Missing text = **the list of details a refund request m
 The owner supplies the exact approved items (or approves removing the "Please include:" line). The same policy's §14 already says
 "Please include your order or transaction number whenever possible…" — for the owner's reference only.
 On approval: change the .txt source and the page together (the word-for-word test compares them), as a separate small release.
+
+## 2026-10-26 re-check (production now has migrations 0020 and 0021; still NOT deployed)
+
+Logs: `logs-2026-10-26/`.
+- Guard 1b read the ledger through the 0020 release worktree and correctly REFUSED once 0021 was applied (unknown
+  migration). Fixed to read through the 0021 release worktree and to require exactly `applied: 20; pending: 0`.
+- Guarded dry run from `cebba2a`: every guard OK — scope SEO-only, ledger 20/0, wrangler.toml unchanged, secret names
+  as reviewed, **0 price plans**, vitest 950/950, production build checks, rollback target recorded (Pages `137d252e`
+  = `37146d6`). Nothing deployed. (01)
+- Remote CI: `cebba2a` has no CI run (its tree predates the workflow). `ci/d47-release-check` (`222895c`) = `cebba2a`
+  + the workflow file only, `serverless/` byte-identical: serverless-ci **success**, run 40309457123. (02)
