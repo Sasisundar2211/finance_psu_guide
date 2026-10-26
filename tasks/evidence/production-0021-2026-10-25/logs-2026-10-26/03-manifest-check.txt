@@ -1,0 +1,17 @@
+== check_backup 2026-10-26T09:23:32Z
+target: project [project] endpoint [redacted] branch production (default)
+backup precondition OK: production-[project]-20261026T145011-pre-0021.dump.enc (sha256 94cd4d2bf723…, restore verified)
+check_backup: ACCEPTED
+  project_id: [project]
+  endpoint_id: [redacted]
+  file: E:/DevData/finance-psu-backups/production/production-[project]-20261026T145011-pre-0021.dump.enc
+  encrypted_sha256: 94cd4d2bf723c3f02af6b9a640cd9f1acf3da13a5dbac216f681fbf8e4934b79
+  plaintext_sha256: 1855b529f5f0a0300a90601a5a68de95d3adcdad35dc647c2f59cffcf0e1a2a9
+  created_at: 1793006411
+  restore_verified: True
+  restore_target: disposable postgres:18-alpine container (removed)
+  tables_verified: 46
+  copy_rehearsal_neon_prod_migrate: True
+  release: 0021 f84bf296041cd797a328cb9256fca3b5b0e46614
+  passphrase_file: E:/DevData/finance-psu-backups/production/keys/production-[project]-20261026T145011-pre-0021.dump.enc.pass
+  created (IST): 2026-10-26 14:50:11 | expires (IST, +6h): 2026-10-26 20:50:11

@@ -90,3 +90,32 @@ The ledger row is written right after the file commits; if the connection drops 
 If 0021 applied but must be undone: `rollback/0021_homepage_content.down.sql` + delete its ledger row (rehearsed on the
 copy: functions, data and access return to pre-0021; `audit_target_check` keeps `'homepage'`). Last resort: restore
 the encrypted backup named in the manifest (passphrase file next to it, owner-only).
+
+## 7. Refresh 2026-10-26 (the 2026-10-25 manifest expired 05:45 IST; APPLY still not authorized)
+
+Logs: `logs-2026-10-26/`. Same release worktree `f84bf29` (clean), same tooling. Docker Desktop was restarted first
+(machine reboot); the first drift run failed on a transient TLS reset of the Neon API identity call (no database read
+happened) and the rerun passed — both are in log 01.
+
+| Check | Result | Log |
+|---|---|---|
+| Ledger (READ ONLY) | applied 19 (0020 sha256 `9bd3fc58abc2`), pending exactly 0021 (`28294034e982`) — PASS | 01 |
+| Checksums | migration `28294034…6256`, rollback `2b449062…517f` (unchanged, = `1c18ae6`) — PASS | 01 |
+| Server-role ownership and permissions (READ ONLY) | migration role `neondb_owner` owns every app_private/cms/psu_meta function and table; `cms_public_image` SECURITY DEFINER, executable by `psu_worker` only (not anonymous/authenticated); `psu_worker` is not superuser, has no BYPASSRLS and is not a member of the owner role — PASS | 01 |
+| Baseline (READ ONLY) | homepage table absent; owner 26/26, 0/2 drafts; 8 non-owners 0; anonymous 0; orders/entitlements/anomalies/plans 0; profiles 5, users 9 | 01 |
+| Drift vs 0001..0020 | 191 compared, none — PASS | 01 |
+| Fresh backup + restore (copy contains 0020) | enc sha256 `94cd4d2bf723…`; 46/46 tables identical — PASS | 02 |
+| Copy rehearsal (forward, grants, RLS, constraints, access, behaviour, rollback, re-apply) | REHEARSAL PASS | 02 |
+| Manifest | ACCEPTED by `neon_prod.check_backup`; created 2026-10-26 14:50:11 IST, **valid until 2026-10-26 20:50:11 IST** | 03 |
+| SQL regression on `f84bf29` | 418/418 OK — PASS | 04 |
+| Tooling tests | 14/14 — PASS | 05 |
+
+**Current guarded command** (owner runs it and types the confirmation; replaces §4's manifest name):
+
+```bash
+cd /d/financepsuguide-0021-release/serverless/scripts
+/d/financepsuguide/.venv/Scripts/python.exe neon_prod.py --production plan        # applied: 19; pending: 1 (0021)
+/d/financepsuguide/.venv/Scripts/python.exe neon_prod.py --production migrate \
+  --backup-manifest "E:/DevData/finance-psu-backups/production/production-<project>-20261026T145011-pre-0021.manifest.json"
+#   the tool prints and requires:  APPLY 1 TO <project>
+```

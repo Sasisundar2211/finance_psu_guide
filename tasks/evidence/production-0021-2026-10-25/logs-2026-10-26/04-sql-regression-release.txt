@@ -1,0 +1,11 @@
+2026-10-26T09:25:04Z
+f84bf296041cd797a328cb9256fca3b5b0e46614
+..........................................................................................................................................................................D:\financepsuguide\.venv\Lib\site-packages\psycopg\_connection_base.py:153: ResourceWarning: <psycopg.Connection object at 0x00000258EE943E00> was deleted while still open. Please use 'with' or '.close()' to close the connection properly
+  __warn(
+----------------------------------------------------------------------
+Ran 418 tests in 282.940s
+
+OK
+
+[R2] steady-state prune (3 expired of 200 003): buffers before 1277, after 7
+exit 0

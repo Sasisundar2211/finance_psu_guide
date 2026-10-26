@@ -1,0 +1,37 @@
+== 2026-10-26T09:11:56Z release worktree
+f84bf296041cd797a328cb9256fca3b5b0e46614
+porcelain: []
+0020_owner_full_access.sql
+0021_homepage_content.sql
+== checksums (reviewed: 28294034…6256 / 2b449062…517f)
+28294034e982746f766b7c9ebd13bfed8a090fef443e8c0645b0df0f682c6256 *migrations/0021_homepage_content.sql
+2b449062fba25a12cb96da8befc2d30c1912564739f1d6e6bde0cb4c86a0517f *rollback/0021_homepage_content.down.sql
+== plan (read-only)
+target: project [project] endpoint [redacted] branch production (default)
+applied: 19; pending: 1
++ 0021_homepage_content.sql (sha256 28294034e982)
+== ownership + function permissions (read-only)
+target: project [project] endpoint [redacted] branch production (default)
+migration role: neondb_owner
+owners of app_private/cms/psu_meta functions: neondb_owner
+owners of cms/app_private/psu_meta/public tables: neondb_owner
+cms_public_image: owner neondb_owner True True False False (owner, definer, psu_worker, anonymous, authenticated)
+psu_worker: login True False False False (login, super, bypassrls, member-of-owner)
+== baseline verifier (read-only)
+target: project [project] endpoint [redacted] branch production (default)
+ledger: 19 applied; 0020 sha256 9bd3fc58abc2; 0021 sha256 not applied
+homepage table: absent
+assets: visible 26, unpublished 2
+owner reads: visible 26/26, unpublished 0/2
+non-owner users: 8; with any readable asset: 0; readable pairs: 0
+anonymous readable: 0
+orders 0; entitlements 0; mock entitlements 0; payment anomalies 0; price plans 0; profiles 5; users 9
+== 2026-10-26T09:23:20Z drift vs repository 0001..0020 (read-only; rerun after a transient TLS reset on the Neon API identity call)
+target: project [project] endpoint [redacted] branch production (default)
+compared 191 functions (repository 0001..0020 vs production)
+in repository but not production: none
+in production but not repository (app_private/cms/psu_meta): none
+drift: none
+  0021 target app_private.cms_public_image(uuid): present in both = True; identical = True
+DRIFT CHECK PASS
+exit 0
