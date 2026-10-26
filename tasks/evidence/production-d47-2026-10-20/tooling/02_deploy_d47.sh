@@ -9,7 +9,10 @@
 # Guards (any failure stops before deploy):
 #   1. clean worktree $WT detached at EXACTLY $SHA; the release adds no migration/rollback file vs production 37146d6
 #   1b. production ledger recorded READ ONLY: exactly 20 applied, 0 pending (0020 applied 2026-10-25, 0021 2026-10-26)
-#   2. wrangler.toml production section unchanged (bucket, prefix, origins, Razorpay switch, ANALYTICS_COLLECTION="off")
+#   2. wrangler.toml production section: bucket, prefix, origins, ANALYTICS_COLLECTION="off", and
+#      RAZORPAY_ALLOW_LIVE="false" (security audit R1, owner decision 2026-10-26); the only diff vs 37146d6 in
+#      wrangler.toml / checkout.test.js / release-config.test.js is the reviewed live-off patch (patch-id gate).
+#      Release SHA since 2026-10-26: 2d9c6c9 = cebba2a (cms-dev-accepted D47) + that patch.
 #   1c. D47 scope: only SEO pages/assets, build-config.mjs, D47 tests, DECISIONS.md; HTML/build-config diffs only ADD
 #       the icon/canonical/description tags and the pages.dev noindex rules (no payment, checkout, CSP, analytics or db line)
 #   3. production secret NAMES = the 4 core ones + RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET (all
@@ -51,15 +54,19 @@ plan=$(cd "$RELLEDGER" && "$PY" neon_prod.py --production plan 2>&1) || die "neo
 grep -qE "applied: 20; pending: 0" <<<"$plan" || die "unexpected production ledger: $(tail -2 <<<"$plan")"
 grep -E "^applied" <<<"$plan" | tee "$EV/02-ledger-before-d47.txt"
 
-step "2 wrangler.toml production section"
+step "2 wrangler.toml production section (RAZORPAY_ALLOW_LIVE must be \"false\", audit R1 2026-10-26)"
 toml=$(sed 's/#.*$//' wrangler.toml | sed -n '/^\[vars\]/,$p')
-for want in 'ALLOWED_ORIGINS = "https://financepsuguide.com"' 'CMS_R2_PREFIX = "prod"' 'RAZORPAY_ALLOW_LIVE = "true"' \
+for want in 'ALLOWED_ORIGINS = "https://financepsuguide.com"' 'CMS_R2_PREFIX = "prod"' \
             'ANALYTICS_COLLECTION = "off"' 'bucket_name = "finance-psu-content"'; do
   grep -qF "$want" <<<"$toml" || die "wrangler.toml production section lacks: $want"
 done
 grep -qE 'SMS_PROVIDER|MSG91' <<<"$toml" && die "wrangler.toml configures SMS"
-git diff --quiet "$BASE_SHA" "$SHA" -- wrangler.toml || die "wrangler.toml changed since production"
-echo "   OK (unchanged since $BASE_SHA; collection switch off)"
+g=$(live_off_toml_gate "$toml") || die "${g#REFUSED: }"
+echo "   $g"
+# shellcheck disable=SC2086
+g=$(git -C .. diff "$BASE_SHA" "$SHA" -- $LIVE_OFF_FILES | live_off_patch_gate) || die "${g#REFUSED: }"
+echo "   $g"
+echo "   OK (only the reviewed live-off change since $BASE_SHA; collection switch off)"
 
 step "3 production secrets (names only; values are never read)"
 names=$(npx wrangler pages secret list --project-name finance-psu-guide --env production 2>/dev/null | sed -n 's/^ *- \([A-Z0-9_]*\):.*/\1/p' | sort | tr '\n' ' ')

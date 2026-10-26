@@ -3,7 +3,7 @@
 #   bash test_gates.sh        (exit 0 = every case behaves as expected)
 set -u
 source "$(cd "$(dirname "$0")" && pwd)/lib_gates.sh"
-WT=${WT:-/d/financepsuguide-d47-deploy}; BASE=37146d6; SHA=cebba2a
+WT=${WT:-/d/financepsuguide-d47-live-off}; BASE=37146d6; SHA=2d9c6c9   # D47 release since 2026-10-26: cebba2a + live-off patch
 pass=0; fail=0
 expect() {  # expect ok|refused "<case>" <command...>
   local want=$1 name=$2; shift 2
@@ -45,7 +45,8 @@ expect ok      "SEO paths"                 d47_paths_gate <<<$'serverless/public
 expect refused "payment code path"         d47_paths_gate <<<$'serverless/public/sitemap.xml\nserverless/lib/checkout.js'
 expect refused "webhook function"          d47_paths_gate <<<'serverless/functions/api/razorpay/webhook.js'
 expect refused "migration"                 d47_paths_gate <<<'serverless/db/migrations/0021_x.sql'
-expect refused "wrangler.toml"             d47_paths_gate <<<'serverless/wrangler.toml'
+expect ok      "wrangler.toml (allowed path; content patch-gated below)" d47_paths_gate <<<'serverless/wrangler.toml'
+expect refused "other payment test file"   d47_paths_gate <<<'serverless/test/razorpay-webhook.test.js'
 expect refused "browser JS (checkout/analytics)" d47_paths_gate <<<'serverless/public/static/js/pages.js'
 expect ok      "added canonical"           d47_lines_gate <<<$'+++ b/x.html\n+    <link rel="canonical" href="https://financepsuguide.com/courses/">'
 expect refused "added script tag in a page" d47_lines_gate <<<$'+++ b/x.html\n+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>'
@@ -57,6 +58,22 @@ echo "== D47 scope, real diff $BASE..$SHA"
 expect ok      "real D47 paths"            d47_paths_gate < <(git -C "$WT" diff --name-only $BASE $SHA)
 expect ok      "real D47 added lines"      d47_lines_gate < <(git -C "$WT" diff -U0 $BASE $SHA -- '*.html' serverless/scripts/build-config.mjs)
 expect refused "control: real payment commit diff 9c6c967..95f6a01" d47_paths_gate < <(git -C "$WT" diff --name-only 9c6c967 95f6a01)
+
+echo "== live-off (security audit R1, 2026-10-26)"
+expect ok      "toml: false"               live_off_toml_gate $'ALLOWED_ORIGINS = "x"\nRAZORPAY_ALLOW_LIVE = "false"'
+expect refused "toml: true"                live_off_toml_gate 'RAZORPAY_ALLOW_LIVE = "true"'
+expect refused "toml: False (case)"        live_off_toml_gate 'RAZORPAY_ALLOW_LIVE = "False"'
+expect refused "toml: missing"             live_off_toml_gate 'ALLOWED_ORIGINS = "x"'
+expect refused "toml: set twice"           live_off_toml_gate $'RAZORPAY_ALLOW_LIVE = "false"\nRAZORPAY_ALLOW_LIVE = "true"'
+# shellcheck disable=SC2086
+expect ok      "patch: real D47 $BASE..$SHA"          live_off_patch_gate < <(git -C "$WT" diff $BASE $SHA -- $LIVE_OFF_FILES)
+# shellcheck disable=SC2086
+expect ok      "patch: real D48 $BASE..a13a1d0"       live_off_patch_gate < <(git -C "$WT" diff $BASE a13a1d0 -- $LIVE_OFF_FILES)
+# shellcheck disable=SC2086
+expect refused "patch: none (old D47 cebba2a)"        live_off_patch_gate < <(git -C "$WT" diff $BASE cebba2a -- $LIVE_OFF_FILES)
+# shellcheck disable=SC2086
+expect refused "patch: reversed (false -> true)"      live_off_patch_gate < <(git -C "$WT" diff $SHA $BASE -- $LIVE_OFF_FILES)
+expect refused "patch: flag plus an extra line"       live_off_patch_gate < <(git -C "$WT" diff $BASE $SHA -- serverless/wrangler.toml | sed 's/^+RAZORPAY_ALLOW_LIVE = "false"$/+RAZORPAY_ALLOW_LIVE = "false"\n+EXTRA = "1"/')
 
 echo "summary: $pass PASS, $fail FAIL"
 [ $fail = 0 ]

@@ -29,9 +29,32 @@ secret_names_gate() {
 # stdin = `git diff --name-only BASE SHA`. D47 may touch only the technical-SEO files, its tests and the decision record.
 d47_paths_gate() {
   local bad
-  bad=$(grep -vE '^serverless/public/([a-z0-9/_-]+/)?(index|404)\.html$|^serverless/public/(sitemap\.xml|robots\.txt|favicon\.ico|favicon\.svg)$|^serverless/scripts/build-config\.mjs$|^serverless/test/(seo|build-config|site-content)\.test\.js$|^docs/DECISIONS\.md$' || true)
+  bad=$(grep -vE '^serverless/public/([a-z0-9/_-]+/)?(index|404)\.html$|^serverless/public/(sitemap\.xml|robots\.txt|favicon\.ico|favicon\.svg)$|^serverless/scripts/build-config\.mjs$|^serverless/test/(seo|build-config|site-content)\.test\.js$|^docs/DECISIONS\.md$|^serverless/wrangler\.toml$|^serverless/test/(checkout|release-config)\.test\.js$' || true)
   [ -z "$bad" ] || { echo "REFUSED: D47 changes files outside its SEO scope:"; echo "$bad" | sed 's/^/   /'; return 1; }
-  echo "OK: every changed path is an SEO page/asset, build-config.mjs, a D47 test or DECISIONS.md"
+  echo "OK: every changed path is an SEO page/asset, build-config.mjs, a D47 test, DECISIONS.md or a live-off file (patch-gated)"
+}
+
+# Security audit R1 (owner decision 2026-10-26): production ships RAZORPAY_ALLOW_LIVE = "false". The ONLY change allowed
+# to these files is the reviewed patch (PR #8; cherry-picked as 2d9c6c9 on D47 and a13a1d0 on D48), identified by its
+# stable patch-id, so no other payment, checkout or config line can ride along.
+LIVE_OFF_PATCH_ID=fc880b8441c0366c1fafc5fbfc598224c35336aa
+LIVE_OFF_FILES="serverless/wrangler.toml serverless/test/checkout.test.js serverless/test/release-config.test.js"
+
+# stdin = `git diff BASE SHA -- $LIVE_OFF_FILES`
+live_off_patch_gate() {
+  local id
+  id=$(git patch-id --stable | cut -d' ' -f1)
+  [ "$id" = "$LIVE_OFF_PATCH_ID" ] || { echo "REFUSED: payment-config diff is not exactly the reviewed RAZORPAY_ALLOW_LIVE=false patch (patch-id ${id:-none})"; return 1; }
+  echo "OK: payment-config diff is exactly the reviewed RAZORPAY_ALLOW_LIVE=false patch (${LIVE_OFF_PATCH_ID:0:12})"
+}
+
+# $1 = wrangler.toml production section ([vars] onward), comments stripped
+live_off_toml_gate() {
+  local lines
+  lines=$(grep -E '^[[:space:]]*RAZORPAY_ALLOW_LIVE[[:space:]]*=' <<<"$1" || true)
+  [ "$(grep -c . <<<"$lines")" = 1 ] || { echo "REFUSED: production must set RAZORPAY_ALLOW_LIVE exactly once"; return 1; }
+  grep -qE '^RAZORPAY_ALLOW_LIVE = "false"[[:space:]]*$' <<<"$lines" || { echo "REFUSED: production RAZORPAY_ALLOW_LIVE is not \"false\" — LIVE activation is a separate release"; return 1; }
+  echo "OK: production RAZORPAY_ALLOW_LIVE = \"false\" (LIVE keys refused, checkout 503)"
 }
 
 # stdin = `git diff -U0 BASE SHA -- '*.html' serverless/scripts/build-config.mjs`. Only the D47 head tags (HTML) and the
