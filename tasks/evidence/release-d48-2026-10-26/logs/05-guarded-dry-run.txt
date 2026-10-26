@@ -1,0 +1,25 @@
+[17:13:43] 0 remote CI on b7b386258b7b7003562a52c548229bf9a7cd73ec
+   OK: serverless-ci success, run 40316760896
+[17:13:44] 1 clean worktree at b7b386258b7b7003562a52c548229bf9a7cd73ec
+   OK: serverless/ identical to the cms-dev-tested candidate e436698
+[17:13:45] 1b production ledger through the release's own neon_prod.py (READ ONLY)
+applied: 20; pending: 0
+[17:13:52] 1c no payment / auth / session / config change vs 37146d667f789036f97c8c82e3bfb071515dae96
+   OK: no checkout, Razorpay, webhook, auth, session or wrangler.toml file changed
+[17:13:52] 1d release order: production must be the D47 release
+   PENDING: production is '37146d6', not D47 cebba2a — a --deploy run refuses until D47 is in production
+[17:14:03] 2 wrangler.toml production section
+   OK (unchanged since 37146d667f789036f97c8c82e3bfb071515dae96; collection switch off)
+[17:14:03] 3 production secrets (names only; values are never read)
+   production: D32_DEVICE_SECRET D32_KEY_SECRET NEON_AUTH_BASE_URL NEON_WORKER_DATABASE_URL RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET
+   OK: 4 core secrets; Razorpay KEY_ID + KEY_SECRET + WEBHOOK_SECRET present together; no SMS; no overrides
+[17:14:09] 3b production price plans (READ ONLY)
+   OK: 0 production price plans — the loaded Razorpay secrets cannot take a payment
+[17:14:14] 4 install, test, build with the production Data API URL, collection OFF
+         Tests  1008 passed (1008)
+   OK: built for production with collection off; D47 + D48 outputs present; only config.js and _headers regenerated
+[17:14:37] 5 current production deployment (rollback target)
+│ Id                                   │ Environment │ Branch │ Source  │ Deployment                                   │ Status      │ Build                                                                                                                          │
+│ <id> │ Production  │ main   │ 37146d6 │ https://137d252e.finance-psu-guide.pages.dev │ 1 week ago  │ https://dash.cloudflare.com/<account>/pages/view/finance-psu-guide/<id> │
+deploy command: npx wrangler pages deploy public --project-name finance-psu-guide --branch main --commit-hash b7b386258b7b7003562a52c548229bf9a7cd73ec --commit-message release-D48-homepage-20261026 --commit-dirty=true
+dry run: nothing deployed

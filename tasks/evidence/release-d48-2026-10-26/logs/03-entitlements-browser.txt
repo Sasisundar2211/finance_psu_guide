@@ -1,0 +1,13 @@
+Real browser (gstack/Chromium) on cms-dev e436698, real login form, kept run 671523 (deleted afterwards).
+paid 1366: signedIn=true | library: link:Read on Website | reader api: 200 (582ms, 1131B) | reader: {"canvas":1,"page":"Page 1 / 1","denied":false,"printOrDownload":0,"hscroll":false}
+paid 1366: after logout: session=false pdf=401 reader->/accounts/login/
+paid 375: signedIn=true | library: link:Read on Website | reader api: 200 (594ms, 1128B) | reader: {"canvas":1,"page":"Page 1 / 1","denied":false,"printOrDownload":0,"hscroll":false}
+paid 375: after logout: session=false pdf=401 reader->/accounts/login/
+expired: first two attempts lost to a local DNS/network outage (ERR_NAME_NOT_RESOLVED; never reached the site);
+retried after 5 consecutive successful probes:
+expired 1366: signedIn=true | library: badge:Course access required | reader api: 404 (313ms, ?B) | reader: {"rendered":"","denied":true,"printOrDownload":0,"hscroll":false}
+expired 1366: after logout: session=false pdf=401 reader->/accounts/login/
+expired 375: signedIn=true | library: badge:Course access required | reader api: 404 (337ms, ?B) | reader: {"rendered":"","denied":true,"printOrDownload":0,"hscroll":false}
+expired 375: after logout: session=false pdf=401 reader->/accounts/login/
+
+Cleanup: run 671523 accounts deleted; remaining test accounts 0; remaining fixture entitlements 0; credential file deleted.

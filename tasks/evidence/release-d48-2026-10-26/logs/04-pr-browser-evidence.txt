@@ -1,0 +1,14 @@
+cms-dev e436698 (deployment 45d6f3c1) = main f84bf29 + PR #2 + PR #5; gstack Chromium, desktop 1366x900 and mobile 375x812.
+PR #2 (C51 Show/Hide):
+1366 /accounts/login/  1 toggle:  password>text>password, label Hide when shown, same row as field, fits, no horizontal scroll
+1366 /accounts/signup/ 2 toggles: both as above
+375  /accounts/login/  1 toggle:  as above
+375  /accounts/signup/ 2 toggles: as above (screenshot reviewed: Show button inside the field group)
+PR #5 (D49 "Read on Website"):
+1366 /library/ 37 "Read on Website", 0 "Open PDF"/"View Questions", no horizontal scroll
+375  /library/ 37 "Read on Website", 0 old labels, no horizontal scroll (screenshot reviewed)
+1366 /courses/aai-junior-executive/model-question-sets/ 28 "Read on Website" + 3 disabled cards (Topics 1, 2, 10), 0 old labels
+375  same page: 28 + 3, no horizontal scroll
+Merge (2026-10-26): #4 7cbc56f, #3 23acb5d (CI green after branch update), #2 437ed58, #5 b7b3862; gitleaks clean on
+every PR commit range; Pages Git provider "No" and no workflow deploys production on push to main.
+main b7b3862: serverless/ byte-identical to e436698; serverless-ci success run 40316760896.

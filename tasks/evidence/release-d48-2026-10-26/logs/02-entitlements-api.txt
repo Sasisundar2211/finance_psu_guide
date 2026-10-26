@@ -1,0 +1,42 @@
+Run 5632ef (INVALID, superseded): requests carried only the session cookie, not the x-psu-session nonce that
+PSU.apiFetch sends, so every signed-in request was anonymous (paid student 401 on its own document); the run then
+stopped on a network drop. Its 4 accounts were deleted (cleanup 5632ef). Harness fixed to send the nonce.
+
+Run 671523:
+run 671523: app https://cms-dev.finance-psu-guide.pages.dev; dev course with 2 visible linked documents; testing ['draft', 'entitled', 'public/free']
+
+PASS  fixtures: unpaid = no row; paid = active; expired = expired yesterday; revoked = revoked today
+PASS  unpaid   entitled     /pdf 404 application/json — database cms_can_read=False, policy=False, listed in /readable=False
+PASS  unpaid   draft        /pdf 404 application/json — database cms_can_read=False, policy=False, listed in /readable=False
+PASS  unpaid   public/free  /pdf 200 application/pdf — database cms_can_read=True, policy=True, listed in /readable=True
+PASS  unpaid   my_courses lists the course = False — Data API 200
+PASS  paid     entitled     /pdf 200 application/pdf — database cms_can_read=True, policy=True, listed in /readable=True
+PASS  paid     draft        /pdf 404 application/json — database cms_can_read=False, policy=False, listed in /readable=False
+PASS  paid     public/free  /pdf 200 application/pdf — database cms_can_read=True, policy=True, listed in /readable=True
+PASS  paid     my_courses lists the course = True — Data API 200
+PASS  expired  entitled     /pdf 404 application/json — database cms_can_read=False, policy=False, listed in /readable=False
+PASS  expired  draft        /pdf 404 application/json — database cms_can_read=False, policy=False, listed in /readable=False
+PASS  expired  public/free  /pdf 200 application/pdf — database cms_can_read=True, policy=True, listed in /readable=True
+PASS  expired  my_courses lists the course = False — Data API 200
+PASS  revoked  entitled     /pdf 404 application/json — database cms_can_read=False, policy=False, listed in /readable=False
+PASS  revoked  draft        /pdf 404 application/json — database cms_can_read=False, policy=False, listed in /readable=False
+PASS  revoked  public/free  /pdf 200 application/pdf — database cms_can_read=True, policy=True, listed in /readable=True
+PASS  revoked  my_courses lists the course = False — Data API 200
+PASS  anonymous entitled     /pdf 401
+FAIL  anonymous draft        /pdf 404
+FAIL  anonymous public/free  /pdf 200
+
+kept run 671523: browser credentials for paid/expired written outside the repository
+PASS  unpaid   sign-out 200; entitled /pdf afterwards 401
+PASS  revoked  sign-out 200; entitled /pdf afterwards 401
+
+20/22 PASS — FAILURES ABOVE
+
+The 2 anonymous FAILs above were the harness's expectation (anonymous = 401 for everything). D25.2 item 3 makes
+the access policy per document; the database allows anonymous reads of Public documents only. Harness fixed to
+compare anonymous with cms_can_read(NULL, id); re-check over EVERY dev document:
+PASS  anonymous visible authenticated-free /pdf 401  database=False
+PASS  anonymous visible public             /pdf 200  database=True
+PASS  anonymous visible public             /pdf 200  database=True
+PASS  anonymous draft   public             /pdf 404  database=False
+anonymous, every dev document (42): 42/42 match the database decision; entitled documents served to anonymous: 0
