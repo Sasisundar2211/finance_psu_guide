@@ -1,0 +1,15 @@
+Runtime fail-closed check, D47 live-off release tree 2d9c6c9, 2026-10-26 ~23:00 IST (local, nothing deployed)
+Method: `npx wrangler pages dev public` in serverless/ of 2d9c6c9 (wrangler 4.141.0). RAZORPAY_ALLOW_LIVE comes from
+the tree's own production [vars]; wrangler reported: env.RAZORPAY_ALLOW_LIVE ("false"). Fake key bindings only
+(rzp_live_FAKEKEY12345 / rzp_test_FAKEKEY12345, secret "fake-local-only"); no database, no Razorpay call.
+Request: same-origin POST, JSON, x-psu-session + session cookie (synthetic).
+
+LIVE key + toml false      create-order:   HTTP 503 {"error":"PAYMENT_UNAVAILABLE",...}
+LIVE key + toml false      verify-payment: HTTP 503 {"error":"PAYMENT_UNAVAILABLE",...}
+CONTROL LIVE key + true    create-order:   HTTP 401 UNAUTHORIZED (gate passed, stopped at session)
+CONTROL LIVE key + true    verify-payment: HTTP 401 UNAUTHORIZED
+CONTROL TEST key + false   create-order:   HTTP 401 UNAUTHORIZED (TEST keys unaffected)
+CONTROL TEST key + false   verify-payment: HTTP 401 UNAUTHORIZED
+
+Result: PASS — with the release configuration, a LIVE key is refused (503) before any session, SQL or Razorpay
+work; the 503 is caused by the flag alone (controls). Dev servers stopped afterwards (ports 8791-8793 free).
