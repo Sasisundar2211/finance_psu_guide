@@ -205,7 +205,7 @@ describe("library", () => {
     await t.done;
     expect(t.apiCalls).toEqual(["/api/assets/readable"]);
     const link = t.made.find((n) => n.tag === "a" && n.dataset.assetId === "a1");
-    expect([link.textContent, link.href]).toEqual(["Open PDF", "/library/read/?id=a1"]);
+    expect([link.textContent, link.href]).toEqual(["Read on Website", "/library/read/?id=a1"]);
     const locked = t.made.find((n) => n.dataset.assetId === "a2");
     expect([locked.tag, locked.textContent]).toEqual(["span", "Course access required"]);
   });
@@ -214,13 +214,13 @@ describe("library", () => {
     const t = runLibrary({ catalog, readable: 500 });
     await t.done;
     expect(t.apiCalls).toEqual(["/api/assets/readable"]);
-    expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Open PDF")).toHaveLength(2);
+    expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Read on Website")).toHaveLength(2);
     expect(t.made.some((n) => n.textContent === "Course access required")).toBe(false);
   });
 
   // "Continue Learning" from My Courses (REQ-DASH-02): ?course=<id> narrows the view (display only).
   const C1 = "11111111-2222-4333-8444-555555555555";
-  const openLinks = (t) => t.made.filter((n) => n.tag === "a" && n.textContent === "Open PDF").map((n) => n.dataset.assetId);
+  const openLinks = (t) => t.made.filter((n) => n.tag === "a" && n.textContent === "Read on Website").map((n) => n.dataset.assetId);
 
   it("?course=<own course> shows only that course's material, titled, with a Show all link", async () => {
     const t = runLibrary({ catalog, readable: ["a1", "a2"], search: `?course=${C1}`,
@@ -254,7 +254,7 @@ describe("library", () => {
     const t = runLibrary({ catalog, readable: [], nonce: null });
     await t.done;
     expect(t.apiCalls).toHaveLength(0);
-    expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Open PDF")).toHaveLength(2);
+    expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Read on Website")).toHaveLength(2);
   });
 });
 
