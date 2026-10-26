@@ -5,7 +5,8 @@
 # environment (D26, D30):
 #   NEON_BACKUP_HOST, NEON_BACKUP_DB, NEON_BACKUP_USER (read-only export role), NEON_BACKUP_PASSWORD,
 #   R2_BACKUP_BUCKET, R2_BACKUP_ENDPOINT_URL, R2_BACKUP_ACCESS_KEY_ID, R2_BACKUP_SECRET_ACCESS_KEY
-#   (token scoped to write the backup bucket only), BACKUP_AES_PASSPHRASE.
+#   (token scoped to the backup bucket only), BACKUP_AES_PASSPHRASE. Each run also verifies its own upload
+#   (download, SHA-256 vs manifest, decrypt, dump SHA-256): `entrypoint.sh verify`.
 #
 # STATUS: manual trigger only. The nightly schedule is enabled at 9I, after the client has created the
 # secrets and the first manual run + restore rehearsal passed. Enabling = uncomment `schedule`.
@@ -69,5 +70,12 @@ jobs:
           echo "server ${server:0:2}, pg_dump ${client}"
           [ "$client" -ge "${server:0:2}" ] || { echo "pg_dump is older than the server"; exit 1; }
 
-      - name: Dump, encrypt, upload (fails loudly; plaintext removed)
-        run: PATH="/usr/lib/postgresql/18/bin:$PATH" sh deploy/backup/entrypoint.sh backup
+      - name: Dump, encrypt, upload with SHA-256 manifest, then verify the stored backup (fails loudly; plaintext removed)
+        # Security audit R4: the uploaded object is downloaded again, checked against its manifest, decrypted, its
+        # dump SHA-256 checked and its archive listed. Any checksum difference fails the run.
+        run: |
+          export PATH="/usr/lib/postgresql/18/bin:$PATH"
+          sh deploy/backup/entrypoint.sh backup | tee "$RUNNER_TEMP/backup.log"
+          key=$(sed -n 's/^backup-service: uploaded //p' "$RUNNER_TEMP/backup.log")
+          [ -n "$key" ] || { echo "backup key not found in the job output"; exit 1; }
+          sh deploy/backup/entrypoint.sh verify "$key"

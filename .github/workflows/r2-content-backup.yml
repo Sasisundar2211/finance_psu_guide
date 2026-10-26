@@ -3,7 +3,8 @@
 # Runs deploy/backup/r2_content_copy.py: only new objects are copied (keys are immutable); nothing is
 # deleted or overwritten. Two client-owned credential sets in the `production-backup` environment:
 #   read-only on the content bucket:  R2_CONTENT_BUCKET, R2_CONTENT_ACCESS_KEY_ID, R2_CONTENT_SECRET_ACCESS_KEY
-#   write-only on the backup bucket:   R2_BACKUP_BUCKET, R2_BACKUP_ACCESS_KEY_ID, R2_BACKUP_SECRET_ACCESS_KEY
+#   read & write on the backup bucket only (the job reads every copy back to verify SHA-256; nothing deletes):
+#                                      R2_BACKUP_BUCKET, R2_BACKUP_ACCESS_KEY_ID, R2_BACKUP_SECRET_ACCESS_KEY
 #   shared: R2_BACKUP_ENDPOINT_URL (account endpoint), CONTENT_PREFIX (e.g. "prod/assets/")
 #
 # STATUS: manual trigger only; the weekly schedule is enabled at 9I with neon-backup.yml.
