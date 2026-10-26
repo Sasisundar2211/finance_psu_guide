@@ -1,0 +1,33 @@
+== 1 Cloudflare production binding
+production variables: ALLOWED_ORIGINS(plain_text), ANALYTICS_COLLECTION(plain_text), CMS_R2_PREFIX(plain_text), D32_DEVICE_SECRET(secret_text), D32_KEY_SECRET(secret_text), NEON_AUTH_BASE_URL(secret_text), NEON_WORKER_DATABASE_URL(secret_text), RAZORPAY_ALLOW_LIVE(plain_text), RAZORPAY_KEY_ID(secret_text), RAZORPAY_KEY_SECRET(secret_text), RAZORPAY_WEBHOOK_SECRET(secret_text)
+current production deployment: 137d252e commit 37146d6
+RAZORPAY_ALLOW_LIVE = "true"
+FAIL: production does not bind RAZORPAY_ALLOW_LIVE="false" for commit 2d9c6c9
+FAIL Cloudflare binding
+== 2 payment disable (anonymous, non-mutating)
+PASS create-order 503 PAYMENT_UNAVAILABLE -> bound key refused (LIVE key with flag false, or no key)
+PASS verify-payment 503 PAYMENT_UNAVAILABLE -> bound key refused (LIVE key with flag false, or no key)
+== 3 SEO
+FAIL /sitemap.xml 404
+PASS /robots.txt 200
+FAIL /favicon.ico 404
+FAIL /favicon.svg 404
+FAIL / canonical=0 description=1
+FAIL /library/ canonical=0 description=0
+FAIL /privacy-policy/ canonical=0 description=0
+FAIL /refund-policy/ canonical=0 description=0
+FAIL pages.dev X-Robots-Tag missing
+== 4 security headers
+PASS CSP present, no unsafe-inline/eval/beacon
+PASS X-Frame-Options DENY
+PASS nosniff
+INFO Strict-Transport-Security: max-age=2592000
+== 5 auth and protected content (anonymous)
+PASS /accounts/login/ 200
+PASS /accounts/signup/ 200
+PASS catalog lists published documents
+PASS anonymous PDF 401 (real document)
+PASS forged bearer PDF 401
+PASS /api/admin/catalog 401
+PASS /api/admin/students 401
+summary: 13 PASS, 9 FAIL (owner sign-in, owner access and PDF reading are checked by the owner in a browser)
