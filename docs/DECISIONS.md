@@ -988,3 +988,13 @@ Post-freeze scope addition approved by the client on 2026-10-22 after the owner 
 | D48-5 | **Security:** owner gate before any body is read; owner + current session nonce re-checked in each SQL function; version lock; one `cms.audit` row per change (target `homepage`). RLS on, no policies; Data API roles have no access. | `0021`, `test_0021_homepage_content.py`, `homepage-api.test.js` |
 | D48-6 | **CMS CRUD completion fixes (no new scope):** (a) an examination folder for Model Question Sets is created with a checkbox that writes the exact `Model Question Sets — <Exam>` title, and its chapters with a Topic-number form (`Topic N — Title`); the public pages also accept `-`/`–` as the separator (D42-4 unchanged); (b) the owner can preview an unpublished blog post as readers will see it (`/blog/post/?preview=<id>`, owner-only list); (c) `/library/` sections carry ids so `#previous-papers` scrolls to the papers. | `course-outline.js`, `pages.js`, `learn.js`, `blog.js` |
 | D48-7 | **Release order:** production applies migrations as an in-order prefix, so 0021 goes to production only after 0020 (D46) is applied, or is renumbered in its release if D46 is withdrawn. 0021 and 0020 touch no common object. | `DEPLOYMENT` plan |
+
+## D49 — "Read on Website" is the reader entry label [Owner directive, 2026-10-26; mechanism = Resolved implementation choice]
+
+The owner's final production requirements (2026-10-26) require the normal reading workflow to show **Read on Website**.
+Copy change only; amends the button wording of D41-5 ("View Questions") and of the Study Materials list ("Open PDF").
+
+| # | Rule | Where |
+|---|---|---|
+| D49-1 | Every link into the in-page reader (Study Materials list, course-filtered library, Model Question Sets cards) reads **Read on Website**. The target, the "Course access required" badge for documents the session may not open, and the disabled "Not yet available" cards are unchanged. | `pages.js` |
+| D49-2 | **No access change.** The reader keeps D11.4/D43: one authorized GET per open, PDF.js from memory, no Download or Print control, print shortcuts refused. The label is wording, not a security boundary: every open is authorized server-side (`/api/assets/<id>/pdf`; anonymous 401, no entitlement or draft 404). | `reader.js`, `functions/api/assets` |

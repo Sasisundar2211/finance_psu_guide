@@ -612,9 +612,9 @@ describe("Model Set Questions page", () => {
     expect(unavailable(made).map(kickerOf)).toEqual(["Topic 1", "Topic 2", "Topic 10"]);
     expect(made.filter((n) => n.textContent === "Not yet available" && n.tag === "span")).toHaveLength(3);
     const links = made.filter((n) => n.tag === "a");
-    expect(links.map((a) => a.textContent)).toEqual(Array(28).fill("View Questions"));
+    expect(links.map((a) => a.textContent)).toEqual(Array(28).fill("Read on Website"));
     expect(links.map((a) => a.href)).toEqual(sets.map((s) => `/library/read/?id=${s.id}`));
-    for (const card of unavailable(made)) expect(JSON.stringify(card)).not.toMatch(/library\/read|View Questions/);
+    for (const card of unavailable(made)) expect(JSON.stringify(card)).not.toMatch(/library\/read|Read on Website/);
   });
 
   it("orders numerically whatever the catalogue order (10 after 9, not after 1); Topic 4 keeps Auditing then Overheads", async () => {
