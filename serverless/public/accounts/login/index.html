@@ -63,7 +63,10 @@
                     <div class="mb-3"><label for="email">Email</label>
                         <input class="form-control" id="email" name="email" type="email" required autocomplete="email"></div>
                     <div class="mb-3"><label for="password">Password</label>
-                        <input class="form-control" id="password" name="password" type="password" required autocomplete="current-password"></div>
+                        <div class="input-group">
+                            <input class="form-control" id="password" name="password" type="password" required autocomplete="current-password">
+                            <button class="btn btn-outline-secondary" type="button" data-toggle-password="password" aria-controls="password" aria-label="Show password">Show</button>
+                        </div></div>
                     <button class="btn btn-primary w-100" type="submit">Log in</button>
                 </form>
                 <button id="resend" class="btn btn-link px-0" type="button" hidden>Resend verification email</button>

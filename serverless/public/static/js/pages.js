@@ -102,6 +102,21 @@
     });
   }
 
+  // Show/hide for password fields (client meeting request): each field has a type="button" toggle, so it never
+  // submits; submitting the form hides the password again. busy() disables the toggle with the rest of the form.
+  function passwordToggles() {
+    for (const btn of document.querySelectorAll("[data-toggle-password]")) {
+      const input = document.getElementById(btn.dataset.togglePassword);
+      const set = (visible) => {
+        input.type = visible ? "text" : "password";
+        btn.textContent = visible ? "Hide" : "Show";
+        btn.setAttribute("aria-label", btn.getAttribute("aria-label").replace(/^(Show|Hide)/, visible ? "Hide" : "Show"));
+      };
+      btn.addEventListener("click", () => set(input.type === "password"));
+      if (btn.form) btn.form.addEventListener("submit", () => set(false));
+    }
+  }
+
   // "Continue with Google" (login) and "Sign up with Google" (signup) are the same Neon Auth Google flow: Neon Auth
   // signs an existing Google user in and creates the account for a new one; both return to /accounts/google/done/.
   function googleButton() {
@@ -761,6 +776,7 @@
     root.append(grid);
   };
 
+  passwordToggles();
   const page = document.body.dataset.page;
   if (pages[page]) pages[page]();
 })();

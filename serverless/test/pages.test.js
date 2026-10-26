@@ -53,7 +53,11 @@ function load(page, forms, psu, search = "", extra = {}) {
   const window = { location: { search, pathname: "/x", assign(u) { this.assigned = u; }, replace(u) { this.replaced = u; } }, PSU: psu };
   const ctx = {
     window, PSU: psu, FormData, URLSearchParams, history: { replaceState() {} },
-    document: { body: { dataset: { page } }, querySelector: (s) => els[s], createElement: make },
+    document: {
+      body: { dataset: { page } }, querySelector: (s) => els[s], createElement: make,
+      querySelectorAll: (s) => (s === "[data-toggle-password]" ? (extra.toggles || []) : []),
+      getElementById: (id) => (extra.inputs || {})[id] || els[`#${id}`],
+    },
     // Looked up at call time so vi.useFakeTimers() controls the page's countdown.
     setInterval: (...a) => setInterval(...a), clearInterval: (t) => clearInterval(t),
     ...extra,
@@ -63,6 +67,72 @@ function load(page, forms, psu, search = "", extra = {}) {
   const click = async (sel) => handlers[sel]();
   return { els, submit, click, made, location: window.location };
 }
+
+// Client meeting request (C51): a Show/Hide control on every password field.
+describe("password show/hide toggle", () => {
+  // Like real elements: a <button> has .form (null outside a form) and attributes; an <input> has .type.
+  function toggle(id, label, form) {
+    const b = { dataset: { togglePassword: id }, textContent: "Show", attrs: { "aria-label": label }, form, listeners: {},
+      getAttribute(k) { return this.attrs[k]; }, setAttribute(k, v) { this.attrs[k] = String(v); },
+      addEventListener(t, fn) { this.listeners[t] = fn; } };
+    return b;
+  }
+  const fakeForm = () => ({ listeners: [], addEventListener(t, fn) { if (t === "submit") this.listeners.push(fn); } });
+  const setup = (page, buttons, inputs) => load(page, {}, {}, "", { toggles: buttons, inputs });
+
+  it("shows, then hides, the password and keeps the accessible name in step", () => {
+    const input = { type: "password" };
+    const btn = toggle("password", "Show password", fakeForm());
+    setup("x", [btn], { password: input });
+    btn.listeners.click();
+    expect([input.type, btn.textContent, btn.attrs["aria-label"]]).toEqual(["text", "Hide", "Hide password"]);
+    btn.listeners.click();
+    expect([input.type, btn.textContent, btn.attrs["aria-label"]]).toEqual(["password", "Show", "Show password"]);
+  });
+
+  it("submitting the form hides a shown password again", () => {
+    const input = { type: "password" };
+    const form = fakeForm();
+    const btn = toggle("password1", "Show password (again)", form);
+    setup("x", [btn], { password1: input });
+    btn.listeners.click();
+    form.listeners.forEach((fn) => fn());
+    expect([input.type, btn.attrs["aria-label"]]).toEqual(["password", "Show password (again)"]);
+  });
+
+  it("each toggle controls only its own field", () => {
+    const a = { type: "password" };
+    const b = { type: "password" };
+    const ta = toggle("password1", "Show password", fakeForm());
+    const tb = toggle("password2", "Show password (again)", fakeForm());
+    setup("x", [ta, tb], { password1: a, password2: b });
+    tb.listeners.click();
+    expect([a.type, b.type]).toEqual(["password", "text"]);
+  });
+
+  it("a toggle outside any form still works", () => {
+    const input = { type: "password" };
+    const btn = toggle("password", "Show password", null);
+    setup("x", [btn], { password: input });
+    btn.listeners.click();
+    expect(input.type).toBe("text");
+  });
+
+  it("every password field on the account pages has a type=button toggle that names it", () => {
+    for (const page of ["accounts/login", "accounts/signup", "accounts/password/reset/key"]) {
+      const html = readFileSync(new URL(`../public/${page}/index.html`, import.meta.url), "utf8");
+      const fields = [...html.matchAll(/<input[^>]*id="([^"]+)"[^>]*type="password"/g)].map((m) => m[1]);
+      expect(fields.length, page).toBeGreaterThan(0);
+      for (const id of fields) {
+        const btn = html.match(new RegExp(`<button[^>]*data-toggle-password="${id}"[^>]*>`));
+        expect(btn, `${page} #${id}`).not.toBeNull();
+        expect(btn[0]).toContain('type="button"');
+        expect(btn[0]).toContain(`aria-controls="${id}"`);
+        expect(btn[0]).toMatch(/aria-label="Show [^"]+"/);
+      }
+    }
+  });
+});
 
 // RC5 (client acceptance 2026-10-07): after sign-in an owner lands on /admin/, everyone else on /dashboard/.
 // The page only follows PSU.homeAfterSignIn(); the owner decision is the server's (owner API 200/403).

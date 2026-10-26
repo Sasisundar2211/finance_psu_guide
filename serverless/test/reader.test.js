@@ -181,7 +181,9 @@ function runLibrary({ catalog, readable, nonce = "n-1", search = "", myCourses =
     window: { location: { search }, PSU: psu }, PSU: psu, URLSearchParams, Response,
     localStorage: { getItem: (k) => store.get(k) ?? null },
     fetch: async () => new Response(JSON.stringify(catalog)),
-    document: { body: { dataset: { page: "library" } }, querySelector: (s) => (s === "#library" ? root : make("div")), createElement: make },
+    // Like a real document, querySelectorAll exists (the library page has no password toggles).
+    document: { body: { dataset: { page: "library" } }, querySelector: (s) => (s === "#library" ? root : make("div")),
+      querySelectorAll: () => [], createElement: make },
   };
   vm.runInContext(pagesSrc, vm.createContext(ctx));
   return { made, apiCalls, rpcCalls, done: new Promise((r) => setTimeout(r, 20)) };
