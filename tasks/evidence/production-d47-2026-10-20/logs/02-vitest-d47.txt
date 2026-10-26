@@ -1,9 +1,229 @@
 
  RUN  v5.0.2 D:/financepsuguide-d47-live-off/serverless
 
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > a correctly signed payment.captured/captured is processed once with the order fields
+razorpay_webhook_outcome=granted http_status=200
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > a wrong signature → 400 before any parsing or database step
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > the signature is over the RAW bytes: re-serialised JSON with the same content fails
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+stdout | test/phone-auth.test.js > phone-number/send-otp through the per-number limiter (D35-4) > denied → 429 TOO_MANY_ATTEMPTS with the exact Retry-After, nothing forwarded
+{"event":"d32","action":"phone-number/send-otp","outcome":"limited","retryAfter":50390}
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > missing or malformed signature header → 400
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+stdout | test/phone-auth.test.js > phone-number/send-otp through the per-number limiter (D35-4) > limiter error, PSU32, missing runner or missing secret → 503, nothing forwarded
+{"event":"d32","action":"phone-number/send-otp","outcome":"unavailable"}
+
+stdout | test/phone-auth.test.js > phone-number/send-otp through the per-number limiter (D35-4) > limiter error, PSU32, missing runner or missing secret → 503, nothing forwarded
+{"event":"d32","action":"phone-number/send-otp","outcome":"unavailable"}
+
+stdout | test/phone-auth.test.js > phone-number/send-otp through the per-number limiter (D35-4) > limiter error, PSU32, missing runner or missing secret → 503, nothing forwarded
+{"event":"d32","action":"phone-number/send-otp","outcome":"unavailable"}
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > missing or malformed signature header → 400
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > missing or malformed signature header → 400
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > missing or malformed signature header → 400
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > missing or malformed signature header → 400
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > a signature made with another secret → 400
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+ ✓ test/admin-api.test.js (23 tests) 104ms
+stdout | test/razorpay-webhook.test.js > signature (steps 1–3) > missing webhook secret → fail closed (5xx), nothing processed
+razorpay_webhook_outcome=not_configured http_status=500
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > payment.authorized whose entity status already reads 'captured' is IGNORED (200), never granted
+razorpay_webhook_outcome=ignored http_status=200
+
+ ✓ test/site-content.test.js (66 tests) 175ms
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > other events (order.paid, refund.created, …) are acknowledged and ignored
+razorpay_webhook_outcome=ignored http_status=200
+
+ ✓ test/phone-auth.test.js (18 tests) 106ms
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > other events (order.paid, refund.created, …) are acknowledged and ignored
+razorpay_webhook_outcome=ignored http_status=200
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > other events (order.paid, refund.created, …) are acknowledged and ignored
+razorpay_webhook_outcome=ignored http_status=200
+
+stdout | test/d32-worker.test.js > sign-in through D32 > denied → 429 TOO_MANY_ATTEMPTS + exact Retry-After, nothing forwarded
+{"event":"d32","action":"sign-in/email","outcome":"limited","retryAfter":240}
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > other events (order.paid, refund.created, …) are acknowledged and ignored
+razorpay_webhook_outcome=ignored http_status=200
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > payment.captured whose entity status is not 'captured' → 400, not processed
+razorpay_webhook_outcome=not_captured http_status=400
+
+stdout | test/d32-worker.test.js > sign-in through D32 > the 429 is identical for known and unknown e-mails (no enumeration)
+{"event":"d32","action":"sign-in/email","outcome":"limited","retryAfter":60}
+
+ ✓ test/auth-proxy.test.js (26 tests) 129ms
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > payment.captured whose entity status is not 'captured' → 400, not processed
+razorpay_webhook_outcome=not_captured http_status=400
+
+stdout | test/d32-worker.test.js > sign-in through D32 > the 429 is identical for known and unknown e-mails (no enumeration)
+{"event":"d32","action":"sign-in/email","outcome":"limited","retryAfter":60}
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > payment.captured whose entity status is not 'captured' → 400, not processed
+razorpay_webhook_outcome=not_captured http_status=400
+
+stdout | test/d32-worker.test.js > sign-in through D32 > fails closed with 503 on a database error, never forwards and never retries d32_hit
+{"event":"d32","action":"sign-in/email","outcome":"unavailable"}
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > payment.captured whose entity status is not 'captured' → 400, not processed
+razorpay_webhook_outcome=not_captured http_status=400
+
+stdout | test/d32-worker.test.js > sign-in through D32 > fails closed with 503 on a timeout, never forwards and never retries d32_hit
+{"event":"d32","action":"sign-in/email","outcome":"unavailable"}
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > incomplete or malformed entity fields → 400
+razorpay_webhook_outcome=incomplete_entity http_status=400
+
+stdout | test/d32-worker.test.js > sign-in through D32 > fails closed with 503 on PSU32 storage exhausted (A2), never forwards and never retries d32_hit
+{"event":"d32","action":"sign-in/email","outcome":"unavailable"}
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > incomplete or malformed entity fields → 400
+razorpay_webhook_outcome=incomplete_entity http_status=400
+
+stdout | test/d32-worker.test.js > sign-in through D32 > fails closed with 503 when a D32 secret or the limiter runner is missing
+{"event":"d32","action":"sign-in/email","outcome":"unavailable"}
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > incomplete or malformed entity fields → 400
+razorpay_webhook_outcome=incomplete_entity http_status=400
+
+stdout | test/d32-worker.test.js > sign-in through D32 > fails closed with 503 when a D32 secret or the limiter runner is missing
+{"event":"d32","action":"sign-in/email","outcome":"unavailable"}
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > incomplete or malformed entity fields → 400
+razorpay_webhook_outcome=incomplete_entity http_status=400
+
+stdout | test/d32-worker.test.js > sign-in through D32 > fails closed with 503 when a D32 secret or the limiter runner is missing
+{"event":"d32","action":"sign-in/email","outcome":"unavailable"}
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > incomplete or malformed entity fields → 400
+razorpay_webhook_outcome=incomplete_entity http_status=400
+
+ ✓ test/analytics-api.test.js (22 tests) 113ms
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > incomplete or malformed entity fields → 400
+razorpay_webhook_outcome=incomplete_entity http_status=400
+
+stdout | test/razorpay-webhook.test.js > event and status (steps 4–7, D11.1) > a correctly signed but malformed JSON body → 400
+razorpay_webhook_outcome=malformed_json http_status=400
+
+stdout | test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome granted → HTTP 200
+razorpay_webhook_outcome=granted http_status=200
+
+stdout | test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome duplicate → HTTP 200
+razorpay_webhook_outcome=duplicate http_status=200
+
+stdout | test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome anomaly → HTTP 200
+razorpay_webhook_outcome=anomaly http_status=200
+
+stdout | test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome unknown_order → HTTP 400
+razorpay_webhook_outcome=unknown_order http_status=400
+
+stdout | test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome mismatch → HTTP 400
+razorpay_webhook_outcome=mismatch http_status=400
+
+stdout | test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > outcome something-else → HTTP 500
+razorpay_webhook_outcome=unexpected_outcome http_status=500
+
+stdout | test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > database unavailable → 503 so Razorpay retries (nothing is granted by the Worker itself)
+razorpay_webhook_outcome=unavailable http_status=503
+
+stdout | test/razorpay-webhook.test.js > database outcomes (idempotency and retries) > non-POST → 405
+razorpay_webhook_outcome=method_not_allowed http_status=405
+
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > valid captured payment → one call with the exact values → 200 granted
+razorpay_webhook_outcome=granted http_status=200
+
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > invalid signature → NaN and no database call
+razorpay_webhook_outcome=invalid_signature http_status=400
+
+ ✓ test/razorpay-webhook.test.js (35 tests) 195ms
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > payment.authorized → NaN and no database call
+razorpay_webhook_outcome=ignored http_status=200
+
+ ✓ test/cms-core/cms-core.test.mjs (45 tests) 138ms
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > order.paid → NaN and no database call
+razorpay_webhook_outcome=ignored http_status=200
+
+stdout | test/d32-worker.test.js > e-mail actions through D32 > A3: the e-mail Retry-After is the exact wait, unclamped beyond 3600
+{"event":"d32","action":"request-password-reset","outcome":"limited","retryAfter":1800}
+
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > captured event, authorized status → NaN and no database call
+razorpay_webhook_outcome=not_captured http_status=400
+
+stdout | test/d32-worker.test.js > e-mail actions through D32 > A3: the e-mail Retry-After is the exact wait, unclamped beyond 3600
+{"event":"d32","action":"request-password-reset","outcome":"limited","retryAfter":7200}
+
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > database outcome duplicate → 200
+razorpay_webhook_outcome=duplicate http_status=200
+
+stdout | test/d32-worker.test.js > e-mail actions through D32 > A3: the e-mail Retry-After is the exact wait, unclamped beyond 3600
+{"event":"d32","action":"request-password-reset","outcome":"limited","retryAfter":79200}
+
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > database outcome anomaly → 200
+razorpay_webhook_outcome=anomaly http_status=200
+
+stdout | test/d32-worker.test.js > e-mail actions through D32 > fails closed with 503: no e-mail is sent when the limiter is down
+{"event":"d32","action":"sign-up/email","outcome":"unavailable"}
+
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > database outcome mismatch → 400
+razorpay_webhook_outcome=mismatch http_status=400
+
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > database outcome unknown_order → 400
+razorpay_webhook_outcome=unknown_order http_status=400
+
+ ✓ test/cms-worker.test.js (24 tests) 164ms
+stdout | test/checkout.test.js > webhook route: HMAC → captured → one database step > database down → 503 so Razorpay retries
+razorpay_webhook_outcome=unavailable http_status=503
+
+ ✓ test/checkout.test.js (46 tests) 154ms
+ ✓ test/shell.test.js (117 tests) 255ms
+ ✓ test/cms-learn-api.test.js (115 tests) 283ms
+ ✓ test/cms-owner-api.test.js (91 tests) 318ms
+ ✓ test/reader.test.js (18 tests) 477ms
+ ✓ test/pages.test.js (53 tests) 636ms
+ ✓ test/admin-model.test.js (35 tests) 56ms
+ ✓ test/seo.test.js (12 tests) 23ms
+ ✓ test/question-import.test.js (19 tests) 19ms
+ ✓ test/neon-webhook.test.js (19 tests) 110ms
+ ✓ test/owner-routing.test.js (7 tests) 66ms
+ ✓ test/neon-http.test.js (14 tests) 110ms
+ ✓ test/session-handling.test.js (6 tests) 59ms
+ ✓ test/build-config.test.js (8 tests) 143ms
+ ✓ test/jwt-cache.test.js (3 tests) 59ms
+ ✓ test/cms-browser.test.js (6 tests) 56ms
+ ✓ test/release-config.test.js (5 tests) 6ms
+ ✓ test/retry-after.test.js (13 tests) 50ms
+ ✓ test/loadtest-options.test.js (2 tests) 4ms
+ ✓ test/quota.test.js (4 tests) 4ms
+ ✓ test/whatsapp-support.test.js (3 tests) 43ms
+ ✓ test/admin-modules.test.js (44 tests) 214ms
+stdout | test/d32-worker.test.js > neonD32 runner (psu_worker over Neon HTTP) > a limiter answer slower than 5 s still fails closed: 503 limiter_unavailable, nothing forwarded
+{"event":"d32","action":"sign-up/email","outcome":"unavailable"}
+
+ ✓ test/d32-worker.test.js (58 tests) 8330ms
+   ✓ neonD32 runner (psu_worker over Neon HTTP) (4)
+     ✓ a cold-start limiter answer after 3 s still lets the sign-up proceed (one count, then forwarded) 3010ms
+     ✓ a limiter answer slower than 5 s still fails closed: 503 limiter_unavailable, nothing forwarded 5006ms
 
  Test Files  31 passed (31)
       Tests  957 passed (957)
-   Start at  23:04:19
-   Duration  9.12s (tests 72%, transform 15%, import 11%, worker 1%)
+   Start at  23:29:13
+   Duration  8.90s (tests 75%, transform 14%, import 10%, worker 1%)
 

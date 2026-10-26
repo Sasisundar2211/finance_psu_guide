@@ -28,9 +28,10 @@ def api(path, token):
 def main(argv):
     expected = argv[1] if len(argv) > 1 else ""
     cfg = pathlib.Path(os.environ["APPDATA"]) / "xdg.config" / ".wrangler" / "config" / "default.toml"
-    token = re.search(r'oauth_token\s*=\s*"([^"]+)"', cfg.read_text()).group(1)
+    # whoami first: it refreshes an expired OAuth token and rewrites the config file, which is read afterwards.
     who = subprocess.run("npx wrangler whoami", shell=True, capture_output=True, text=True, timeout=90).stdout
     account = re.search(r"\b[0-9a-f]{32}\b", who).group(0)
+    token = re.search(r'oauth_token\s*=\s*"([^"]+)"', cfg.read_text()).group(1)
     project = api(f"/accounts/{account}/pages/projects/{PROJECT}", token)
     deps = api(f"/accounts/{account}/pages/projects/{PROJECT}/deployments?env=production&per_page=1", token)
     token = None

@@ -1,0 +1,74 @@
+== 1 Cloudflare production binding
+Traceback (most recent call last):
+  File "D:\financepsuguide-d47-evidence\tasks\evidence\production-d47-2026-10-20\tooling\check_live_flag.py", line 51, in <module>
+    sys.exit(main(sys.argv))
+             ^^^^^^^^^^^^^^
+  File "D:\financepsuguide-d47-evidence\tasks\evidence\production-d47-2026-10-20\tooling\check_live_flag.py", line 34, in main
+    project = api(f"/accounts/{account}/pages/projects/{PROJECT}", token)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\financepsuguide-d47-evidence\tasks\evidence\production-d47-2026-10-20\tooling\check_live_flag.py", line 24, in api
+    with urllib.request.urlopen(req, timeout=30) as r:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sasis\AppData\Local\Python\pythoncore-3.12-64\Lib\urllib\request.py", line 215, in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sasis\AppData\Local\Python\pythoncore-3.12-64\Lib\urllib\request.py", line 521, in open
+    response = meth(req, response)
+               ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sasis\AppData\Local\Python\pythoncore-3.12-64\Lib\urllib\request.py", line 630, in http_response
+    response = self.parent.error(
+               ^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sasis\AppData\Local\Python\pythoncore-3.12-64\Lib\urllib\request.py", line 559, in error
+    return self._call_chain(*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\sasis\AppData\Local\Python\pythoncore-3.12-64\Lib\urllib\request.py", line 492, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "C:\Users\sasis\AppData\Local\Python\pythoncore-3.12-64\Lib\urllib\request.py", line 639, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 401: Unauthorized
+FAIL Cloudflare binding
+== 2 payment disable (anonymous, non-mutating)
+PASS create-order 503 PAYMENT_UNAVAILABLE -> bound key refused (LIVE key with flag false, or no key)
+PASS verify-payment 503 PAYMENT_UNAVAILABLE -> bound key refused (LIVE key with flag false, or no key)
+== 3 SEO
+PASS /sitemap.xml 200
+PASS /robots.txt 200
+PASS /favicon.ico 200
+PASS /favicon.svg 200
+PASS / canonical=1 description
+PASS /library/ canonical=1 description
+PASS /privacy-policy/ canonical=1 description
+PASS /refund-policy/ canonical=1 description
+PASS pages.dev x-robots-tag: noindex
+== 4 security headers
+PASS CSP present, no unsafe-inline/eval/beacon
+PASS X-Frame-Options DENY
+PASS nosniff
+INFO Strict-Transport-Security: max-age=2592000
+== 5 auth and protected content (anonymous)
+PASS /accounts/login/ 200
+PASS /accounts/signup/ 200
+PASS catalog lists published documents
+PASS anonymous PDF 401 (real document)
+PASS forged bearer PDF 401
+PASS /api/admin/catalog 401
+PASS /api/admin/students 401
+summary: 21 PASS, 1 FAIL (owner sign-in, owner access and PDF reading are checked by the owner in a browser)
+
+--- Re-run of check 1 after fixing check_live_flag.py (token read before `wrangler whoami` refreshed it -> 401) ---
+current production deployment: 1d9091b5 commit 2d9c6c9 (aliases financepsuguide.com, www); previous 137d252e kept (rollback target)
+RAZORPAY_ALLOW_LIVE = "false" -> OK: LIVE keys refused in production
+=> 22/22 engineering checks PASS.
+
+--- Additional production checks 2026-10-26 23:40 IST (read-only) ---
+Ledger applied 20, pending 0; price plans 0. Routes 200: / /library/ /model-question-sets/ /courses/ /mock-tests/ /blog/
+/privacy-policy/ /terms-and-conditions/ /refund-policy/ /accounts/login/ /dashboard/ /admin/ /api/catalog; unknown path 404;
+/api/home 404 (D48, not deployed - expected).
+Payment: with secrets now bound and the flag "false", create-order and verify-payment answer 503 PAYMENT_UNAVAILABLE ->
+the bound production RAZORPAY_KEY_ID is NOT a TEST key (consistent with the owner's LIVE pair); it is refused. No order,
+no SQL (fails before any database call).
+Browser (gstack browse, Chromium headless) 1366x900 and 375x812: /, /library/, /model-question-sets/, /accounts/login/,
+/refund-policy/ render, no horizontal overflow, h1 correct, canonical=1 on indexable pages (login private by design, D47-1).
+Console: only the known I1 Cloudflare Web Analytics beacon blocked by CSP (dashboard setting, owner). No other failed request.
+Owner browser checks (sign-in, owner access, protected PDF reading): PENDING (owner).
