@@ -24,7 +24,8 @@ describe("wrangler.toml environments", () => {
 
   it("binds production CMS storage to the private production bucket with the prod prefix", () => {
     // D38-3: production analytics collection stays OFF until the client-approved privacy wording is live.
-    expect(s["vars"]).toEqual([{ ALLOWED_ORIGINS: "https://financepsuguide.com", CMS_R2_PREFIX: "prod", RAZORPAY_ALLOW_LIVE: "true", ANALYTICS_COLLECTION: "off" }]);
+    // Security audit R1 (2026-10-26): LIVE Razorpay keys stay refused in production until the LIVE activation release.
+    expect(s["vars"]).toEqual([{ ALLOWED_ORIGINS: "https://financepsuguide.com", CMS_R2_PREFIX: "prod", RAZORPAY_ALLOW_LIVE: "false", ANALYTICS_COLLECTION: "off" }]);
     expect(s["r2_buckets"]).toEqual([{ binding: "CMS_BUCKET", bucket_name: "finance-psu-content" }]);
   });
 

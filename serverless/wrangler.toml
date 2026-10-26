@@ -29,7 +29,9 @@ bucket_name = "finance-psu-content-dev"
 [vars]
 ALLOWED_ORIGINS = "https://financepsuguide.com"
 CMS_R2_PREFIX = "prod"
-RAZORPAY_ALLOW_LIVE = "true"
+# LIVE Razorpay keys are refused (checkout 503) until the separate, owner-approved LIVE activation release sets
+# this to "true" (owner decision 2026-10-26, security audit R1). TEST keys are unaffected.
+RAZORPAY_ALLOW_LIVE = "false"
 # D38-3: OFF until the client-approved privacy wording is live; then "on" (and PUBLIC_ANALYTICS_COLLECTION=on at build).
 ANALYTICS_COLLECTION = "off"
 
