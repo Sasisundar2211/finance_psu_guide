@@ -79,3 +79,16 @@ These rows supersede the 2026-10-24 status for these gates only; every other row
 
 Supply chain: `npm audit` 0, `pip-audit` 0 (reference + operator requirements), gitleaks history/tree 0 after triage.
 This is a tooling result, not a production security sign-off.
+
+## Security update 2 — 2026-10-26 22:45 IST (R1–R4 resolution, D47/D48 preparation)
+
+Supersedes "Security update — 2026-10-26" for these gates; evidence `tasks/security-audit-2026-10-26.md` §9.
+
+| Gate | Status | Change |
+|---|---|---|
+| G13 | NOT VERIFIED (unchanged) | No TEST checkout run; LIVE refused by code when the flag is `"false"` (automated) |
+| G14 | **NOT VERIFIED — release blocker** | Key mode UNVERIFIED (owner check). Production binds `RAZORPAY_ALLOW_LIVE="true"` today; D47/D48 releases carry `"false"` (guarded, patch-id); 0 price plans |
+| G25 | FAIL in PROD (unchanged) | D47 live-off release `2d9c6c9` prepared, dry run OK; NO-GO pending key-mode check + deploy authorization |
+| G26 | PARTIAL | HSTS staged plan + rollback ready; DNS inventory PARTIAL (owner export); nothing applied |
+| G30 | NOT VERIFIED | Integrity code + rehearsal done (PR #9, 7/7 on dev); 0/13 credentials; no real backup/restore/schedule |
+| G32 | NOT VERIFIED | No production release; D47/D48 manifests and rollback targets recorded |
