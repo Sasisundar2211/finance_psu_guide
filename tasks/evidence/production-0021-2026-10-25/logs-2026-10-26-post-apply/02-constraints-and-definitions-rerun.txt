@@ -1,0 +1,24 @@
+target: project [project] endpoint [redacted] branch production (default)
+cms.homepage_slots constraints in production: 15 by type {'c': 7, 'u': 1, 'n': 5, 'f': 1, 'p': 1} (c=check, p=primary key, u=unique, f=foreign key, n=NOT NULL)
+production vs repository 0001..0021 reference (cms.homepage_slots + cms.audit): identical = True; only in production: none; only in reference: none
+CONSTRAINT CHECK PASS
+
+== 2026-10-26T10:31:44Z definitions (read-only), rerun after the NOT NULL counting fix
+target: project [project] endpoint [redacted] branch production (default)
+PASS  cms.homepage_slots: owned by the migration role, RLS on, 0 policies
+PASS  cms.homepage_slots: no table privilege for PUBLIC/anonymous/authenticated/psu_worker
+PASS  cms.homepage_slots: 5 fixed slots in order, overrides NULL, version 1
+PASS  cms.homepage_slots constraints: 10 (PK, id UNIQUE, image FK, hero_image_only, image_has_alt, 5 column CHECKs) + 5 NOT NULL (slot, id, sort_order, version, updated_at)
+PASS  image FK is ON DELETE RESTRICT
+PASS  cms.audit audit_target_check admits 'homepage'
+PASS  app_private.cms_homepage_json(cms.homepage_slots): INVOKER, search_path pinned=True, EXECUTE psu_worker=False anonymous=False authenticated=False PUBLIC=False
+PASS  app_private.cms_homepage_list(uuid,uuid,uuid): DEFINER, search_path pinned=True, EXECUTE psu_worker=True anonymous=False authenticated=False PUBLIC=False
+PASS  app_private.cms_lock_homepage(text,bigint): INVOKER, search_path pinned=True, EXECUTE psu_worker=False anonymous=False authenticated=False PUBLIC=False
+PASS  app_private.cms_public_homepage(): DEFINER, search_path pinned=True, EXECUTE psu_worker=True anonymous=False authenticated=False PUBLIC=False
+PASS  app_private.cms_public_image(uuid): DEFINER, search_path pinned=True, EXECUTE psu_worker=True anonymous=False authenticated=False PUBLIC=False
+PASS  app_private.cms_set_homepage_image(uuid,uuid,uuid,text,bigint,jsonb): DEFINER, search_path pinned=True, EXECUTE psu_worker=True anonymous=False authenticated=False PUBLIC=False
+PASS  app_private.cms_update_homepage(uuid,uuid,uuid,text,bigint,jsonb): DEFINER, search_path pinned=True, EXECUTE psu_worker=True anonymous=False authenticated=False PUBLIC=False
+PASS  cms_public_image serves course thumbnails and homepage-slot images
+PASS  cms_public_homepage() = {} (no override yet)
+DEFINITIONS CHECK PASS
+exit 0

@@ -119,3 +119,23 @@ cd /d/financepsuguide-0021-release/serverless/scripts
   --backup-manifest "E:/DevData/finance-psu-backups/production/production-<project>-20261026T145011-pre-0021.manifest.json"
 #   the tool prints and requires:  APPLY 1 TO <project>
 ```
+
+## 8. Production APPLY 2026-10-26 (owner-executed) and post-apply verification
+
+The owner ran `neon_prod.py --production migrate` from the 0021 release worktree with the 14:50 manifest (enc sha256
+`94cd4d2bf723…`) and typed the confirmation; ledger row `0021_homepage_content.sql` sha256 `28294034…6256`, applied
+2026-10-26 10:26:42 UTC (15:56 IST). Logs: `logs-2026-10-26-post-apply/`. All checks READ ONLY.
+
+| # | Check | Result |
+|---|---|---|
+| 1 | Plan | applied 20, pending 0 — PASS |
+| 2 | 0020 intact | ledger row sha256 `9bd3fc58…b36a`, applied 2026-10-25 17:43:04 UTC (unchanged) — PASS |
+| 3 | 0021 checksum | ledger row = reviewed `28294034…6256` — PASS |
+| 4 | Homepage objects vs approved definitions | table owned by the migration role, RLS on, 0 policies, no privilege for PUBLIC/anonymous/authenticated/psu_worker; 5 slots, overrides NULL, v1; constraints identical to a reference built from repository 0001..0021; 6 functions with pinned search_path and the reviewed SECURITY modes; EXECUTE psu_worker = the 4 intended + `cms_public_image`, none for PUBLIC/anonymous/authenticated; `cms_public_homepage()` = `{}` — PASS (the first definitions run reported FAIL because the checker did not count PostgreSQL 18's NOT NULL constraint rows; production was identical to the reference; checker fixed and rerun — both runs in log 02) |
+| 5 | Owner access | 26/26 published, 0/2 drafts — PASS |
+| 6 | Anonymous and non-owner users | 8 non-owners 0 readable (0 pairs), anonymous 0 — unchanged — PASS |
+| 7 | Customer / payment / content records | orders 0, entitlements 0, mock entitlements 0, anomalies 0, price plans 0, profiles 5, users 9 = baseline; row counts: no content/payment/account table changed — PASS |
+| 8 | Drift and schema cache | 197 functions vs repository 0001..0021, no drift; live `/api/catalog`, `/api/courses`, `/api/announcements` 200, library 26 links, no console errors besides the known CF beacon — PASS |
+| 9 | Integrity vs the pre-0021 backup | 46 → 47 tables (only `cms.homepage_slots`, 5 rows); ledger 19 → 20; no activity, content, payment or account table changed — PASS |
+
+Website unchanged (Pages `137d252e` = `37146d6`); the D48 deploy that uses these objects is a separate release.

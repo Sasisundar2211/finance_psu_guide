@@ -1,0 +1,21 @@
+== 2026-10-26T10:32:43Z live site after 0021 (Pages 137d252e unchanged), signed out
+/                        000  0B
+/library/                200 text/html; charset=utf-8 7321B
+/model-question-sets/    200 text/html; charset=utf-8 7722B
+/courses/                200 text/html; charset=utf-8 7317B
+/api/catalog             200 application/json; charset=utf-8 9519B  [{"id":"<id>","title":"Topic 3 — Income Tax","kind":"MCQ
+/api/courses             200 application/json; charset=utf-8 4360B  {"courses":[{"id":"<id>","plans":[],"title":"AAI Finance C
+/api/announcements       200 application/json; charset=utf-8 20B  {"announcements":[]}
+/api/home                000  0B  {"announcements":[]}
+Page navigation timed out. The URL may be unreachable or the page may be loading slowly.
+Page navigation timed out. The URL may be unreachable or the page may be loading slowly.
+browser: library 'Open PDF' links 26
+browser network non-2xx/3xx (excluding CF beacon):
+GET https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css → pending (?ms, ?B)
+GET https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js → pending (?ms, ?B)
+browser console errors (excluding CF beacon):
+(end)
+
+Retry 16:04 IST (the first run hit a local network outage; www.google.com also timed out from this machine):
+/ 200 ×3 (0.41–0.58 s); /index.html 308 ×3; /api/home 404 ×3 — expected: /api/home ships with the D48 deploy and the
+running build 37146d6 never calls it (0021 alone changes nothing a visitor sees).
