@@ -358,7 +358,7 @@
       li.append(text, locked);
       return li;
     }
-    const link = el("a", "btn btn-outline-primary btn-sm", "Open PDF");
+    const link = el("a", "btn btn-outline-primary btn-sm", "Read on Website");
     link.href = `/library/read/?id=${encodeURIComponent(asset.id)}`;
     link.dataset.assetId = asset.id;
     li.append(text, link);
@@ -376,7 +376,7 @@
       const ids = await res.json();
       return Array.isArray(ids) ? new Set(ids) : null;
     } catch {
-      return null; // labels fall back to "Open PDF"; the reader still asks the server
+      return null; // labels fall back to "Read on Website"; the reader still asks the server
     }
   }
 
@@ -695,7 +695,7 @@
       if (readable && !readable.has(a.id)) {
         foot.append(el("span", "badge text-bg-light border", "Course access required"));
       } else {
-        const link = el("a", "btn btn-outline-primary btn-sm", "View Questions");
+        const link = el("a", "btn btn-outline-primary btn-sm", "Read on Website");
         link.href = `/library/read/?id=${encodeURIComponent(a.id)}`;
         foot.append(link);
       }
