@@ -74,6 +74,18 @@ describe("create-order: refusals before any database call", () => {
     expect(razorpayConfig({ ...ENV, RAZORPAY_KEY_ID: "rzp_live_ABC", RAZORPAY_ALLOW_LIVE: "true" })).not.toBeNull();
   });
 
+  it.each(["false", "TRUE", " true", "1", ""])("a live key with RAZORPAY_ALLOW_LIVE=%j → 503, no order, no Razorpay call", async (flag) => {
+    const env = { ...ENV, RAZORPAY_KEY_ID: "rzp_live_ABC", RAZORPAY_ALLOW_LIVE: flag };
+    expect(razorpayConfig(env)).toBeNull();
+    const t = setup();
+    expect((await t.send({ targetType: "course", planId: PLAN }, { env })).status).toBe(503);
+    expect(t.calls).toEqual([]);
+  });
+
+  it("a TEST key is unaffected by RAZORPAY_ALLOW_LIVE=false", () => {
+    expect(razorpayConfig({ ...ENV, RAZORPAY_ALLOW_LIVE: "false" })).not.toBeNull();
+  });
+
   it("no session nonce → 401 before any SQL", async () => {
     const t = setup();
     expect((await t.send({ targetType: "course", planId: PLAN }, { nonce: null })).status).toBe(401);
@@ -230,6 +242,13 @@ describe("verify-payment: Standard Checkout callback signature (grants nothing)"
     const { res } = await call(body);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ signatureValid: false });
+  });
+
+  it("a live key with RAZORPAY_ALLOW_LIVE=false → 503 before any signature work", async () => {
+    const env = { ...ENV, RAZORPAY_KEY_ID: "rzp_live_ABC", RAZORPAY_ALLOW_LIVE: "false" };
+    const { res, calls } = await call({ razorpayOrderId: OID, razorpayPaymentId: PID, razorpaySignature: good }, { env });
+    expect(res.status).toBe(503);
+    expect(calls).toEqual([]);
   });
 
   it("cross-site, non-JSON, malformed ids, no keys, no session are refused before any signature work", async () => {
