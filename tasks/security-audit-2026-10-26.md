@@ -100,3 +100,93 @@ Exposure note: none of the vulnerable packages ran in production (Django referen
 
 Merging deploys nothing (Pages Git provider "No"; no workflow deploys production). The dependency changes reach
 production only through the next authorized release; the Worker bundle itself is unaffected (no runtime npm package).
+
+## 8. Remediation acceptance — 2026-10-26 (20:30–21:10 IST)
+
+Production was not modified: no deploy, no Cloudflare/Neon/Razorpay/GitHub-secret change. Cloudflare reads used the
+Pages project API (variable names and the plaintext `RAZORPAY_ALLOW_LIVE` only; secret values are write-only and were
+never read).
+
+### 8.1 PR #6 — merged
+
+| Check | Evidence (head `71daeea`) | Result |
+|---|---|---|
+| Head SHA = CI | `serverless-ci` runs 40331337094 (pull_request) and 40331326915 (push), both `headSha 71daeea`, success. CI covers vitest, SQL and tooling only — the rows below were re-run locally on the same SHA | PASS |
+| `npm audit` | clean `npm ci`, 0 vulnerabilities, exit 0 | PASS |
+| `pip-audit` | fresh venv from `requirements.txt`: `-r` exit 0 and installed env exit 0 | PASS |
+| Vitest / Django | 1008/1008 (33 files) / 559/559 (fresh venv with the PR's exact pins, local PG18) | PASS |
+| Functions bundle | `wrangler pages functions build` exit 0 | PASS |
+| Dependency/lockfile review | requirements: allauth 65.19.3→65.20.1 plus 4 transitive pins. Lockfile: version bumps only (no package added or removed), every entry `dev: true`, 147/147 `resolved` on registry.npmjs.org, all with `integrity`; `overrides` undici 7.30.1 | PASS |
+| 4 historical gitleaks findings | each re-read at its commit:line — migration file name; `a@example.com` fake signup; `phase8-dummy-secret` beside `rzp_test_phase8_dummy`; test passphrase. None is a credential | PASS |
+| No secrets / client-private documents | added files: `.gitleaksignore` and this report; pattern scan of every added line (Razorpay live, Neon `npg_`, DB URLs, private keys, AWS, Brevo, GitHub, JWT) 0 hits; the report lists secret names only | PASS |
+| Merge cannot deploy | Pages projects `finance-psu-guide` and `finance-psu-help`: Git provider **No** (Direct Upload, `source: null`); no workflow deploys production on push to `main` | PASS |
+
+Merged with `--match-head-commit 71daeea`: **`main` = `7e20cb4`**; remote `serverless-ci` on `7e20cb4` (run 40348325434)
+**success**. Production deployment after the merge: still `137d252e` (2026-10-17, `37146d6`).
+
+### 8.2 R1 — Razorpay key mode (release blocker, open)
+
+| Item | Result |
+|---|---|
+| Production key mode (`RAZORPAY_KEY_ID`) | **UNVERIFIED** — Cloudflare secrets cannot be read back, and `rzp_key_check.py` reads the pair from hidden prompts, so only the owner can run it |
+| Production secrets present (names) | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (encrypted) |
+| LIVE allowance, checked independently | **`RAZORPAY_ALLOW_LIVE = "true"` in the live production project config** and in the running deployment's source (`37146d6` `serverless/wrangler.toml`, present since rc2 `b4d169d`, 2026-10-07). `lib/checkout.js` accepts a non-`rzp_test_` key when it is `"true"`. The code comment "it does not, anywhere yet" is stale |
+| Correction to §6 R1 | R1 said the LIVE allowance "loads on the next deploy". It is already in the running deployment. The Razorpay secrets were added 2026-10-20 13:01–13:12 IST, after `137d252e`, and on 2026-10-20 that deployment answered create-order 503 / webhook `not_configured` (not bound); not re-tested today. The next deploy of any commit binds both |
+
+Owner, own terminal (values typed at hidden prompts; the script prints only the mode and Razorpay's HTTP status):
+`python tasks/evidence/razorpay-activation-2026-10-20/tooling/rzp_key_check.py --expect test` (branch
+`evidence/production-d47-2026-10-20`), entering exactly the pair installed in Cloudflare production. The script prints
+`key mode: TEST|LIVE` before it compares, so the mode is reported either way. Until then: no D47/D48 deploy, no price
+plans, no LIVE checkout. Recommended (owner approval, then a guarded deploy): set production `RAZORPAY_ALLOW_LIVE` to
+`"false"` until the separate LIVE-activation release, so a LIVE key cannot take money even if a plan is created.
+
+### 8.3 R2 — HSTS (proposal, not applied)
+
+Current: `Strict-Transport-Security: max-age=2592000` on `financepsuguide.com`, `www` and `help` — identical on every
+host and absent from the repo's `_headers`, so it comes from the Cloudflare **zone** HSTS setting (SSL/TLS → Edge
+Certificates). Subdomain evidence: apex, `www` and `help` resolve (proxied), serve valid certificates and 301 HTTP→HTTPS;
+a random label is NXDOMAIN (no wildcard record); CT logs show only the apex and the Cloudflare wildcard certificate; MX
+is `efwd.spaceship.net` forwarding and Brevo is a TXT verification only. **Limit:** the full DNS record list could not
+be read (the token lacks Zone/DNS read), so an unknown HTTP-only hostname is not excluded.
+
+| Step | Change (owner, Cloudflare dashboard) | Precondition |
+|---|---|---|
+| A | max-age 12 months, includeSubDomains **off**, preload **off** | none beyond today (all three hosts are already HTTPS-only) |
+| B1 | includeSubDomains **on** at max-age 1 month | owner exports the zone DNS list and confirms every A/AAAA/CNAME host is HTTPS (or never browsed) |
+| B2 | includeSubDomains at 12 months | 2 weeks of B1 with no HTTP-only report |
+| — | preload | **not proposed**: needs a domain-wide readiness review; removal from browser lists takes months |
+
+### 8.4 R3 — operator dependencies (code done, PR pending)
+
+`serverless/scripts/requirements-operator.txt`: `Pillow==13.0.0` (`optimize_client_images.py`) and `pypdf==6.21.2`
+(`build_legal_pages.py`), the latest releases; pip-audit exit 0. No change to the Worker/npm or to `requirements.txt`.
+Regression: `optimize_client_images.py --check` ok (25 files / 6 originals); `build_legal_pages.py` re-extraction leaves
+the three committed `.txt` fixtures byte-identical. Found, not changed: the generator's HTML template predates the D47
+head tags (favicon, description, canonical), so re-running it drops them — re-add them by hand or update the template.
+`make_fixtures.py` (Pillow + img2pdf, synthetic test fixtures) is out of scope.
+
+### 8.5 R4 — automated backups (blocked on owner credentials)
+
+Configuration ready: environment `production-backup`, deployment branches `main` only, **0 of 13 secrets installed**.
+Required names (values never shown): `NEON_BACKUP_HOST`, `NEON_BACKUP_DB`, `NEON_BACKUP_USER`, `NEON_BACKUP_PASSWORD`,
+`R2_BACKUP_BUCKET`, `R2_BACKUP_ENDPOINT_URL`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY`,
+`BACKUP_AES_PASSPHRASE`, `R2_CONTENT_BUCKET`, `R2_CONTENT_ACCESS_KEY_ID`, `R2_CONTENT_SECRET_ACCESS_KEY`,
+`CONTENT_PREFIX`. Restrictions: `psu_backup` LOGIN BYPASSRLS + `pg_read_all_data`, forced read-only, direct host; one R2
+token with Object Read & Write on the backup bucket only and one with Object Read on the content bucket only; never the
+website's runtime credentials (setup: `tasks/backup-automation-setup-2026-10-25.md`).
+Gap found: neither job writes a checksum or manifest (upload verification is `ContentLength` only), so step 3 needs a
+download-and-hash comparison, or a SHA-256 sidecar/manifest added to both jobs first (needs approval).
+Steps 1–7 (manual DB backup, R2 backup, checksums, isolated restore, record checks, schedules, first scheduled run):
+**not run. Backup automation is not PASS.**
+
+### 8.6 Status by stage
+
+| Stage | Items |
+|---|---|
+| Code-level remediation completed | dependency fixes + secret triage (PR #6); R3 operator pins (branch `security/r3-operator-deps`) |
+| Merged to `main` | PR #6 → `7e20cb4` (CI success). R3 and this section: PR pending |
+| Deployed to production | **nothing** — production `137d252e` (`37146d6`) predates every change above; the dependency fixes are dev/operator tooling and never reach the runtime |
+| Production behaviour verified (read-only) | headers, CSP, CORS/CSRF and access control (§4–5); HSTS policy and host HTTPS (8.3); `RAZORPAY_ALLOW_LIVE="true"` live (8.2) |
+| Owner approvals / actions outstanding | R1 key-mode check + ALLOW_LIVE decision; R2 HSTS steps A/B; R4 credentials, then backup steps 1–7; D47/D48 releases; LIVE activation |
+
+Passing dependency audits does not make the production site secure: R1 (high) and R4 (high, operational) are open.

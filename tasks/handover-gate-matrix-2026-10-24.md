@@ -64,3 +64,18 @@ pending, 0021 absent (read-only `neon_prod.py plan`, 2026-10-24). DEV = cms-dev 
 **Not certifiable.** Mandatory production gates (G01 recheck on release day, G02, G04, G13–G16, G20, G32–G34) are open,
 G15 and G25 fail in production, and client inputs/approvals are outstanding. Development scope for the CMS CRUD work is
 complete and evidenced on cms-dev.
+
+## Security update — 2026-10-26 (security audit + remediation acceptance)
+
+These rows supersede the 2026-10-24 status for these gates only; every other row is unchanged. Evidence:
+`tasks/security-audit-2026-10-26.md` §8.
+
+| Gate | Status 2026-10-26 | Change |
+|---|---|---|
+| G14 | **NOT VERIFIED — release blocker** | Production key mode UNVERIFIED (the owner must run `rzp_key_check.py`). `RAZORPAY_ALLOW_LIVE="true"` is in the live production config and in the running deployment's source. "Running deployment does not load them" is unverified (Pages binds secrets per deployment) |
+| G26 | **PARTIAL** | Headers, CSP, SRI, CORS, CSRF and error handling PASS (read-only, PROD). HSTS 30 d without includeSubDomains is an open low finding; a staged proposal awaits the owner (no preload) |
+| G30 | **NOT VERIFIED (backups)** | `production-backup` environment ready (`main` only), 0/13 secrets; no backup has run; neither job writes a checksum or manifest. Not PASS until a scheduled run succeeds after a verified restore |
+| G32 | NOT VERIFIED (unchanged) | No production release: PR #6 merged (`7e20cb4`) and deploys nothing (Pages Git provider "No") |
+
+Supply chain: `npm audit` 0, `pip-audit` 0 (reference + operator requirements), gitleaks history/tree 0 after triage.
+This is a tooling result, not a production security sign-off.
