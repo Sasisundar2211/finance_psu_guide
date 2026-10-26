@@ -1,13 +1,14 @@
-# Test-only CI for every pushed branch and pull request touching the serverless app (2026-10-23).
+# Test-only CI for every pushed branch touching the serverless app and for EVERY pull request (2026-10-23).
 # No deploy job, no environment, no secrets: vitest, SQL tests on a throwaway Postgres 18, tooling tests.
 # Previews stay with serverless-preview.yml; production stays the guarded operator procedure (DEPLOYMENT.md).
+# Pull requests are not path-filtered (2026-10-25): `test` is the required status check on `main`, and a
+# path-filtered required check never reports on a docs-only PR, which would block it forever.
 name: serverless-ci
 
 on:
   push:
     paths: ["serverless/**", ".github/workflows/serverless-ci.yml"]
   pull_request:
-    paths: ["serverless/**", ".github/workflows/serverless-ci.yml"]
   workflow_dispatch:
 
 permissions:
