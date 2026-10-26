@@ -92,3 +92,17 @@ Supersedes "Security update — 2026-10-26" for these gates; evidence `tasks/sec
 | G26 | PARTIAL | HSTS staged plan + rollback ready; DNS inventory PARTIAL (owner export); nothing applied |
 | G30 | NOT VERIFIED | Integrity code + rehearsal done (PR #9, 7/7 on dev); 0/13 credentials; no real backup/restore/schedule |
 | G32 | NOT VERIFIED | No production release; D47/D48 manifests and rollback targets recorded |
+
+## Security update 3 — 2026-10-26 23:10 IST (release decisions)
+
+Supersedes update 2 for these gates; evidence `tasks/security-audit-2026-10-26.md` §10.
+
+| Gate | Status | Change |
+|---|---|---|
+| G14 | **NOT VERIFIED — release blocker** | Code on `main` and both releases: LIVE refused (unit + runtime on `2d9c6c9`). Production binds `"true"` until D47 deploys. Key mode still UNVERIFIED |
+| G25 | FAIL in PROD | unchanged; D47 NO-GO |
+| G26 | PARTIAL | HSTS Stage A approved for the owner (not applied); `main` has no enforced required check (finding) |
+| G30 | NOT VERIFIED | integrity code merged (`7014588`); schedules disabled; no credentials, no real run |
+| G31 | process | PRs #6–#11 merged with exact-head CI + secret scan + scope checks |
+| G32 | NOT VERIFIED | no production release |
+| G34 | NOT VERIFIED | handover not certified (owner instruction) |
