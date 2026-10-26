@@ -131,7 +131,7 @@ Merged with `--match-head-commit 71daeea`: **`main` = `7e20cb4`**; remote `serve
 | Production key mode (`RAZORPAY_KEY_ID`) | **UNVERIFIED** — Cloudflare secrets cannot be read back, and `rzp_key_check.py` reads the pair from hidden prompts, so only the owner can run it |
 | Production secrets present (names) | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (encrypted) |
 | LIVE allowance, checked independently | **`RAZORPAY_ALLOW_LIVE = "true"` in the live production project config** and in the running deployment's source (`37146d6` `serverless/wrangler.toml`, present since rc2 `b4d169d`, 2026-10-07). `lib/checkout.js` accepts a non-`rzp_test_` key when it is `"true"`. The code comment "it does not, anywhere yet" is stale |
-| Correction to §6 R1 | R1 said the LIVE allowance "loads on the next deploy". It is already in the running deployment; whether `137d252e` has the Razorpay secrets bound (Pages binds secrets per deployment) is unverified. The next deploy binds both |
+| Correction to §6 R1 | R1 said the LIVE allowance "loads on the next deploy". It is already in the running deployment. The Razorpay secrets were added 2026-10-20 13:01–13:12 IST, after `137d252e`, and on 2026-10-20 that deployment answered create-order 503 / webhook `not_configured` (not bound); not re-tested today. The next deploy of any commit binds both |
 
 Owner, own terminal (values typed at hidden prompts; the script prints only the mode and Razorpay's HTTP status):
 `python tasks/evidence/razorpay-activation-2026-10-20/tooling/rzp_key_check.py --expect test` (branch
