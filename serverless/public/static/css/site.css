@@ -187,6 +187,11 @@ a { text-underline-offset: .18em; }
     background: #fff; border: 1px solid #cbd3df; border-radius: .5rem; transition: border-color .15s, box-shadow .15s;
 }
 .auth-card input:not([type=checkbox]):not([type=radio]):focus { outline: none; border-color: #6f8cc7; box-shadow: 0 0 0 .2rem rgba(26, 63, 134, .2); }
+/* Password field + Show/Hide button share one row (the full-width rule above would push the button below). */
+.auth-card .input-group > input:not([type=checkbox]):not([type=radio]):not([type=hidden]) {
+    width: 1%; flex: 1 1 auto; border-top-right-radius: 0; border-bottom-right-radius: 0;
+}
+.auth-card .input-group > .btn { border-color: #cbd3df; border-radius: 0 .5rem .5rem 0; }
 .auth-card input[type=checkbox] { margin-right: .4rem; }
 .auth-card .field-check label { display: inline; font-weight: 500; }
 .auth-card .helptext, .auth-card .field-help { display: block; font-size: .8rem; color: var(--psu-muted); margin-top: .3rem; }

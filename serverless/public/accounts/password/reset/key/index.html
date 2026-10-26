@@ -61,9 +61,15 @@
                 <div id="message" class="alert" role="status" hidden></div>
                 <form id="set-password-form" class="mb-3">
                     <div class="mb-3"><label for="password1">New password</label>
-                        <input class="form-control" id="password1" name="password1" type="password" required minlength="8" autocomplete="new-password"></div>
+                        <div class="input-group">
+                            <input class="form-control" id="password1" name="password1" type="password" required minlength="8" autocomplete="new-password">
+                            <button class="btn btn-outline-secondary" type="button" data-toggle-password="password1" aria-controls="password1" aria-label="Show new password">Show</button>
+                        </div></div>
                     <div class="mb-3"><label for="password2">New password (again)</label>
-                        <input class="form-control" id="password2" name="password2" type="password" required minlength="8" autocomplete="new-password"></div>
+                        <div class="input-group">
+                            <input class="form-control" id="password2" name="password2" type="password" required minlength="8" autocomplete="new-password">
+                            <button class="btn btn-outline-secondary" type="button" data-toggle-password="password2" aria-controls="password2" aria-label="Show new password (again)">Show</button>
+                        </div></div>
                     <button class="btn btn-primary w-100" type="submit">Change password</button>
                 </form>
                 <p class="small text-center mb-0"><a href="/accounts/login/">Log in</a></p>

@@ -66,10 +66,16 @@
                     <div class="mb-3"><label for="email">Email</label>
                         <input class="form-control" id="email" name="email" type="email" required autocomplete="email"></div>
                     <div class="mb-3"><label for="password1">Password</label>
-                        <input class="form-control" id="password1" name="password1" type="password" required minlength="8" autocomplete="new-password">
+                        <div class="input-group">
+                            <input class="form-control" id="password1" name="password1" type="password" required minlength="8" autocomplete="new-password">
+                            <button class="btn btn-outline-secondary" type="button" data-toggle-password="password1" aria-controls="password1" aria-label="Show password">Show</button>
+                        </div>
                         <span class="field-help">At least 8 characters.</span></div>
                     <div class="mb-3"><label for="password2">Password (again)</label>
-                        <input class="form-control" id="password2" name="password2" type="password" required minlength="8" autocomplete="new-password"></div>
+                        <div class="input-group">
+                            <input class="form-control" id="password2" name="password2" type="password" required minlength="8" autocomplete="new-password">
+                            <button class="btn btn-outline-secondary" type="button" data-toggle-password="password2" aria-controls="password2" aria-label="Show password (again)">Show</button>
+                        </div></div>
                     <button class="btn btn-primary w-100" type="submit">Sign up</button>
                 </form>
                 <div class="divider">or</div>
