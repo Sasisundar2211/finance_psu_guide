@@ -1,0 +1,47 @@
+# Worktree manifest for docs/NEW_DEVICE_SETUP.md §16 — recorded 2026-10-27 from the old development computer.
+# Columns: <folder under the D: root>  <branch, or - for a detached release/deploy checkout>  <exact commit>
+# Release/evidence tooling hardcodes these D:/ paths (see §5), so recreate them at the same folders.
+financepsuguide-0019-deploy          -                                              04b1a8af93bde38ecdf4478c4f1736dde69ff117
+financepsuguide-0019-evidence        evidence/production-0019-2026-10-15            edc83173591e6ef2af4794504b59af7ee68ece35
+financepsuguide-0020-evidence        evidence/production-0020-2026-10-17            22f5a561f85868340de7de6ab514fd02f65489e0
+financepsuguide-0020-release         -                                              23b661c78d838a3a01a6008b1cee112932939f15
+financepsuguide-0021-evidence        evidence/production-0021-2026-10-25            011e53e5e0732a711e74b8bc9b5cdb6f45c7da63
+financepsuguide-0021-release         -                                              f84bf296041cd797a328cb9256fca3b5b0e46614
+financepsuguide-9b                   build/owner-cms-dev                            4c25af542ece84a4f3eefd65ad1b6c7a972b2b27
+financepsuguide-backup               security/backup-integrity                      7f735863dbb3675b965b74c5ddc9f7c9b332d283
+financepsuguide-canonical            docs/canonical-build-contract                  c148a8e16d64a18e9e7a94879083bd7a716dabef
+financepsuguide-ci                   ci/required-check-all-prs                      854b5ea9e5357c3f3c643ad976c62989d3b6f645
+financepsuguide-cms-crud             feat/owner-cms-crud                            7651bf61dfaba9b41ae51463e45fbf056dc6ec79
+financepsuguide-d45-deploy           -                                              37146d667f789036f97c8c82e3bfb071515dae96
+financepsuguide-d46                  fix/d46-owner-full-access                      23b661c78d838a3a01a6008b1cee112932939f15
+financepsuguide-d47                  fix/d47-seo                                    cebba2a3f44a1c7bd62b733868aa256b233a849f
+financepsuguide-d47-ci               ci/d47-release-check                           222895cfc0990d7325d61b951a6c2f8e4b769943
+financepsuguide-d47-deploy           -                                              cebba2a3f44a1c7bd62b733868aa256b233a849f
+financepsuguide-d47-evidence         evidence/production-d47-2026-10-20             093b60a9bf7ffc21cce747c903cd2781888eb989
+financepsuguide-d47-live-off         release/d47-live-off                           2d9c6c9faf678aa79af0e673e5ac4a46ab933c5a
+financepsuguide-d47-live-off-ci      ci/d47-live-off-check                          b6074d2a0ccf8f1ad20624870fbc0b3d740330ae
+financepsuguide-d48                  release/d48-candidate                          e436698f049bde621d560f5a956e82afa6b4fd28
+financepsuguide-d48-deploy           -                                              b7b386258b7b7003562a52c548229bf9a7cd73ec
+financepsuguide-d48-evidence         evidence/release-d48-2026-10-26                a5fe86316cc0031e0883cbbb0dd861b851e95663
+financepsuguide-d48-live-off         release/d48-live-off                           a13a1d01b50d4f5409af9c0aa6c0d66a3a293da7
+financepsuguide-d50                  feat/d50-ux                                    2681c4568c8d73bd5c0be75aa9ad7033cf7ef217
+financepsuguide-demo                 build/demo-review-dataset                      723ac1e309b716e1b369a1595ef547fc0e2dcacb
+financepsuguide-evidence-1026        docs/security-remediation-2026-10-26           f278eb11c80b29c5713025807d14b85050d12859
+financepsuguide-evidence-1026b       docs/release-decisions-2026-10-26              8d3eb2c1b75e5b1a8366b52d46603a2a9bd41fa1
+financepsuguide-final-production     feature/help-chat                              21aada85d50abd61d5dcf5548b9abe753a159597
+financepsuguide-integration          feat/show-password                             ef07600f104d900efad093614f0279d68e27def5
+financepsuguide-legal-template       fix/legal-page-template-d47                    35c74a235e3760b4547c42cb0c4483f3842b84b5
+financepsuguide-mqs-fix              fix/mqs-topic-sequence                         37146d667f789036f97c8c82e3bfb071515dae96
+financepsuguide-neon                 spike/neon-feasibility                         f8ad8c1582f0813324f6fe620e71d3d696ec5ad6
+financepsuguide-r3                   security/razorpay-live-off                     e1835222c4499c0c3902934586b8f03dbd22760d
+financepsuguide-rc2                  release/finance-psu-production-rc6.2           a4fa24d29c40d3acc6f0d90d1bc9a2b27f4ab497
+financepsuguide-rc3-deploy           -                                              2255ae9ed373ccde023501e86d0c70ae0e5ffca2
+financepsuguide-rc5-deploy           -                                              3ac6cfa7487d04ca20b63322f697632a9e0b2840
+financepsuguide-rc6-control          -                                              49f2c979e877f3232f61b59eb881c944e145d2ff
+financepsuguide-rc6-deploy           -                                              49f2c979e877f3232f61b59eb881c944e145d2ff
+financepsuguide-rc6.1-deploy         -                                              ce48fa8b9090c08e117fe32b81fa80424396278b
+financepsuguide-rc6.2-deploy         -                                              a4fa24d29c40d3acc6f0d90d1bc9a2b27f4ab497
+financepsuguide-read-label           feat/read-on-website                           81bbf8b54f9f958788237f3b46012bfbd9f41d40
+financepsuguide-safe-mode-deploy     -                                              b13e91d810272da38f068e43e1812c44ac8cbd36
+financepsuguide-security             security/audit-2026-10-26                      71daeea30e27c8f7de778299c986c3fe766280e7
+financepsuguide-traceability         docs/handover-traceability-2026-10-25          4685f661b43751aa83a46e8fd163b7200d9883ed
