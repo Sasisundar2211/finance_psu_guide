@@ -1,0 +1,11 @@
+--- correct anonymous API paths
+/api/admin/students GET 401
+/api/admin/analytics GET 401
+/api/my/courses GET 404
+/api/session/claim GET 405
+catalog keys 26
+leak-check storage_key False r2 False presign False
+--- bucket direct
+r2.dev guess 200
+HTTP/2 200 
+x-robots-tag: noindex

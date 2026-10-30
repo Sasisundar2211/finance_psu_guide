@@ -1,0 +1,37 @@
+desktop /                            200 over 0 -> / | Finance PSU Guide: Your Guide to PSU F | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+desktop /courses/                    200 over 0 -> /courses/ | Courses | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+desktop /library/                    200 over 0 -> /library/ | Study Materials | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+desktop /model-question-sets/        200 over 0 -> /model-question-sets/ | Model Question Sets | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+desktop /mock-tests/                 200 over 0 -> /mock-tests/ | Mock Tests | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+desktop /blog/                       200 over 0 -> /blog/ | Blog | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+desktop /accounts/login/             200 over 0 -> /accounts/login/ | Log in | canon 0 errs 1 nonGET  pw 1 show 0 read 0
+desktop /accounts/signup/            200 over 0 -> /accounts/signup/ | Create your account | canon 0 errs 1 nonGET  pw 2 show 0 read 0
+desktop /accounts/password-reset/    404 over 0 -> /accounts/password-reset/ | Page not found | canon 0 errs 2 nonGET  pw 0 show 0 read 0
+desktop /refund-policy/              200 over 0 -> /refund-policy/ | Refund & Cancellation Policy | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+desktop /privacy-policy/             200 over 0 -> /privacy-policy/ | Privacy Policy | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+desktop /terms-and-conditions/       200 over 0 -> /terms-and-conditions/ | Terms & Conditions | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+desktop /dashboard/                  200 over 0 -> /accounts/login/ | Log in | canon 0 errs 1 nonGET  pw 1 show 0 read 0
+desktop /my/courses/                 200 over 0 -> /accounts/login/ | Log in | canon 0 errs 1 nonGET  pw 1 show 0 read 0
+desktop /my/mock-tests/              200 over 0 -> /accounts/login/ | Log in | canon 0 errs 1 nonGET  pw 1 show 0 read 0
+desktop /admin/                      200 over 0 -> /accounts/login/ | Log in | canon 0 errs 1 nonGET  pw 1 show 0 read 0
+mobile /                             200 over 0 -> / | Finance PSU Guide: Your Guide to PSU F | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+mobile /courses/                     200 over 0 -> /courses/ | Courses | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+mobile /library/                     200 over 0 -> /library/ | Study Materials | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+mobile /model-question-sets/         200 over 0 -> /model-question-sets/ | Model Question Sets | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+mobile /mock-tests/                  200 over 0 -> /mock-tests/ | Mock Tests | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+mobile /blog/                        200 over 0 -> /blog/ | Blog | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+mobile /accounts/login/              200 over 0 -> /accounts/login/ | Log in | canon 0 errs 1 nonGET  pw 1 show 0 read 0
+mobile /accounts/signup/             200 over 0 -> /accounts/signup/ | Create your account | canon 0 errs 1 nonGET  pw 2 show 0 read 0
+mobile /accounts/password-reset/     404 over 0 -> /accounts/password-reset/ | Page not found | canon 0 errs 2 nonGET  pw 0 show 0 read 0
+mobile /refund-policy/               200 over 0 -> /refund-policy/ | Refund & Cancellation Policy | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+mobile /privacy-policy/              200 over 0 -> /privacy-policy/ | Privacy Policy | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+mobile /terms-and-conditions/        200 over 0 -> /terms-and-conditions/ | Terms & Conditions | canon 1 errs 1 nonGET  pw 0 show 0 read 0
+mobile /dashboard/                   200 over 0 -> /accounts/login/ | Log in | canon 0 errs 1 nonGET  pw 1 show 0 read 0
+mobile /my/courses/                  200 over 0 -> /accounts/login/ | Log in | canon 0 errs 1 nonGET  pw 1 show 0 read 0
+mobile /my/mock-tests/               200 over 0 -> /accounts/login/ | Log in | canon 0 errs 1 nonGET  pw 1 show 0 read 0
+mobile /admin/                       200 over 0 -> /accounts/login/ | Log in | canon 0 errs 1 nonGET  pw 1 show 0 read 0
+NAV Home | Courses | Mock Tests | Study Materials | Blog | Support | Log in | Create account
+ERRS [
+  "Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d873017920",
+  'Failed to load resource: the server responded with a status of 404 ()'
+]

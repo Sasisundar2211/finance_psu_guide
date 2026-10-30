@@ -1,0 +1,16 @@
+PASS desktop editor shows 9 banner fields
+PASS desktop field placeholder = shipped wording
+PASS desktop PATCH payload trimmed, only changed places, with version
+PASS desktop no horizontal overflow in editor
+PASS desktop edits appear on homepage; untouched places keep shipped wording
+PASS desktop Mock Tests card became a link; other cards keep their state
+PASS desktop emptying all places sends null (restore)
+PASS desktop student gets no editor
+PASS mobile editor shows 9 banner fields
+PASS mobile field placeholder = shipped wording
+PASS mobile PATCH payload trimmed, only changed places, with version
+FAIL mobile no horizontal overflow in editor (got "")
+PASS mobile edits appear on homepage; untouched places keep shipped wording
+PASS mobile Mock Tests card became a link; other cards keep their state
+PASS mobile emptying all places sends null (restore)
+PASS mobile student gets no editor

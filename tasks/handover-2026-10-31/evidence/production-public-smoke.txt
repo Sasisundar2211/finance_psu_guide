@@ -1,0 +1,36 @@
+2026-10-30T18:46:47Z
+/                                                          200 text/html; charset=utf-8 20915b 1.526835s
+/courses/                                                  200 text/html; charset=utf-8 7648b 1.443740s
+/library/                                                  200 text/html; charset=utf-8 7679b 2.010279s
+/model-question-sets/                                      200 text/html; charset=utf-8 8088b 0.348876s
+/mock-tests/                                               200 text/html; charset=utf-8 7686b 0.453261s
+/blog/                                                     200 text/html; charset=utf-8 7613b 0.417920s
+/support/                                                  404 text/html; charset=utf-8 7411b 0.394439s
+/accounts/login/                                           200 text/html; charset=utf-8 9540b 0.524926s
+/accounts/signup/                                          200 text/html; charset=utf-8 8778b 0.570836s
+/refund-policy/                                            200 text/html; charset=utf-8 19258b 1.720930s
+/privacy-policy/                                           200 text/html; charset=utf-8 28438b 1.143283s
+/terms/                                                    404 text/html; charset=utf-8 7411b 0.451996s
+/robots.txt                                                200 text/plain; charset=utf-8 2894b 1.215033s
+/sitemap.xml                                               200 application/xml 935b 0.548779s
+/favicon.ico                                               200 image/vnd.microsoft.icon 1871b 0.363051s
+/api/home                                                  404 text/html; charset=utf-8 7411b 0.574891s
+/api/catalog                                               200 application/json; charset=utf-8 9519b 1.048067s
+/api/assets/00000000-0000-0000-0000-000000000000/pdf       422 application/json; charset=utf-8 53b 0.314591s
+/api/admin/homepage                                        404 application/json; charset=utf-8 21b 0.316573s
+/api/admin/courses                                         404 application/json; charset=utf-8 21b 1.555489s
+/dashboard/                                                200 text/html; charset=utf-8 14980b 1.121550s
+--- headers /
+HTTP/2 200 
+strict-transport-security: max-age=2592000
+content-security-policy: default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://ep-odd-hill-azmr9yq0.apirest.c-3.ap-south
+permissions-policy: camera=(), microphone=(), geolocation=()
+referrer-policy: strict-origin-when-cross-origin
+x-content-type-options: nosniff
+x-frame-options: DENY
+cf-ray: a52c96399bcc99af-BOM
+--- home facts
+canonical=1 module-cards=4 soon=3 h1=1 home-content.js=0 hero-class=1
+promo-link promo-soon" data-module="previous-papers" promo-link promo-soon" data-module="study-material" promo-link" data-module="model-question-sets" promo-link promo-soon" data-module="mock-tests"
+--- refund §2
+t lawfully be excluded. 2. How to Request a Refund To request a refund, please contact us at: Email: [email&#160;protected] Please include: 3. Non-Refundable and Non-Cancellable Products &amp; Services Unless expressly stated otherwise on the applicable product page or required by applicable law, the following may be treated as non-refundable and non-cancellable:

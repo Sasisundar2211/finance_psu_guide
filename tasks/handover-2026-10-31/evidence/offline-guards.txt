@@ -1,0 +1,38 @@
+=== D48 offline guards 2026-10-30T19:07:45Z
+a13a1d01b50d4f5409af9c0aa6c0d66a3a293da7
+a13a1d01b50d4f5409af9c0aa6c0d66a3a293da7
+CI serverless-ci success a13a1d01b50d4f5409af9c0aa6c0d66a3a293da7
+--- patch vs tested e436698
+ serverless/test/checkout.test.js       | 19 +++++++++++++++++++
+ serverless/test/release-config.test.js |  3 ++-
+ serverless/wrangler.toml               |  4 +++-
+ 3 files changed, 24 insertions(+), 2 deletions(-)
+-RAZORPAY_ALLOW_LIVE = "true"
++# LIVE Razorpay keys are refused (checkout 503) until the separate, owner-approved LIVE activation release sets
++# this to "true" (owner decision 2026-10-26, security audit R1). TEST keys are unaffected.
++RAZORPAY_ALLOW_LIVE = "false"
+--- wrangler production section
+--- payment/auth paths vs D47 2d9c6c9
+(end diff)
+--- migrations in release
+      20
+100644 blob e439129970ee5b5efd006eca30aba6986fe0339b	serverless/db/migrations/0021_homepage_content.sql
+--- 0021 digest
+28294034e982746f
+owner on 2026-10-25 after D46 was accepted in production. **0021 is NOT applied.** The D48 website deploy (and D47) is
+| Migration | `serverless/db/migrations/0021_homepage_content.sql` sha256 `28294034e982746f766b7c9ebd13bfed8a090fef443e8c0645b0df0f682c6256` |
+| Rollback | `serverless/db/rollback/0021_homepage_content.down.sql` sha256 `2b449062fba25a12cb96da8befc2d30c1912564739f1d6e6bde0cb4c86a0517f` |
+| Other migrations | 0001..0020 byte-identical to the 0020 release commit `23b661c`; with 0020 applied, `plan` shows exactly 0021 pending |
+| `01_backup_0021.sh` | guarded read-only dump → AES-256 → wrong-passphrase refusal → decrypt round trip → restore into a NEW disposable PostgreSQL 18 → digest comparison → `rehearse_0021.py` on the c
+| `verify_0021_prod.py` | READ-ONLY verifier (ledger + digests, homepage table, 0020 access figures, payment/customer counts); run before and after APPLY |
+| `rowcounts_0021.py` | READ-ONLY post-APPLY row counts vs the backup log (only the ledger +1 and the new 5-row table may differ) |
+| Production ledger (READ ONLY) | applied 19 (0020 recorded, sha256 `9bd3fc58abc2`); pending exactly `0021_homepage_content.sql` — PASS | 01 |
+Ran 11 tests in 1.453s
+
+OK
+=== full suites at a13a1d01b50d4f5409af9c0aa6c0d66a3a293da7
+Ran 418 tests in 64.616s
+OK
+Ran 71 tests in 0.441s
+OK
+      Tests  1015 passed (1015)
