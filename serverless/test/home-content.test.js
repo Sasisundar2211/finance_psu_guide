@@ -69,7 +69,7 @@ function parse(html) {
     const n = new Node(tag);
     for (const [, k, v] of attrs.matchAll(/([a-zA-Z_:][\w:.-]*)(?:="([^"]*)")?/g)) n.attrs.set(k, v ?? "");
     stack.at(-1).append(n);
-    if (!VOID.has(tag.toLowerCase())) stack.push(n);
+    if (!VOID.has(tag.toLowerCase()) && !attrs.endsWith("/")) stack.push(n);
   }
   return root;
 }
@@ -161,18 +161,29 @@ describe("homepage owner changes (D48)", () => {
     }
   });
 
+  it("D51 hero text: only the fixed places change, set as text; unknown or oversized values are ignored", () => {
+    const place = (doc, k) => doc.querySelector(`.home-hero [data-hero-text="${k}"]`).childNodes.join("");
+    const doc = run({ hero: { heroText: { line1: "Your Path to", feature4: "<img src=x onerror=alert(1)>", tag9: "x", line2: "y".repeat(41), tag1: 7 } } });
+    expect(place(doc, "line1")).toBe("Your Path to");
+    expect(place(doc, "feature4")).toBe("<img src=x onerror=alert(1)>");   // text, not markup
+    expect(doc.querySelectorAll(".home-hero-features img")).toHaveLength(0);
+    expect(place(doc, "line2")).toBe("PSU Finance Careers");
+    expect(place(doc, "tag1")).toBe("Study Material");
+    for (const bad of [null, "x", [], 3]) expect(snapshot(run({ hero: { heroText: bad } }))).toBe(snapshot(homepage()));
+  });
+
   it("hero: swapped only after the new banner has loaded; a failed load keeps the shipped banner", () => {
     const probes = [];
     class Image { constructor() { probes.push(this); } }
     const doc = run({ hero: { imageId: ID, imageAlt: "New banner" } }, { image: Image });
     const img = doc.querySelector(".home-hero picture img");
-    expect(img.getAttribute("src")).toBe("/static/img/site/homepage-banner-1536.jpg");   // not yet loaded
+    expect(img.getAttribute("src")).toBe("/static/img/site/hero-art-800.jpg");   // not yet loaded
     expect(probes[0].src).toBe(`/api/thumbs/${ID}`);
     probes[0].onload();
     expect([img.getAttribute("src"), img.getAttribute("alt")]).toEqual([`/api/thumbs/${ID}`, "New banner"]);
     expect(doc.querySelectorAll(".home-hero source")).toHaveLength(0);
     // a banner that never loads: nothing changes
     const kept = run({ hero: { imageId: ID, imageAlt: "x" } }, { image: class { } });
-    expect(kept.querySelector(".home-hero picture img").getAttribute("src")).toBe("/static/img/site/homepage-banner-1536.jpg");
+    expect(kept.querySelector(".home-hero picture img").getAttribute("src")).toBe("/static/img/site/hero-art-800.jpg");
   });
 });

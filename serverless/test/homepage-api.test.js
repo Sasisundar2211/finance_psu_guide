@@ -126,6 +126,11 @@ describe("text, availability and restore-default edits", () => {
   it.each([
     ["hero", { version: 1, title: "Welcome" }],
     ["hero", { version: 1, availability: "available" }],
+    ["hero", { version: 1, heroText: { url: "https://evil.example" } }],
+    ["hero", { version: 1, heroText: { line1: "x".repeat(41) } }],
+    ["hero", { version: 1, heroText: { line1: 7 } }],
+    ["hero", { version: 1, heroText: "x" }],
+    ["mock-tests", { version: 1, heroText: { line1: "x" } }],
     ["previous-papers", { version: 1, title: "x".repeat(61) }],
     ["previous-papers", { version: 1, subtitle: "x".repeat(201) }],
     ["previous-papers", { version: 1, availability: "live" }],
@@ -137,6 +142,16 @@ describe("text, availability and restore-default edits", () => {
     const t = setup();
     expect((await t.send(`/api/admin/homepage/${slot}`, patch(body))).status).toBe(422);
     expect(t.fns()).not.toContain("cms_update_homepage");
+  });
+
+  it("D51: banner text reaches the database trimmed, empties dropped; no text left restores the shipped wording", async () => {
+    const t = setup({ results: { cms_update_homepage: (p) => ({ slot: p[3], version: p[4] + 1 }) } });
+    const res = await t.send("/api/admin/homepage/hero", patch({ version: 1, heroText: { line1: " Your Path to ", tag1: "  " } }));
+    expect(res.status).toBe(200);
+    expect(JSON.parse(t.params("cms_update_homepage")[5])).toEqual({ heroText: { line1: "Your Path to" } });
+    const none = setup({ results: { cms_update_homepage: (p) => ({ slot: p[3], version: p[4] + 1 }) } });
+    await none.send("/api/admin/homepage/hero", patch({ version: 1, heroText: { line1: "" } }));
+    expect(JSON.parse(none.params("cms_update_homepage")[5])).toEqual({ heroText: null });
   });
 
   it("a stale version comes back as a 409 the owner can act on", async () => {

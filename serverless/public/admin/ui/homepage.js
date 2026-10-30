@@ -1,8 +1,8 @@
-// Owner page — Homepage tab (D48, migration 0021): the banner image and the four module cards on the homepage.
-// Five fixed places, never created or deleted: change the card wording, switch Coming Soon ↔ Available, replace an
+// Owner page — Homepage tab (D48, D51, migrations 0021-0022): the banner and the four module cards on the homepage.
+// Five fixed places, never created or deleted: change the banner or card wording, switch Coming Soon ↔ Available, replace an
 // image, or restore the original. Changes are live on the homepage within about 90 s (D22.1 edge cache); there is
 // no draft step. Card links are fixed per card; the owner never types a web address here.
-import { AVAILABILITY, HOMEPAGE_SLOTS, homepageImagePayload, homepagePayload } from '../model.js';
+import { AVAILABILITY, HOMEPAGE_SLOTS, heroTextPayload, homepageImagePayload, homepagePayload } from '../model.js';
 import { badge, button, clear, confirmAction, field, node, showErrors, values } from './common.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -46,12 +46,39 @@ export async function render(ctx, view) {
     const preview = node('img', 'img-fluid border rounded mb-2 d-block');
     preview.src = row.imageId && UUID.test(row.imageId) ? `/api/thumbs/${row.imageId}` : d.image;
     preview.alt = row.imageAlt || `Original artwork: ${d.label}`;
-    preview.style.maxWidth = d.slot === 'hero' ? '480px' : '240px';
+    preview.style.maxWidth = d.slot === 'hero' ? 'min(100%, 480px)' : 'min(100%, 240px)';
     panel.append(preview);
 
-    if (d.slot !== 'hero') panel.append(textForm(d, row));
+    panel.append(d.slot === 'hero' ? heroForm(d, row) : textForm(d, row));
     panel.append(imageForm(d, row));
     return panel;
+  }
+
+  function heroForm(d, row) {
+    const LABELS = { line1: 'Heading, first line', line2: 'Heading, second line (gold)', tag1: 'Line under the heading, part 1',
+      tag2: 'Line under the heading, part 2', tag3: 'Line under the heading, part 3', feature1: 'Highlight 1', feature2: 'Highlight 2',
+      feature3: 'Highlight 3', feature4: 'Highlight 4' };
+    const form = node('form', 'mb-3');
+    form.noValidate = true;
+    const saved = row.heroText || {};
+    for (const [place, original] of Object.entries(d.text)) {
+      form.append(field({ label: LABELS[place], name: place, value: saved[place] || '',
+        attrs: { maxlength: '40', placeholder: original }, help: `Original: ${original}` }));
+    }
+    const save = node('button', 'btn btn-primary btn-sm', 'Save banner text');
+    save.type = 'submit';
+    form.append(save);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const { errors, payload } = heroTextPayload(values(form));
+      if (!showErrors(form, errors)) return;
+      ctx.submit(form, 'homepage-hero', async () => {
+        await ctx.api.updateHomepage('hero', { version: row.version, ...payload });
+        await draw();
+        return 'Banner text saved. It shows on the homepage within about 90 seconds.';
+      });
+    });
+    return form;
   }
 
   function textForm(d, row) {
@@ -88,7 +115,7 @@ export async function render(ctx, view) {
     form.append(node('h4', 'small fw-semibold mt-2', row.imageId ? 'Replace your image' : 'Replace the original artwork'),
       field({ label: 'Image (JPEG, PNG or WebP, up to 2 MB)', name: 'file', type: 'file',
         attrs: { accept: 'image/jpeg,image/png,image/webp' },
-        help: `Best size: ${d.size}. Other shapes are shown whole with white space around them. Under 300 KB loads fastest.` }),
+        help: `Best size: ${d.size}. Other shapes are shown whole with white space around them. On the banner, use a picture without words; its text is edited above. Under 300 KB loads fastest.` }),
       field({ label: 'Describe the image (read aloud to blind visitors)', name: 'imageAlt', value: '', attrs: { maxlength: '250' } }));
     const upload = node('button', 'btn btn-outline-primary btn-sm', 'Upload image');
     upload.type = 'submit';
