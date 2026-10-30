@@ -1,6 +1,7 @@
 # Worktree manifest for docs/NEW_DEVICE_SETUP.md §16 — recorded 2026-10-27 from the old development computer.
+# Lists the 44 worktrees to recreate. 9 others are deliberately left out and accounted for at the end of this file.
 # Columns: <folder under the D: root>  <branch, or - for a detached release/deploy checkout>  <exact commit>
-# Release/evidence tooling hardcodes these D:/ paths (see §5), so recreate them at the same folders.
+# Release/evidence tooling hardcodes these D:/ paths (see §5), so recreate them at the same folders (macOS: §19).
 financepsuguide-0019-deploy          -                                              04b1a8af93bde38ecdf4478c4f1736dde69ff117
 financepsuguide-0019-evidence        evidence/production-0019-2026-10-15            edc83173591e6ef2af4794504b59af7ee68ece35
 financepsuguide-0020-evidence        evidence/production-0020-2026-10-17            22f5a561f85868340de7de6ab514fd02f65489e0
@@ -45,3 +46,13 @@ financepsuguide-read-label           feat/read-on-website                       
 financepsuguide-safe-mode-deploy     -                                              b13e91d810272da38f068e43e1812c44ac8cbd36
 financepsuguide-security             security/audit-2026-10-26                      71daeea30e27c8f7de778299c986c3fe766280e7
 financepsuguide-traceability         docs/handover-traceability-2026-10-25          4685f661b43751aa83a46e8fd163b7200d9883ed
+# Not recreated (checked 2026-10-30). None holds a commit missing from GitHub.
+#   financepsuguide-new-device           docs/new-device-setup                      the branch of this guide, on GitHub
+#   aai-branch                           content/aai-junior-executive-model-sets    04b1a8a  temporary scratchpad worktree; branch on GitHub
+#   pii                                  fix/test-student-email-env                 6385d58  temporary scratchpad worktree; branch on GitHub
+#   rel                                  release/rc8-client-meeting                 23a3de8  temporary scratchpad worktree; branch on GitHub
+#   ui                                   feature/ui-premium-restructure             7bdee1e  temporary scratchpad worktree; branch on GitHub
+#   finance-psu-release-d628ab           claude/finance-psu-release-d628ab          de3c509  agent worktree; branch name is local only, commit is on GitHub
+#   bridge-cse_013ecJim1WN5VyDFC9sHdsps  worktree-bridge-cse_013ecJim1WN5VyDFC9sHdsps  a4fa24d  agent worktree; branch name is local only, commit is on GitHub
+#   bridge-cse_01LqqCd6mpPu4xZNFoH8XU3D  worktree-bridge-cse_01LqqCd6mpPu4xZNFoH8XU3D  a4fa24d  agent worktree; branch name is local only, commit is on GitHub
+#   bridge-cse_01PKvm4oUva936t6HANjmJJJ  worktree-bridge-cse_01PKvm4oUva936t6HANjmJJJ  a4fa24d  agent worktree; branch name is local only, commit is on GitHub

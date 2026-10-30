@@ -1,8 +1,9 @@
 # NEW_DEVICE_SETUP.md — rebuilding the Finance PSU Guide development environment
 
-Recorded 2026-10-27 when moving from the original Windows 11 development computer. Every command below was
-rehearsed from a fresh GitHub clone (evidence: `tasks/evidence/new-device-rehearsal-2026-10-27/`). Secrets are
-shown only as `<PLACEHOLDER>`. Private material that is deliberately not in GitHub, and how to move it, is in
+Recorded 2026-10-27 when moving from the original Windows 11 development computer. The Windows commands were
+reported as rehearsed from a fresh GitHub clone at that time, but no record of that rehearsal was committed, so treat
+them as unevidenced until they pass on the new computer. **macOS:** follow §19 alongside the sections it references;
+it records what was actually run on 2026-10-30. Secrets are shown only as `<PLACEHOLDER>`. Private material that is deliberately not in GitHub, and how to move it, is in
 [`ENCRYPTED_TRANSFER_CHECKLIST.md`](ENCRYPTED_TRANSFER_CHECKLIST.md).
 
 Nothing in this guide deploys, migrates or changes production. Production work stays the guarded, manual,
@@ -236,13 +237,27 @@ builds and deploys to the `cms-dev` preview alias. It never touches production.
   (D47: `02_deploy_d47.sh`, `05_post_deploy_d47.sh`; D48: `02_deploy_d48.sh`, `lib_gates.sh`; 0020/0021:
   `01_backup_*.sh`, `rehearse_*.py`, `verify_*`). They depend on the §5 paths.
 - Before any release on the new computer, confirm `npx wrangler whoami`, the pinned production identity in
-  `.env.neon.production`, and the open blockers in `tasks/` (D47/D48 NO-GO pending key mode at handover time).
+  `.env.neon.production`, and the open blockers in `tasks/`.
+
+### Production status (a dated snapshot: re-check it, do not rely on it)
+
+- **Reported deployment.** `evidence/production-d47-2026-10-20` (`093b60a`, 2026-10-26) records D47 live-off deployment
+  `1d9091b5` from commit `2d9c6c9` as production, with `137d252e` kept as the rollback target and
+  `RAZORPAY_ALLOW_LIVE = "false"` bound.
+- **Observed anonymously on 2026-10-30.** 13 public pages and 10 static assets on `financepsuguide.com` match
+  `https://1d9091b5.finance-psu-guide.pages.dev` once Cloudflare's edge rewrites (email obfuscation, managed
+  `robots.txt`) are normalized. `/api/home` returns 404, so D48 did not appear to be live, and both checkout endpoints
+  answer 503 `PAYMENT_UNAVAILABLE`.
+- **Not verified.** That `1d9091b5` is the *current* production deployment, and which `RAZORPAY_ALLOW_LIVE` value is
+  bound now. Public responses cannot rule out a later deployment with identical files. Only Cloudflare can answer this:
+  `npx wrangler pages deployment list --project-name finance-psu-guide` (read-only; needs §8).
 
 ## 16. Worktree recreation
 
-`docs/new-device-worktrees.txt` records every worktree (folder, branch or detached, exact commit). All of those
-commits and branches are on GitHub. Recreate only the ones you need. The release ones in §5 are required for
-D47/D48/0020/0021 tooling.
+`docs/new-device-worktrees.txt` records the 44 worktrees to recreate (folder, branch or detached, exact commit). It is
+not every worktree that existed on the old computer: the 9 left out on purpose are accounted for in comments at the
+end of that file, and the loop below ignores them. All 44 commits and branches were confirmed on GitHub on 2026-10-30.
+Recreate only the ones you need. The release ones in §5 are required for D47/D48/0020/0021 tooling.
 
 ```bash
 cd D:/financepsuguide
@@ -261,7 +276,8 @@ git worktree list
 
 A single one, for example the D48 live-off release: `git worktree add --track -b release/d48-live-off
 D:/financepsuguide-d48-live-off origin/release/d48-live-off`. Branches check out at their GitHub tip. Where a tip
-moved after 2026-10-27, compare it with the recorded commit before using that worktree for a release.
+moved after 2026-10-27, compare it with the recorded commit before using that worktree for a release
+(known: `docs/handover-traceability-2026-10-25` is recorded at `4685f66`; its GitHub tip is `8d908eb`).
 
 ## 17. Troubleshooting
 
@@ -283,3 +299,90 @@ moved after 2026-10-27, compare it with the recorded commit before using that wo
 - Paths: Git Bash `/d/financepsuguide` or `D:/financepsuguide` (prefer `D:/…` for native tools). PowerShell `D:\financepsuguide`.
 - venv python: `.venv/Scripts/python.exe` (Bash) or `.\.venv\Scripts\python.exe` (PowerShell). Neither shell activates it automatically.
 - `MSYS_NO_PATHCONV=1` stops Git Bash rewriting `origin/main:path` and `-v D:/x:/repo` arguments. PowerShell needs no equivalent.
+
+## 19. macOS (development and read-only checks)
+
+Sections 2, 6, 7, 9, 10, 11 and 12 apply once you swap the paths in the table below. The rest differs as follows.
+
+**Production releases are not supported from macOS.** The release tooling hardcodes `/d/...` and
+`.venv/Scripts/python.exe` (§5), and macOS has no `/d`. Those scripts and their guards are intentionally not changed
+here. Run production deploys and migrations from the documented Windows layout until a separately reviewed change
+makes the tooling portable. Do not work around the guards or edit evidence-branch scripts.
+
+### What was run on macOS (2026-10-30)
+
+From a GitHub clone at `6dc55b9` (same code as `main` `67c3d3e`): macOS 27.0 arm64, Git 2.56.0, Node 26.13.0, npm 11.20.0,
+Python 3.12.16 (uv), Wrangler 4.152.0, Gitleaks 8.28.0 (native binary), embedded PostgreSQL 18.4 in place of Docker.
+
+| Check | Result |
+|---|---|
+| `npm ci`, offline build | exit 0 |
+| Vitest | 1016 passed |
+| SQL suite | 418 passed |
+| Django suite | 575 passed (first run 574: the §13 flake, then 8/8 alone) |
+| Tooling suite | 71 passed with a resolved `TMPDIR` (see below); 70 of 71 without |
+| Gitleaks, all history and tree | 0 findings |
+
+**Not run on macOS:** Docker Desktop, `gh auth login`, `wrangler login`, `neon_dev.py`, `npm run dev`, cms-dev deployment.
+
+### Tools
+
+```bash
+brew install git gh uv node           # serverless/ needs Node >= 20; CI uses 22, this run used 26
+brew install --cask docker            # start Docker Desktop before §6
+```
+
+### Paths
+
+Use any root in place of `D:/`. These commands assume `~/dev`.
+
+| Windows (Git Bash) | macOS |
+|---|---|
+| `D:/financepsuguide` | `~/dev/financepsuguide` |
+| `.venv/Scripts/python.exe` | `.venv/bin/python` |
+| `subst`, `MSYS_NO_PATHCONV`, `cygpath` | not needed |
+| Wrangler token in `%APPDATA%\xdg.config\.wrangler` | `~/Library/Preferences/.wrangler` (never print it) |
+
+### Clone and Python environment
+
+```bash
+mkdir -p ~/dev && git clone https://github.com/Sasisundar2211/finance_psu_guide.git ~/dev/financepsuguide
+cd ~/dev/financepsuguide
+uv venv --python 3.12 .venv           # the system python3 may be too old
+uv pip install --python .venv/bin/python -r requirements.txt -r serverless/scripts/requirements-operator.txt
+(cd serverless && npm ci)
+```
+
+### Tests
+
+Run the §13 commands with `PY=$PWD/.venv/bin/python`. Until the fix on `fix/macos-tmp-path-test` is on `main`, first run:
+
+```bash
+export TMPDIR="$(cd "${TMPDIR:-/tmp}" && pwd -P)"   # /var is a symlink; one test fixture needs the resolved path
+```
+
+Gitleaks: `docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 git /repo --log-opts=--all --redact`.
+
+### Worktrees
+
+Run this with `bash`. The default shell, zsh, does not split unquoted variables the same way.
+
+```bash
+cd ~/dev/financepsuguide
+grep -v '^#' docs/new-device-worktrees.txt | while read -r dir branch sha; do
+  [ -e ~/dev/"$dir" ] && { echo "skip $dir (exists)"; continue; }
+  if [ "$branch" = "-" ]; then
+    git worktree add --detach ~/dev/"$dir" "$sha"
+  elif git show-ref -q --verify "refs/heads/$branch"; then
+    git worktree add ~/dev/"$dir" "$branch"
+  else
+    git worktree add --track -b "$branch" ~/dev/"$dir" "origin/$branch"
+  fi
+done
+```
+
+### Read-only production checks
+
+`npx wrangler pages deployment list --project-name finance-psu-guide` works after `npx wrangler login`.
+`05_post_deploy_d47.sh` runs checks 2 to 5 on macOS. Check 1 reports FAIL because it needs the `/d` paths, so that FAIL
+says nothing about production: use the Wrangler command instead.
