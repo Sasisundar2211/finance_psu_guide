@@ -1,18 +1,17 @@
 {
- "homepage-banner": {
+ "hero-art": {
   "height": 768,
   "jpeg": {
-   "1536": "homepage-banner-1536.jpg"
+   "800": "hero-art-800.jpg"
   },
   "sha256": "060adb8531b53c079fe2f6d4a997211a34ff463f708426bd6d20d57c825e4004",
   "source": "Finance PSU Guide_ Homepage Banner.png",
   "webp": {
-   "640": "homepage-banner-640.webp",
-   "1024": "homepage-banner-1024.webp",
-   "1536": "homepage-banner-1536.webp",
-   "2048": "homepage-banner-2048.webp"
+   "480": "hero-art-480.webp",
+   "800": "hero-art-800.webp",
+   "962": "hero-art-962.webp"
   },
-  "width": 2048
+  "width": 962
  },
  "mock-tests": {
   "height": 941,

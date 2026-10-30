@@ -19,14 +19,14 @@ describe("homepage: client artwork", () => {
   const imgs = [...home.matchAll(/<img\b([^>]*)>/g)].map((m) => m[1]);
   const attr = (a, name) => (a.match(new RegExp(`\\b${name}="([^"]*)"`)) || [])[1];
 
-  it("the designated Homepage Banner is the first image, eager and high priority, and preloaded", () => {
-    expect(manifest["homepage-banner"].source).toBe("Finance PSU Guide_ Homepage Banner.png");
+  it("the designated Homepage Banner's picture is the first image, eager and high priority, and preloaded", () => {
+    expect(manifest["hero-art"].source).toBe("Finance PSU Guide_ Homepage Banner.png");
     const first = imgs[0];
-    expect(attr(first, "src")).toMatch(/^\/static\/img\/site\/homepage-banner-\d+\.jpg$/);
+    expect(attr(first, "src")).toMatch(/^\/static\/img\/site\/hero-art-\d+\.jpg$/);
     expect(attr(first, "loading")).toBe("eager");
     expect(attr(first, "fetchpriority")).toBe("high");
-    expect(home).toMatch(/<link rel="preload" as="image" type="image\/webp" imagesrcset="[^"]*homepage-banner-2048\.webp 2048w/);
-    expect(home.indexOf("homepage-banner")).toBeLessThan(home.indexOf("study-bundle"));
+    expect(home).toMatch(/<link rel="preload" as="image" type="image\/webp" imagesrcset="[^"]*hero-art-962\.webp 962w/);
+    expect(home.indexOf("hero-art")).toBeLessThan(home.indexOf("study-bundle"));
   });
 
   it("D43 (supersedes RC6.2's withdrawal): '130+ Previous Papers' appears only as an upcoming, Coming Soon module", () => {
@@ -64,7 +64,7 @@ describe("homepage: client artwork", () => {
       expect(existsSync(join(pub, "static/img/site", `exam-package-poster-${f}`)), f).toBe(false);
     }
     expect(Object.keys(manifest).sort()).toEqual(
-      ["homepage-banner", "mock-tests", "model-question-sets", "prepare-for-success", "previous-papers", "study-bundle"]);   // aai-bundle withdrawn in D42; previous-papers back in D43
+      ["hero-art", "mock-tests", "model-question-sets", "prepare-for-success", "previous-papers", "study-bundle"]);   // aai-bundle withdrawn in D42; previous-papers back in D43
   });
 
   it("every image: exact intrinsic size, alt text, lazy below the fold, WebP srcset whose files exist", () => {
@@ -234,6 +234,17 @@ describe("homepage modules (D43)", () => {
   it("keeps the hero banner and its calls to action", () => {
     expect(home).toContain('<section class="home-hero" aria-labelledby="hero-heading">');
     for (const a of ['href="/accounts/signup/" data-auth="out">Start your preparation', 'href="/courses/">Explore courses']) expect(home).toContain(a);
+  });
+
+  it("D51: the hero's words are real text in fixed editable places, in the approved banner's order", () => {
+    const hero = home.slice(home.indexOf('<section class="home-hero"'), home.indexOf("</section>"));
+    expect(hero.match(/<h1\b/g)).toHaveLength(1);
+    expect(hero).toMatch(/<h1 id="hero-heading"[^>]*>.*Your Guide to.*PSU Finance Careers.*<\/h1>/);
+    const places = [...hero.matchAll(/data-hero-text="(\w+)">([^<]+)</g)].map((m) => [m[1], m[2]]);
+    expect(places).toEqual([["line1", "Your Guide to"], ["line2", "PSU Finance Careers"], ["tag1", "Study Material"],
+      ["tag2", "Practice Questions"], ["tag3", "Expert Guidance"], ["feature1", "Comprehensive Study Material"],
+      ["feature2", "Practice Questions"], ["feature3", "Exam-Focused Content"], ["feature4", "Support for Your Journey"]]);
+    expect(hero).not.toMatch(/\bstyle=|homepage-banner|<script/);
   });
 
   it("no Popular courses, homepage mock inventory, Practice modules or papers teaser", () => {

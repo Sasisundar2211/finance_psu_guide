@@ -1,4 +1,4 @@
-// D48 (migration 0021): the owner's homepage changes, applied over the static homepage (public/index.html).
+// D48, D51 (migrations 0021-0022): the owner's homepage changes, applied over the static homepage (public/index.html).
 // GET /api/home → `homepage` carries ONLY what the owner changed, keyed by slot; anything absent keeps the shipped
 // markup, so a failed or empty answer leaves the page exactly as built. Card links are fixed here (D42/D43 targets),
 // never taken from the server, and every text is set with textContent. Images come from /api/thumbs/<uuid> (served
@@ -12,6 +12,7 @@
     "model-question-sets": "/model-question-sets/",
     "mock-tests": "/mock-tests/",
   });
+  const HERO_PLACES = Object.freeze(["line1", "line2", "tag1", "tag2", "tag3", "feature1", "feature2", "feature3", "feature4"]);
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const text = (v, max) => (typeof v === "string" && v.trim() && v.trim().length <= max ? v.trim() : null);
 
@@ -84,10 +85,23 @@
     if (o.imageId) useImage(card.querySelector("picture"), o, false);
   }
 
+  // D51: the hero's words. Only the page's fixed places; anything else from the server is ignored.
+  function useHeroText(doc, heroText) {
+    if (!heroText || typeof heroText !== "object" || Array.isArray(heroText)) return;
+    for (const place of HERO_PLACES) {
+      const value = text(heroText[place], 40);
+      const el = value && doc.querySelector(`.home-hero [data-hero-text="${place}"]`);
+      if (el) el.textContent = value;
+    }
+  }
+
   function apply(doc, overrides) {
     if (!overrides || typeof overrides !== "object" || Array.isArray(overrides)) return;
     const hero = overrides.hero;
-    if (hero && typeof hero === "object" && hero.imageId) useImage(doc.querySelector(".home-hero picture"), hero, true);
+    if (hero && typeof hero === "object") {
+      useHeroText(doc, hero.heroText);
+      if (hero.imageId) useImage(doc.querySelector(".home-hero picture"), hero, true);
+    }
     for (const slot of Object.keys(LINKS)) {
       const o = overrides[slot];
       if (o && typeof o === "object" && !Array.isArray(o)) useCard(doc, slot, o);

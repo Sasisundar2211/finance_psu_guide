@@ -1015,3 +1015,14 @@ Implements `tasks/d50-ux-audit-2026-10-27.md` from the deployed D48 commit `a13a
 | D50-8 | **Optimistic display only for blog and announcement status,** marked "(saving…)" and rolled back on refusal. Never for money, access, plans or course publication. | `admin/ui/blog.js`, `announcements.js` |
 | D50-9 | **Not built, by decision:** public pre-rendering (item 6: edge rendering conflicts with D18's "Workers never for ordinary reads" and a build snapshot needs database access at build, so skeletons plus D50-3 stand in until the client chooses) and the FAQ (item 17: no client text exists; none is invented). Phone OTP autofill stays N/A while phone login is off (D35). View transitions (item 7) are withheld: Chrome raised page errors on redirects during load. | — |
 
+## D51 — Homepage hero as real HTML with owner-editable text [Owner directive, 2026-10-31; mechanisms = Resolved implementation choices]
+
+Amends D48-2 ("the banner takes an image only") and D48-3 for the hero only. The client's approved **Homepage Banner** (`Finance PSU Guide_ Homepage Banner.png`, D42-1) is rebuilt with the same composition, wording, colours and hierarchy, but its words are page text. Awaiting the client's screenshot acceptance; layout-equivalent, not pixel-identical (system fonts, gold darkened for contrast).
+
+| # | Rule | Where |
+|---|---|---|
+| D51-1 | **Text is real.** One `h1`, the tag line and the four highlights are text in nine fixed places (`line1`, `line2`, `tag1`–`tag3`, `feature1`–`feature4`), each at most 40 characters. An empty place keeps the shipped wording. No new sections, links, layouts or scripts. | `index.html`, `home-content.js`, `validation.mjs` |
+| D51-2 | **Storage.** Additive `cms.homepage_slots.hero_text`, on the hero slot only, re-validated in SQL. The five fixed slots, `hero_image_only`, the owner gate, version lock and audit row are unchanged. | `0022_homepage_hero_text.sql` |
+| D51-3 | **Picture.** Only the banner's text-free right side is delivered, as a described image; an owner upload replaces that picture and should carry no words. This is the one exception to "artwork is never cropped". | `optimize_client_images.py`, `site.css` |
+| D51-4 | **Not copied from the other artwork.** `Finance PSU Guide Hero Banner.png` is an unused alternative. Its phone number, statistics ("5000+ MCQs", "500+ Memory Maps", "100+ Mock Tests") and website line are not on the approved banner and are not added. | — |
+| D51-5 | **Release.** Requires its own release after D48: 0022 first (old code ignores `heroText`), then the application, each with separate authorization. Rollback: Pages instant rollback; `db/rollback/0022_homepage_hero_text.down.sql`. | deployment plan |
