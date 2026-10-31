@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync, statSync } from "node:fs";
+import { listPages } from "../scripts/build-pages.mjs";
 
 const read = (p) => readFileSync(new URL(`../public/${p}`, import.meta.url), "utf8");
 const css = read("static/css/site.css");
@@ -23,22 +24,34 @@ describe("premium visual system (D52)", () => {
     expect(css).toContain("--psu-gold: #f2b01e");
   });
 
-  it("every animation and lift has a reduced-motion switch", () => {
-    expect(css).toMatch(/prefers-reduced-motion: reduce\)\s*\{\s*\[aria-busy="true"\], \.home-hero-content > \* \{ animation: none/);
-    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.card, \.card-grid \.card:hover, \.product-card:hover, \.btn/);
+  it("every animation and every hover lift in the stylesheet has a reduced-motion switch", () => {
+    const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    const off = [...plain.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].map((m) => m[1]).join(" ");
+    const rules = [...plain.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    const moving = rules.filter(([, sel, body]) => /(^|[\s;])animation:\s*(?!none)\S/.test(body) || (/:hover/.test(sel) && /transform:\s*(?!none)\S/.test(body)))
+      .flatMap(([, sel]) => sel.split(",")).map((s) => s.replace(/^.*\}/, "").trim()).filter(Boolean);
+    expect(moving.length).toBeGreaterThan(3);
+    for (const sel of moving) expect(off, `${sel} has no reduced-motion rule`).toContain(sel);
   });
 
-  it("decorative waves are inert data images, so the CSP is unchanged", () => {
+  it("decorative waves are inert data images that the unchanged CSP already allows", () => {
     const waves = css.match(/url\("data:image\/svg\+xml[^"]*"\)/g);
     expect(waves.length).toBe(3);
     for (const w of waves) expect(w).not.toMatch(/script|href|onload/i);
+    const policy = readFileSync(new URL("../scripts/build-config.mjs", import.meta.url), "utf8");
+    expect(policy).toContain("img-src 'self' data:");
+    expect(policy).toContain("default-src 'self'");   // self-hosted fonts fall under default-src
+    expect(policy).not.toMatch(/unsafe-inline|unsafe-eval|font-src/);
   });
 
   it("shows the banner logo in the header, and no statistics from the unused artwork", () => {
     const home = read("index.html");
     expect(home).toContain('class="brand-logo"');
     expect(home).not.toContain('class="brand-mark"');
-    expect(home).not.toMatch(/5000\+|500\+/);
+  });
+
+  it("no public page states a statistic from the unused artwork", () => {
+    for (const file of listPages()) expect(readFileSync(file, "utf8").replace(/<script[\s\S]*?<\/script>/g, ""), file).not.toMatch(/\b(100|500|5000)\+/);
   });
 
   it("the plan table's action column has a name", () => {

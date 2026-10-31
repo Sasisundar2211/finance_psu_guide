@@ -187,3 +187,39 @@ describe("homepage owner changes (D48)", () => {
     expect(kept.querySelector(".home-hero picture img").getAttribute("src")).toBe("/static/img/site/hero-art-800.jpg");
   });
 });
+
+describe("returning visitors paint the last owner hero text first (D51 review, first-render flash)", () => {
+  const store = (init) => { const m = new Map(init ? [["psu.heroText", init]] : []); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k), has: (k) => m.has(k), get: (k) => m.get(k) }; };
+  const boot = (saved) => { const doc = homepage(); const window = { localStorage: store(saved) }; vm.runInNewContext(src, { window, document: doc, Object, Array, String, JSON }); return { doc, window }; };
+  const line1 = (doc) => doc.querySelector('.home-hero [data-hero-text="line1"]').textContent;
+  const SHIPPED = line1(homepage());
+
+  it("a first visit has nothing saved and keeps the shipped wording", () => {
+    expect(line1(boot().doc)).toBe(SHIPPED);
+  });
+  it("a returning visitor sees the saved text before any server answer; a failed answer leaves it", () => {
+    expect(line1(boot(JSON.stringify({ line1: "Saved words" })).doc)).toBe("Saved words");
+  });
+  it("the server always wins and updates the saved copy", () => {
+    const { doc, window } = boot(JSON.stringify({ line1: "Old words" }));
+    window.PSUHomeContent.apply(doc, { hero: { heroText: { line1: "New words" } } });
+    expect(line1(doc)).toBe("New words");
+    expect(JSON.parse(window.localStorage.get("psu.heroText")).line1).toBe("New words");
+  });
+  it("once the owner restores the original, the shipped wording returns and the copy is removed", () => {
+    const { doc, window } = boot(JSON.stringify({ line1: "Old words" }));
+    window.PSUHomeContent.apply(doc, {});
+    expect(line1(doc)).toBe(SHIPPED);
+    expect(window.localStorage.has("psu.heroText")).toBe(false);
+  });
+  it("a corrupt or hostile saved copy changes nothing and never becomes markup", () => {
+    expect(line1(boot("{nope").doc)).toBe(SHIPPED);
+    expect(line1(boot("[1,2]").doc)).toBe(SHIPPED);
+    const { doc } = boot(JSON.stringify({ line1: "<b>x</b>", nav: "y" }));
+    expect(line1(doc)).toBe("<b>x</b>");
+    expect(doc.querySelector('.home-hero [data-hero-text="line1"]').childNodes.every((c) => typeof c === "string")).toBe(true);
+  });
+  it("keeps session, price and PDF data out of the saved copy: hero words only", () => {
+    expect(src.match(/localStorage\.setItem\(SAVED_HERO, JSON\.stringify\(heroText\)\)/g)).toHaveLength(1);
+  });
+});

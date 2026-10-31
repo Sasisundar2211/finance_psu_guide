@@ -85,21 +85,41 @@
     if (o.imageId) useImage(card.querySelector("picture"), o, false);
   }
 
-  // D51: the hero's words. Only the page's fixed places; anything else from the server is ignored.
+  // D51: the hero's words. Only the page's fixed places; anything else from the server is ignored, and a place with no
+  // owner text goes back to the shipped wording (a saved copy may have changed it).
+  const shipped = new Map();
   function useHeroText(doc, heroText) {
-    if (!heroText || typeof heroText !== "object" || Array.isArray(heroText)) return;
+    const given = heroText && typeof heroText === "object" && !Array.isArray(heroText) ? heroText : {};
     for (const place of HERO_PLACES) {
-      const value = text(heroText[place], 40);
-      const el = value && doc.querySelector(`.home-hero [data-hero-text="${place}"]`);
-      if (el) el.textContent = value;
+      const el = doc.querySelector(`.home-hero [data-hero-text="${place}"]`);
+      if (!el) continue;
+      if (!shipped.has(place)) shipped.set(place, el.textContent);
+      el.textContent = text(given[place], 40) || shipped.get(place);
     }
+  }
+
+  // Owner hero text arrives after first paint. A returning visitor's browser keeps the last public text and paints it
+  // first, so only a first visit can show the shipped wording briefly. Public text only; the server's answer always wins.
+  const SAVED_HERO = "psu.heroText";
+  function savedHero(doc) {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(SAVED_HERO) || "null");
+      if (saved) useHeroText(doc, saved);
+    } catch { /* blocked or unreadable: the shipped wording stands */ }
+  }
+  function rememberHero(heroText) {
+    try {
+      if (heroText && typeof heroText === "object" && !Array.isArray(heroText)) window.localStorage.setItem(SAVED_HERO, JSON.stringify(heroText));
+      else window.localStorage.removeItem(SAVED_HERO);
+    } catch { /* not essential */ }
   }
 
   function apply(doc, overrides) {
     if (!overrides || typeof overrides !== "object" || Array.isArray(overrides)) return;
     const hero = overrides.hero;
+    useHeroText(doc, hero && hero.heroText);
+    rememberHero(hero && hero.heroText);
     if (hero && typeof hero === "object") {
-      useHeroText(doc, hero.heroText);
       if (hero.imageId) useImage(doc.querySelector(".home-hero picture"), hero, true);
     }
     for (const slot of Object.keys(LINKS)) {
@@ -108,5 +128,6 @@
     }
   }
 
-  window.PSUHomeContent = Object.freeze({ apply, LINKS });
+  if (typeof document !== "undefined" && window.localStorage) savedHero(document);
+  window.PSUHomeContent = Object.freeze({ apply, LINKS, savedHero });
 })();
