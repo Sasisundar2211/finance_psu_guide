@@ -1,0 +1,57 @@
+# D49 anonymous check 2026-10-31T15:34:05.025Z https://financepsuguide.com
+INFO catalog lists 26 documents
+PASS anonymous PDF GET refused: 26/26 are 401
+PASS refusals carry no PDF and are not cacheable (0 not)
+PASS 375px /library/ "Read on Website" links 26, reader targets 26
+PASS 375px /library/ no old labels (0), no Download/Print (0)
+PASS 375px /courses/aai-junior-executive/model-question-sets/ "Read on Website" links 26, reader targets 26
+PASS 375px /courses/aai-junior-executive/model-question-sets/ no old labels (0), no Download/Print (0)
+PASS 375px / 200 overflow 0 axe 0
+PASS 375px /courses/ 200 overflow 0 axe 0
+PASS 375px /library/ 200 overflow 0 axe 0
+PASS 375px /model-question-sets/ 200 overflow 0 axe 0
+PASS 375px /courses/aai-junior-executive/model-question-sets/ 200 overflow 0 axe 0
+PASS 375px /mock-tests/ 200 overflow 0 axe 0
+PASS 375px /blog/ 200 overflow 0 axe 0
+PASS 375px /accounts/login/ 200 overflow 0 axe 0
+PASS 375px /accounts/signup/ 200 overflow 0 axe 0
+PASS 375px /refund-policy/ 200 overflow 0 axe 0
+PASS 375px /privacy-policy/ 200 overflow 0 axe 0
+PASS 375px /terms-and-conditions/ 200 overflow 0 axe 0
+PASS 375px no script errors 
+PASS 768px /library/ "Read on Website" links 26, reader targets 26
+PASS 768px /library/ no old labels (0), no Download/Print (0)
+PASS 768px /courses/aai-junior-executive/model-question-sets/ "Read on Website" links 26, reader targets 26
+PASS 768px /courses/aai-junior-executive/model-question-sets/ no old labels (0), no Download/Print (0)
+PASS 768px / 200 overflow 0 axe 0
+PASS 768px /courses/ 200 overflow 0 axe 0
+PASS 768px /library/ 200 overflow 0 axe 0
+PASS 768px /model-question-sets/ 200 overflow 0 axe 0
+PASS 768px /courses/aai-junior-executive/model-question-sets/ 200 overflow 0 axe 0
+PASS 768px /mock-tests/ 200 overflow 0 axe 0
+PASS 768px /blog/ 200 overflow 0 axe 0
+PASS 768px /accounts/login/ 200 overflow 0 axe 0
+PASS 768px /accounts/signup/ 200 overflow 0 axe 0
+PASS 768px /refund-policy/ 200 overflow 0 axe 0
+PASS 768px /privacy-policy/ 200 overflow 0 axe 0
+PASS 768px /terms-and-conditions/ 200 overflow 0 axe 0
+PASS 768px no script errors 
+PASS 1366px /library/ "Read on Website" links 26, reader targets 26
+PASS 1366px /library/ no old labels (0), no Download/Print (0)
+PASS 1366px /courses/aai-junior-executive/model-question-sets/ "Read on Website" links 26, reader targets 26
+PASS 1366px /courses/aai-junior-executive/model-question-sets/ no old labels (0), no Download/Print (0)
+PASS 1366px / 200 overflow 0 axe 0
+PASS 1366px /courses/ 200 overflow 0 axe 0
+PASS 1366px /library/ 200 overflow 0 axe 0
+PASS 1366px /model-question-sets/ 200 overflow 0 axe 0
+PASS 1366px /courses/aai-junior-executive/model-question-sets/ 200 overflow 0 axe 0
+PASS 1366px /mock-tests/ 200 overflow 0 axe 0
+PASS 1366px /blog/ 200 overflow 0 axe 0
+PASS 1366px /accounts/login/ 200 overflow 0 axe 0
+PASS 1366px /accounts/signup/ 200 overflow 0 axe 0
+PASS 1366px /refund-policy/ 200 overflow 0 axe 0
+PASS 1366px /privacy-policy/ 200 overflow 0 axe 0
+PASS 1366px /terms-and-conditions/ 200 overflow 0 axe 0
+PASS 1366px no script errors 
+PASS anonymous reader renders nothing (served 0, at /accounts/login/)
+summary: 0 FAIL
