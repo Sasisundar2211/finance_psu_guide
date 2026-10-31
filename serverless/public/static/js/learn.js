@@ -43,6 +43,9 @@
   const date = (iso) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
   const marks = (n) => String(Number(n));
   const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+  // D50-3: public lists paint this tab's last copy first; without ux.js they simply load.
+  const swr = (path, load, draw) => (window.PSUUX ? window.PSUUX.swr(path, load, draw) : load().then((d) => draw(d, false)));
+  const cardTitle = (n) => n.querySelector(".card-title")?.textContent || n.textContent;
   function setTitle(text) {
     $("#page-title").textContent = text;
     document.title = `${text} — Finance PSU Guide`;
@@ -191,6 +194,8 @@
     root.className = "panel";
     for (const para of post.body.split(/\n\s*\n/).filter((x) => x.trim())) root.append(el("p", "", para.trim()));
     root.append(link("/blog/", "← All articles", "small"));
+    window.PSUUX?.enhanceReading(root, { readingTime: true });
+    if (window.PSUUX?.recentEnabled) window.PSUUX.rememberRecent(window.location.pathname + window.location.search, post.title);
   }
 
   function blogCard(p, headingTag = "h2") {
@@ -207,6 +212,23 @@
     body.append(link(`/blog/post/?slug=${encodeURIComponent(p.slug)}`, "Read more", "btn btn-link btn-sm px-0 mt-auto align-self-start"));
     art.append(body);
     return art;
+  }
+
+  // D50-4: public titles this device opened, shown only once the client approves the feature.
+  function recentlyViewed(before) {
+    if (!window.PSUUX?.recentEnabled) return;
+    const items = window.PSUUX.recentItems();
+    if (!items.length) return;
+    const box = el("section", "panel mb-3");
+    box.append(el("h2", "", "Recently viewed"));
+    const ul = el("ul", "mb-0");
+    for (const r of items) {
+      const li = el("li");
+      li.append(link(r.path, r.title));
+      ul.append(li);
+    }
+    box.append(ul);
+    before.before(box);
   }
 
   function cardGrid(items, render, cls = "col-md-6 col-lg-4") {
@@ -356,7 +378,7 @@
     const head = el("thead");
     const hr = el("tr");
     hr.append(el("th", "", "Access for"), el("th", "", "Price"));
-    if (buy) hr.append(el("th", "", ""));
+    if (buy) { const action = el("th"); action.append(el("span", "visually-hidden", "Action")); hr.append(action); }
     head.append(hr);
     const body = el("tbody");
     const status = el("div", "small mt-2");
@@ -502,15 +524,19 @@
   const pages = {
     // ---- REQ-WEB-03: course catalogue
     async courses() {
-      let courses;
+      const root = $("#courses");
+      const draw = (courses, again) => {
+        if (again) root.replaceChildren();
+        if (!courses.length) return root.append(el("p", "empty-state", "Courses are being prepared. Please check back soon."));
+        root.append(cardGrid(courses, (c) => courseCard(c)));
+        return window.PSUUX?.listFilter(root, { items: ".row > div", label: "Search courses", titleOf: cardTitle });
+      };
       try {
-        courses = await api.courses();
+        await swr("/api/courses", api.courses, draw);
       } catch (err) {
         return show("danger", loadError(err));
       }
-      const root = $("#courses");
-      if (!courses.length) return root.append(el("p", "empty-state", "Courses are being prepared. Please check back soon."));
-      root.append(cardGrid(courses, (c) => courseCard(c)));
+      recentlyViewed(root);
     },
 
     // ---- REQ-WEB-04: course details
@@ -527,6 +553,7 @@
       if (!c) return show("warning", "This course is not available.");
       setTitle(c.title);
       window.PSUAnalytics?.track("course_view", c.id);   // D38-4 (opt-in only)
+      if (window.PSUUX?.recentEnabled) window.PSUUX.rememberRecent(window.location.pathname + window.location.search, c.title);
       $("#page-lead").textContent = "";
       const root = $("#course");
       const meta = el("div", "d-flex flex-wrap gap-2 mb-3");
@@ -623,15 +650,18 @@
 
     // ---- REQ-MOCK-02: mock-test listing
     async "mock-tests"() {
-      let mocks;
+      const root = $("#mocks");
+      const draw = (mocks, again) => {
+        if (again) root.replaceChildren();
+        if (!mocks.length) return root.append(el("p", "empty-state", "Mock tests are being prepared. Please check back soon."));
+        root.append(cardGrid(mocks, (m) => mockCard(m), "col-md-6"));
+        return window.PSUUX?.listFilter(root, { items: ".row > div", label: "Search mock tests", titleOf: cardTitle });
+      };
       try {
-        mocks = await api.mocks();
+        await swr("/api/mock-tests", api.mocks, draw);
       } catch (err) {
         return show("danger", loadError(err));
       }
-      const root = $("#mocks");
-      if (!mocks.length) return root.append(el("p", "empty-state", "Mock tests are being prepared. Please check back soon."));
-      root.append(cardGrid(mocks, (m) => mockCard(m), "col-md-6"));
     },
 
     // ---- REQ-MOCK-02/05: mock-test details, the student's access, start/resume, past attempts
@@ -818,15 +848,18 @@
 
     // ---- REQ-WEB-05: blog
     async blog() {
-      let posts;
+      const root = $("#posts");
+      const draw = (posts, again) => {
+        if (again) root.replaceChildren();
+        if (!posts.length) return root.append(el("p", "empty-state", "Articles are coming soon."));
+        root.append(cardGrid(posts, (p) => blogCard(p)));
+        return window.PSUUX?.listFilter(root, { items: ".row > div", label: "Search articles", titleOf: cardTitle });
+      };
       try {
-        posts = await api.blog();
+        await swr("/api/blog", api.blog, draw);
       } catch (err) {
         return show("danger", loadError(err));
       }
-      const root = $("#posts");
-      if (!posts.length) return root.append(el("p", "empty-state", "Articles are coming soon."));
-      root.append(cardGrid(posts, (p) => blogCard(p)));
     },
 
     // ---- D36: homepage dynamic sections (announcements strip, latest updates, latest blog). Each section stays

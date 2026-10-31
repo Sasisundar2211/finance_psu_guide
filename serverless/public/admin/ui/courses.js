@@ -91,7 +91,15 @@ function detailsPanel(ctx, c, redraw) {
       ctx.submit(b, `course-status-${c.id}`, async () => {
         await ctx.api.setCourseStatus(c.id, c.version, to);
         await redraw();
-        return `"${c.title}" is now ${to === 'draft' ? 'unpublished' : to}.`;
+        return {
+          message: `"${c.title}" is now ${to === 'draft' ? 'unpublished' : to}.`,
+          undo: async () => {
+            const now = (await ctx.refresh()).courses.find((x) => x.id === c.id);
+            await ctx.api.setCourseStatus(c.id, now.version, c.status);
+            await redraw();
+            return `"${c.title}" is back to ${c.status === 'draft' ? 'unpublished' : c.status}.`;
+          },
+        };
       });
     }, variant);
     return b;

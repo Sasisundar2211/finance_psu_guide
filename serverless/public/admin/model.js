@@ -87,6 +87,12 @@ export function paperMeta(values) {
   };
 }
 
+/** Commands whose label holds every typed word, in their listed order (D50-5). */
+export function commandMatches(commands, query) {
+  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  return commands.filter((c) => words.every((w) => c.label.toLowerCase().includes(w)));
+}
+
 /** Rights confirmation shared by publish / replace / restore. */
 export function rightsPayload(values) {
   return {

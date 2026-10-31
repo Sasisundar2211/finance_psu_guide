@@ -16,6 +16,7 @@
 </head>
 <body class="d-flex flex-column min-vh-100" data-page="model-question-set-exams">
 <!-- psu:header -->
+    <script src="/static/js/ux.js"></script>
     <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
     <header>
         <nav class="navbar navbar-expand-xl site-nav sticky-top" aria-label="Main navigation">
@@ -40,6 +41,9 @@
                         <li class="nav-item" data-auth="owner" hidden><a class="nav-link" href="/admin/">Admin</a></li>
                     </ul>
                     <ul class="navbar-nav nav-actions mb-2 mb-xl-0 align-items-xl-center gap-xl-1">
+                        <li class="nav-item">
+                            <button class="btn btn-sm theme-toggle" type="button" id="theme-toggle" hidden><span aria-hidden="true">◐</span></button>
+                        </li>
                         <li class="nav-item" data-auth="in" hidden>
                             <button class="btn btn-outline-secondary btn-sm ms-xl-1" type="button" id="nav-signout">Log out</button>
                         </li>
@@ -70,7 +74,7 @@
         </header>
         <div class="container page-body">
             <div id="message" class="alert" role="status" hidden></div>
-            <div id="exam-folders" aria-live="polite"></div>
+            <div id="exam-folders" aria-live="polite"><div class="skeleton-grid" aria-hidden="true"><div class="skeleton-card"></div><div class="skeleton-card"></div><div class="skeleton-card"></div></div><p class="visually-hidden skeleton-note">Loading…</p></div>
         </div>
     </main>
 <!-- psu:footer -->

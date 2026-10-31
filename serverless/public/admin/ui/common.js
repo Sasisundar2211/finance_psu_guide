@@ -117,6 +117,100 @@ export function banner(message, kind = 'info') {
   box.hidden = !message;
 }
 
+/**
+ * Shared notification (D50-7): a polite status, or an alert for errors, with an optional single-use action such as
+ * Undo. It stays until dismissed if it carries an action the pointer or keyboard is using; otherwise it leaves after
+ * `timeout` ms. A new toast never takes keyboard focus.
+ */
+export function notify(message, { kind = 'success', action = null, timeout = 10000 } = {}) {
+  let region = document.getElementById('toasts');
+  if (!region) {
+    region = node('div', 'toast-region');
+    region.id = 'toasts';
+    region.setAttribute('aria-live', 'polite');
+    document.body.append(region);
+  }
+  const toast = node('div', `psu-toast psu-toast-${kind}`);
+  toast.setAttribute('role', kind === 'danger' ? 'alert' : 'status');
+  toast.append(node('span', 'psu-toast-text', message));
+  const dismiss = () => toast.remove();
+  if (action) {
+    const act = button(action.label, async () => {
+      act.disabled = true;
+      dismiss();
+      await action.run();
+    }, 'outline-primary');
+    toast.append(act);
+  }
+  const close = button('Dismiss', dismiss, 'outline-secondary');
+  toast.append(close);
+  let timer = setTimeout(dismiss, timeout);
+  const hold = () => clearTimeout(timer);
+  const resume = () => { clearTimeout(timer); timer = setTimeout(dismiss, timeout); };
+  toast.addEventListener('mouseenter', hold);
+  toast.addEventListener('mouseleave', resume);
+  toast.addEventListener('focusin', hold);
+  toast.addEventListener('focusout', resume);
+  region.append(toast);
+  return toast;
+}
+
+/**
+ * Optimistic status (D50-8), for reversible owner actions only and never for money or access: show the expected badge
+ * now and return a function that puts the old one back if the server refuses.
+ */
+export function pendingBadge(current, label, color) {
+  const next = badge(`${label} (saving…)`, color);
+  current.replaceWith(next);
+  return () => { if (next.isConnected) next.replaceWith(current); };
+}
+
+const DRAFT_PREFIX = 'psu.draft.';
+const draftFields = (form) => [...form.elements].filter((el) => el.name && !['file', 'password', 'submit', 'button'].includes(el.type));
+const fieldValue = (el) => (el.type === 'checkbox' ? el.checked : el.value);
+
+/**
+ * Keep a form's unsaved text in sessionStorage (this tab only, cleared on sign-out, D50-6), never localStorage. Files
+ * and passwords are left out. Offers to restore a saved draft that differs from what the form shows.
+ */
+export function draftable(form, key) {
+  const storageKey = DRAFT_PREFIX + key;
+  const read = () => {
+    try { return JSON.parse(sessionStorage.getItem(storageKey) || 'null'); } catch { return null; }
+  };
+  const clearDraft = () => { try { sessionStorage.removeItem(storageKey); } catch { /* storage blocked */ } };
+  const now = () => Object.fromEntries(draftFields(form).map((el) => [el.name, fieldValue(el)]));
+  const blank = JSON.stringify(now());
+  let bar = null;
+  let timer = null;
+  const save = () => {
+    const values_ = JSON.stringify(now());
+    try {
+      if (values_ === blank) sessionStorage.removeItem(storageKey);
+      else sessionStorage.setItem(storageKey, JSON.stringify({ at: Date.now(), values: JSON.parse(values_) }));
+    } catch { /* storage blocked or full: the form still works */ }
+  };
+  form.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(save, 400); });
+  const saved = read();
+  if (saved && saved.values && JSON.stringify(saved.values) !== blank) {
+    bar = node('div', 'alert alert-info small d-flex flex-wrap align-items-center gap-2');
+    bar.setAttribute('role', 'status');
+    bar.append(node('span', 'me-auto', `Unsaved draft from ${new Date(saved.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}.`),
+      button('Restore', () => {
+        for (const el of draftFields(form)) {
+          if (!(el.name in saved.values)) continue;
+          if (el.type === 'checkbox') el.checked = Boolean(saved.values[el.name]);
+          else el.value = saved.values[el.name];
+        }
+        bar.remove();
+        form.dispatchEvent(new Event('input', { bubbles: true }));
+      }, 'outline-primary'),
+      button('Discard', () => { clearDraft(); bar.remove(); }));
+    form.prepend(bar);
+  }
+  return { clear() { clearTimeout(timer); clearDraft(); bar?.remove(); } };
+}
+
 /** Destructive or visible-to-students actions ask first. */
 export function confirmAction(message) {
   return window.confirm(message);

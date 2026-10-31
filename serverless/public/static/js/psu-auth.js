@@ -105,10 +105,21 @@
     return tok.data.token;
   }
 
+  // D50-6: an owner's unsaved form drafts (sessionStorage, this tab only) never outlive the login.
+  function clearDrafts() {
+    try {
+      for (let i = sessionStorage.length - 1; i >= 0; i -= 1) {
+        const key = sessionStorage.key(i);
+        if (key && key.startsWith("psu.draft.")) sessionStorage.removeItem(key);
+      }
+    } catch { /* storage blocked: nothing was stored */ }
+  }
+
   function toSessionConflict() {
     localStorage.removeItem(NONCE_KEY);
     localStorage.removeItem(OWNER_KEY);
     clearJwt();
+    clearDrafts();
     window.location.replace("/accounts/login/?error=session_conflict"); // D17 route
   }
 
@@ -175,6 +186,7 @@
       localStorage.removeItem(NONCE_KEY);
       localStorage.removeItem(OWNER_KEY);
       clearJwt();
+      clearDrafts();
       await authApi("sign-out", { body: {} });
     },
 
@@ -265,6 +277,7 @@
     localStorage.removeItem(NONCE_KEY);
     localStorage.removeItem(OWNER_KEY);
     clearJwt();
+    clearDrafts();
     window.location.replace(reason ? `/accounts/login/?error=${reason}` : "/accounts/login/");
     return null;
   }

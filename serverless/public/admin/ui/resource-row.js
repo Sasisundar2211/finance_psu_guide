@@ -78,7 +78,17 @@ export function resourceRow(ctx, a, opts) {
     bar.append(act('Archive', `Archive "${a.title}"? It is hidden from students and can be restored.`, async () => {
       await ctx.api.archiveResource(a.id, a.version, true);
       await opts.done();
-      return 'Archived.';
+      // The server restores an archived file as unpublished, so the action says exactly what it will do.
+      return {
+        message: 'Archived.',
+        undoLabel: 'Restore as unpublished',
+        undo: async () => {
+          const now = (await ctx.refresh()).assets.find((x) => x.id === a.id);
+          await ctx.api.archiveResource(a.id, now.version, false);
+          await opts.done();
+          return 'Restored as unpublished.';
+        },
+      };
     }, 'outline-danger'));
   } else {
     bar.append(act('Restore', null, async () => {

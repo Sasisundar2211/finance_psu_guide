@@ -998,3 +998,20 @@ Copy change only; amends the button wording of D41-5 ("View Questions") and of t
 |---|---|---|
 | D49-1 | Every link into the in-page reader (Study Materials list, course-filtered library, Model Question Sets cards) reads **Read on Website**. The target, the "Course access required" badge for documents the session may not open, and the disabled "Not yet available" cards are unchanged. | `pages.js` |
 | D49-2 | **No access change.** The reader keeps D11.4/D43: one authorized GET per open, PDF.js from memory, no Download or Print control, print shortcuts refused. The label is wording, not a security boundary: every open is authorized server-side (`/api/assets/<id>/pdf`; anonymous 401, no entitlement or draft 404). | `reader.js`, `functions/api/assets` |
+
+## D50 — Public and owner UX features [Owner directive, 2026-10-26 and 2026-10-31; mechanisms = Resolved implementation choices]
+
+Implements `tasks/d50-ux-audit-2026-10-27.md` from the deployed D48 commit `a13a1d0`, not by merging `feat/d50-ux`, which carries unrelated backup, security and dependency changes. Item-by-item status: `tasks/d50-requirements-status-2026-10-31.md`. No migration, no Worker or API change, no new dependency, CSP unchanged.
+
+| # | Rule | Where |
+|---|---|---|
+| D50-1 | **One sync script from the shared header** (`ux.js`) applies theme and text size before first paint and exposes `window.PSUUX`. Every page works without it. | `partials/header.html`, `static/js/ux.js` |
+| D50-2 | **Light is the default and the client's brand.** Dark is a visitor's explicit choice stored on the device; the system setting does not switch it. The visual treatment awaits client approval. The PDF page stays on white. | `ux.js`, `site.css` |
+| D50-3 | **Stale-while-revalidate for exactly four public paths** (`/api/catalog`, `/api/courses`, `/api/mock-tests`, `/api/blog`), in sessionStorage, for at most 10 minutes, always followed by a server read. Session-specific answers (`readable`, entitlements), PDFs and owner data are never stored. No service worker, no Cache Storage. | `ux.js`, `pages.js`, `learn.js` |
+| D50-4 | **Recently viewed ships switched off** until the client approves it. When on it holds public course and article titles only, on the device, through an allow-list of paths. | `ux.js` |
+| D50-5 | **The command menu navigates only.** Every action still passes its own screen, confirmation and server authorisation. | `admin/ui/command-menu.js` |
+| D50-6 | **Owner form drafts live in sessionStorage**, this tab only, never localStorage; files and passwords are left out; sign-out and forced session exits clear them; a draft is offered, never applied silently. | `admin/ui/common.js`, `psu-auth.js` |
+| D50-7 | **One shared notification** with polite status, alert for errors, no focus theft, a pause on hover or focus, and a Dismiss button. Undo exists only where the server can reverse the action: blog and announcement status, course status, and archive, whose action says "Restore as unpublished" because that is what the server does. Permanent delete and resource unpublish (republishing needs the rights confirmation) have no Undo. | `admin/ui/common.js`, `admin/app.js` |
+| D50-8 | **Optimistic display only for blog and announcement status,** marked "(saving…)" and rolled back on refusal. Never for money, access, plans or course publication. | `admin/ui/blog.js`, `announcements.js` |
+| D50-9 | **Not built, by decision:** public pre-rendering (item 6: edge rendering conflicts with D18's "Workers never for ordinary reads" and a build snapshot needs database access at build, so skeletons plus D50-3 stand in until the client chooses) and the FAQ (item 17: no client text exists; none is invented). Phone OTP autofill stays N/A while phone login is off (D35). | — |
+

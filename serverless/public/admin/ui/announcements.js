@@ -2,7 +2,7 @@
 // publish/unpublish; delete only a never-published draft. The strip shows published announcements inside their
 // start/end window, highest priority first (at most 5); changes appear within about 90 s (D22.1 edge cache).
 import { ANNOUNCEMENT_KINDS, announcementPayload, isoToLocal } from '../model.js';
-import { badge, button, clear, confirmAction, field, formatDate, node, showErrors, values } from './common.js';
+import { badge, button, clear, confirmAction, draftable, field, formatDate, node, pendingBadge, showErrors, values } from './common.js';
 
 const kindLabel = (k) => (ANNOUNCEMENT_KINDS.find((x) => x.value === k) || { label: k }).label;
 
@@ -42,7 +42,8 @@ export async function render(ctx, view) {
     li.dataset.announcement = a.id;
     const info = node('div');
     const span = `${a.startsAt ? `from ${formatDate(a.startsAt)}` : ''}${a.expiresAt ? ` until ${formatDate(a.expiresAt)}` : ' · no end'}`;
-    info.append(node('strong', '', a.title), ' ', stateBadge(a), ' ', badge(kindLabel(a.kind), 'light'),
+    const state = stateBadge(a);
+    info.append(node('strong', '', a.title), ' ', state, ' ', badge(kindLabel(a.kind), 'light'),
       node('div', 'small', a.shortMessage),
       node('div', 'small text-body-secondary', `Priority ${a.priority} · ${span}${a.linkUrl ? ` · link ${a.linkUrl}` : ''}`));
     const bar = node('div', 'd-flex gap-1');
@@ -51,9 +52,23 @@ export async function render(ctx, view) {
     const toggle = button(publishing ? 'Publish' : 'Unpublish', () => {
       if (!publishing && !confirmAction(`Unpublish "${a.title}"? It leaves the homepage strip.`)) return;
       ctx.submit(toggle, `announcement-${a.id}`, async () => {
-        await ctx.api.setAnnouncementStatus(a.id, a.version, publishing ? 'published' : 'draft');
+        const revert = pendingBadge(state, publishing ? 'Published' : 'Unpublished', publishing ? 'success' : 'secondary');
+        try {
+          await ctx.api.setAnnouncementStatus(a.id, a.version, publishing ? 'published' : 'draft');
+        } catch (err) {
+          revert();
+          throw err;
+        }
         await drawList();
-        return publishing ? `"${a.title}" is published.` : `"${a.title}" is unpublished.`;
+        return {
+          message: publishing ? `"${a.title}" is published.` : `"${a.title}" is unpublished.`,
+          undo: async () => {
+            const now = (await ctx.api.announcementList()).find((x) => x.id === a.id);
+            await ctx.api.setAnnouncementStatus(a.id, now.version, a.status);
+            await drawList();
+            return `"${a.title}" is ${publishing ? 'unpublished' : 'published'} again.`;
+          },
+        };
       });
     }, 'outline-primary');
     bar.append(toggle);
@@ -91,7 +106,7 @@ export async function render(ctx, view) {
     if (edit) {
       const cancel = node('button', 'btn btn-link', 'Cancel');
       cancel.type = 'button';
-      cancel.addEventListener('click', () => drawEditor());
+      cancel.addEventListener('click', () => { draft.clear(); drawEditor(); });
       form.append(cancel);
     }
     form.addEventListener('submit', (e) => {
@@ -101,12 +116,14 @@ export async function render(ctx, view) {
       ctx.submit(form, edit ? `announcement-${edit.id}` : 'announcement-new', async () => {
         if (edit) await ctx.api.updateAnnouncement(edit.id, { version: edit.version, ...payload });
         else await ctx.api.createAnnouncement(payload);
+        draft.clear();
         drawEditor();
         await drawList();
         return edit ? `Saved "${payload.title}".` : `Saved "${payload.title}" (unpublished).`;
       });
     });
     clear(editor).append(form);
+    const draft = draftable(form, edit ? `announcement-${edit.id}` : 'announcement-new');
   }
 
   drawEditor();

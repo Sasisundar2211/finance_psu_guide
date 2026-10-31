@@ -578,17 +578,38 @@
     }
   }
 
-  pages.library = async function library() {
-    let assets;
+  // D50-3: the public catalogue paints this tab's last copy first, then the server's answer if it differs. The
+  // session-specific `readable` set is always asked of the server and is never stored.
+  async function fetchCatalog() {
+    const res = await fetch("/api/catalog", { credentials: "same-origin", cache: "no-store" });
+    if (!res.ok) throw Object.assign(new Error(`HTTP_${res.status}`), { kind: "server" });
+    const assets = await res.json();
+    return Array.isArray(assets) ? assets : [];
+  }
+  async function catalogPage(draw) {
     try {
-      const res = await fetch("/api/catalog", { credentials: "same-origin", cache: "no-store" });
-      if (!res.ok) throw Object.assign(new Error(`HTTP_${res.status}`), { kind: "server" });
-      assets = await res.json();
+      if (window.PSUUX) await window.PSUUX.swr("/api/catalog", fetchCatalog, draw);
+      else await draw(await fetchCatalog(), false);
+      return true;
     } catch (err) {
-      return show("danger", loadError(err.kind ? err : { kind: "network" }));
+      show("danger", loadError(err.kind ? err : { kind: "network" }));
+      return false;
     }
-    assets = Array.isArray(assets) ? assets : [];
+  }
+  const cardTitle = (n) => n.querySelector(".card-title")?.textContent || n.textContent;
+
+  pages.library = async function library() {
     const root = $("#library");
+    if (!await catalogPage((assets, again) => drawLibrary(root, assets, again))) return;
+    // The sections are drawn after load, so the browser could not scroll to a #section link by itself.
+    const hash = window.location.hash || "";
+    const target = hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
+    if (target) target.scrollIntoView();
+  };
+
+  async function drawLibrary(root, catalog, again) {
+    if (again) root.replaceChildren();
+    let assets = catalog;
     const filter = await courseFilter();
     let outline = null;
     if (filter && filter.missing) {
@@ -607,11 +628,9 @@
       root.append(bar);
     }
     renderLibrary(root, assets, await readableIds(), outline);
-    // The sections are drawn after load, so the browser could not scroll to a #section link by itself.
-    const hash = window.location.hash || "";
-    const target = hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
-    if (target) target.scrollIntoView();
-  };
+    window.PSUUX?.listFilter(root, { items: ".list-group-item:not(.fw-semibold)", groups: ["ul.list-group", "section.panel"],
+      label: "Search study materials", titleOf: (n) => n.querySelector("span")?.textContent || n.textContent });
+  }
 
   // Model Question Sets (D41, D42): an exam-based module, separate from Mock Tests and Previous Papers.
   //   /model-question-sets/                    → one folder per examination
@@ -626,18 +645,6 @@
   // F2 (2026-10-22): the separator may be typed as an em dash, en dash or hyphen, always with spaces around it.
   const MQS_EXAM_RE = /^Model Question Sets\s+[—–-]\s+(.+)$/;
   const MQS_AAI = { exam: "AAI Junior Executive", href: "/courses/aai-junior-executive/model-question-sets/" };
-
-  async function loadCatalog() {
-    try {
-      const res = await fetch("/api/catalog", { credentials: "same-origin", cache: "no-store" });
-      if (!res.ok) throw Object.assign(new Error(`HTTP_${res.status}`), { kind: "server" });
-      const assets = await res.json();
-      return Array.isArray(assets) ? assets : [];
-    } catch (err) {
-      show("danger", loadError(err.kind ? err : { kind: "network" }));
-      return null;
-    }
-  }
 
   // Live chapter titles of one subject from the public course outline (D45: the topic range runs to the subject's
   // highest live topic, so a topic whose set is still a draft keeps its place). Archived chapters are not listed
@@ -717,17 +724,19 @@
 
   const isSet = (a) => a.kind === "MCQ_PDF";
 
-  pages["model-question-sets"] = async function modelSets() {
-    const assets = await loadCatalog();
-    if (!assets) return;
-    const sets = assets.filter((a) => isSet(a) && a.subjectTitle === MQS_SUBJECT);
-    renderModelSets($("#model-sets"), sets, await readableIds(), await subjectChapterTitles(sets[0] && sets[0].subjectId));
-  };
+  const filterSets = (root) => window.PSUUX?.listFilter(root, { items: ".card-grid > li", label: "Search question sets", titleOf: cardTitle });
 
-  pages["model-question-set-exams"] = async function examFolders() {
-    const assets = await loadCatalog();
-    if (!assets) return;
+  pages["model-question-sets"] = () => catalogPage(async (assets, again) => {
+    const root = $("#model-sets");
+    if (again) root.replaceChildren();
+    const sets = assets.filter((a) => isSet(a) && a.subjectTitle === MQS_SUBJECT);
+    renderModelSets(root, sets, await readableIds(), await subjectChapterTitles(sets[0] && sets[0].subjectId));
+    filterSets(root);
+  });
+
+  pages["model-question-set-exams"] = () => catalogPage(async (assets, again) => {
     const root = $("#exam-folders");
+    if (again) root.replaceChildren();
     const subject = params.get("subject");
     if (subject && UUID_RE.test(subject)) {
       const sets = assets.filter((a) => isSet(a) && a.subjectId === subject && MQS_EXAM_RE.test(a.subjectTitle || ""));
@@ -738,6 +747,7 @@
         back.href = "/model-question-sets/";
         root.append(back);
         renderModelSets(root, sets, await readableIds(), await subjectChapterTitles(subject));
+        filterSets(root);
         return;
       }
       show("info", "That examination has no published question sets yet, so all examinations are shown.");
@@ -774,7 +784,7 @@
       grid.append(li);
     }
     root.append(grid);
-  };
+  });
 
   passwordToggles();
   const page = document.body.dataset.page;
