@@ -242,10 +242,62 @@ a { text-underline-offset: .18em; }
 /* ---------- Home (client artwork; client UI directive 2026-10-04) ---------- */
 /* Artwork is shown whole (never cropped): width/height attributes + height:auto keep the space reserved. */
 .site-img, .home-hero-img { display: block; width: 100%; height: auto; }
-.home-hero { background: #fff; }
-.home-hero-img { max-height: none; }
-/* D48: an owner-uploaded image keeps the shipped artwork's shape (banner 8:3, cards 1672:941) and is shown whole. */
-.home-hero-img[data-cms-image] { aspect-ratio: 8 / 3; object-fit: contain; background: #fff; }
+/* D51: the client's Homepage Banner rebuilt in HTML. Words are real text and owner-editable; only the text-free right
+   side of the artwork stays a picture. Wide screens keep the banner's 8:3 stage with the picture at its own shape; below
+   that the order is text, calls to action, picture, so the heading and buttons stay near the top. Nothing animates. */
+.home-hero { --hero-paper: #f7f4f0; --hero-gold: #a06d12; --hero-navy: #0f2d5c; display: flex; flex-direction: column; background: var(--hero-paper); }
+.home-hero-stage { display: contents; }
+.home-hero-content { order: 1; padding-block: 1.5rem; }
+.home-hero-bar { order: 2; }
+.home-hero-art { order: 3; }
+.home-hero-brand { display: flex; align-items: center; gap: .85rem; margin: 0 0 1.1rem; }
+.home-hero-logo { flex: none; width: 3.5rem; height: auto; }
+.home-hero-logo-gold { fill: #c79a3f; }
+.home-hero-logo-navy { fill: var(--hero-navy); }
+.home-hero-brand-text { display: flex; flex-direction: column; gap: .3rem; }
+.home-hero-brand-name { color: var(--hero-navy); font-size: 1.5rem; font-weight: 750; line-height: 1.05; letter-spacing: -.015em; }
+.home-hero-brand-gold { color: var(--hero-gold); }
+.home-hero-brand-tag { color: var(--hero-navy); font-size: .7rem; letter-spacing: .28em; text-transform: uppercase; word-spacing: .25em; }
+.home-hero-title { margin: 0 0 .75rem; font-size: clamp(2rem, 1.2rem + 3.6vw, 3.4rem); font-weight: 800; line-height: 1.08; letter-spacing: -.02em; }
+.home-hero-line1, .home-hero-line2 { display: block; }
+.home-hero-line1 { color: var(--hero-navy); }
+.home-hero-line2 { color: var(--hero-gold); }
+.home-hero-tags { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .6rem; margin: 0 0 1.25rem; color: var(--hero-navy); font-size: clamp(.98rem, .9rem + .4vw, 1.25rem); }
+.home-hero-sep { color: var(--hero-gold); }
+.home-hero-features { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem .75rem; margin: 0; padding: 0; }
+.home-hero-features li { display: flex; flex-direction: column; align-items: center; gap: .4rem; color: var(--hero-navy); font-size: .92rem; line-height: 1.25; text-align: center; }
+.home-hero-icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: #e4eef8; }
+.home-hero-wave { display: none; }
+.home-hero-art .home-hero-img { aspect-ratio: 16 / 10; object-fit: cover; object-position: center 60%; }
+.home-hero-art .home-hero-img[data-cms-image] { object-fit: contain; }
+@media (min-width: 576px) { .home-hero-features { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 44rem; } }
+@media (min-width: 1200px) {
+    .home-hero-stage { display: block; position: relative; overflow: hidden; height: min(37.5vw, 45rem); }
+    .home-hero-stage::before { content: ""; position: absolute; left: .4vw; top: 15%; width: 3.2vw; height: 15%;
+        background: radial-gradient(circle, #b9cfe6 1.5px, transparent 2px) 0 0 / .8vw .8vw; }
+    .home-hero-content { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; height: 100%; padding-block: 0 4%; }
+    .home-hero-content > * { width: 54%; }
+    .home-hero-brand { margin-bottom: 1.6vw; }
+    .home-hero-logo { width: min(4.8vw, 5.5rem); }
+    .home-hero-brand-name { font-size: min(2.55vw, 3rem); }
+    .home-hero-brand-tag { font-size: min(.85vw, 1rem); }
+    .home-hero-title { margin-bottom: .7vw; font-size: min(4.45vw, 5.3rem); }
+    .home-hero-tags { margin-bottom: 1.7vw; font-size: min(1.65vw, 1.95rem); }
+    .home-hero-features { max-width: none; width: 46%; }
+    .home-hero-features li { font-size: min(1.15vw, 1.3rem); }
+    .home-hero-icon { width: min(4.8vw, 5.5rem); height: min(4.8vw, 5.5rem); }
+    .home-hero-icon svg { width: 62%; height: 62%; }
+    .home-hero-art { position: absolute; z-index: 1; top: 0; right: 0; bottom: 0; width: min(46.97vw, 56.4rem); }
+    .home-hero-art picture { display: block; height: 100%; }
+    .home-hero-art .home-hero-img { aspect-ratio: auto; height: 100%; object-position: right center;
+        -webkit-mask-image: linear-gradient(to right, transparent, #000 10%); mask-image: linear-gradient(to right, transparent, #000 10%); }
+    .home-hero-art .home-hero-img[data-cms-image] { -webkit-mask-image: none; mask-image: none; }
+    .home-hero-wave { display: block; position: absolute; z-index: 0; left: 0; bottom: 0; width: 45%; height: 31%; }
+    .home-hero-wave-light { fill: #cfe0f1; }
+    .home-hero-wave-navy { fill: #1d5ea3; }
+    .home-hero-wave-gold { fill: none; stroke: #c79a3f; stroke-width: 2; vector-effect: non-scaling-stroke; }
+}
+/* D48: an owner-uploaded card image keeps the shipped artwork's shape (1672:941) and is shown whole. */
 .site-img[data-cms-image] { aspect-ratio: 1672 / 941; object-fit: contain; background: #fff; }
 .home-hero-bar { background: var(--psu-surface); border-bottom: 1px solid var(--psu-border); padding-block: 1.1rem; }
 .home-hero-note { color: var(--psu-muted); font-size: .95rem; }

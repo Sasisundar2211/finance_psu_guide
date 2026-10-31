@@ -14,6 +14,7 @@ from pathlib import Path
 
 import psycopg
 
+from rollback_support import rewind, unwind
 from test_0015_announcements_public_metadata import AnnCase
 from test_profiles_session import OWNER, OWNER_PW, _dsn
 
@@ -163,12 +164,16 @@ class RollbackTests(HomeCase):
         s = self.slot("hero")
         img = image()
         self.w("cms_set_homepage_image", "hero", s["version"], json.dumps({**img, "imageAlt": "Banner"}))
+        with self.assertRaisesRegex(psycopg.errors.RaiseException, "0022 is applied"):
+            self.run_as_owner(DOWN)
+        later = unwind(self.run_as_owner, "0021")
         self.run_as_owner(DOWN)
         self.assertIsNone(self.row("SELECT to_regclass('cms.homepage_slots')")[0])
         self.assertIsNone(self.worker("cms_public_image", img["imageId"]))          # 0008 rule again
         self.assertEqual(self.row("SELECT count(*) FROM cms.audit WHERE target = 'homepage'")[0], 1)
         self.assertEqual(self.row("SELECT count(*) FROM cms.images WHERE id = %s", img["imageId"])[0], 1)
         self.run_as_owner(UP)
+        rewind(self.run_as_owner, later)
         self.assertEqual(self.public(), {})
         self.assertEqual([x["slot"] for x in self.w("cms_homepage_list")], SLOTS)
 

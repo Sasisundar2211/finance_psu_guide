@@ -326,7 +326,20 @@ export function accessInput(raw, now = Date.now()) {
 // 0021 homepage hero + module cards (D48). The database re-checks every rule.
 // ---------------------------------------------------------------------------
 export const HOMEPAGE_SLOTS = Object.freeze(['hero', 'previous-papers', 'study-material', 'model-question-sets', 'mock-tests']);
-const HOMEPAGE_FIELDS = ['version', 'title', 'subtitle', 'availability', 'imageAlt', 'image'];
+const HOMEPAGE_FIELDS = ['version', 'title', 'subtitle', 'availability', 'imageAlt', 'image', 'heroText'];
+const HERO_TEXT_PLACES = Object.freeze(['line1', 'line2', 'tag1', 'tag2', 'tag3', 'feature1', 'feature2', 'feature3', 'feature4']);
+
+/** D51 (0022): the hero's words, only the fixed places. An empty place = the shipped wording; none left = null. */
+function heroText(raw) {
+  if (raw === null) return null;
+  if (!isObject(raw) || Object.keys(raw).some((k) => !HERO_TEXT_PLACES.includes(k))) throw bad('Invalid banner text');
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (typeof v !== 'string' || v.trim().length > 40 || v.includes('\u0000')) throw bad('Each banner text must be at most 40 characters');
+    if (v.trim()) out[k] = v.trim();
+  }
+  return Object.keys(out).length ? out : null;
+}
 
 function imageAlt(value) {
   const alt = typeof value === 'string' ? value.trim() : '';
@@ -356,8 +369,12 @@ export function homepageEdit(slot, raw) {
     if (raw.image !== null) throw bad('Upload a new image, or restore the default artwork');
     fields.image = null;
   }
+  if ('heroText' in raw) {
+    if (slot !== 'hero') throw bad('Only the banner has banner text');
+    fields.heroText = heroText(raw.heroText);
+  }
   if (slot === 'hero' && ['title', 'subtitle', 'availability'].some((k) => k in fields)) {
-    throw bad('The banner takes an image only; its text is part of the artwork');
+    throw bad('The banner has its own text fields; title, short text and status belong to the cards');
   }
   if (!Object.keys(fields).length) throw bad('Nothing to change');
   return { version: version(raw.version), fields };
