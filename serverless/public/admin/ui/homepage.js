@@ -73,7 +73,13 @@ export async function render(ctx, view) {
       const { errors, payload } = heroTextPayload(values(form));
       if (!showErrors(form, errors)) return;
       ctx.submit(form, 'homepage-hero', async () => {
-        await ctx.api.updateHomepage('hero', { version: row.version, ...payload });
+        try {
+          await ctx.api.updateHomepage('hero', { version: row.version, ...payload });
+        } catch (err) {
+          // Without 0022 the database still moves the version: redraw so the next Save explains again instead of a 409.
+          if (err.code === 'BANNER_TEXT_UNAVAILABLE') await draw();
+          throw err;
+        }
         await draw();
         return 'Banner text saved. It shows on the homepage within about 90 seconds.';
       });

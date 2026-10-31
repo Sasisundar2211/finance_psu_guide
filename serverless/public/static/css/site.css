@@ -289,6 +289,10 @@ a { text-underline-offset: .18em; }
 .home-hero-line2 { color: var(--hero-gold); }
 .home-hero-tags { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .6rem; margin: 0 0 1.25rem; color: var(--hero-navy); font-size: clamp(.98rem, .9rem + .4vw, 1.25rem); }
 .home-hero-sep { color: var(--hero-gold); }
+/* Owner text may be one long unbroken word (a web address): it wraps, it never widens the page. */
+[data-hero-text] { overflow-wrap: break-word; min-width: 0; max-width: 100%; }
+/* Longer owner text can reach the wave: the highlight words keep their own ground, so they stay readable. */
+.home-hero-features [data-hero-text] { background: rgba(247, 244, 240, .92); border-radius: .25rem; padding-inline: .2rem; }
 .home-hero-features { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem .75rem; margin: 0; padding: 0; }
 .home-hero-features li { display: flex; flex-direction: column; align-items: center; gap: .4rem; color: var(--hero-navy); font-size: .92rem; line-height: 1.25; text-align: center; }
 .home-hero-icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: #e4eef8; }
@@ -297,19 +301,19 @@ a { text-underline-offset: .18em; }
 .home-hero-art .home-hero-img[data-cms-image] { object-fit: contain; }
 @media (min-width: 576px) { .home-hero-features { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 44rem; } }
 @media (min-width: 1200px) {
-    .home-hero-stage { display: block; position: relative; overflow: hidden; height: min(37.5vw, 45rem); }
+    .home-hero-stage { display: flex; position: relative; overflow: hidden; min-height: min(37.5vw, 45rem); }
     .home-hero-stage::before { content: ""; position: absolute; left: .4vw; top: 15%; width: 3.2vw; height: 15%;
         background: radial-gradient(circle, #b9cfe6 1.5px, transparent 2px) 0 0 / .8vw .8vw; }
-    .home-hero-content { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; height: 100%; padding-block: 0 4%; }
+    .home-hero-content { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; padding-block: 1.25rem 1.75rem; }
     .home-hero-content > * { width: 54%; }
     .home-hero-brand { margin-bottom: 1.6vw; }
     .home-hero-logo { width: min(4.8vw, 5.5rem); }
     .home-hero-brand-name { font-size: min(2.55vw, 3rem); }
     .home-hero-brand-tag { font-size: min(.85vw, 1rem); }
-    .home-hero-title { margin-bottom: .7vw; font-size: min(4.1vw, 4.9rem); }
-    .home-hero-tags { margin-bottom: 1.7vw; font-size: min(1.65vw, 1.95rem); }
+    .home-hero-title { margin-bottom: .7vw; font-size: min(4.1vw, 4.1rem); }
+    .home-hero-tags { margin-bottom: 1.7vw; font-size: min(1.65vw, 1.65rem); }
     .home-hero-features { max-width: none; width: 46%; }
-    .home-hero-features li { font-size: min(1.15vw, 1.3rem); }
+    .home-hero-features li { font-size: min(1.15vw, 1.15rem); }
     .home-hero-icon { width: min(4.8vw, 5.5rem); height: min(4.8vw, 5.5rem); }
     .home-hero-icon svg { width: 62%; height: 62%; }
     .home-hero-art { position: absolute; z-index: 1; top: 0; right: 0; bottom: 0; width: min(46.97vw, 56.4rem); }
@@ -570,7 +574,7 @@ body:has(.analytics-banner:not([hidden])) .back-to-top { display: none; }
 .text-bg-primary-subtle { background: var(--psu-blue-soft); }
 
 /* Owner Content Manager and other pill bars: brand navy instead of Bootstrap's stock blue. */
-.nav-pills { --bs-nav-pills-link-active-bg: var(--psu-navy); --bs-nav-pills-link-active-color: #fff; --bs-nav-pills-border-radius: .55rem; --bs-nav-link-color: #3b4658; --bs-nav-link-hover-color: var(--psu-navy); --bs-nav-link-font-weight: 500; }
+.nav-pills { --bs-nav-pills-link-active-bg: #0b1f3a; --bs-nav-pills-link-active-color: #fff; --bs-nav-pills-border-radius: .55rem; --bs-nav-link-color: #3b4658; --bs-nav-link-hover-color: var(--psu-navy); --bs-nav-link-font-weight: 500; }
 .nav-pills .nav-link:not(.active):hover { background: var(--psu-surface); }
 .nav-pills .nav-link.active { box-shadow: inset 0 -2px 0 var(--psu-gold); }
 #tabs { border-bottom: 1px solid var(--psu-border); padding-bottom: .75rem; }

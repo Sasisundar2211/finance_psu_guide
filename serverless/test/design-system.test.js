@@ -45,3 +45,20 @@ describe("premium visual system (D52)", () => {
     expect(read("static/js/learn.js")).toContain('el("span", "visually-hidden", "Action")');
   });
 });
+
+describe("hero geometry rules (D51 review: clipped at 1920 px and wider)", () => {
+  const stage = /\.home-hero-stage \{ display: flex;[^}]*\}/.exec(css);
+  it("the desktop stage grows with its content instead of clipping it", () => {
+    expect(stage[0]).toContain("min-height: min(37.5vw, 45rem)");
+    expect(stage[0]).not.toMatch(/[^-]height:/);
+  });
+  it("owner text can never widen the page", () => {
+    expect(css).toMatch(/\[data-hero-text\] \{ overflow-wrap: break-word; min-width: 0; max-width: 100%; \}/);
+  });
+  it("image sizes match the 1200 px two-column layout, in the preload and the source alike", () => {
+    const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+    expect(html.match(/(?:image)?sizes="\(min-width: 1200px\) 47vw, 100vw"/g)).toHaveLength(2);
+    expect(html).not.toMatch(/\b100\+|\b500\+|\b5000\+/);
+  });
+});
+
