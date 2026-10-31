@@ -16,15 +16,15 @@
 
 | Status | C01–C92 | G01–G34 | Added |
 |---|---|---|---|
-| PASS | 9 | 2 | 0 |
-| PARTIAL | 21 | 18 | 1 |
-| NOT VERIFIED | 38 | 7 | 0 |
+| PASS | 10 | 3 | 0 |
+| PARTIAL | 22 | 17 | 1 |
+| NOT VERIFIED | 36 | 7 | 0 |
 | CLIENT APPROVAL | 19 | 6 | 1 |
 | FAIL | 1 | 1 | 0 |
 | N/A | 4 | 0 | 0 |
 | **Total** | **92** | **34** | **2** |
 
-Invoice deliverables C01–C35 alone: 3 PASS, 9 PARTIAL, 19 NOT VERIFIED, 2 CLIENT APPROVAL, 0 FAIL, 2 N/A.
+Invoice deliverables C01–C35 alone: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLIENT APPROVAL, 0 FAIL, 2 N/A.
 
 ## Client requirements C01–C92
 
@@ -42,8 +42,8 @@ Invoice deliverables C01–C35 alone: 3 PASS, 9 PARTIAL, 19 NOT VERIFIED, 2 CLIE
 | C10 | Profile / account | Implemented | Not walked with a session | Live, unproven | Approve a test student | **NOT VERIFIED** |
 | C11 | Mobile-friendly with Bootstrap and light JS | Self-hosted layout on Bootstrap 5.3 | Anonymous Chrome walk 2026-10-31, 1366 and 375 px: 16 pages, 0 overflow at 375 px. No real phone, no signed-in pages | Live | Check on a real phone during UAT | **PARTIAL** |
 | C12 | Course, book, chapter, topic structure | Reshaped by D42 into Subject then Chapter | cms-dev hosted run 2026-10-24, not production | Live; owner check pending | Walk through in UAT | **PARTIAL** |
-| C13 | Private PDF reader: pages, zoom, fullscreen | PDF.js reader | Anonymous PDF 401 today. Paid-student reader passed on cms-dev 2026-10-26 | Live, unproven in production | Approve a test student | **NOT VERIFIED** |
-| C14 | No normal download button | No Download or Print control | cms-dev browser 2026-10-26. No entitled production student session has ever been run | Live, unproven | Approve a test student | **NOT VERIFIED** |
+| C13 | Private PDF reader: pages, zoom, fullscreen | PDF.js reader | Anonymous PDF 401 today. Owner on production 2026-10-31: 26/26 rendered; zoom, fullscreen and page controls present. Paid-student reader passed on cms-dev 2026-10-26, not production | Live for the owner; unproven for a student | Approve a test student | **PARTIAL** |
+| C14 | No normal download button | No Download or Print control | Owner on production 2026-10-31: 0 controls across 26 documents. No entitled production student session has ever been run | Live for the owner; unproven for a student | Approve a test student | **PARTIAL** |
 | C15 | One active login session per account | Nonce claim and RLS (D20) | SQL suites; stale nonce refused on a production copy | Live, unproven in browser | Sign in on two devices in UAT | **NOT VERIFIED** |
 | C16 | MCQ practice | Practice engine | SQL and unit suites; no production content | No content | Supply practice content | **NOT VERIFIED** |
 | C17 | Mock tests: timing, autosave, scoring, results | Engine with row locks (D21) | SQL concurrency suites, 418/418 on a13a1d0. No hosted attempt | No content | Supply mock content; then run one attempt | **NOT VERIFIED** |
@@ -119,7 +119,7 @@ Invoice deliverables C01–C35 alone: 3 PASS, 9 PARTIAL, 19 NOT VERIFIED, 2 CLIE
 | C87 | Stays fast as content grows | Static pages, edge cache | No production performance run | Unproven | Same decision as C22 | **NOT VERIFIED** |
 | C88 | GitHub handover; later changes by any developer | Private repo | Not transferred | Not transferred | Name the receiving account | **NOT VERIFIED** |
 | C89 | Remaining fee at final handover | Commercial term | Engineering does not track payments | n/a | Owner's own process | **N/A** |
-| C90 | Owner free access to all published content | 0020 (D46) | Read-only Neon: owner reads 26/26 published, 0/2 unpublished. Browser check pending | Live | Run the owner browser check | **PARTIAL** |
+| C90 | Owner free access to all published content | 0020 (D46) | Read-only Neon: owner reads 26/26 published, 0/2 unpublished. Owner in Chrome on production 2026-10-31: 26/26 rendered, no-store, logged-out reader shows nothing | Live | None | **PASS** |
 | C91 | SEO: sitemap, canonical, descriptions, favicon, Pages hosts noindex | D47 | Today: sitemap 200, favicon 200, one canonical on public pages, pages.dev x-robots noindex | Live | None | **PASS** |
 | C92 | Refund policy complete (Section 2) | Page live; wording incomplete | Today: Section 2 still ends at 'Please include:' | FAIL in production | Supply the missing list | **FAIL** |
 
@@ -130,7 +130,7 @@ Invoice deliverables C01–C35 alone: 3 PASS, 9 PARTIAL, 19 NOT VERIFIED, 2 CLIE
 | G01 | Named production deployment and ledger | Pages and Neon | 1d9091b5 / 2d9c6c9 via Cloudflare; ledger 20 applied, 0 pending via neon_prod plan | Live | Re-check on each release day | **PASS** |
 | G02 | Requirements signed against client sources | This report | Client has not signed | Open | Review and sign | **CLIENT APPROVAL** |
 | G03 | Owner auth, session, renewal | Neon Auth, nonce | Dev only; logout and renewal not exercised; one unexplained 401 on 2026-10-24 | Unproven | Owner signs in during UAT | **NOT VERIFIED** |
-| G04 | Owner full access (D46) | 0020 | Read-only Neon: owner 26/26. Browser check pending | Live | Run the owner browser check | **PARTIAL** |
+| G04 | Owner full access (D46) | 0020 | Read-only Neon: owner 26/26. Owner in Chrome on production 2026-10-31: 26/26 rendered, no-store, logged-out reader shows nothing | Live | None | **PASS** |
 | G05 | Paid and unpaid PDF access | cms_can_read, studentPdf | cms-dev API and browser 2026-10-26 pass; anonymous 401 in production | Unproven with students | Approve a test student | **PARTIAL** |
 | G06 | Public modules correct | index.html, pages.js | Anonymous Chrome walk 2026-10-31, 1366 and 375 px: 4 modules, 3 Coming Soon, MQS linked | Live; owner control needs D48 | Authorize D48 | **PARTIAL** |
 | G07 | Model Question Sets content | AAI subject | Catalog 26 today; hashes not re-run; Topics 29/30 draft | Live | Publish 29/30; resolve Topic 28 | **PARTIAL** |

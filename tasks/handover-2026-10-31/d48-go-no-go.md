@@ -4,7 +4,6 @@
 
 | Blocker | Cleared by |
 |---|---|
-| Owner browser check of D47 (all 26 PDFs, logout) | Owner signs in |
 | Razorpay key mode | Owner runs `rzp_key_check.py`. Production has 0 price plans, so nothing is purchasable meanwhile |
 | Approved release platform | Owner chooses: the Windows machine with the reviewed script unchanged, or macOS with the adapted copy below |
 | Typed confirmation | Owner types it in the terminal |

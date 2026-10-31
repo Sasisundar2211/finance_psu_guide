@@ -1,10 +1,10 @@
 # Final handover report: NOT FINAL, 2026-10-31
 
-**Handover is not complete and cannot be claimed.** Target: zero FAIL, PARTIAL and NOT VERIFIED on contractual requirements. Current invoice deliverables C01–C35: 3 PASS, 9 PARTIAL, 19 NOT VERIFIED, 2 CLIENT APPROVAL, 2 N/A.
+**Handover is not complete and cannot be claimed.** Target: zero FAIL, PARTIAL and NOT VERIFIED on contractual requirements. Current invoice deliverables C01–C35: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLIENT APPROVAL, 2 N/A.
 
 ## 1. Contractual requirements
 
-See [the master matrix](1-requirement-acceptance-report.md). All rows: 11 PASS, 40 PARTIAL, 45 NOT VERIFIED, 26 CLIENT APPROVAL, 2 FAIL, 4 N/A. The invoice, transcript and gate specification are on the Windows drive and were not re-read.
+See [the master matrix](1-requirement-acceptance-report.md). All rows: 13 PASS, 40 PARTIAL, 43 NOT VERIFIED, 26 CLIENT APPROVAL, 2 FAIL, 4 N/A. The invoice, transcript and gate specification are on the Windows drive and were not re-read.
 
 ## 2. Production deployment identifiers
 
@@ -20,7 +20,7 @@ See [the master matrix](1-requirement-acceptance-report.md). All rows: 11 PASS, 
 
 ## 3. Owner and student UAT
 
-**Not run.** Owner browser script is ready but needs the owner to sign in. Student UAT needs an approved production test student and inbox. Results to date are development-only (cms-dev, UI mock) and don't count.
+**Owner, D47 access only: passed on production 2026-10-31**, 0 FAIL, 0 UNKNOWN (`evidence/owner-browser-check.txt`). Full owner UAT is not done. **Student UAT not run:** it needs an approved production test student and inbox. Results to date are development-only (cms-dev, UI mock) and don't count.
 
 ## 4. Security
 

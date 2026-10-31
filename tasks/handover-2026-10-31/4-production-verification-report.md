@@ -2,7 +2,7 @@
 
 Checks were read-only: anonymous requests, Cloudflare reads with the owner's login, and server-enforced READ ONLY Neon sessions through the project's own tools. Non-GET requests were one unauthenticated cross-origin POST to `/api/admin/blog` (403) and the verifier's two anonymous checkout POSTs (503). Nothing was written or deployed.
 
-## D47 acceptance: owner browser check outstanding
+## D47 acceptance: key mode outstanding
 
 | Item | Result | Evidence |
 |---|---|---|
@@ -11,7 +11,7 @@ Checks were read-only: anonymous requests, Cloudflare reads with the owner's log
 | D47 verifier | **22 of 22 PASS**, with one path line adapted for macOS | `evidence/05-post-deploy-verifier.txt` |
 | Migrations | **PASS:** 20 applied, 0 pending | `evidence/guarded-dry-run.txt` |
 | Owner database access | **PASS:** 26 of 26 published readable; 0 of 2 unpublished | `evidence/verify-0021-prod.txt` |
-| Owner access in a browser, all 26 PDFs | **NOT VERIFIED:** needs the owner to sign in | `tools/owner-d47.mjs` |
+| Owner access in a browser, all 26 PDFs | **PASS:** owner signed in personally. 26 of 26 rendered, responses private or no-store, no Download or Print control, zoom, fullscreen and page controls present. After logout the Content Manager redirects to login and the reader serves and shows nothing | `evidence/owner-browser-check.txt`, script `evidence/owner-d47.mjs`. An earlier run's two FAILs were script faults: `evidence/owner-browser-check-run1-script-faults.txt` |
 | Razorpay key mode | **NOT VERIFIED.** Checkout answers 503 with key names present, so the stored key is not TEST, or is empty | Owner: `rzp_key_check.py` |
 | Public smoke, 16 pages at two widths, axe on 10 pages | Pass | smoke, walk and axe logs |
 
