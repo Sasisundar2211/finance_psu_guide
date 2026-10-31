@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # PRODUCTION deploy of D51 + D52 (HTML hero, premium visual system) on top of production D50. Application only.
-# Migration 0022 is applied separately first, only with a verified backup manifest (neon_prod.py refuses without one).
+# Migration 0022 is applied first and separately, by 01_migrate_0022.sh.
 #
 #   SHA=<full commit> WT=<worktree> PY=<python> bash 02_deploy_d51.sh            # all guards + build, deploys NOTHING
 #   SHA=<full commit> WT=<worktree> PY=<python> bash 02_deploy_d51.sh --deploy   # same, then typed confirmation, then deploy
 #
+# GATE 2 of 2. Independent of 01_migrate_0022.sh: this script never touches the database, and it cannot deploy until gate 1's result is in the ledger.
 # A dry run reports a missing 0022 as PENDING and continues; --deploy refuses until production is at 21 applied, 0 pending.
 set -euo pipefail
 TOOL=$(cd "$(dirname "$0")" && pwd)

@@ -1,0 +1,8 @@
+PASS owner reads real R2 documents: 5/5, private 5/5
+PASS reader has no Download or Print control
+PASS Ctrl+P and Ctrl+S refused
+PASS print hides the page
+PASS no back-to-top in the reader
+PASS no Cache Storage or service worker; other sessionStorage keys: none
+PASS after sign-out the same PDF is refused (401)
+summary: 0 FAIL

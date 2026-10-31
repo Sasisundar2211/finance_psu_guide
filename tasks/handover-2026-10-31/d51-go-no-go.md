@@ -1,10 +1,10 @@
-# D51 + D52 GO/NO-GO, 2026-10-31
+# D51 + D52 GO/NO-GO, updated 2026-11-01
 
 **Decision: NO-GO today.** The engineering checks pass, but the client has not approved the design and neither step has been authorized. Migration 0022 has not been applied to production, and D51 has not been deployed.
 
 | | |
 |---|---|
-| Candidate | `88dab5ed053ad99b9e96386aaf14f4d1ab097139`, draft PR #20, on D50 `e40859c` |
+| Candidate | `1335150445dbf23ead4ed4eb47f1afb2ff4f81f9`, draft PR #20, on D50 `e40859c` |
 | Production now | D50, `9e1150e1`; ledger 20 applied, 1 pending (0022); `RAZORPAY_ALLOW_LIVE` "false" |
 | Migration | `0022_homepage_hero_text.sql`, digest `98272025fdb4`; rollback digest `41c490c7cdac` |
 | Rollback | Pages `9e1150e1`, then `db/rollback/0022_homepage_hero_text.down.sql` if the column must go. That discards any saved owner hero text |
@@ -53,16 +53,20 @@ Reference: the approved banner artwork, measured. No separate client palette doc
 
 ## Also open
 
-- **Not tested:** D50 code running against 0022 on a hosted stack, the state production is in between the migration and the deploy. Reviewed by reading the code only.
+- **D50 code on 0022, now tested:** on `cms-dev` with the separate development database (same 20 migration digests as production, not production data): stages with and without saved hero text pass. Its regression found a tab race live since before D50, fixed in this candidate.
 - **R2 not covered:** this backup is the database only. PDF bytes in R2 are not in it, and neither 0022 nor D51 touches them.
-- **Owner text timing (F7):** edited hero text replaces the shipped wording after `/api/home` returns, so visitors briefly see the original and crawlers that run no script see only the original.
-- **Key handling:** the backup passphrase is in `~/.psu-backup-keys`, on the same Mac as the backup. Move it to the owner's password manager and keep the dump off this machine.
+- **Owner text timing (F7):** measured with owner text saved: first visit shows the shipped wording 72 ms (desktop) to 304 ms (phone), layout shift at most 0.018; returning visits 0 ms. Crawlers that run no script see only the shipped wording.
+- **Key handling:** backup keys are only in the login Keychain, not on disk, but on the same Mac as the dumps. Copy them to the owner's password manager.
 - **Development database:** 0022 is applied to `phase9-development` only, and `cms-dev` runs this candidate.
 - **Carried over:** I1 console error (owner dashboard setting), student entitlement and isolation on production, real email journeys, Google consent, production Content Manager writes.
 
 ## Release order once authorized
 
 1. Fresh backup and rehearsal: `tools/d51/backup_rehearse_0022.sh`.
-2. `neon_prod.py --production migrate --backup-manifest <manifest.json>`, typed confirmation.
-3. `tools/d51-release/02_deploy_d51.sh --deploy`, typed `DEPLOY D51 88dab5e TO PRODUCTION`.
+2. Gate 1: `tools/d51-release/01_migrate_0022.sh --apply`, typed `APPLY 1 TO <project>`.
+3. Gate 2: `tools/d51-release/02_deploy_d51.sh --deploy`, typed `DEPLOY D51 1335150 TO PRODUCTION`.
 4. Post-deploy acceptance. Rollback as above.
+
+## Update on `1335150`
+
+CI runs 41229047599 and 41229043057 pass. Vitest 1066, SQL 427, tooling 71. Hosted hero 18, regression 54, reader 7, signed-in mobile 24, limiter pass, auth and security 36 + 3 manual (first run hit a 429 after repeated sign-ins; rerun after cool-down passed). Gate 1 and gate 2 dry runs pass; gate 1 refused a missing, stale, wrong-digest, unverified and unrehearsed backup, and a wrong commit. The `--apply` and `--deploy` paths were not exercised on this candidate.

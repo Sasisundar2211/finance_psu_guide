@@ -3,15 +3,16 @@
 # 1 guard target and ledger; 2 pg_dump + source digests; 3 encrypt, drop plaintext, refuse wrong passphrase, decrypt;
 # 4 restore into a new local PostgreSQL 18; 5 compare every table; 6 0022 up, down, up ON THE COPY; 7 write the manifest
 # neon_prod.py checks; 8 destroy the copy and all plaintext. Only counts and PASS/FAIL reach the log; never data or secrets.
+# The key is stored only in the login Keychain, under the service name it prints.
 #   WT=<worktree> PY=<python> PGBIN=<postgres server bin> bash backup_rehearse_0022.sh
 set -euo pipefail
 # Digests compare text forms: both sides must print timestamps the same way.
 export PGTZ=UTC PGDATESTYLE="ISO, MDY"
 : "${WT:?}" "${PY:?}" "${PGBIN:?}"
 LQ=$(brew --prefix libpq)/bin; TS=$(date +%Y%m%dT%H%M%S); umask 077
-OUT="$HOME/PSU-backups/d51-$TS"; KEYS="$HOME/.psu-backup-keys"; TMP=$(mktemp -d "$HOME/PSU-backups/.work-XXXXXX" 2>/dev/null || { mkdir -p "$HOME/PSU-backups"; mktemp -d "$HOME/PSU-backups/.work-XXXXXX"; })
+OUT="$HOME/PSU-backups/d51-$TS"; TMP=$(mktemp -d "$HOME/PSU-backups/.work-XXXXXX" 2>/dev/null || { mkdir -p "$HOME/PSU-backups"; mktemp -d "$HOME/PSU-backups/.work-XXXXXX"; })
 PORT=55434; DB="$TMP/pg"; SCR="$WT/serverless/scripts"; MIG="$WT/serverless/db/migrations/0022_homepage_hero_text.sql"; DOWN="$WT/serverless/db/rollback/0022_homepage_hero_text.down.sql"
-mkdir -p "$OUT" "$KEYS"; chmod 700 "$HOME/PSU-backups" "$OUT" "$KEYS"
+mkdir -p "$OUT"; chmod 700 "$HOME/PSU-backups" "$OUT"; exec > >(tee "$OUT/rehearsal.txt") 2>&1
 die() { echo "REHEARSAL FAILED: $*" >&2; exit 1; }; ok() { echo "PASS $*"; }; step() { echo "[$(date +%H:%M:%S)] $*"; }
 cleanup() { "$PGBIN/pg_ctl" -D "$DB" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$TMP"; }; trap cleanup EXIT
 case "$OUT" in "$WT"/*) die "output is inside the repository";; esac
@@ -38,15 +39,18 @@ if diff -q "$TMP/source.txt" "$TMP/source2.txt" >/dev/null; then ok "source unch
 grep -E ' EXTENSION ' "$TMP/toc.txt" | sed 's/^[^;]*; *//' | awk '{print "INFO extension in dump:", $NF, $(NF-1)}' | sort -u || true
 
 step "3 encrypt (AES-256-CBC, PBKDF2, project parameters), remove plaintext, refuse a wrong passphrase, decrypt"
-NAME="production-$TS.dump.enc"; KEY="$KEYS/$NAME.pass"; openssl rand -base64 36 | tr -d '\n' > "$KEY"; chmod 600 "$KEY"
+# The key goes only into the login Keychain, never a file, and reaches openssl through the environment.
+NAME="production-$TS.dump.enc"; SVC="psu-backup-$NAME"; BACKUP_AES_PASSPHRASE=$(openssl rand -base64 36 | tr -d '\n'); export BACKUP_AES_PASSPHRASE
+printf 'add-generic-password -U -a psu-backup -s %s -l "Finance PSU backup key" -T /usr/bin/security -w %s\n' "$SVC" "$BACKUP_AES_PASSPHRASE" | security -i >/dev/null 2>&1 || die "keychain"
+[ "$(security find-generic-password -a psu-backup -s "$SVC" -w)" = "$BACKUP_AES_PASSPHRASE" ] || die "keychain read-back"
 PLAIN=$(shasum -a 256 "$TMP/p.dump" | cut -c1-64)
-openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$KEY" -in "$TMP/p.dump" -out "$OUT/$NAME" || die "encrypt"; rm -f "$TMP/p.dump"
+openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:BACKUP_AES_PASSPHRASE -in "$TMP/p.dump" -out "$OUT/$NAME" || die "encrypt"; rm -f "$TMP/p.dump"
 [ "$(head -c 8 "$OUT/$NAME")" = "Salted__" ] || die "not encrypted"
 if openssl enc -d -aes-256-cbc -pbkdf2 -pass "pass:wrong-$RANDOM" -in "$OUT/$NAME" -out /dev/null 2>/dev/null; then die "wrong passphrase decrypted"; fi
 ok "wrong passphrase refused"
 ENC=$(shasum -a 256 "$OUT/$NAME" | cut -c1-64)
-openssl enc -d -aes-256-cbc -pbkdf2 -pass "file:$KEY" -in "$OUT/$NAME" -out "$TMP/p.dump" || die "decrypt"
-[ "$(shasum -a 256 "$TMP/p.dump" | cut -c1-64)" = "$PLAIN" ] || die "decrypted bytes differ"; ok "decrypted bytes match the dump"
+openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_AES_PASSPHRASE -in "$OUT/$NAME" -out "$TMP/p.dump" || die "decrypt"
+[ "$(shasum -a 256 "$TMP/p.dump" | cut -c1-64)" = "$PLAIN" ] || die "decrypted bytes differ"; ok "decrypted bytes match the dump"; unset BACKUP_AES_PASSPHRASE
 
 step "4 restore into a new local PostgreSQL 18 (127.0.0.1:$PORT)"
 "$PGBIN/initdb" -D "$DB" -U postgres -A trust -E UTF8 --locale=C >/dev/null || die "initdb"
@@ -98,4 +102,4 @@ PY
 (cd "$SCR" && "$PY" -c 'import sys,neon_prod as n; e=n.load_env(); n.check_backup(sys.argv[1],e,e["PRODUCTION_ENDPOINT_ID"])' "$OUT/manifest.json") | cut -c1-70 | sed 's/^/INFO /'
 (cd "$OUT" && shasum -a 256 "$NAME" > SHA256SUMS); ok "manifest accepted by neon_prod.py's own check; valid for 6 hours"
 step "8 destroy the copy and plaintext"; trap - EXIT; cleanup; [ ! -e "$TMP" ] && ok "local copy and plaintext destroyed"
-echo "encrypted sha256 $ENC"; echo "backup dir $OUT"; echo "summary: rehearsal PASS; production not written; 0022 not applied to production"
+echo "encrypted sha256 $ENC"; echo "backup dir $OUT"; echo "keychain service $SVC"; echo "summary: rehearsal PASS; production not written; 0022 not applied to production"

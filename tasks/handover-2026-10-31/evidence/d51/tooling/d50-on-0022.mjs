@@ -1,0 +1,27 @@
+// cms-dev only: deployed D50 code against a database that already has 0022 (production's state between the migration and the D51 release).
+import { chromium } from 'playwright-core'; import { readFileSync, writeFileSync } from 'node:fs';
+const B = 'https://cms-dev.finance-psu-guide.pages.dev'; const U = JSON.parse(readFileSync(process.env.USERS, 'utf8')); const axe = readFileSync(process.env.AXE, 'utf8'); const STAGE = process.env.STAGE;
+const lines = []; let fails = 0; const log = (s) => { lines.push(s); console.log(s); }; const res = (ok, s) => { if (!ok) fails++; log(`${ok ? 'PASS' : 'FAIL'} ${s}`); };
+const until = async (p, fn, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { if (await p.evaluate(fn).catch(() => false)) return true; await new Promise((r) => setTimeout(r, 300)); } return false; };
+const b = await chromium.launch({ channel: 'chrome', headless: true }); const errs = new Set();
+const ctx = async () => { const c = await b.newContext({ viewport: { width: 1366, height: 800 } }); await c.route('https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/**', (r) => r.fulfill({ path: new URL(`./cdn/${r.request().url().split('/').pop()}`, import.meta.url).pathname, headers: { 'access-control-allow-origin': '*' } })); c.on('page', (p) => p.on('pageerror', (e) => errs.add(e.message.slice(0, 120)))); return c; };
+const signIn = async (p, u) => { await p.goto(`${B}/accounts/login/`, { waitUntil: 'load' }); await p.locator('#email').fill(u.email); await p.locator('#password').fill(u.password); await p.locator('#login-form [type=submit]').click(); await until(p, () => !location.pathname.startsWith('/accounts/') && !!localStorage.getItem('psu.session')); await p.goto(`${B}/dashboard/`, { waitUntil: 'load' }); await p.waitForTimeout(800); };
+log(`# D50 code on 0022 (${STAGE}) ${new Date().toISOString()}`);
+const html = await (await fetch(`${B}/`, { headers: { 'user-agent': 'Mozilla/5.0' } })).text(); const adminUi = await (await fetch(`${B}/admin/ui/homepage.js`, { headers: { 'user-agent': 'Mozilla/5.0' } })).text();
+res(html.includes('homepage-banner') && !html.includes('data-hero-text') && !adminUi.includes('heroForm'), 'cms-dev is serving D50 code: image banner, no HTML hero');
+const c = await ctx(); const p = await c.newPage(); p.on('dialog', (d) => d.accept());
+await p.goto(`${B}/`, { waitUntil: 'load' }); await p.waitForTimeout(1500); res(await p.evaluate(() => { const i = document.querySelector('.home-hero-img'); return i && i.complete && i.naturalWidth > 0 && /homepage-banner/.test(i.currentSrc); }), 'public homepage shows the approved image banner');
+if (STAGE === 'hero text present') { res(await p.evaluate(() => !document.body.innerText.includes('D50 SHOULD NOT SHOW')), 'text saved by D51 stays invisible to D50 code'); }
+await signIn(p, U.owner); const rows = await p.evaluate(async () => (await (await window.PSU.apiFetch('/api/admin/homepage')).json()));
+res(Array.isArray(rows) && rows.length === 5 && 'heroText' in rows.find((r) => r.slot === 'hero'), 'owner homepage API answers, with the new field present and ignored');
+await p.goto(`${B}/admin/#homepage`, { waitUntil: 'load' }); await until(p, () => document.querySelectorAll('[data-slot]').length >= 5); res(await p.locator('[data-slot]').count() === 5, 'Homepage tab lists 5 slots');
+const card = p.locator('[data-slot="study_material"], [data-slot="studyMaterial"], [data-slot]:nth-child(3)').first(); const slot = await card.getAttribute('data-slot'); const mark = `Test ${Date.now().toString(36)}`;
+await card.locator('form').first().locator('[name=title]').fill(mark); await card.locator('form').first().locator('button[type=submit]').click(); await p.waitForTimeout(2500);
+const saved = await p.evaluate(async (s) => (await (await window.PSU.apiFetch('/api/admin/homepage')).json()).find((r) => r.slot === s).title, slot); res(saved === mark, `D50 owner save of the ${slot} card works on 0022`);
+await until(p, () => document.querySelectorAll('[data-slot]').length >= 5); const again = p.locator(`[data-slot="${slot}"]`); await again.locator('form').first().locator('[name=title]').fill(''); await again.locator('form').first().locator('button[type=submit]').click(); await p.waitForTimeout(2500);
+const back = await p.evaluate(async (s) => (await (await window.PSU.apiFetch('/api/admin/homepage')).json()).find((r) => r.slot === s).title, slot); res(back === null || back === undefined || back === '', 'card restored');
+const heroRow = await p.evaluate(async () => (await (await window.PSU.apiFetch('/api/admin/homepage')).json()).find((r) => r.slot === 'hero')); log(`INFO hero row has text: ${heroRow.heroText ? 'yes' : 'no'}`);
+const pub = await (await fetch(`${B}/api/home?x=${Date.now()}`, { headers: { 'user-agent': 'Mozilla/5.0' } })).json(); res(typeof pub.homepage === 'object', 'public /api/home answers');
+await p.evaluate(axe); const v = await p.evaluate(async () => (await window.axe.run(document, { resultTypes: ['violations'] })).violations.map((x) => x.id)); res(v.length === 0, `Homepage tab axe ${v.join(' ') || 0}`);
+const s = await ctx(); const q = await s.newPage(); await signIn(q, U.student); const st = await q.evaluate(async () => { const r = await window.PSU.apiFetch('/api/admin/homepage'); return r ? r.status : 0; }); res(st === 403, `student refused (${st})`);
+res(errs.size === 0, `no script errors ${[...errs].join(' | ')}`); await b.close(); log(`summary: ${fails} FAIL`); writeFileSync(process.env.OUT, lines.join('\n') + '\n'); process.exit(fails ? 1 : 0);
