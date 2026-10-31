@@ -1,0 +1,33 @@
+== 1 Cloudflare production binding
+production variables: ALLOWED_ORIGINS(plain_text), ANALYTICS_COLLECTION(plain_text), CMS_R2_PREFIX(plain_text), D32_DEVICE_SECRET(secret_text), D32_KEY_SECRET(secret_text
+current production deployment: 1d9091b5 commit 2d9c6c9
+RAZORPAY_ALLOW_LIVE = "false"
+OK: LIVE keys refused in production
+PASS deployment is 2d9c6c9 and binds RAZORPAY_ALLOW_LIVE="false"
+== 2 payment disable (anonymous, non-mutating)
+PASS create-order 503 PAYMENT_UNAVAILABLE -> bound key refused (LIVE key with flag false, or no key)
+PASS verify-payment 503 PAYMENT_UNAVAILABLE -> bound key refused (LIVE key with flag false, or no key)
+== 3 SEO
+PASS /sitemap.xml 200
+PASS /robots.txt 200
+PASS /favicon.ico 200
+PASS /favicon.svg 200
+PASS / canonical=1 description
+PASS /library/ canonical=1 description
+PASS /privacy-policy/ canonical=1 description
+PASS /refund-policy/ canonical=1 description
+PASS pages.dev x-robots-tag: noindex
+== 4 security headers
+PASS CSP present, no unsafe-inline/eval/beacon
+PASS X-Frame-Options DENY
+PASS nosniff
+INFO strict-transport-security: max-age=2592000
+== 5 auth and protected content (anonymous)
+PASS /accounts/login/ 200
+PASS /accounts/signup/ 200
+PASS catalog lists published documents
+PASS anonymous PDF 401 (real document)
+PASS forged bearer PDF 401
+PASS /api/admin/catalog 401
+PASS /api/admin/students 401
+summary: 22 PASS, 0 FAIL (owner sign-in, owner access and PDF reading are checked by the owner in a browser)

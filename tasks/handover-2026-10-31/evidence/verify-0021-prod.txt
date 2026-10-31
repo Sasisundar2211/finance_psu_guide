@@ -1,0 +1,8 @@
+target: project tiny-mode-61261264 endpoint ep-odd-hill-azmr9yq0 branch production (default)
+ledger: 20 applied; 0020 sha256 9bd3fc58abc2; 0021 sha256 28294034e982
+homepage table: present: 5 slots, 0 overridden, public homepage {}
+assets: visible 26, unpublished 2
+owner reads: visible 26/26, unpublished 0/2
+non-owner users: 8; with any readable asset: 0; readable pairs: 0
+anonymous readable: 0
+orders 0; entitlements 0; mock entitlements 0; payment anomalies 0; price plans 0; profiles 5; users 9

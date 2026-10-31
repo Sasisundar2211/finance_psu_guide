@@ -1,21 +1,21 @@
 # Production verification report, 2026-10-31
 
-Checks were anonymous and read-only: GET requests, plus one unauthenticated cross-origin POST to `/api/admin/blog`, which was refused with 403. No login, no data written, nothing deployed.
+Checks were read-only: anonymous requests, Cloudflare reads with the owner's login, and server-enforced READ ONLY Neon sessions through the project's own tools. Non-GET requests were one unauthenticated cross-origin POST to `/api/admin/blog` (403) and the verifier's two anonymous checkout POSTs (503). Nothing was written or deployed.
 
-## Phase 1: D47 acceptance is incomplete
+## D47 acceptance: owner browser check outstanding
 
 | Item | Result | Evidence |
 |---|---|---|
-| Authenticated Cloudflare deployment ID | **NOT VERIFIED**: no Cloudflare login on this computer | `wrangler whoami`: not authenticated |
-| Effective `RAZORPAY_ALLOW_LIVE=false` | **NOT VERIFIED**: source says false; the bound value needs Cloudflare. A 503 doesn't prove it | D47 source only |
-| Content matches `1d9091b5` | Matched on 2026-10-30: 13 pages, 10 assets, after normalizing Cloudflare rewrites | Earlier session logs |
-| Public smoke | Pass, with the items below | `evidence/production-public-smoke.txt` |
-| 16 pages at 1366 and 375 px | 0 horizontal overflow; protected pages redirect to login; 0 non-GET requests | `evidence/production-browser-walk.txt` |
-| Accessibility, 10 public pages at 1366 px | axe WCAG A/AA: 0 violations | `evidence/production-axe.txt` |
-| Sitemap, favicon, canonical, Pages noindex | Pass | smoke and API logs |
-| Owner protected PDF access | **NOT VERIFIED**: needs the owner's session | — |
-| 20/20 migrations | **NOT VERIFIED today**: recorded on 2026-10-26 | D48 evidence |
-| Anonymous PDF | 401 | `evidence/production-api-anonymous.txt` |
+| Deployment identity | **PASS:** `1d9091b5-06e4-424e-8211-3429c45dab27` from `2d9c6c9`, aliases `financepsuguide.com` and `www`. Rollback target `137d252e` | `evidence/deployment-1d9091b5-bindings.txt` |
+| Effective `RAZORPAY_ALLOW_LIVE` | **PASS:** bound `"false"` on the project and on this deployment | same |
+| D47 verifier | **22 of 22 PASS**, with one path line adapted for macOS | `evidence/05-post-deploy-verifier.txt` |
+| Migrations | **PASS:** 20 applied, 0 pending | `evidence/guarded-dry-run.txt` |
+| Owner database access | **PASS:** 26 of 26 published readable; 0 of 2 unpublished | `evidence/verify-0021-prod.txt` |
+| Owner access in a browser, all 26 PDFs | **NOT VERIFIED:** needs the owner to sign in | `tools/owner-d47.mjs` |
+| Razorpay key mode | **NOT VERIFIED.** Checkout answers 503 with key names present, so the stored key is not TEST, or is empty | Owner: `rzp_key_check.py` |
+| Public smoke, 16 pages at two widths, axe on 10 pages | Pass | smoke, walk and axe logs |
+
+Production database, read-only: 9 users (8 non-owner), 5 profiles, 0 orders, 0 entitlements, 0 price plans, 0 payment anomalies, homepage 5 slots with 0 overrides.
 
 ## Failures and findings
 

@@ -14,15 +14,16 @@
 | Catalog leak check | No storage keys or signed URLs | same |
 | Student refused on owner functions | SQL suites pass, including new 0022 tests | Suites at `a13a1d0` and PR #15 |
 | New hero input | Fixed places only, 40-character limit, set as text not markup; re-checked in SQL | Vitest and `test_0022` |
-| LIVE payments | Refused in D47 and D48 source. Effective production binding **not verified** | Report 4 |
+| LIVE payments | Bound `"false"` on production; D47 verifier 22 of 22 | `evidence/05-post-deploy-verifier.txt` |
 
 ## Open
 
 | Severity | Item | Owner action |
 |---|---|---|
-| High | Effective LIVE flag and key mode unverified | `wrangler login`; `rzp_key_check.py` |
+| High | Key mode unverified; stored key is not a usable TEST key | `rzp_key_check.py` |
 | Medium | `main` has no branch protection, so the required check isn't enforced | Enable protection |
 | Medium | Backups unproven | Report 6 |
+| Low | Wrangler login on this Mac has wide write scopes | `wrangler logout` when verification ends |
 | Low | HSTS 30 days without includeSubDomains; Stage A approved, not applied | Apply when ready |
 | Low | Beacon blocked by CSP | Turn off in dashboard |
 

@@ -14,7 +14,7 @@ The heading, the line under it and four highlights are text boxes, up to 40 char
 
 | Task | Where |
 |---|---|
-| Confirm the Cloudflare deployment | `wrangler login`, then the read-only list in `docs/DEPLOYMENT.md` |
+| Confirm the Cloudflare deployment | `npx wrangler pages deployment list --project-name finance-psu-guide --environment production` |
 | Check the Razorpay key mode | `tasks/evidence/razorpay-activation-2026-10-20/tooling/rzp_key_check.py` |
 | Set up backups | `tasks/backup-automation-setup-2026-10-25.md` |
 | Roll back the website | Cloudflare Pages: choose the earlier deployment. The database stays as it is |

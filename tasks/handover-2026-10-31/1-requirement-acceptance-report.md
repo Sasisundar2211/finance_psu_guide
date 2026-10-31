@@ -1,20 +1,30 @@
-# Requirement acceptance report, 2026-10-31
+# Master acceptance matrix, 2026-10-31
 
-**Verdict: not accepted.** This is an engineering status record, not a certification. Source rows: `tasks/client-traceability-matrix-2026-10-25.md` and `tasks/handover-gate-matrix-2026-10-24.md`. The client's private documents were not available on this computer, so wording comes from those matrices and was not re-checked against the originals.
+**Verdict: not accepted.** Engineering status record, not a certification.
 
-**How to read a status.** PASS means observed against production today, anonymously. Development runs, mocks and unit tests never make a PASS. CLIENT APPROVAL means the next step is a client decision or client content. N/A marks commercial or descoped rows, which the requested statuses don't cover. Rows that need a signed-in production student stay NOT VERIFIED because no production test student exists (owner decision 2026-10-26).
+## Sources
 
-**Deployment identity.** Production content matches D47 `1d9091b5`, but that identity is not confirmed through Cloudflare.
-
-| Status | C01–C92 | G01–G34 |
+| Source | Used | Status |
 |---|---|---|
-| PASS | 8 | 1 |
-| PARTIAL | 21 | 16 |
-| NOT VERIFIED | 39 | 10 |
-| CLIENT APPROVAL | 19 | 6 |
-| FAIL | 1 | 1 |
-| N/A | 4 | 0 |
-| **Total** | **92** | **34** |
+| C01–C92 and G01–G34 matrices | Yes | Baseline for every row |
+| Client workflow (`Finance PSU Guide workflow.docx`, sha256 `e62c272c8cd5981a`) | Yes | Read in full 2026-10-31; its header, purchase, course, payment, book and PDF rules are covered by C36–C48 and C13–C14 |
+| Application code and production site | Yes | Cloudflare, read-only Neon, anonymous browser |
+| Invoice, meeting transcript, `FINANCE_PSU_HANDOVER_GATE.md` | **No** | Stored on the Windows drive, not on this Mac. Their rows come from the 2026-10-25 matrix and are not re-read |
+| Claude acceptance page | Yes | It is this report in page form; it adds no separate requirements |
+
+**How to read a status.** PASS means observed against production. Development runs, mocks and unit tests never make a PASS. CLIENT APPROVAL means the next step is a client decision or content. N/A marks commercial or descoped rows and needs the client's agreement. Rows that need a signed-in student stay NOT VERIFIED because no production test student exists.
+
+| Status | C01–C92 | G01–G34 | Added |
+|---|---|---|---|
+| PASS | 9 | 2 | 0 |
+| PARTIAL | 21 | 18 | 1 |
+| NOT VERIFIED | 38 | 7 | 0 |
+| CLIENT APPROVAL | 19 | 6 | 1 |
+| FAIL | 1 | 1 | 0 |
+| N/A | 4 | 0 | 0 |
+| **Total** | **92** | **34** | **2** |
+
+Invoice deliverables C01–C35 alone: 3 PASS, 9 PARTIAL, 19 NOT VERIFIED, 2 CLIENT APPROVAL, 0 FAIL, 2 N/A.
 
 ## Client requirements C01–C92
 
@@ -46,7 +56,7 @@
 | C24 | Requirements mapping, architecture, secure data model | docs/ and this report | Documents exist; client has not signed the mapping | n/a | Confirm the C and G lists | **CLIENT APPROVAL** |
 | C25 | Account recovery | Reset page and flow | Reset page 200 today. Real inbox not run; dev mail key broken | Live, unproven | Fix dev Brevo key or provide a test inbox | **NOT VERIFIED** |
 | C26 | Owner vs student permissions, server-side | Worker gate and SQL roles | Anonymous admin 401 today; cross-origin write 403; student refused in SQL and mock. No production student session | Live | Approve a test student | **PARTIAL** |
-| C27 | Production deployment | Cloudflare Pages | Content matches D47 1d9091b5 (13 pages, 10 assets, normalized). Deployment identity needs Cloudflare login | Live | Run wrangler login | **PARTIAL** |
+| C27 | Production deployment | Cloudflare Pages | Cloudflare: 1d9091b5 from 2d9c6c9 holds financepsuguide.com and www. D47 verifier 22/22 | Live | None | **PASS** |
 | C28 | Security checks | Headers, CSP, audits, scans | See security report. HSTS Stage A and branch protection open | Live | Apply HSTS Stage A; protect main | **PARTIAL** |
 | C29 | Backups | Integrity tooling; schedules disabled | Operator backup and verified restore 2026-10-25; dev rehearsal 7/7. 0/13 owner credentials; no scheduled run | Not automated | Create backup credentials | **NOT VERIFIED** |
 | C30 | Load testing | loadtest tooling | Not run | Unproven | Same decision as C22 | **NOT VERIFIED** |
@@ -58,18 +68,18 @@
 | C36 | Logo links to Home | Header brand link | Anonymous Chrome walk 2026-10-31, 1366 and 375 px: present on every page | Live | None | **PASS** |
 | C37 | Header: Courses, Mock Tests, Blog, Support, Login/Signup | Header, plus Home and Study Materials | Anonymous Chrome walk 2026-10-31, 1366 and 375 px: all items present | Live | None | **PASS** |
 | C38 | Support goes to the official WhatsApp group | wa.me link to a number | Link opens a number, not a group invite. Number differs from the one on the unused artwork | Live | Supply the verified number or group link | **CLIENT APPROVAL** |
-| C39 | Purchase path to dashboard | Built | Cannot complete: 0 plans (read-only 2026-10-26); TEST blocked | Blocked | Set prices; install TEST keys | **NOT VERIFIED** |
+| C39 | Purchase path to dashboard | Built | Cannot complete: 0 plans, 0 orders (read-only 2026-10-31); TEST blocked | Blocked | Set prices; install TEST keys | **NOT VERIFIED** |
 | C40 | Enroll when signed out returns to payment | Implemented | Not run hosted | Unproven | Same as C39 | **NOT VERIFIED** |
 | C41 | UPI, card, net banking, wallet | Razorpay Standard Checkout | Depends on the client's Razorpay account; LIVE off in D47 source | Not active | Complete Razorpay activation separately | **CLIENT APPROVAL** |
 | C42 | Course card content | Real values only | Public card has no price; plan values not exercised in production | Live | Set prices | **PARTIAL** |
 | C43 | Course detail validity options | Owner-defined plans | None in production | No plans | Set durations and prices | **CLIENT APPROVAL** |
 | C44 | Dashboard overview of purchases | Implemented | No entitled production student session has ever been run | Unproven | Approve a test student | **NOT VERIFIED** |
 | C45 | Progress percentage on dashboard | Out of scope by D36-4 | Approved decision | n/a | None | **N/A** |
-| C46 | Students reach only what they bought | SQL predicates | cms-dev API and browser 2026-10-26: paid 200, unpaid/expired/revoked 404. No entitled production student session has ever been run | Live, unproven | Approve a test student | **NOT VERIFIED** |
+| C46 | Students reach only what they bought | SQL predicates | Read-only Neon: 8 non-owner users, 0 readable pairs, 0 entitlements. cms-dev 2026-10-26: paid 200, unpaid/expired/revoked 404. No entitled production session | Live, unproven with a paying student | Approve a test student | **NOT VERIFIED** |
 | C47 | Purchased course opens as digital book | Subject, Chapter, items | cms-dev hosted run 2026-10-24, not production | Unproven | UAT | **NOT VERIFIED** |
 | C48 | Mock listing, details, purchase | Built | No published mocks or plans | No content | Supply content and prices | **NOT VERIFIED** |
 | C49 | Hero: animated coded vs replaceable image, client to choose | D48 image control, plus PR #15 HTML hero | D48 passed on cms-dev. PR #15 local tests and screenshots. Neither is live | Not live | Compare screenshots; authorize releases | **CLIENT APPROVAL** |
-| C50 | Owner changes homepage imagery without code | D48 Homepage tab; 0021 recorded as applied | cms-dev hosted run 2026-10-24, not production; UI mock today, a13a1d0 | Not live | Authorize D48 | **PARTIAL** |
+| C50 | Owner changes homepage imagery without code | D48 Homepage tab; 0021 applied | Neon: 5 slots, 0 overridden. cms-dev 2026-10-24; UI mock on a13a1d0 | Table live, UI not live | Authorize D48 | **PARTIAL** |
 | C51 | Show password control | In D48, not in D47 | Anonymous Chrome walk 2026-10-31, 1366 and 375 px: absent. UI mock on a13a1d0: present at 3 widths | Not live | Authorize D48 | **PARTIAL** |
 | C52 | Email sign-up needs verified link | Implemented | Real inbox not run | Unproven | Provide a test inbox | **NOT VERIFIED** |
 | C53 | Continue with Google | Neon Auth provider | Button renders in production. Owner Google login on dev only | Live, unproven | Sign in with Google in UAT | **PARTIAL** |
@@ -94,7 +104,7 @@
 | C72 | Study material: Subject then Chapter | CMS | cms-dev hosted run 2026-10-24, not production | Unproven | UAT | **NOT VERIFIED** |
 | C73 | Each chapter: Summary notes, MCQs, Mind map | Same upload path | No client content; summary and mind-map types not uploaded individually | No content | Supply content | **CLIENT APPROVAL** |
 | C74 | Chapter expands to the three item types | Chapter page lists by type | Not walked with content | Unproven | Check after upload | **NOT VERIFIED** |
-| C75 | Module 3: AAI Model Question Sets, 30 topic sets | Published AAI sets | Catalog lists 26 today; page loads. Topic 28 AAI Manager vs Junior Executive discrepancy open | Live, 26 published | Publish Topics 29/30; resolve Topic 28 | **PARTIAL** |
+| C75 | Module 3: AAI Model Question Sets, 30 topic sets | Published AAI sets | Read-only Neon: 26 published, 2 unpublished. Topic 28 AAI Manager vs Junior Executive discrepancy open | Live, 26 published | Publish Topics 29/30; resolve Topic 28 | **PARTIAL** |
 | C76 | Upload the client's AAI files | 28 supplied, 26 published | Hash match 28/28 on 2026-10-14; not re-run | Live | Owner re-hash when R2 access exists | **NOT VERIFIED** |
 | C77 | Owner adds exam folders | Helper in D48 | cms-dev hosted run 2026-10-24, not production; not released | Not live | Authorize D48 | **PARTIAL** |
 | C78 | Module 4: exam, subject, Mock 1..N | Engine built | No content | No content | Supply content | **CLIENT APPROVAL** |
@@ -105,11 +115,11 @@
 | C83 | No intrusive pop-ups | Small non-blocking banner only | Anonymous Chrome walk 2026-10-31, 1366 and 375 px: no modal on 10 public pages | Live | None | **PASS** |
 | C84 | Short FP mark; client supplies final design | FP mark and favicon live | Favicon 200 today; final mark not supplied | Interim | Supply the final mark or accept FP | **CLIENT APPROVAL** |
 | C85 | Email forwarding support@ and info@ | Provider forwarding MX and SPF in DNS | MX and SPF present today; delivery not tested | Unproven | Send a test mail to both | **NOT VERIFIED** |
-| C86 | Razorpay account and keys working | Secret names present | Key mode unverified; LIVE off in source | Unproven | Run rzp_key_check.py; install TEST keys | **NOT VERIFIED** |
+| C86 | Razorpay account and keys working | Secret names present | Flag false bound. Checkout 503, so the stored key is not a usable TEST key | Not working for TEST | Run rzp_key_check.py; install TEST keys | **NOT VERIFIED** |
 | C87 | Stays fast as content grows | Static pages, edge cache | No production performance run | Unproven | Same decision as C22 | **NOT VERIFIED** |
 | C88 | GitHub handover; later changes by any developer | Private repo | Not transferred | Not transferred | Name the receiving account | **NOT VERIFIED** |
 | C89 | Remaining fee at final handover | Commercial term | Engineering does not track payments | n/a | Owner's own process | **N/A** |
-| C90 | Owner free access to all published content | 0020 (D46) | Recorded applied and accepted 2026-10-25; not re-run today | Recorded live | Check 26 PDFs open in UAT | **NOT VERIFIED** |
+| C90 | Owner free access to all published content | 0020 (D46) | Read-only Neon: owner reads 26/26 published, 0/2 unpublished. Browser check pending | Live | Run the owner browser check | **PARTIAL** |
 | C91 | SEO: sitemap, canonical, descriptions, favicon, Pages hosts noindex | D47 | Today: sitemap 200, favicon 200, one canonical on public pages, pages.dev x-robots noindex | Live | None | **PASS** |
 | C92 | Refund policy complete (Section 2) | Page live; wording incomplete | Today: Section 2 still ends at 'Please include:' | FAIL in production | Supply the missing list | **FAIL** |
 
@@ -117,10 +127,10 @@
 
 | ID | Requirement | Current implementation | Test evidence | Production status | Owner action | Status |
 |---|---|---|---|---|---|---|
-| G01 | Named production deployment and ledger | Pages and Neon | Content matches 1d9091b5. Cloudflare and Neon read-only checks need login | Live | wrangler login; read-only plan | **PARTIAL** |
+| G01 | Named production deployment and ledger | Pages and Neon | 1d9091b5 / 2d9c6c9 via Cloudflare; ledger 20 applied, 0 pending via neon_prod plan | Live | Re-check on each release day | **PASS** |
 | G02 | Requirements signed against client sources | This report | Client has not signed | Open | Review and sign | **CLIENT APPROVAL** |
 | G03 | Owner auth, session, renewal | Neon Auth, nonce | Dev only; logout and renewal not exercised; one unexplained 401 on 2026-10-24 | Unproven | Owner signs in during UAT | **NOT VERIFIED** |
-| G04 | Owner full access (D46) | 0020 | Recorded accepted 2026-10-25 | Recorded live | Check in UAT | **NOT VERIFIED** |
+| G04 | Owner full access (D46) | 0020 | Read-only Neon: owner 26/26. Browser check pending | Live | Run the owner browser check | **PARTIAL** |
 | G05 | Paid and unpaid PDF access | cms_can_read, studentPdf | cms-dev API and browser 2026-10-26 pass; anonymous 401 in production | Unproven with students | Approve a test student | **PARTIAL** |
 | G06 | Public modules correct | index.html, pages.js | Anonymous Chrome walk 2026-10-31, 1366 and 375 px: 4 modules, 3 Coming Soon, MQS linked | Live; owner control needs D48 | Authorize D48 | **PARTIAL** |
 | G07 | Model Question Sets content | AAI subject | Catalog 26 today; hashes not re-run; Topics 29/30 draft | Live | Publish 29/30; resolve Topic 28 | **PARTIAL** |
@@ -130,7 +140,7 @@
 | G11 | Mock owner CRUD and student attempt | CMS, SQL | cms-dev hosted run 2026-10-24, not production; student attempt SQL only | No content | Supply content; run one attempt | **PARTIAL** |
 | G12 | Price plans | CMS | cms-dev hosted run 2026-10-24, not production; 0 production plans; pricing undecided | No plans | Decide pricing | **CLIENT APPROVAL** |
 | G13 | TEST checkout to signed webhook to entitlement | Checkout, webhook | Not run; TEST keys rejected | Blocked | Install fresh TEST keys | **NOT VERIFIED** |
-| G14 | Key mode and LIVE off | RAZORPAY_ALLOW_LIVE | Source of D47 and D48 says false; effective binding and key mode unverified. A 503 alone proves nothing | Unverified | wrangler login; rzp_key_check.py | **NOT VERIFIED** |
+| G14 | Key mode and LIVE off | RAZORPAY_ALLOW_LIVE | Bound value false on deployment 1d9091b5. Checkout 503 with key names present means the stored key is not TEST, or is empty; mode not confirmed | LIVE refused; key mode unknown | Run rzp_key_check.py | **PARTIAL** |
 | G15 | Refund policy Section 2 | Page | Still incomplete today | FAIL in production | Supply the list | **FAIL** |
 | G16 | Refund operating process | Manual Razorpay refund and CMS revoke | Runbook not approved | Open | Approve the runbook | **CLIENT APPROVAL** |
 | G17 | Student directory | 0019 | cms-dev hosted run 2026-10-24, not production; owner-in-list undecided | Unproven | Decide C58; UAT | **PARTIAL** |
@@ -148,6 +158,13 @@
 | G29 | Version locks and cache timing | http.mjs, SQL | Dev: stale writes 409, change visible within 90 s; two-tab race not run | Unproven | None | **PARTIAL** |
 | G30 | Backups, restore, capacity | Tooling | No scheduled run, 0/13 credentials, no load test | Not ready | Credentials; capacity decision | **NOT VERIFIED** |
 | G31 | Clean process: PRs, CI, scans | GitHub | PR #15 CI pass; gitleaks 0; main has no enforced protection | Open finding | Protect main | **PARTIAL** |
-| G32 | Separately authorized guarded releases | Guard scripts | D47 reported; D48 and later pending | In progress | Authorize each release | **NOT VERIFIED** |
+| G32 | Separately authorized guarded releases | Guard scripts | D47 released and verified. D48 dry run: all guards pass 2026-10-31, nothing deployed | D47 done; D48 pending | Authorize D48 | **PARTIAL** |
 | G33 | Supervised owner walkthrough | CMS | Not done; demo script ready | Not done | Attend UAT | **NOT VERIFIED** |
 | G34 | Account inventory acknowledged | D30 | Not done | Not done | Acknowledge inventory | **NOT VERIFIED** |
+
+## Items added from the owner's 2026-10-31 brief
+
+| ID | Requirement | Current implementation | Test evidence | Production status | Owner action | Status |
+|---|---|---|---|---|---|---|
+| X01 | Public search and filtering of content | None on public pages. Admin student search exists (C55) | Code search: no search or filter control on library, courses, question sets, mocks or blog | Not implemented | Say whether public search is required; no client source available here asks for it | **CLIENT APPROVAL** |
+| X02 | Accessibility | Semantic pages, axe in tests | Anonymous Chrome walk 2026-10-31, axe 0 on 10 public pages at 1366 px. No signed-in pages, no screen reader run | Live | Include in UAT | **PARTIAL** |
