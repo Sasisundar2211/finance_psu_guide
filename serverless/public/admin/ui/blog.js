@@ -53,8 +53,10 @@ export async function render(ctx, view) {
           undo: async () => {
             const now = (await ctx.api.blogList()).find((x) => x.id === p.id);
             await ctx.api.setBlogStatus(p.id, now.version, p.status);
-            await drawList();
-            return `"${p.title}" is ${publishing ? 'unpublished' : 'published'} again.`;
+            await ctx.rerender();
+            // The server keeps a first publication on record, so this undo cannot bring back Delete.
+            const once = publishing && !p.firstPublishedAt ? ' It has been published once, so it can no longer be deleted.' : '';
+            return `"${p.title}" is ${publishing ? 'unpublished' : 'published'} again.${once}`;
           },
         };
       });

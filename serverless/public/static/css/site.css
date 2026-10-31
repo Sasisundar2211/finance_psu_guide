@@ -380,9 +380,11 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { text-wrap: balance; }
 .skeleton-card { height: 11rem; border-radius: var(--psu-radius); border: 1px solid var(--psu-border); background: var(--psu-surface); animation: psu-pulse 1.4s ease-in-out infinite; }
 @keyframes psu-pulse { 50% { opacity: .55; } }
 [aria-live]:has(> :not(.skeleton-grid, .skeleton-note)) > .skeleton-grid,
-[aria-live]:has(> :not(.skeleton-grid, .skeleton-note)) > .skeleton-note,
+[aria-live]:has(> :not(.skeleton-grid, .skeleton-note)) > .skeleton-note { display: none; }
 #message:not([hidden]) ~ [aria-live] > .skeleton-grid,
 #message:not([hidden]) ~ [aria-live] > .skeleton-note { display: none; }
+/* A browser without :has() could never remove them, so it simply does not show them. */
+@supports not selector(:has(a)) { .skeleton-grid, .skeleton-note { display: none; } }
 @media (prefers-reduced-motion: reduce) { .skeleton-card { animation: none; } }
 
 /* List search and sort */
@@ -436,7 +438,8 @@ body:has(.analytics-banner:not([hidden])) .back-to-top { display: none; }
 @media (pointer: coarse) {
     .btn, .btn-sm, .form-control, .form-select, .site-nav .nav-link, .navbar-toggler, .page-link, .dropdown-item { min-height: 44px; }
     .btn-sm, .btn { display: inline-flex; align-items: center; justify-content: center; }
-    .form-check-input { width: 1.5rem; height: 1.5rem; }
+    .form-check { padding-left: 2.1rem; }
+    .form-check .form-check-input { width: 1.5rem; height: 1.5rem; margin-left: -2.1rem; }
     .site-footer li a, .auth-card p.small a, .breadcrumb-item a, .reading-toc-list a, .section-link { display: inline-flex; align-items: center; min-height: 44px; }
     .site-nav .nav-link, .nav-pills .nav-link { display: flex; align-items: center; min-height: 44px; }
     #post > a, main .empty-state > a, main .empty-state + a, main div > a:only-child:not(.btn), .list-group-item > a:not(.btn), .card-title a { display: inline-flex; align-items: center; min-height: 44px; }

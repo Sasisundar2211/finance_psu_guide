@@ -139,11 +139,18 @@
     applyFilter(container);
   }
 
+  // The subject heading sits beside its lists, not around them: the nearest h3 before the element.
+  function headingBefore(element) {
+    for (let n = element?.previousElementSibling; n; n = n.previousElementSibling) if (n.tagName === "H3") return n;
+    return null;
+  }
+
   function applyFilter(container) {
     const { found, groups, search, sort, status, titleOf, order } = filters.get(container);
     let shown = 0;
     for (const item of found) {
-      const context = groups.map((g) => item.closest(g)?.querySelector("h2, h3, .fw-semibold")?.textContent || "").join(" ");
+      const context = [...groups.map((g) => item.closest(g)?.querySelector("h2, h3, .fw-semibold")?.textContent || ""),
+        headingBefore(groups.length ? item.closest(groups[0]) : null)?.textContent || ""].join(" ");
       const hit = matches(`${context} ${item.textContent}`, search.value);
       item.classList.toggle("list-filtered-out", !hit);
       if (hit) shown += 1;
@@ -151,7 +158,14 @@
     for (const selector of groups) {
       for (const group of container.querySelectorAll(selector)) {
         const inside = found.filter((item) => group.contains(item));
-        if (inside.length) group.classList.toggle("list-filtered-out", inside.every((item) => item.classList.contains("list-filtered-out")));
+        // A section with nothing searchable (its "coming soon" note) steps aside while a search is typed.
+        group.classList.toggle("list-filtered-out", inside.length ? inside.every((item) => item.classList.contains("list-filtered-out")) : Boolean(normal(search.value)));
+      }
+    }
+    if (groups.length) {
+      const lists = [...container.querySelectorAll(groups[0])];
+      for (const heading of container.querySelectorAll("h3")) {
+        heading.classList.toggle("list-filtered-out", !lists.some((l) => headingBefore(l) === heading && !l.classList.contains("list-filtered-out")) && Boolean(normal(search.value)));
       }
     }
     const byParent = new Map();

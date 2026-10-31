@@ -2,7 +2,7 @@
 // only; every owner operation is authorised again by the Worker and the database, so hiding
 // or showing tabs here is presentation, never authorisation.
 import { ApiError, createApi, createLocks } from './model.js';
-import { banner, button, clear, formMessage, node, notify, setBusy } from './ui/common.js';
+import { banner, button, clear, formMessage, node, notify, setBusy, toastRegion } from './ui/common.js';
 import { commandMenu } from './ui/command-menu.js';
 
 const TABS = ['courses', 'resources', 'papers', 'practice', 'mocks', 'blog', 'announcements', 'homepage', 'students', 'analytics'];
@@ -49,15 +49,24 @@ const ctx = {
     });
     return out.skipped ? false : out.value;
   },
-  /** Reverse a just-finished action. The server still checks version and owner; a refusal is reported, never hidden. */
+  /**
+   * Reverse a just-finished action. The server still authorises it; a refusal is reported, never hidden. An undo reads
+   * the row's current version first, so a status change made elsewhere meanwhile is overwritten, by the owner's own click.
+   */
   async runUndo(key, undo) {
-    await ctx.locks.run(key, async () => {
+    const out = await ctx.locks.run(key, async () => {
       try {
         notify(await undo() || 'Undone.');
       } catch (err) {
         notify(err instanceof ApiError ? err.message : 'Could not undo. Reload and check.', { kind: 'danger', timeout: 20000 });
       }
     });
+    if (out.skipped) notify('Another change to this item is still running. Nothing was undone.', { kind: 'danger', timeout: 20000 });
+  },
+  /** Redraw whichever tab is open now, from fresh data (an undo may outlive the screen that offered it). */
+  async rerender() {
+    await ctx.refresh();
+    await show(location.hash.slice(1));
   },
 };
 
@@ -119,6 +128,7 @@ async function boot() {
   }
   banner('', 'info');
   tabs.hidden = false;
+  toastRegion();
   commandMenu(tabs, [
     ...[...tabs.querySelectorAll('[data-tab]')].map((b) => ({ label: `Go to ${b.textContent}`, run: () => show(b.dataset.tab) })),
     ...[['New course', 'courses'], ['New blog post', 'blog'], ['New announcement', 'announcements']].map(([label, tab]) => ({

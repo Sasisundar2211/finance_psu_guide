@@ -96,7 +96,7 @@ function detailsPanel(ctx, c, redraw) {
           undo: async () => {
             const now = (await ctx.refresh()).courses.find((x) => x.id === c.id);
             await ctx.api.setCourseStatus(c.id, now.version, c.status);
-            await redraw();
+            await ctx.rerender();
             return `"${c.title}" is back to ${c.status === 'draft' ? 'unpublished' : c.status}.`;
           },
         };

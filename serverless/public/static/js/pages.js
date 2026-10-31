@@ -607,8 +607,23 @@
     if (target) target.scrollIntoView();
   };
 
+  // A redraw builds off screen and swaps at the end, so the list never empties during its server reads, and it clears
+  // what the earlier draw said. A first draw has only the skeleton to replace.
+  let firstTitle;
+  function drawTarget(root, again) {
+    const title = $("#page-title");
+    if (!again) {
+      firstTitle = title?.textContent;
+      return root;
+    }
+    $("#message").hidden = true;
+    if (title) title.textContent = firstTitle;
+    return document.createDocumentFragment();
+  }
+  const swapIn = (root, target, again) => { if (again) root.replaceChildren(target); };
+
   async function drawLibrary(root, catalog, again) {
-    if (again) root.replaceChildren();
+    const target = drawTarget(root, again);
     let assets = catalog;
     const filter = await courseFilter();
     let outline = null;
@@ -625,9 +640,10 @@
       const all = el("a", "ms-2", "Show all materials");
       all.href = "/library/";
       bar.append(el("strong", "", `Course: ${filter.title}`), all);
-      root.append(bar);
+      target.append(bar);
     }
-    renderLibrary(root, assets, await readableIds(), outline);
+    renderLibrary(target, assets, await readableIds(), outline);
+    swapIn(root, target, again);
     window.PSUUX?.listFilter(root, { items: ".list-group-item:not(.fw-semibold)", groups: ["ul.list-group", "section.panel"],
       label: "Search study materials", titleOf: (n) => n.querySelector("span")?.textContent || n.textContent });
   }
@@ -728,15 +744,16 @@
 
   pages["model-question-sets"] = () => catalogPage(async (assets, again) => {
     const root = $("#model-sets");
-    if (again) root.replaceChildren();
+    const target = drawTarget(root, again);
     const sets = assets.filter((a) => isSet(a) && a.subjectTitle === MQS_SUBJECT);
-    renderModelSets(root, sets, await readableIds(), await subjectChapterTitles(sets[0] && sets[0].subjectId));
+    renderModelSets(target, sets, await readableIds(), await subjectChapterTitles(sets[0] && sets[0].subjectId));
+    swapIn(root, target, again);
     filterSets(root);
   });
 
   pages["model-question-set-exams"] = () => catalogPage(async (assets, again) => {
     const root = $("#exam-folders");
-    if (again) root.replaceChildren();
+    const target = drawTarget(root, again);
     const subject = params.get("subject");
     if (subject && UUID_RE.test(subject)) {
       const sets = assets.filter((a) => isSet(a) && a.subjectId === subject && MQS_EXAM_RE.test(a.subjectTitle || ""));
@@ -745,8 +762,9 @@
         $("#page-title").textContent = `Model Question Sets for ${exam}`;
         const back = el("a", "d-inline-block mb-3", "All examinations");
         back.href = "/model-question-sets/";
-        root.append(back);
-        renderModelSets(root, sets, await readableIds(), await subjectChapterTitles(subject));
+        target.append(back);
+        renderModelSets(target, sets, await readableIds(), await subjectChapterTitles(subject));
+        swapIn(root, target, again);
         filterSets(root);
         return;
       }
@@ -764,7 +782,9 @@
       folders.get(a.subjectId).count += 1;
     }
     if (!folders.size) {
-      root.append(el("p", "empty-state", "Model question sets are coming soon."));
+      target.append(el("p", "empty-state", "Model question sets are coming soon."));
+      swapIn(root, target, again);
+      filterSets(root);
       return;
     }
     const grid = el("ul", "card-grid list-unstyled");
@@ -783,7 +803,9 @@
       li.append(card);
       grid.append(li);
     }
-    root.append(grid);
+    target.append(grid);
+    swapIn(root, target, again);
+    filterSets(root);
   });
 
   passwordToggles();

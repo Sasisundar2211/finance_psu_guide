@@ -117,12 +117,8 @@ export function banner(message, kind = 'info') {
   box.hidden = !message;
 }
 
-/**
- * Shared notification (D50-7): a polite status, or an alert for errors, with an optional single-use action such as
- * Undo. It stays until dismissed if it carries an action the pointer or keyboard is using; otherwise it leaves after
- * `timeout` ms. A new toast never takes keyboard focus.
- */
-export function notify(message, { kind = 'success', action = null, timeout = 10000 } = {}) {
+/** The live region must exist before its first message, or screen readers can miss that message: created at boot. */
+export function toastRegion() {
   let region = document.getElementById('toasts');
   if (!region) {
     region = node('div', 'toast-region');
@@ -130,10 +126,26 @@ export function notify(message, { kind = 'success', action = null, timeout = 100
     region.setAttribute('aria-live', 'polite');
     document.body.append(region);
   }
+  return region;
+}
+
+/**
+ * Shared notification (D50-7): a polite status, or an alert for errors, with an optional single-use action such as
+ * Undo. It stays until dismissed if it carries an action the pointer or keyboard is using; otherwise it leaves after
+ * `timeout` ms. A new toast never takes keyboard focus.
+ */
+export function notify(message, { kind = 'success', action = null, timeout = 10000 } = {}) {
+  const region = toastRegion();
+  const before = document.activeElement;
   const toast = node('div', `psu-toast psu-toast-${kind}`);
   toast.setAttribute('role', kind === 'danger' ? 'alert' : 'status');
   toast.append(node('span', 'psu-toast-text', message));
-  const dismiss = () => toast.remove();
+  // Removing a focused button would drop the keyboard user to the top of the page.
+  const dismiss = () => {
+    const hadFocus = toast.contains(document.activeElement);
+    toast.remove();
+    if (hadFocus) (before && before !== document.body && before.isConnected ? before : document.getElementById('main'))?.focus({ preventScroll: true });
+  };
   if (action) {
     const act = button(action.label, async () => {
       act.disabled = true;
@@ -146,7 +158,10 @@ export function notify(message, { kind = 'success', action = null, timeout = 100
   toast.append(close);
   let timer = setTimeout(dismiss, timeout);
   const hold = () => clearTimeout(timer);
-  const resume = () => { clearTimeout(timer); timer = setTimeout(dismiss, timeout); };
+  const resume = () => {
+    clearTimeout(timer);
+    if (!toast.matches(':focus-within, :hover')) timer = setTimeout(dismiss, timeout);
+  };
   toast.addEventListener('mouseenter', hold);
   toast.addEventListener('mouseleave', resume);
   toast.addEventListener('focusin', hold);
@@ -184,6 +199,8 @@ export function draftable(form, key) {
   let bar = null;
   let timer = null;
   const save = () => {
+    // A keystroke just before Log out must not write the draft back after sign-out cleared it.
+    try { if (!localStorage.getItem('psu.session')) return; } catch { return; }
     const values_ = JSON.stringify(now());
     try {
       if (values_ === blank) sessionStorage.removeItem(storageKey);

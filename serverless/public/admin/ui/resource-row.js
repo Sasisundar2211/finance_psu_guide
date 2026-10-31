@@ -85,7 +85,7 @@ export function resourceRow(ctx, a, opts) {
         undo: async () => {
           const now = (await ctx.refresh()).assets.find((x) => x.id === a.id);
           await ctx.api.archiveResource(a.id, now.version, false);
-          await opts.done();
+          await ctx.rerender();
           return 'Restored as unpublished.';
         },
       };
