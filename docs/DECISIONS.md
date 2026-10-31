@@ -1026,3 +1026,16 @@ Amends D48-2 ("the banner takes an image only") and D48-3 for the hero only. The
 | D51-3 | **Picture.** Only the banner's text-free right side is delivered, as a described image; an owner upload replaces that picture and should carry no words. This is the one exception to "artwork is never cropped". | `optimize_client_images.py`, `site.css` |
 | D51-4 | **Not copied from the other artwork.** `Finance PSU Guide Hero Banner.png` is an unused alternative. Its phone number, statistics ("5000+ MCQs", "500+ Memory Maps", "100+ Mock Tests") and website line are not on the approved banner and are not added. | — |
 | D51-5 | **Release.** Requires its own release after D48: 0022 first (old code ignores `heroText`), then the application, each with separate authorization. Before it, confirm the hero slot has no owner image: an image with words in it would repeat the banner text. Rollback: Pages instant rollback; `db/rollback/0022_homepage_hero_text.down.sql`. | deployment plan |
+
+## D52 — Premium visual system drawn from the approved banner [Owner directive, 2026-10-31; mechanisms = Resolved implementation choices]
+
+Visual only. No access, price, entitlement, payment, API or copy rule changes. The client's approval of the look is still required before release.
+
+| # | Rule | Where |
+|---|---|---|
+| D52-1 | **Source.** Palette, type and signature all come from the approved Homepage Banner (D42-1): navy and gold tokens stay; the banner's waves and gold curve appear in the page header, sign-in pages and footer. No new brand, palette or claim. | `static/css/site.css` |
+| D52-2 | **Type.** Poppins 600 and 700, latin subset, self-hosted under SIL OFL 1.1 (`@fontsource/poppins` 5.2.7), for headings, buttons and the brand. Body text stays on the system stack. No font CDN and no CSP change. | `static/fonts/` |
+| D52-3 | **Logo.** The site header uses the banner's book-and-bars mark. The favicon stays as D47-4 decided. | `partials/header.html` |
+| D52-4 | **Motion.** Hover lift, a once-only hero arrival and a loading pulse, transform and opacity only, all off under `prefers-reduced-motion`. | `static/css/site.css` |
+| D52-5 | **Release.** Ships with D51 after migration 0022, under its own authorization. | `tasks/handover-2026-10-31/` |
+
