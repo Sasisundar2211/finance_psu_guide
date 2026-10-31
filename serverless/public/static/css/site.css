@@ -360,7 +360,7 @@ a { text-underline-offset: .18em; }
 .chart-line.series-c { stroke: #2e8b57; }
 .chart-key.series-a { color: var(--psu-blue); }
 .chart-key.series-b { color: var(--psu-gold-ink); }
-.chart-key.series-c { color: #2e8b57; }
+.chart-key.series-c { color: #1e7145; }   /* legend text, AA on white */
 .analytics-section .table td { overflow-wrap: anywhere; }
 
 /* ---- D50 UX ---- */
@@ -371,9 +371,6 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { text-wrap: balance; }
 .card-grid > li, .row > div > .product-card { height: 100%; }
 .card > .card-body { flex: 1 1 auto; }
 .card > .card-footer { margin-top: auto; }
-/* Native cross-document transitions; navigation is never held up and reduced motion turns them off. */
-@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .16s; }
 
 /* Loading skeletons: static in the page, gone by CSS the moment real content or an error message appears. */
 .skeleton-grid { display: grid; gap: 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(17.5rem, 100%), 1fr)); }

@@ -170,9 +170,9 @@ describe("shell, CSP and sign-out", () => {
       expect(html).toMatch(/id="theme-toggle" hidden>/);
     }
   });
-  it("adds no inline style or handler and leaves motion to reduced-motion rules", () => {
+  it("adds no inline style or handler, and skeleton motion respects reduced motion", () => {
     expect(src).not.toMatch(/innerHTML|insertAdjacentHTML|document\.write|eval\(|new Function|setAttribute\("style"/);
-    expect(css).toMatch(/prefers-reduced-motion: no-preference\) \{ @view-transition/);
+    expect(css).not.toMatch(/@view-transition/);   // withheld: raises page errors when a protected page redirects (D50-9)
     expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.skeleton-card \{ animation: none/);
   });
   it("ux.js touches no session, entitlement or PDF path, and registers no service worker or Cache Storage", () => {

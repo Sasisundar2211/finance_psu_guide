@@ -10,7 +10,7 @@ Base: deployed D48 `a13a1d0`. "Mock" means real Chrome against the local UI mock
 | 4 | Undo notifications | BUILT, mock pass | Blog, announcement and course undo run in the browser; resource "Restore as unpublished" is built on the same path and not run |
 | 5 | Safe SWR | BUILT, unit and mock pass | D50-3 allow-list; a planted protected path is neither replayed nor overwritten |
 | 6 | Public pre-rendering | BLOCKED, client decision | D50-9 |
-| 7 | View transitions | BUILT, static check | CSS only, off under reduced motion; visual effect not asserted by the run |
+| 7 | View transitions | WITHHELD | Chrome raised page errors when a page redirected during load (signed-out visitor on a protected page, seen on cms-dev), and handling the promises did not stop them. Existing reduced-motion rules are unchanged (D50-9) |
 | 8 | Mobile touch targets | BUILT, mock pass | ≥ 44 px on 17 pages at 375 and 768 px with touch; links inside a sentence are excluded (WCAG 2.5.8 inline exception) |
 | 9 | OTP autofill | N/A in production | Phone login off (D35); `autocomplete="one-time-code"` already on both forms |
 | 10 | Tabular numbers, balanced headings | BUILT | CSS; no assertion beyond axe and screenshots |
