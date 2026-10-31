@@ -1,0 +1,58 @@
+# D50 hosted 2026-10-31T17:46:02.726Z https://cms-dev.finance-psu-guide.pages.dev tag d50-mvwozt8h
+PASS hosted CSP has no unsafe source; frame, nosniff and noindex headers set
+INFO dev catalog lists 37 documents
+PASS anonymous PDF refused (401)
+PASS forged bearer PDF refused (401)
+PASS anonymous /api/admin/catalog refused (401)
+PASS anonymous /api/admin/blog refused (401)
+PASS anonymous /api/admin/homepage refused (401)
+PASS anonymous checkout takes no order (401)
+PASS 375px 12 public pages: 200, overflow 0, axe 0, no skeleton left 
+PASS 375px light theme, toggle hidden
+PASS 768px 12 public pages: 200, overflow 0, axe 0, no skeleton left 
+PASS 768px light theme, toggle hidden
+PASS 1366px 12 public pages: 200, overflow 0, axe 0, no skeleton left 
+PASS 1366px light theme, toggle hidden
+PASS student signs in through the real login page
+PASS student dashboard opens; Admin link hidden
+PASS student /api/admin/catalog refused by the server (403)
+PASS student /api/admin/blog refused by the server (403)
+PASS student /api/admin/homepage refused by the server (403)
+PASS student /api/admin/announcements refused by the server (403)
+PASS student sees "Owner access required", no tabs
+PASS student with no entitlement cannot read a course PDF (404)
+PASS saved lists are public only: no email, token or nonce
+PASS localStorage holds no draft, list or PDF (psu.session)
+PASS signed-in library axe 0
+PASS same student signs in on a second device
+PASS first device loses access on its next request (/accounts/login/?error=session_conflict)
+PASS after logout the dashboard returns to login
+PASS owner signs in through the real login page
+PASS all 10 Content Manager tabs (10)
+PASS tab courses loads, axe 0
+PASS tab resources loads, axe 0
+PASS tab papers loads, axe 0
+PASS tab practice loads, axe 0
+PASS tab mocks loads, axe 0
+PASS tab blog loads, axe 0
+PASS tab announcements loads, axe 0
+PASS tab homepage loads, axe 0
+PASS tab students loads, axe 0
+PASS tab analytics loads, axe 0
+PASS command menu opens
+PASS command menu starts a new post
+PASS draft saved to this tab only
+PASS draft restored after reload
+PASS save reaches the server and clears the draft
+INFO background edit for the conflict test answered 200
+PASS stale publish is refused by the version lock and the badge rolls back (background edit 200)
+PASS publish confirmed by the server, status notification shown
+PASS Undo reverses it through the server
+PASS course archive then Undo returns it to unpublished
+PASS Homepage tab lists its slots
+PASS announcement draft saved
+PASS sign-out clears owner drafts
+PASS after logout the Content Manager returns to login
+PASS no CSP violation on the hosted stack 
+PASS no script errors 
+summary: 0 FAIL

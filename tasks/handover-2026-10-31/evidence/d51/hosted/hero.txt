@@ -1,0 +1,23 @@
+# D51 hero, hosted 2026-10-31T17:43:57.550Z https://cms-dev.finance-psu-guide.pages.dev
+PASS 375px hero: overflow 0, one h1, axe 0
+INFO 375px LCP {"ms":292,"el":"IMG"} (one load, this machine's network)
+PASS 768px hero: overflow 0, one h1, axe 0
+INFO 768px LCP {"ms":324,"el":"IMG"} (one load, this machine's network)
+PASS 1366px hero: overflow 0, one h1, axe 0
+INFO 1366px LCP {"ms":348,"el":"IMG"} (one load, this machine's network)
+PASS anonymous hero text write refused (401)
+PASS student hero text write refused by the server (403)
+PASS nothing from the student reached the homepage
+PASS owner signs in
+PASS Homepage tab axe 0
+INFO save message: 
+PASS owner save reaches the server
+PASS edit appears on the public homepage within the edge cache time
+PASS owner text with markup stays text, never markup
+PASS edited hero at 375 px, overflow 0
+PASS clearing the boxes restores the shipped wording on the server
+PASS shipped wording back on the public homepage
+INFO homepage JSON before: {}
+PASS no script errors 
+PASS no CSP violation 
+summary: 0 FAIL
