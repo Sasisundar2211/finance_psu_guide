@@ -1,5 +1,7 @@
 # D48 GO/NO-GO, 2026-10-31
 
+**Superseded: D48 was deployed on 2026-10-31 as `08d33704`. Results are in report 4.**
+
 ## Decision: NO-GO until the owner authorizes. All guards pass, last run 2026-10-31 14:33 IST.
 
 | Blocker | Cleared by |

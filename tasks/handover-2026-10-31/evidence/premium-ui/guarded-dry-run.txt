@@ -1,0 +1,22 @@
+[15:35:17] 0 remote CI on 293ba6fd7cdd558abbe98a9de6e889af84c73a56
+   OK: serverless-ci success, run 41191018121
+[15:35:19] 1 clean worktree at 293ba6fd7cdd558abbe98a9de6e889af84c73a56
+[15:35:19] 1b scope vs production D48 a13a1d0
+   OK: no payment/auth/session/config change; only reviewed paths; one new migration, digest 98272025fdb4
+[15:35:19] 1c production ledger through the release's own neon_prod.py (READ ONLY)
+   PENDING: applied 20, pending 0022 only; a --deploy run refuses until it is applied
+[15:35:23] 1d release order: production must be D48
+   OK: production is D48 a13a1d0
+[15:35:34] 2 wrangler.toml unchanged from D48, RAZORPAY_ALLOW_LIVE false
+   OK: production RAZORPAY_ALLOW_LIVE = "false" (LIVE keys refused, checkout 503)
+[15:35:34] 3 production secrets (names only), plans, hero slot
+   OK: 4 core secrets; Razorpay KEY_ID + KEY_SECRET + WEBHOOK_SECRET present together; no SMS; no overrides
+   OK: 0 production price plans — the loaded Razorpay secrets cannot take a payment
+   OK: hero slot has no owner image or text
+[15:35:39] 4 install, test, build with the production Data API URL, collection OFF
+      Tests  1032 passed (1032)
+   OK: built for production with collection off
+[15:35:52] 5 current production deployment (rollback target)
+│ 08d33704-1be4-4362-b702-22d12e295463 │ Production  │ main   │ a13a1d0 │ https://08d33704
+deploy command: npx wrangler pages deploy public --project-name finance-psu-guide --branch main --commit-hash 293ba6fd7cdd558abbe98a9de6e889af84c73a56 --commit-message release-D52-premium-ui-20261031 --commit-dirty=true
+dry run: nothing deployed

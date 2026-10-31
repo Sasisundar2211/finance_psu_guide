@@ -4,23 +4,24 @@
 
 ## 1. Contractual requirements
 
-See [the master matrix](1-requirement-acceptance-report.md). All rows: 13 PASS, 40 PARTIAL, 43 NOT VERIFIED, 26 CLIENT APPROVAL, 2 FAIL, 4 N/A. The invoice, transcript and gate specification are on the Windows drive and were not re-read.
+See [the master matrix](1-requirement-acceptance-report.md). All rows: 15 PASS, 38 PARTIAL, 43 NOT VERIFIED, 26 CLIENT APPROVAL, 2 FAIL, 4 N/A. The invoice, transcript and gate specification are on the Windows drive and were not re-read.
 
 ## 2. Production deployment identifiers
 
 | Item | Value |
 |---|---|
-| Production | `1d9091b5-06e4-424e-8211-3429c45dab27`, commit `2d9c6c9` (D47), created 2026-10-26 18:00 UTC |
+| Production | `08d33704-1be4-4362-b702-22d12e295463`, commit `a13a1d0` (D48), created 2026-10-31 09:44 UTC |
 | Aliases | `financepsuguide.com`, `www.financepsuguide.com` |
-| Rollback target | `137d252e` (`37146d6`) |
+| Rollback target | `1d9091b5` (`2d9c6c9`, D47) |
 | Database | Neon `tiny-mode-61261264`, 20 migrations applied, 0 pending |
 | `RAZORPAY_ALLOW_LIVE` | Bound `"false"` |
-| D48 | `a13a1d0`, guards pass, **not deployed** |
+| D48 | **Deployed.** 40 of 40 automated, 14 of 14 owner browser checks, layout walk 0 FAIL. Owner save on production and student isolation not tested |
+| Next candidate | `293ba6f` (D51 + D52), guards pass, **not deployed, 0022 not applied** |
 | Hero | PR #15, **not merged, 0022 not applied** |
 
 ## 3. Owner and student UAT
 
-**Owner, D47 access only: passed on production 2026-10-31**, 0 FAIL, 0 UNKNOWN (`evidence/owner-browser-check.txt`). Full owner UAT is not done. **Student UAT not run:** it needs an approved production test student and inbox. Results to date are development-only (cms-dev, UI mock) and don't count.
+**Owner access: passed on D47 and D48 on 2026-10-31**, 0 FAIL, 0 UNKNOWN (`evidence/d48-post/owner-browser-check.txt`). Full owner UAT is not done. **Student UAT not run:** it needs an approved production test student and inbox. Results to date are development-only (cms-dev, UI mock) and don't count.
 
 ## 4. Security
 
@@ -48,7 +49,7 @@ See [the master matrix](1-requirement-acceptance-report.md). All rows: 13 PASS, 
 
 ## 8. Outstanding decisions
 
-See [outstanding inputs](3-outstanding-client-inputs.md), plus: release platform for D48, public search (not found in any source available here), and D51 approval.
+See [outstanding inputs](3-outstanding-client-inputs.md), plus: public search (not found in any source available here), and D51 approval.
 
 ## 9. Client acceptance record
 

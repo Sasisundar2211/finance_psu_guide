@@ -2,6 +2,20 @@
 
 Checks were read-only: anonymous requests, Cloudflare reads with the owner's login, and server-enforced READ ONLY Neon sessions through the project's own tools. Non-GET requests were one unauthenticated cross-origin POST to `/api/admin/blog` (403) and the verifier's two anonymous checkout POSTs (503). Nothing was written or deployed.
 
+## D48 production results, 2026-10-31
+
+Deployment `08d33704-1be4-4362-b702-22d12e295463` from `a13a1d0`, on both domains. `RAZORPAY_ALLOW_LIVE` bound `"false"`.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Identity, `/api/home`, SEO, headers, all 26 documents anonymous 401, rollback `1d9091b5`, ledger 20/0, 0 plans | **40 of 40 PASS** | `evidence/d48-post/05-post-deploy.txt` |
+| Layout at 375, 768 and 1366 px; Show password | **0 FAIL** | `evidence/d48-post/public-walk.txt` |
+| Owner: Homepage tab with 5 slots, 26 of 26 PDFs rendered, no-store, no Download or Print, logout | **0 FAIL, 0 UNKNOWN** | `evidence/d48-post/owner-browser-check.txt` |
+| Owner saving a homepage change on production | **NOT VERIFIED:** a real write, left to the owner | |
+| Student isolation on production | **NOT VERIFIED:** needs a test student | |
+
+**D48 status: technical checks pass; acceptance open on the two items above.**
+
 ## D47 acceptance: key mode outstanding
 
 | Item | Result | Evidence |
@@ -23,8 +37,6 @@ Production database, read-only: 9 users (8 non-owner), 5 profiles, 0 orders, 0 e
 |---|---|---|
 | P0, client | Refund policy Section 2 ends at "Please include:" | Client wording |
 | P1 | Cloudflare Web Analytics beacon is injected and blocked by CSP, so every page logs a console error | Owner turns it off in the dashboard |
-| P1 | Show-password control absent | Ships with D48 |
-| Info | `/api/home` and `/api/admin/homepage` return 404 | Expected on D47; D48 adds them |
 | Info | The site's WhatsApp number differs from the one on the unused alternative artwork | Client confirms the right number |
 
 ## Phase 5 status

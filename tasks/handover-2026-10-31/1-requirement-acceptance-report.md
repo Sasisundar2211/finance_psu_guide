@@ -16,8 +16,8 @@
 
 | Status | C01–C92 | G01–G34 | Added |
 |---|---|---|---|
-| PASS | 10 | 3 | 0 |
-| PARTIAL | 22 | 17 | 1 |
+| PASS | 11 | 4 | 0 |
+| PARTIAL | 21 | 16 | 1 |
 | NOT VERIFIED | 36 | 7 | 0 |
 | CLIENT APPROVAL | 19 | 6 | 1 |
 | FAIL | 1 | 1 | 0 |
@@ -62,7 +62,7 @@ Invoice deliverables C01–C35 alone: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLI
 | C30 | Load testing | loadtest tooling | Not run | Unproven | Same decision as C22 | **NOT VERIFIED** |
 | C31 | Source code handover | Private GitHub repo | Repo current; PR #15 draft; ownership not transferred | Not transferred | Name the receiving account | **NOT VERIFIED** |
 | C32 | Administrator access handover | Owner is the only cms.owners member (2026-10-25) | Inventory not acknowledged | Not acknowledged | Acknowledge the inventory | **NOT VERIFIED** |
-| C33 | Deployment setup handed over | DEPLOYMENT.md runbooks; D47/D48 scripts assume Windows paths | Client-owned accounts not acknowledged | Not acknowledged | Acknowledge accounts | **NOT VERIFIED** |
+| C33 | Deployment setup handed over | DEPLOYMENT.md runbooks; D47 and D48 scripts assume Windows paths; a macOS copy released D48 | Client-owned accounts not acknowledged | Not acknowledged | Acknowledge accounts | **NOT VERIFIED** |
 | C34 | Provider charges billed by providers | Commercial term | Not software behaviour | n/a | None | **N/A** |
 | C35 | Scope changes approved first | Decision log | D51 still needs client confirmation | n/a | Confirm D51 | **N/A** |
 | C36 | Logo links to Home | Header brand link | Anonymous Chrome walk 2026-10-31, 1366 and 375 px: present on every page | Live | None | **PASS** |
@@ -78,9 +78,9 @@ Invoice deliverables C01–C35 alone: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLI
 | C46 | Students reach only what they bought | SQL predicates | Read-only Neon: 8 non-owner users, 0 readable pairs, 0 entitlements. cms-dev 2026-10-26: paid 200, unpaid/expired/revoked 404. No entitled production session | Live, unproven with a paying student | Approve a test student | **NOT VERIFIED** |
 | C47 | Purchased course opens as digital book | Subject, Chapter, items | cms-dev hosted run 2026-10-24, not production | Unproven | UAT | **NOT VERIFIED** |
 | C48 | Mock listing, details, purchase | Built | No published mocks or plans | No content | Supply content and prices | **NOT VERIFIED** |
-| C49 | Hero: animated coded vs replaceable image, client to choose | D48 image control, plus PR #15 HTML hero | D48 passed on cms-dev. PR #15 local tests and screenshots. Neither is live | Not live | Compare screenshots; authorize releases | **CLIENT APPROVAL** |
-| C50 | Owner changes homepage imagery without code | D48 Homepage tab; 0021 applied | Neon: 5 slots, 0 overridden. cms-dev 2026-10-24; UI mock on a13a1d0 | Table live, UI not live | Authorize D48 | **PARTIAL** |
-| C51 | Show password control | In D48, not in D47 | Anonymous Chrome walk 2026-10-31, 1366 and 375 px: absent. UI mock on a13a1d0: present at 3 widths | Not live | Authorize D48 | **PARTIAL** |
+| C49 | Hero: animated coded vs replaceable image, client to choose | D48 image control, plus PR #15 HTML hero | D48 image control live. PR #15 local tests and screenshots, not live | Not live | Compare screenshots; authorize releases | **CLIENT APPROVAL** |
+| C50 | Owner changes homepage imagery without code | D48 Homepage tab; 0021 applied | Neon: 5 slots, 0 overridden. cms-dev 2026-10-24. Owner in Chrome on D48 2026-10-31: tab shows 5 slots; no save tested on production | Live | Owner saves and restores one change | **PARTIAL** |
+| C51 | Show password control | In D48, not in D47 | Production D48 2026-10-31: Show toggles to Hide at 375, 768 and 1366 px | Live | None | **PASS** |
 | C52 | Email sign-up needs verified link | Implemented | Real inbox not run | Unproven | Provide a test inbox | **NOT VERIFIED** |
 | C53 | Continue with Google | Neon Auth provider | Button renders in production. Owner Google login on dev only | Live, unproven | Sign in with Google in UAT | **PARTIAL** |
 | C54 | Owner sees registered students | Students tab | cms-dev hosted run 2026-10-24, not production. Anonymous 401 in production today | Owner check pending | UAT | **PARTIAL** |
@@ -106,7 +106,7 @@ Invoice deliverables C01–C35 alone: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLI
 | C74 | Chapter expands to the three item types | Chapter page lists by type | Not walked with content | Unproven | Check after upload | **NOT VERIFIED** |
 | C75 | Module 3: AAI Model Question Sets, 30 topic sets | Published AAI sets | Read-only Neon: 26 published, 2 unpublished. Topic 28 AAI Manager vs Junior Executive discrepancy open | Live, 26 published | Publish Topics 29/30; resolve Topic 28 | **PARTIAL** |
 | C76 | Upload the client's AAI files | 28 supplied, 26 published | Hash match 28/28 on 2026-10-14; not re-run | Live | Owner re-hash when R2 access exists | **NOT VERIFIED** |
-| C77 | Owner adds exam folders | Helper in D48 | cms-dev hosted run 2026-10-24, not production; not released | Not live | Authorize D48 | **PARTIAL** |
+| C77 | Owner adds exam folders | Helper in D48 | cms-dev hosted run 2026-10-24; shipped in D48, not exercised on production | Live, untested | Owner creates one folder in UAT | **PARTIAL** |
 | C78 | Module 4: exam, subject, Mock 1..N | Engine built | No content | No content | Supply content | **CLIENT APPROVAL** |
 | C79 | New mock exams over time | Mock CRUD | cms-dev hosted run 2026-10-24, not production | Unproven | UAT | **NOT VERIFIED** |
 | C80 | Owner-updatable notification bar | Announcements | cms-dev hosted run 2026-10-24, not production. None published in production | Live, empty | Publish one in UAT | **PARTIAL** |
@@ -132,11 +132,11 @@ Invoice deliverables C01–C35 alone: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLI
 | G03 | Owner auth, session, renewal | Neon Auth, nonce | Dev only; logout and renewal not exercised; one unexplained 401 on 2026-10-24 | Unproven | Owner signs in during UAT | **NOT VERIFIED** |
 | G04 | Owner full access (D46) | 0020 | Read-only Neon: owner 26/26. Owner in Chrome on production 2026-10-31: 26/26 rendered, no-store, logged-out reader shows nothing | Live | None | **PASS** |
 | G05 | Paid and unpaid PDF access | cms_can_read, studentPdf | cms-dev API and browser 2026-10-26 pass; anonymous 401 in production | Unproven with students | Approve a test student | **PARTIAL** |
-| G06 | Public modules correct | index.html, pages.js | Anonymous Chrome walk 2026-10-31, 1366 and 375 px: 4 modules, 3 Coming Soon, MQS linked | Live; owner control needs D48 | Authorize D48 | **PARTIAL** |
+| G06 | Public modules correct | index.html, pages.js | Anonymous Chrome walk 2026-10-31, 1366 and 375 px: 4 modules, 3 Coming Soon, MQS linked | Live | Owner saves and restores one change | **PARTIAL** |
 | G07 | Model Question Sets content | AAI subject | Catalog 26 today; hashes not re-run; Topics 29/30 draft | Live | Publish 29/30; resolve Topic 28 | **PARTIAL** |
 | G08 | Previous Papers CRUD and access | CMS | cms-dev hosted run 2026-10-24, not production; no production papers; access tier undecided | No content | Decide access; upload | **CLIENT APPROVAL** |
 | G09 | Study material CRUD | CMS | cms-dev hosted run 2026-10-24, not production | Unproven | UAT | **PARTIAL** |
-| G10 | Exam folders | D48 helper | cms-dev hosted run 2026-10-24, not production; not released | Not live | Authorize D48 | **PARTIAL** |
+| G10 | Exam folders | D48 helper | cms-dev hosted run 2026-10-24; shipped in D48, not exercised on production | Live, untested | Owner creates one folder in UAT | **PARTIAL** |
 | G11 | Mock owner CRUD and student attempt | CMS, SQL | cms-dev hosted run 2026-10-24, not production; student attempt SQL only | No content | Supply content; run one attempt | **PARTIAL** |
 | G12 | Price plans | CMS | cms-dev hosted run 2026-10-24, not production; 0 production plans; pricing undecided | No plans | Decide pricing | **CLIENT APPROVAL** |
 | G13 | TEST checkout to signed webhook to entitlement | Checkout, webhook | Not run; TEST keys rejected | Blocked | Install fresh TEST keys | **NOT VERIFIED** |
@@ -148,7 +148,7 @@ Invoice deliverables C01–C35 alone: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLI
 | G19 | Entitlement grant, adjust, revoke with audit | SQL | cms-dev hosted run 2026-10-24, not production | Unproven | UAT with a test student | **PARTIAL** |
 | G20 | Email and Google account journeys | Neon Auth | Pages render; journeys not run in production | Unproven | Provide a test inbox | **NOT VERIFIED** |
 | G21 | Phone OTP | Hidden, fail-closed | Provider and consent absent | Hidden | Decide; MSG91 and DLT | **CLIENT APPROVAL** |
-| G22 | Owner homepage control | 0021, D48; PR #15 | Dev pass; a13a1d0 UI mock 23/24 (phone preview overflow, fixed in PR #15) | Not live | Authorize D48 | **PARTIAL** |
+| G22 | Owner homepage control | 0021, D48; PR #15 | Dev pass. Owner in Chrome on D48 2026-10-31: tab shows 5 slots; no save tested on production. Phone preview overflow fixed in PR #15 | Live | Owner saves and restores one change | **PARTIAL** |
 | G23 | Blog, announcements, course CRUD | CMS | cms-dev hosted run 2026-10-24, not production | Unproven | UAT | **PARTIAL** |
 | G24 | Support channels | WhatsApp, email | Link present; destination and mail delivery untested | Unproven | Verify number; test mail | **NOT VERIFIED** |
 | G25 | SEO basics | D47 | Passes anonymous checks today | Live | None | **PASS** |
@@ -158,7 +158,7 @@ Invoice deliverables C01–C35 alone: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLI
 | G29 | Version locks and cache timing | http.mjs, SQL | Dev: stale writes 409, change visible within 90 s; two-tab race not run | Unproven | None | **PARTIAL** |
 | G30 | Backups, restore, capacity | Tooling | No scheduled run, 0/13 credentials, no load test | Not ready | Credentials; capacity decision | **NOT VERIFIED** |
 | G31 | Clean process: PRs, CI, scans | GitHub | PR #15 CI pass; gitleaks 0; main has no enforced protection | Open finding | Protect main | **PARTIAL** |
-| G32 | Separately authorized guarded releases | Guard scripts | D47 released and verified. D48 dry run: all guards pass 2026-10-31, nothing deployed | D47 done; D48 pending | Authorize D48 | **PARTIAL** |
+| G32 | Separately authorized guarded releases | Guard scripts | D47 released and verified. D48 `08d33704` deployed by the owner through the guards and typed confirmation 2026-10-31, verified 40/40 | D47 and D48 done | None | **PASS** |
 | G33 | Supervised owner walkthrough | CMS | Not done; demo script ready | Not done | Attend UAT | **NOT VERIFIED** |
 | G34 | Account inventory acknowledged | D30 | Not done | Not done | Acknowledge inventory | **NOT VERIFIED** |
 
