@@ -104,6 +104,7 @@ plans=$("$PY" -B "$W_TOOLS/d48-release/prod_plans_count.py" 2>&1 | tail -1); [ "
 
 echo "== D50 UX shell"
 ux=$(curl -s -m 20 "$SITE/static/js/ux.js"); grep -q 'RECENTLY_VIEWED_ENABLED = false' <<<"$ux" && ok "ux.js live, recently viewed off" || no "ux.js missing or recently viewed on"
-for p in / /library/ /refund-policy/ /admin/; do curl -s -m 20 "$SITE$p" | grep -q '<script src="/static/js/ux.js"></script>' && ok "$p loads ux.js" || no "$p does not load ux.js"; done
+# Read the page first: with pipefail, grep -q closing the pipe early makes curl fail on a larger page.
+for p in / /library/ /refund-policy/ /admin/; do page=$(curl -s -m 20 "$SITE$p"); grep -q '<script src="/static/js/ux.js"></script>' <<<"$page" && ok "$p loads ux.js" || no "$p does not load ux.js"; done
 echo "summary: $pass PASS, $fail FAIL (owner steps run separately in owner-d48.mjs)"
 [ "$fail" = 0 ]

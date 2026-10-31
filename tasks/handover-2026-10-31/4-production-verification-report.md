@@ -60,3 +60,21 @@ Production database, read-only: 9 users (8 non-owner), 5 profiles, 0 orders, 0 e
 ## Hero (Phase 3): PR #15, not deployed
 
 Before and after screenshots at 1440, 1280, 820 and 390 px are in `evidence/hero/`. Results: axe 0 violations at all four widths, no overflow, Vitest 1023, SQL 426, tooling 71, GitHub CI pass, and owner editor 16 of 16 against the UI mock. The module cards keep 3 Coming Soon and 1 Available. **Not tested:** the hosted path, a real phone, and production LCP.
+
+## D50 production acceptance, 2026-10-31
+
+Deployment `9e1150e1` from `e40859c8954ab163f45b77355d9def69050b3011`, deployed by the owner. Rollback `08d33704` listed and answering 200. Evidence: `evidence/d50/post/`.
+
+| Check | Result |
+|---|---|
+| Deployment current on financepsuguide.com | PASS |
+| Verifier (headers, CSP policy, auth, documents, ledger, plans, rollback) | PASS, 45 checks |
+| Search, sort, skeletons, reading tools, 3 widths, axe (anonymous) | PASS |
+| Dark mode hidden, recently viewed stores nothing | PASS, anonymous and owner |
+| Owner login, dashboard, 10 Content Manager tabs with axe 0, command menu, draft in tab only, logout | PASS |
+| 26 PDFs: owner opens all, anonymous 401 on all | PASS |
+| Ledger 20 applied, 0 pending; 0 plans; homepage `{}` | PASS |
+| `RAZORPAY_ALLOW_LIVE` "false"; checkout 503 | PASS |
+| Console errors on financepsuguide.com | OPEN, not caused by D50: known issue I1. Cloudflare Web Analytics auto-injection is blocked by the CSP, one error per page. The deployment's own URL shows 0. Owner setting |
+
+Not tested: authorized student entitlement and isolation (no account), real email journeys, Google consent, Content Manager writes on production (publish, Undo, save).

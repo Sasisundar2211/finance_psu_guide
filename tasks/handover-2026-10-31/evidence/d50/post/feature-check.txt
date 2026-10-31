@@ -1,0 +1,35 @@
+# D50 post-deploy browser 2026-10-31T17:20:15.129Z https://financepsuguide.com
+PASS theme defaults to light
+PASS library search on real content: 130 → 5
+PASS skeleton gone after load
+PASS only public lists in sessionStorage
+PASS policy contents lists every section
+PASS back to top appears
+PASS theme toggle is hidden
+PASS light 375px / overflow 0 axe 0
+PASS light 375px /courses/ overflow 0 axe 0
+PASS light 375px /library/ overflow 0 axe 0
+PASS light 375px /courses/aai-junior-executive/model-question-sets/ overflow 0 axe 0
+PASS light 375px /mock-tests/ overflow 0 axe 0
+PASS light 375px /blog/ overflow 0 axe 0
+PASS light 375px /accounts/login/ overflow 0 axe 0
+PASS light 375px /refund-policy/ overflow 0 axe 0
+PASS light 768px / overflow 0 axe 0
+PASS light 768px /courses/ overflow 0 axe 0
+PASS light 768px /library/ overflow 0 axe 0
+PASS light 768px /courses/aai-junior-executive/model-question-sets/ overflow 0 axe 0
+PASS light 768px /mock-tests/ overflow 0 axe 0
+PASS light 768px /blog/ overflow 0 axe 0
+PASS light 768px /accounts/login/ overflow 0 axe 0
+PASS light 768px /refund-policy/ overflow 0 axe 0
+PASS light 1366px / overflow 0 axe 0
+PASS light 1366px /courses/ overflow 0 axe 0
+PASS light 1366px /library/ overflow 0 axe 0
+PASS light 1366px /courses/aai-junior-executive/model-question-sets/ overflow 0 axe 0
+PASS light 1366px /mock-tests/ overflow 0 axe 0
+PASS light 1366px /blog/ overflow 0 axe 0
+PASS light 1366px /accounts/login/ overflow 0 axe 0
+PASS light 1366px /refund-policy/ overflow 0 axe 0
+PASS no script errors 
+FAIL no CSP violations Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'  | Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' 
+summary: 1 FAIL
