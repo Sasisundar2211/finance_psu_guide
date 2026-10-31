@@ -370,7 +370,7 @@ export function createCmsService({ identity, db, r2, randomUUID = () => crypto.r
       const e = homepageEdit(slot, raw);
       const saved = await db.updateHomepage(slot, e.version, e.fields);
       // Before 0022 (or after its rollback) the database ignores heroText and still answers 200: never report that as saved.
-      if ('heroText' in e.fields && !(isObj(saved) && 'heroText' in saved)) {
+      if ('heroText' in e.fields && !(saved && typeof saved === 'object' && 'heroText' in saved)) {
         throw new CmsError('BANNER_TEXT_UNAVAILABLE', 503, 'Banner text cannot be saved yet. Nothing changed on the homepage.');
       }
       return saved;
