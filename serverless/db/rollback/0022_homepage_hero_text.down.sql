@@ -68,4 +68,12 @@ ALTER TABLE cms.homepage_slots
     DROP COLUMN hero_text;
 DROP FUNCTION app_private.cms_valid_hero_text(jsonb);
 
+-- Ledger: lets the release tool see 0022 as pending and re-apply it later (same file, same digest).
+DO $$
+BEGIN
+    IF to_regclass('psu_meta.applied_migrations') IS NOT NULL THEN
+        DELETE FROM psu_meta.applied_migrations WHERE name = '0022_homepage_hero_text.sql';
+    END IF;
+END $$;
+
 COMMIT;

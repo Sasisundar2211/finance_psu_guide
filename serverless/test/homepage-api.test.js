@@ -130,6 +130,7 @@ describe("text, availability and restore-default edits", () => {
     ["hero", { version: 1, heroText: { line1: "x".repeat(41) } }],
     ["hero", { version: 1, heroText: { line1: 7 } }],
     ["hero", { version: 1, heroText: "x" }],
+    ["hero", { version: 1, heroText: { line1: "a\u0000b" } }],
     ["mock-tests", { version: 1, heroText: { line1: "x" } }],
     ["previous-papers", { version: 1, title: "x".repeat(61) }],
     ["previous-papers", { version: 1, subtitle: "x".repeat(201) }],
@@ -145,13 +146,22 @@ describe("text, availability and restore-default edits", () => {
   });
 
   it("D51: banner text reaches the database trimmed, empties dropped; no text left restores the shipped wording", async () => {
-    const t = setup({ results: { cms_update_homepage: (p) => ({ slot: p[3], version: p[4] + 1 }) } });
+    const t = setup({ results: { cms_update_homepage: (p) => ({ slot: p[3], version: p[4] + 1, heroText: JSON.parse(p[5]).heroText }) } });
     const res = await t.send("/api/admin/homepage/hero", patch({ version: 1, heroText: { line1: " Your Path to ", tag1: "  " } }));
     expect(res.status).toBe(200);
     expect(JSON.parse(t.params("cms_update_homepage")[5])).toEqual({ heroText: { line1: "Your Path to" } });
-    const none = setup({ results: { cms_update_homepage: (p) => ({ slot: p[3], version: p[4] + 1 }) } });
+    const none = setup({ results: { cms_update_homepage: (p) => ({ slot: p[3], version: p[4] + 1, heroText: null }) } });
     await none.send("/api/admin/homepage/hero", patch({ version: 1, heroText: { line1: "" } }));
     expect(JSON.parse(none.params("cms_update_homepage")[5])).toEqual({ heroText: null });
+  });
+
+  it("D51: a database without 0022 ignores banner text, so the owner is told it was not saved", async () => {
+    const t = setup({ results: { cms_update_homepage: (p) => ({ slot: p[3], version: p[4] + 1 }) } });
+    const res = await t.send("/api/admin/homepage/hero", patch({ version: 1, heroText: { line1: "Lost" } }));
+    expect(res.status).toBe(503);
+    expect(JSON.stringify(await res.json())).toContain("cannot be saved yet");
+    const card = await t.send("/api/admin/homepage/mock-tests", patch({ version: 1, title: "Fine" }));
+    expect(card.status).toBe(200);
   });
 
   it("a stale version comes back as a 409 the owner can act on", async () => {

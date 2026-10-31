@@ -335,7 +335,7 @@ function heroText(raw) {
   if (!isObject(raw) || Object.keys(raw).some((k) => !HERO_TEXT_PLACES.includes(k))) throw bad('Invalid banner text');
   const out = {};
   for (const [k, v] of Object.entries(raw)) {
-    if (typeof v !== 'string' || v.trim().length > 40) throw bad('Each banner text must be at most 40 characters');
+    if (typeof v !== 'string' || v.trim().length > 40 || v.includes('\u0000')) throw bad('Each banner text must be at most 40 characters');
     if (v.trim()) out[k] = v.trim();
   }
   return Object.keys(out).length ? out : null;
