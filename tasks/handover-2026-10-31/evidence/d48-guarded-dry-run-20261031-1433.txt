@@ -1,0 +1,32 @@
+[14:33:25] 0 remote CI on a13a1d01b50d4f5409af9c0aa6c0d66a3a293da7
+   OK: serverless-ci success, run 40364724795
+[14:33:27] 1 clean worktree at a13a1d01b50d4f5409af9c0aa6c0d66a3a293da7
+   OK: serverless/ = the cms-dev-tested candidate e436698 + only the reviewed live-off patch
+[14:33:27] 1b production ledger through the release's own neon_prod.py (READ ONLY)
+applied: 20; pending: 0
+[14:33:30] 1c no payment / auth / session / config change vs 37146d667f789036f97c8c82e3bfb071515dae96
+   OK: no checkout, Razorpay, webhook, auth or session file changed; wrangler.toml + 2 tests = OK: diff is exactly the reviewed RAZORPAY_ALLOW_LIVE=false patch (fc880b8441c0)
+[14:33:30] 1d release order: production must be the D47 release
+   OK: production is D47 2d9c6c9
+[14:33:33] 2 wrangler.toml production section (RAZORPAY_ALLOW_LIVE must be "false", audit R1 2026-10-26)
+   OK: production RAZORPAY_ALLOW_LIVE = "false" (LIVE keys refused, checkout 503)
+   OK (only the reviewed live-off change since 37146d667f789036f97c8c82e3bfb071515dae96; collection switch off)
+[14:33:34] 3 production secrets (names only; values are never read)
+   production: D32_DEVICE_SECRET D32_KEY_SECRET NEON_AUTH_BASE_URL NEON_WORKER_DATABASE_URL RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET 
+   OK: 4 core secrets; Razorpay KEY_ID + KEY_SECRET + WEBHOOK_SECRET present together; no SMS; no overrides
+[14:33:36] 3b production price plans (READ ONLY)
+   OK: 0 production price plans — the loaded Razorpay secrets cannot take a payment
+[14:33:38] 4 install, test, build with the production Data API URL, collection OFF
+         Tests  1016 passed (1016)
+   OK: built for production with collection off; D47 + D48 outputs present; only config.js and _headers regenerated
+[14:33:50] 5 current production deployment (rollback target)
+
+ ⛅️ wrangler 4.141.0 (update available 4.156.0)
+───────────────────────────────────────────────
+┌──────────────────────────────────────┬─────────────┬────────┬─────────┬──────────────────────────────────────────────┬─────────────┬────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Id                                   │ Environment │ Branch │ Source  │ Deployment                                   │ Status      │ Build                                                                                                                          │
+├──────────────────────────────────────┼─────────────┼────────┼─────────┼──────────────────────────────────────────────┼─────────────┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ 1d9091b5-06e4-424e-8211-3429c45dab27 │ Production  │ main   │ 2d9c6c9 │ https://1d9091b5.finance-psu-guide.pages.dev │ 4 days ago  │ https://dash.cloudflare.com/aca9188f85e215996f476f76804b3a67/pages/view/finance-psu-guide/1d9091b5-06e4-424e-8211-3429c45dab27 │
+├──────────────────────────────────────┼─────────────┼────────┼─────────┼──────────────────────────────────────────────┼─────────────┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+deploy command: npx wrangler pages deploy public --project-name finance-psu-guide --branch main --commit-hash a13a1d01b50d4f5409af9c0aa6c0d66a3a293da7 --commit-message release-D48-homepage-20261031 --commit-dirty=true
+dry run: nothing deployed

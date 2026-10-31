@@ -1,12 +1,15 @@
 # D48 GO/NO-GO, 2026-10-31
 
-## Decision: NO-GO until the items below clear. All guards now pass.
+## Decision: NO-GO until the owner authorizes. All guards pass, last run 2026-10-31 14:33 IST.
 
 | Blocker | Cleared by |
 |---|---|
-| Razorpay key mode | Owner runs `rzp_key_check.py`. Production has 0 price plans, so nothing is purchasable meanwhile |
-| Approved release platform | Owner chooses: the Windows machine with the reviewed script unchanged, or macOS with the adapted copy below |
+| Approved release platform | macOS copy validated: three changed lines, no guard removed (`evidence/d48-guard-negative-controls.txt`). Running it is the owner's authorization |
 | Typed confirmation | Owner types it in the terminal |
+
+Razorpay key mode is not a D48 blocker: guard 1c shows D48 changes no payment file, LIVE is refused, and production has 0 price plans. It stays open for payment acceptance. The owner reports a TEST pair returning HTTP 200, but that doesn't show which key production stores, and production checkout answered 503 on 2026-10-31.
+
+Vitest counts 1015 on a fresh export of `a13a1d0` and 1016 after a build. The extra test scans the generated `static/js/config.js`; test-name comparison shows no other difference.
 
 ## Guarded dry run, 2026-10-31: every guard passes, nothing deployed
 

@@ -1,0 +1,14 @@
+secrets: reviewed names (expect 0)             rc=0 OK: 4 core secrets; Razorpay KEY_ID + KEY_SECRET + WEBHOOK_SECRET present together; no SMS; 
+secrets: override RAZORPAY_ALLOW_LIVE added    rc=1 REFUSED: unexpected Razorpay secret RAZORPAY_ALLOW_LIVE (e.g. a RAZORPAY_ALLOW_LIVE override
+secrets: webhook secret missing                rc=1 REFUSED: Razorpay secrets must be present all three together (2/3; missing: RAZORPAY_WEBHOOK
+secrets: SMS key added                         rc=1 REFUSED: SMS secret MSG91_AUTH_KEY must be absent
+secrets: core secret missing                   rc=1 REFUSED: production secret D32_DEVICE_SECRET missing
+toml: false (expect 0)                         rc=0 OK: production RAZORPAY_ALLOW_LIVE = "false" (LIVE keys refused, checkout 503)
+toml: true                                     rc=1 REFUSED: production RAZORPAY_ALLOW_LIVE is not "false" — LIVE activation is a separate relea
+toml: set twice                                rc=1 REFUSED: production must set RAZORPAY_ALLOW_LIVE exactly once
+patch: real diff (expect 0)                    rc=0 OK: diff is exactly the reviewed RAZORPAY_ALLOW_LIVE=false patch (fc880b8441c0)
+patch: real diff + one extra change            rc=1 REFUSED: diff is not exactly the reviewed RAZORPAY_ALLOW_LIVE=false patch (patch-id 01c787c5
+script, wrong SHA with green CI (082dbb4): REFUSED: HEAD is not 082dbb4...
+script, untracked file in worktree: REFUSED: worktree not clean
+script, PY unset: stops at line 35
+Not exercised: the --deploy branch of guard 1d and the typed confirmation, because either needs a --deploy run.
