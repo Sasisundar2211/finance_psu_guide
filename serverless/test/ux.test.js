@@ -34,9 +34,22 @@ describe("theme and text size apply before first paint", () => {
     expect(attrs["data-text-size"]).toBe("normal");
     expect(src).not.toMatch(/prefers-color-scheme/);
   });
-  it("keeps a visitor's stored choice and ignores unknown values", () => {
-    expect(load({ local: { "psu.theme": "dark", "psu.textSize": "large" } }).attrs).toMatchObject({ "data-bs-theme": "dark", "data-text-size": "large" });
-    expect(load({ local: { "psu.theme": "<x>", "psu.textSize": "huge" } }).attrs).toMatchObject({ "data-bs-theme": "light", "data-text-size": "normal" });
+  it("stays light and keeps the toggle hidden until the client approves dark (D50-2)", () => {
+    expect(src).toContain("const DARK_MODE_ENABLED = false;");
+    expect(load({ local: { "psu.theme": "dark" } }).attrs["data-bs-theme"]).toBe("light");
+    const button = { hidden: true, setAttribute() {}, addEventListener: vi.fn() };
+    const window = { localStorage: { getItem: () => null }, sessionStorage: { getItem: () => null } };
+    const attrs = {};
+    const document = { documentElement: { setAttribute: (k, v) => { attrs[k] = v; }, getAttribute: (k) => attrs[k] }, readyState: "complete",
+      getElementById: (id) => (id === "theme-toggle" ? button : null), querySelector: () => null, body: { dataset: { page: "reader" } }, addEventListener() {} };
+    window.document = document;
+    vm.runInNewContext(src, { window, document, Date, JSON, Math, String, Boolean, WeakMap, Map, Set });
+    expect(button.hidden).toBe(true);
+    expect(button.addEventListener).not.toHaveBeenCalled();
+  });
+  it("keeps a stored text size and ignores unknown values", () => {
+    expect(load({ local: { "psu.textSize": "large" } }).attrs["data-text-size"]).toBe("large");
+    expect(load({ local: { "psu.textSize": "huge" } }).attrs["data-text-size"]).toBe("normal");
   });
 });
 
@@ -154,7 +167,7 @@ describe("shell, CSP and sign-out", () => {
     for (const html of pages) {
       expect(html).toContain('<script src="/static/js/ux.js"></script>');
       expect(html.indexOf("/static/js/ux.js")).toBeLessThan(html.indexOf("/static/js/psu-auth.js"));
-      expect(html).toContain('id="theme-toggle"');
+      expect(html).toMatch(/id="theme-toggle" hidden>/);
     }
   });
   it("adds no inline style or handler and leaves motion to reduced-motion rules", () => {

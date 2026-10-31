@@ -1006,7 +1006,7 @@ Implements `tasks/d50-ux-audit-2026-10-27.md` from the deployed D48 commit `a13a
 | # | Rule | Where |
 |---|---|---|
 | D50-1 | **One sync script from the shared header** (`ux.js`) applies theme and text size before first paint and exposes `window.PSUUX`. Every page works without it. | `partials/header.html`, `static/js/ux.js` |
-| D50-2 | **Light is the default and the client's brand.** Dark is a visitor's explicit choice stored on the device; the system setting does not switch it. The visual treatment awaits client approval. The PDF page stays on white. | `ux.js`, `site.css` |
+| D50-2 | **Light only until the client approves the dark look** (owner decision, 2026-10-31): the toggle stays hidden and `DARK_MODE_ENABLED` is false, so a stored choice is ignored. Once approved, dark is a visitor's explicit choice stored on the device; the system setting never switches it, and the PDF page stays on white. | `ux.js`, `site.css` |
 | D50-3 | **Stale-while-revalidate for exactly four public paths** (`/api/catalog`, `/api/courses`, `/api/mock-tests`, `/api/blog`), in sessionStorage, for at most 10 minutes, always followed by a server read. Session-specific answers (`readable`, entitlements), PDFs and owner data are never stored. No service worker, no Cache Storage. | `ux.js`, `pages.js`, `learn.js` |
 | D50-4 | **Recently viewed ships switched off** until the client approves it. When on it holds public course and article titles only, on the device, through an allow-list of paths. | `ux.js` |
 | D50-5 | **The command menu navigates only.** Every action still passes its own screen, confirmation and server authorisation. | `admin/ui/command-menu.js` |

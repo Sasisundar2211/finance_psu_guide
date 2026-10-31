@@ -1,6 +1,6 @@
 # D50 requirement status (23 items, audit `tasks/d50-ux-audit-2026-10-27.md` on `feat/d50-ux`)
 
-Base: deployed D48 `a13a1d0`. "Mock" means real Chrome against the local UI mock with sample data: 17 pages at 375, 768, 1200 and 1366 px in light and dark, under the production CSP, with axe, overflow and script-error checks. None of this is production evidence until the release runs and its post-deploy checks pass.
+Base: deployed D48 `a13a1d0`. "Mock" means real Chrome against the local UI mock with sample data: 17 pages at 375, 768, 1200 and 1366 px in light, under the production CSP, with axe, overflow and script-error checks. None of this is production evidence until the release runs and its post-deploy checks pass.
 
 | # | Feature | Status | Evidence |
 |---|---|---|---|
@@ -15,7 +15,7 @@ Base: deployed D48 `a13a1d0`. "Mock" means real Chrome against the local UI mock
 | 9 | OTP autofill | N/A in production | Phone login off (D35); `autocomplete="one-time-code"` already on both forms |
 | 10 | Tabular numbers, balanced headings | BUILT | CSS; no assertion beyond axe and screenshots |
 | 11 | Card geometry | BUILT, mock pass | Cards in a row measured equal in height |
-| 12 | Light and dark | BUILT, mock pass, CLIENT APPROVAL of the look | Axe contrast 0 in dark on all 17 pages |
+| 12 | Light and dark | BUILT, HIDDEN, client approval of the look | Toggle hidden and stored choice ignored (D50-2). Dark passed axe contrast on 17 pages on candidate `2fec9fb`; repeat when it is switched on |
 | 13 | Back to top | BUILT, mock pass | Appears after one screen, returns, moves focus to main |
 | 14 | Reading progress | BUILT, mock pass | Policy pages and articles |
 | 15 | Recently viewed | BUILT, OFF, client decision | D50-4; unit tested; browser confirms nothing stored while off; display not exercised in the browser |

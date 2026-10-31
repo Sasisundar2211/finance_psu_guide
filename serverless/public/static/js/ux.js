@@ -11,6 +11,7 @@
   const SWR_PATHS = ["/api/catalog", "/api/courses", "/api/mock-tests", "/api/blog"];
   const SWR_MAX_AGE_MS = 10 * 60 * 1000;
   const SIZES = [["small", "A−", "Smaller text"], ["normal", "A", "Normal text"], ["large", "A+", "Larger text"]];
+  const DARK_MODE_ENABLED = false;
   const RECENT_KEY = "psu.recent";
   const RECENT_MAX = 5;
   // Public course and article pages only: a preview link, a reader link or a signed-in page can never be stored.
@@ -28,15 +29,16 @@
   };
   const prefersReducedMotion = () => Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-  // ---- Theme and text size: light unless this visitor chose dark (the client's brand stays the default).
-  function applyTheme(theme) { root.setAttribute("data-bs-theme", theme === "dark" ? "dark" : "light"); }
+  // ---- Theme and text size. D50-2: light only, and the toggle stays hidden, until the client approves the dark look;
+  // a stored choice is ignored meanwhile.
+  function applyTheme(theme) { root.setAttribute("data-bs-theme", DARK_MODE_ENABLED && theme === "dark" ? "dark" : "light"); }
   function applySize(size) { root.setAttribute("data-text-size", SIZES.some(([s]) => s === size) ? size : "normal"); }
   applyTheme(stored("localStorage", THEME_KEY));
   applySize(stored("localStorage", SIZE_KEY));
 
   function themeToggle() {
     const button = document.getElementById("theme-toggle");
-    if (!button) return;
+    if (!button || !DARK_MODE_ENABLED) return;
     const label = () => {
       const dark = root.getAttribute("data-bs-theme") === "dark";
       button.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
