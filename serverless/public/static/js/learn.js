@@ -356,7 +356,7 @@
     const head = el("thead");
     const hr = el("tr");
     hr.append(el("th", "", "Access for"), el("th", "", "Price"));
-    if (buy) hr.append(el("th", "", ""));
+    if (buy) { const action = el("th"); action.append(el("span", "visually-hidden", "Action")); hr.append(action); }
     head.append(hr);
     const body = el("tbody");
     const status = el("div", "small mt-2");
