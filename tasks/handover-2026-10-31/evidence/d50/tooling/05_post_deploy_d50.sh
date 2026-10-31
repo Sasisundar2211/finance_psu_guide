@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Post-deploy production checks for the D50 release (2fec9fb), from the D48 verifier plus the D50 section. READ ONLY / non-mutating requests only:
+# Post-deploy production checks for the D50 release (e40859c), from the D48 verifier plus the D50 section. READ ONLY / non-mutating requests only:
 # no sign-in, no order, no price plan, no CMS write.
 #
 #   bash 05_post_deploy_d47.sh            (from this tooling directory; needs wrangler login + python)
@@ -19,7 +19,7 @@ SITE=https://financepsuguide.com
 UA="Mozilla/5.0 (post-deploy-check)"
 WT=${WT:?set WT to the d50 worktree}
 PY=${PY:?set PY to a python with psycopg}
-SHA=2fec9fb
+SHA=e40859c
 ROLLBACK=08d33704-1be4-4362-b702-22d12e295463
 pass=0; fail=0
 ok() { pass=$((pass + 1)); echo "PASS $*"; }

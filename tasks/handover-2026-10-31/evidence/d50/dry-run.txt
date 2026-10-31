@@ -1,24 +1,24 @@
-[22:07:13] 0 remote CI on 2fec9fbcd0d9817b4e97d6bfb6cfe77a8ed72be5
-   OK: serverless-ci success, run 41220215660
-[22:07:14] 1 clean worktree at 2fec9fbcd0d9817b4e97d6bfb6cfe77a8ed72be5, built on deployed D48
-[22:07:14] 1b scope vs production D48 a13a1d0
+[22:42:15] 0 remote CI on e40859c8954ab163f45b77355d9def69050b3011
+   OK: serverless-ci success, run 41222609421
+[22:42:16] 1 clean worktree at e40859c8954ab163f45b77355d9def69050b3011, built on deployed D48
+[22:42:16] 1b scope vs production D48 a13a1d0
    OK: every changed path is a reviewed D50 UI file, test or record; no Worker, API, migration, config or dependency
    OK: psu-auth.js gains only the draft clean-up
    OK: no payment, session, entitlement or PDF line changes in learn.js or pages.js
    OK: pages change only by the ux.js tag, theme control and list skeletons
-[22:07:14] 1c production ledger through the release's own neon_prod.py (READ ONLY): no migration in this release
+[22:42:16] 1c production ledger through the release's own neon_prod.py (READ ONLY): no migration in this release
    OK: applied 20, pending 0
-[22:07:18] 1d release order: production must be D48
+[22:42:21] 1d release order: production must be D48
    OK: production is D48 a13a1d0
-[22:07:27] 2 wrangler.toml unchanged from D48, RAZORPAY_ALLOW_LIVE false
+[22:42:23] 2 wrangler.toml unchanged from D48, RAZORPAY_ALLOW_LIVE false
    OK: production RAZORPAY_ALLOW_LIVE = "false" (LIVE keys refused, checkout 503)
-[22:07:27] 3 production secrets (names only), plans
+[22:42:23] 3 production secrets (names only), plans
    OK: 4 core secrets; Razorpay KEY_ID + KEY_SECRET + WEBHOOK_SECRET present together; no SMS; no overrides
    OK: 0 production price plans — the loaded Razorpay secrets cannot take a payment
-[22:07:32] 4 install, test, build with the production Data API URL, collection OFF
-      Tests  1037 passed (1037)
+[22:42:28] 4 install, test, build with the production Data API URL, collection OFF
+      Tests  1039 passed (1039)
    OK: built for production with collection off, _headers identical to D48
-[22:07:45] 5 current production deployment (rollback target)
+[22:42:40] 5 current production deployment (rollback target)
 │ 08d33704-1be4-4362-b702-22d12e295463 │ Production  │ main   │ a13a1d0 │ https://08d33704
-deploy command: npx wrangler pages deploy public --project-name finance-psu-guide --branch main --commit-hash 2fec9fbcd0d9817b4e97d6bfb6cfe77a8ed72be5 --commit-message re
+deploy command: npx wrangler pages deploy public --project-name finance-psu-guide --branch main --commit-hash e40859c8954ab163f45b77355d9def69050b3011 --commit-message release-D50-ux-20261031 --commit-dirty=true
 dry run: nothing deployed

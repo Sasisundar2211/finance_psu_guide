@@ -75,6 +75,7 @@ grep -qE "unsafe-inline|unsafe-eval" public/_headers && die "CSP allows unsafe s
 grep -rqE "ep-twilight-voice|wandering-pine|cms-dev\.finance-psu-guide" public && die "development endpoint found in build output"
 grep -rqE "rzp_(test|live)_[A-Za-z0-9]{6}|RAZORPAY_KEY_SECRET|npg_" public && die "secret-looking value in build output"
 grep -q 'RECENTLY_VIEWED_ENABLED = false' public/static/js/ux.js || die "recently viewed must stay off until the client approves it"
+grep -q 'DARK_MODE_ENABLED = false' public/static/js/ux.js || die "dark mode must stay hidden until the client approves it"
 [ -s public/static/js/ux.js ] || die "ux.js missing"
 git -C .. status --porcelain | grep -q . && die "build changed tracked files"
 echo "   OK: built for production with collection off, _headers identical to D48"

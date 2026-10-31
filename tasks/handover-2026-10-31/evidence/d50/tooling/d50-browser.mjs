@@ -7,7 +7,7 @@ const log = (s) => { lines.push(s); console.log(s); }; const res = (ok, s) => { 
 const id = (n) => `aaaaaaaa-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const course = (n, title) => ({ id: id(n), slug: `c${n}`, title, type: 'exam', examName: 'AAI Junior Executive', description: 'Sample description for layout testing only.', counts: { chapters: 30, mcqEbooks: 28, mocks: 2 }, plans: [{ id: id(n + 50), price: 99900, pricePaise: 99900, validityDays: 180 }], subjects: [{ id: id(90), title: 'Model Question Sets', chapters: [{ id: id(91), title: 'Topic 1 — Sample', resources: 1, mcqPdfs: 1 }] }] });
 const courses = [course(1, 'Sample exam package'), course(2, 'Sample course with a much longer title to test wrapping across several lines of a card'), course(3, 'Another package'), course(4, 'Zeta package')];
-const catalog = Array.from({ length: 12 }, (_, i) => ({ id: id(100 + i), title: `Sample set ${i + 1}`, kind: 'MCQ_PDF', chapterId: id(200 + (i % 4)), chapterTitle: `Topic ${i + 1} — ${i % 2 ? 'Auditing' : 'Taxation'}`, subjectId: id(90), subjectTitle: 'Model Question Sets', accessPolicy: 'COURSE', description: '', paper: null }));
+const catalog = Array.from({ length: 12 }, (_, i) => ({ id: id(100 + i), title: `Sample set ${i + 1}`, kind: 'MCQ_PDF', chapterId: id((i < 8 ? 200 : 210) + (i % 4)), chapterTitle: `Topic ${i + 1} — ${i % 2 ? 'Auditing' : 'Taxation'}`, subjectId: id(i < 8 ? 90 : 92), subjectTitle: i < 8 ? 'Model Question Sets' : 'Accountancy', accessPolicy: 'COURSE', description: '', paper: null }));
 const posts = Array.from({ length: 5 }, (_, i) => ({ id: id(300 + i), slug: `post-${i}`, title: `Sample article ${i}`, excerpt: 'Sample excerpt for layout testing.', category: 'Exam updates', publishedAt: '2026-10-01T00:00:00Z' }));
 const seeded = async (c, routes = true) => { if (!routes) return; await c.route('**/api/courses', (r) => r.fulfill({ json: { courses } })); await c.route('**/api/catalog', (r) => r.fulfill({ json: catalog })); await c.route('**/api/blog', (r) => r.fulfill({ json: posts })); await c.route('**/api/blog/post-0', (r) => r.fulfill({ json: { ...posts[0], body: Array.from({ length: 12 }, () => 'Sample paragraph used only for layout testing. '.repeat(30)).join('\n\n') } })); };
 const PAGES = ['/', '/courses/', `/courses/detail/?id=${id(1)}`, '/model-question-sets/', '/courses/aai-junior-executive/model-question-sets/', '/library/', '/mock-tests/', '/blog/', '/blog/post/?slug=post-0', '/accounts/login/', '/accounts/signup/', '/refund-policy/', '/privacy-policy/', '/terms-and-conditions/', '/dashboard/', '/my/courses/', '/admin/'];
@@ -23,7 +23,7 @@ const open = async (opts = {}, theme = null, signedIn = false) => { const c = aw
   return c; };
 
 await fetch(`${B}/__mock/mode?role=owner`);
-for (const theme of ['light', 'dark']) for (const [w, h, touch] of WIDTHS) {
+for (const theme of ['light']) for (const [w, h, touch] of WIDTHS) {
   const c = await open({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch }, theme, true); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message.slice(0, 90)));
   let tiny = []; let probs = 0;
   for (const path of PAGES) {
@@ -41,12 +41,11 @@ for (const theme of ['light', 'dark']) for (const [w, h, touch] of WIDTHS) {
   await c.close();
 }
 await fetch(`${B}/__mock/mode?role=none`);
-{ // Theme
-  const c = await open(); const p = await c.newPage(); await p.goto(`${B}/`); const t = p.locator('#theme-toggle');
-  res(await p.evaluate(() => document.documentElement.dataset.bsTheme) === 'light', 'theme defaults to light');
-  await p.emulateMedia({ colorScheme: 'dark' }); await p.reload(); res(await p.evaluate(() => document.documentElement.dataset.bsTheme) === 'light', 'a dark system setting does not override the client brand');
-  await t.click(); const a1 = await t.getAttribute('aria-label'); await p.goto(`${B}/courses/`);
-  res(await p.evaluate(() => document.documentElement.dataset.bsTheme) === 'dark' && a1 === 'Switch to light mode', 'toggle persists across pages and names the next action');
+{ // Theme: light only until the client approves dark (D50-2)
+  const c = await open({}, 'dark'); const p = await c.newPage(); await p.goto(`${B}/`, { waitUntil: 'load' });
+  res(await p.evaluate(() => document.documentElement.dataset.bsTheme) === 'light', 'a stored dark choice is ignored');
+  await p.emulateMedia({ colorScheme: 'dark' }); await p.reload(); res(await p.evaluate(() => document.documentElement.dataset.bsTheme) === 'light', 'a dark system setting does not switch the theme');
+  res(await p.locator('#theme-toggle').isHidden(), 'theme toggle is hidden');
   await c.close();
 }
 { // Back to top, reading tools
@@ -70,6 +69,7 @@ await fetch(`${B}/__mock/mode?role=none`);
   const all = await shown(); await p.locator('#library-search').fill('auditing'); const s1 = await shown(); const st = await p.locator('.list-tools-status').textContent();
   res(all === 12 && s1 === 6 && /Showing \d+ of/.test(st), `library search matches topic titles: ${all} → ${s1} (${st})`);
   await p.locator('#library-search').fill('zzz nothing'); res((await shown()) === 0 && (await p.evaluate(() => [...document.querySelectorAll('#library ul.list-group')].filter((e) => e.offsetParent).length)) === 0, 'no-match search hides empty groups');
+  await p.locator('#library-search').fill('accountancy'); const subj = await shown(); const heads = await p.evaluate(() => [...document.querySelectorAll('#library h3')].filter((e) => e.offsetParent).map((e) => e.textContent)); res(subj === 4 && heads.join() === 'Accountancy', `search finds a subject heading and hides the others (${subj} rows, ${heads})`);
   await p.locator('#library-search').fill('');
   await p.goto(`${B}/courses/`, { waitUntil: 'load' }); await p.waitForTimeout(500);
   await p.locator('#courses-search-sort').selectOption('title'); const order = await p.locator('#courses .card-title').allTextContents(); res(order.join('|') === [...order].sort((a, b) => a.localeCompare(b)).join('|'), 'courses sort by title');
@@ -79,6 +79,11 @@ await fetch(`${B}/__mock/mode?role=none`);
     await c.route('**/api/catalog', async (r) => { await new Promise((x) => setTimeout(x, 1500)); await r.fulfill({ json: catalog.slice(0, 3) }); });
   await p.goto(`${B}/library/`, { waitUntil: 'load' }); await p.waitForTimeout(400); const before = await p.locator('#library .list-group-item:not(.fw-semibold)').count();
   await p.waitForTimeout(1700); const after = await p.locator('#library .list-group-item:not(.fw-semibold)').filter({ hasText: 'Sample set' }).count(); res(before > 3 && after === 3, `saved copy paints first (${before} rows), server answer replaces it (${after})`);
+  // Redraw while its other reads are slow: the old list stays until the new one is ready.
+  await c.addInitScript((x) => localStorage.setItem('psu.session', x), SES); await fetch(`${B}/__mock/mode?role=student`);
+  await c.route('**/api/assets/readable', async (r) => { await new Promise((x) => setTimeout(x, 1500)); await r.fallback(); }); await c.unroute('**/api/catalog'); await c.route('**/api/catalog', (r) => r.fulfill({ json: catalog }));
+  await p.goto(`${B}/library/`, { waitUntil: 'load' }); await p.waitForTimeout(1900); const during = await p.locator('#library .list-group-item').count(); res(during > 0, `list stays on screen during a redraw's server reads (${during} rows)`);
+  await p.waitForTimeout(1800); res((await p.locator('#library .list-group-item', { hasText: 'Sample set' }).count()) === 12, 'redraw completes with the new list'); await p.evaluate(() => localStorage.removeItem('psu.session')); await fetch(`${B}/__mock/mode?role=none`);
   const keys = await p.evaluate(() => Object.keys(sessionStorage)); res(keys.every((k) => /^psu\.swr:\/api\/(catalog|courses|blog|mock-tests)$/.test(k)), `only public lists are stored: ${keys.join(',')}`);
   await c.close();
   const c2 = await b.newContext(); await c2.route('**/api/catalog', (r) => r.fulfill({ status: 500, body: '{}' })); const q = await c2.newPage(); await q.goto(`${B}/library/`, { waitUntil: 'load' }); await q.waitForTimeout(500);
@@ -112,8 +117,11 @@ await fetch(`${B}/__mock/mode?role=owner`);
   await pub.click(); await p.waitForTimeout(700);
   const toast = p.locator('.psu-toast').last(); res(await toast.getAttribute('role') === 'status' && /is published/.test(await toast.textContent()), 'publish confirms with a status notification'); await p.screenshot({ path: `${OUT}/owner-toast-undo.png` });
   res(await p.locator('#view li', { hasText: 'Draft title' }).first().locator('.badge', { hasText: 'Published' }).count() === 1, 'row shows Published');
-  await toast.getByRole('button', { name: 'Undo' }).click(); await p.waitForTimeout(700);
+  res(await p.evaluate(() => document.getElementById('toasts')?.getAttribute('aria-live')) === 'polite', 'toast live region is present');
+  await toast.getByRole('button', { name: 'Undo' }).focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(700);
   res(await p.locator('#view li', { hasText: 'Draft title' }).first().locator('.badge', { hasText: 'Unpublished' }).count() === 1, 'Undo puts it back through the server');
+  res(await p.evaluate(() => document.activeElement !== document.body), 'keyboard focus survives the toast closing');
+  res(/no longer be deleted/.test(await p.locator('.psu-toast').last().textContent()), 'undo of a first publish says it can no longer be deleted');
   await p.route('**/api/admin/blog/*/status', (r) => r.fulfill({ status: 500, json: { error: 'SERVER' } }));
   const pub2 = p.locator('#view li', { hasText: 'Draft title' }).first().getByRole('button', { name: 'Publish' }); await pub2.click(); await p.waitForTimeout(700);
   res(await p.locator('#view li', { hasText: 'Draft title' }).first().locator('.badge', { hasText: 'Unpublished' }).count() === 1, 'a refused publish rolls the badge back'); await p.unroute('**/api/admin/blog/*/status');
