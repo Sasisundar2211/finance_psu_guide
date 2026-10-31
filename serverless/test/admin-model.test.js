@@ -1,7 +1,7 @@
 // Owner CMS page helpers (public/admin/model.js): what the owner types → API payloads.
 import { describe, expect, it } from "vitest";
 import {
-  HOMEPAGE_SLOTS, endOfDayIso, examFolderName, examFolderTitle, fileProblem, formatPaise, formatValidity,
+  HOMEPAGE_SLOTS, heroTextPayload, endOfDayIso, examFolderName, examFolderTitle, fileProblem, formatPaise, formatValidity,
   homepageImagePayload, homepagePayload, moved, needsChapter, paperMeta, resourceMeta, rightsPayload, rupeesToPaise,
   topicTitle, typeLabel,
 } from "../public/admin/model.js";
@@ -158,6 +158,14 @@ describe("examination folders and topics", () => {
 describe("homepage slots", () => {
   const home = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const card = (slot) => { const c = home.slice(home.indexOf(`data-module="${slot}"`)); return c.slice(0, c.indexOf("</li>")); };
+  it("D51: the banner's shipped wording matches the page, and its payload sends only what the owner typed", () => {
+    for (const [place, text] of Object.entries(HOMEPAGE_SLOTS[0].text)) expect(home, place).toContain(`data-hero-text="${place}">${text}<`);
+    expect(heroTextPayload({ line1: "  New  ", tag1: "" })).toEqual({ errors: {}, payload: { heroText: { line1: "New" } } });
+    expect(heroTextPayload({}).payload).toEqual({ heroText: null });
+    expect(heroTextPayload({ line2: "x".repeat(40) }).errors).toEqual({});
+    expect(Object.keys(heroTextPayload({ line2: "x".repeat(41) }).errors)).toEqual(["line2"]);
+  });
+
   it("the five slots, in page order, with the shipped wording, status, artwork and link", () => {
     expect(HOMEPAGE_SLOTS.map((s) => s.slot)).toEqual(["hero", "previous-papers", "study-material", "model-question-sets", "mock-tests"]);
     expect(home).toContain(`src="${HOMEPAGE_SLOTS[0].image}"`);
