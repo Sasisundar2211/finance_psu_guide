@@ -128,6 +128,6 @@
     }
   }
 
-  if (typeof document !== "undefined" && window.localStorage) savedHero(document);
+  if (typeof document !== "undefined") savedHero(document);
   window.PSUHomeContent = Object.freeze({ apply, LINKS, savedHero });
 })();

@@ -219,6 +219,13 @@ describe("returning visitors paint the last owner hero text first (D51 review, f
     expect(line1(doc)).toBe("<b>x</b>");
     expect(doc.querySelector('.home-hero [data-hero-text="line1"]').childNodes.every((c) => typeof c === "string")).toBe(true);
   });
+  it("blocked site data (reading localStorage throws) still applies every owner change", () => {
+    const doc = homepage();
+    const window = { get localStorage() { throw new Error("SecurityError"); } };
+    vm.runInNewContext(src, { window, document: doc, Object, Array, String, JSON });
+    window.PSUHomeContent.apply(doc, { hero: { heroText: { line1: "Owner words" } } });
+    expect(line1(doc)).toBe("Owner words");
+  });
   it("keeps session, price and PDF data out of the saved copy: hero words only", () => {
     expect(src.match(/localStorage\.setItem\(SAVED_HERO, JSON\.stringify\(heroText\)\)/g)).toHaveLength(1);
   });

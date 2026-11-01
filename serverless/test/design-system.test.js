@@ -24,14 +24,19 @@ describe("premium visual system (D52)", () => {
     expect(css).toContain("--psu-gold: #f2b01e");
   });
 
-  it("every animation and every hover lift in the stylesheet has a reduced-motion switch", () => {
-    const plain = css.replace(/\/\*[\s\S]*?\*\//g, "");
-    const off = [...plain.matchAll(/@media \(prefers-reduced-motion: reduce\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)].map((m) => m[1]).join(" ");
-    const rules = [...plain.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)];
-    const moving = rules.filter(([, sel, body]) => /(^|[\s;])animation:\s*(?!none)\S/.test(body) || (/:hover/.test(sel) && /transform:\s*(?!none)\S/.test(body)))
-      .flatMap(([, sel]) => sel.split(",")).map((s) => s.replace(/^.*\}/, "").trim()).filter(Boolean);
-    expect(moving.length).toBeGreaterThan(3);
-    for (const sel of moving) expect(off, `${sel} has no reduced-motion rule`).toContain(sel);
+  it("every animation and every hover lift has a reduced-motion rule that switches that property off", () => {
+    const plain = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, "");
+    const reduce = /@media \(prefers-reduced-motion: reduce\)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g;
+    const parse = (text) => [...text.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, sel, body]) => ({ sels: sel.split(",").map((x) => x.trim()).filter(Boolean), body }));
+    const off = [...plain.matchAll(reduce)].flatMap((m) => parse(m[1]));
+    const rules = parse(plain.replace(reduce, "").replace(/@media[^{]*\{/g, ""));
+    const switched = (prop) => new Set(off.filter((r) => new RegExp(`(^|[\\s;])${prop}:\\s*none`).test(r.body)).flatMap((r) => r.sels));
+    const animated = rules.filter((r) => /(^|[\s;])animation(-name)?:\s*(?!none)\S/.test(r.body)).flatMap((r) => r.sels);
+    const lifted = rules.filter((r) => /(^|[\s;])(transform|translate|scale|rotate):\s*(?!none)\S/.test(r.body)).flatMap((r) => r.sels.filter((x) => x.includes(":hover")));
+    expect(animated.length).toBeGreaterThan(1);
+    expect(lifted.length).toBeGreaterThan(1);
+    for (const sel of animated) expect(switched("animation").has(sel), `${sel} keeps animating under reduced motion`).toBe(true);
+    for (const sel of lifted) expect(switched("transform").has(sel), `${sel} keeps lifting under reduced motion`).toBe(true);
   });
 
   it("decorative waves are inert data images that the unchanged CSP already allows", () => {
