@@ -1,10 +1,10 @@
-# D51 + D52 GO/NO-GO, updated 2026-11-01
+# D51 + D52 GO/NO-GO, updated 2026-11-01 15:50 IST
 
 **Decision: NO-GO today.** The engineering checks pass, but the client has not approved the design and neither step has been authorized. Migration 0022 has not been applied to production, and D51 has not been deployed.
 
 | | |
 |---|---|
-| Candidate | `1335150445dbf23ead4ed4eb47f1afb2ff4f81f9`, draft PR #20, on D50 `e40859c` |
+| Candidate | `65778156f1c91007cade48f8debe8a8dbc3574d5`, draft PR #20, on D50 `e40859c` |
 | Production now | D50, `9e1150e1`; ledger 20 applied, 1 pending (0022); `RAZORPAY_ALLOW_LIVE` "false" |
 | Migration | `0022_homepage_hero_text.sql`, digest `98272025fdb4`; rollback digest `41c490c7cdac` |
 | Rollback | Pages `9e1150e1`, then `db/rollback/0022_homepage_hero_text.down.sql` if the column must go. That discards any saved owner hero text |
@@ -64,9 +64,13 @@ Reference: the approved banner artwork, measured. No separate client palette doc
 
 1. Fresh backup and rehearsal: `tools/d51/backup_rehearse_0022.sh`.
 2. Gate 1: `tools/d51-release/01_migrate_0022.sh --apply`, typed `APPLY 1 TO <project>`.
-3. Gate 2: `tools/d51-release/02_deploy_d51.sh --deploy`, typed `DEPLOY D51 1335150 TO PRODUCTION`.
+3. Gate 2: `tools/d51-release/02_deploy_d51.sh --deploy`, typed `DEPLOY D51 6577815 TO PRODUCTION`.
 4. Post-deploy acceptance. Rollback as above.
 
-## Update on `1335150`
+## Final candidate `6577815`
 
-CI runs 41229047599 and 41229043057 pass. Vitest 1066, SQL 427, tooling 71. Hosted hero 18, regression 54, reader 7, signed-in mobile 24, limiter pass, auth and security 36 + 3 manual (first run hit a 429 after repeated sign-ins; rerun after cool-down passed). Gate 1 and gate 2 dry runs pass; gate 1 refused a missing, stale, wrong-digest, unverified and unrehearsed backup, and a wrong commit. The `--apply` and `--deploy` paths were not exercised on this candidate.
+Supersedes the earlier figures above. A review of the previous commit found one regression, now fixed: with site data blocked, a visitor lost every owner homepage change.
+
+Vitest 1067, SQL 427, tooling 71, Gitleaks exit 0. Hosted: hero 19 (including blocked site data), regression 54, reader 7, signed-in mobile 24, auth and security 36 + 3 manual, limiter pass. Mock 54, geometry 39. Fresh backup and rehearsal pass; gate 1 and gate 2 dry runs pass. The `--apply` and `--deploy` paths were not exercised on this candidate.
+
+Hosted limiter and auth failures during this run were reproduced as throttling after sign-in bursts and passed after a cool-down. Hero runs lost twice to this machine's connection (`ERR_INTERNET_DISCONNECTED`) were rerun; the suites now log such retries.

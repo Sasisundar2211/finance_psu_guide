@@ -1,10 +1,10 @@
-# D51 hero, hosted 2026-10-31T18:24:01.042Z https://cms-dev.finance-psu-guide.pages.dev
+# D51 hero, hosted 2026-11-01T10:06:26.423Z https://cms-dev.finance-psu-guide.pages.dev
 PASS 375px hero: overflow 0, one h1, axe 0
-INFO 375px LCP {"ms":656,"el":"IMG"} (one load, this machine's network)
+INFO 375px LCP {"ms":412,"el":"IMG"} (one load, this machine's network)
 PASS 768px hero: overflow 0, one h1, axe 0
-INFO 768px LCP {"ms":236,"el":"IMG"} (one load, this machine's network)
+INFO 768px LCP {"ms":216,"el":"IMG"} (one load, this machine's network)
 PASS 1366px hero: overflow 0, one h1, axe 0
-INFO 1366px LCP {"ms":252,"el":"IMG"} (one load, this machine's network)
+INFO 1366px LCP {"ms":232,"el":"IMG"} (one load, this machine's network)
 PASS anonymous hero text write refused (401)
 PASS student hero text write refused by the server (403)
 PASS nothing from the student reached the homepage
@@ -15,12 +15,13 @@ PASS owner save reaches the server
 PASS edit appears on the public homepage within the edge cache time
 PASS owner text with markup stays text, never markup
 PASS edited hero at 375 px, overflow 0
-INFO 1366px first visit: first paint 392 ms, owner words 464 ms, shipped wording visible 72 ms, layout shift 0.011
-INFO 1366px returning visit: first paint 120 ms, owner words 88 ms, shipped wording visible 0 ms, layout shift 0.002
+INFO 1366px first visit: first paint 2244 ms, owner words 2375 ms, shipped wording visible 131 ms, layout shift 0.01
+INFO 1366px returning visit: first paint 132 ms, owner words 127 ms, shipped wording visible 0 ms, layout shift 0.002
 PASS 1366px returning visitor never sees the shipped wording
-INFO 375px first visit: first paint 316 ms, owner words 620 ms, shipped wording visible 304 ms, layout shift 0.018
-INFO 375px returning visit: first paint 192 ms, owner words 162 ms, shipped wording visible 0 ms, layout shift 0
+INFO 375px first visit: first paint 348 ms, owner words 369 ms, shipped wording visible 21 ms, layout shift 0.014
+INFO 375px returning visit: first paint 108 ms, owner words 96 ms, shipped wording visible 0 ms, layout shift 0.014
 PASS 375px returning visitor never sees the shipped wording
+PASS with site data blocked, the owner text still appears
 PASS clearing the boxes restores the shipped wording on the server
 PASS shipped wording back on the public homepage
 INFO homepage JSON before: {}

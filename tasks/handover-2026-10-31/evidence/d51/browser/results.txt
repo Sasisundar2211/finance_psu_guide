@@ -49,6 +49,7 @@ PASS a refused publish rolls the badge back
 PASS announcement publish then Undo (Showing now → Unpublished)
 PASS a refused announcement publish rolls the badge back
 PASS course archive then Undo returns it to unpublished
+PASS a slow tab does not draw over the tab chosen after it
 PASS owner page no script errors 
 PASS no CSP violation in any run under the production policy 
 summary: 0 FAIL

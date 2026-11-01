@@ -1,34 +1,35 @@
-[23:01:19] 1 guard: production target; ledger 20 applied, only 0022 pending
+[15:45:27] 1 guard: production target; ledger 20 applied, only 0022 pending
 PASS target production, applied 20, pending only 0022 (digest 98272025fdb4)
-[23:01:22] 2 dump in a read-only session (custom format, no owner, no acl)
-PASS dump taken: 47 tables, 413 rows, 416396 bytes
+[15:45:30] 2 dump in a read-only session (custom format, no owner, no acl)
+PASS dump taken: 47 tables, 416 rows, 416116 bytes
 PASS source unchanged during the dump
 INFO extension in dump: pg_session_jwt -
 INFO extension in dump: pg_session_jwt EXTENSION
-[23:01:46] 3 encrypt (AES-256-CBC, PBKDF2, project parameters), remove plaintext, refuse a wrong passphrase, decrypt
+[15:46:04] 3 encrypt (AES-256-CBC, PBKDF2, project parameters), remove plaintext, refuse a wrong passphrase, decrypt
 PASS wrong passphrase refused
 PASS decrypted bytes match the dump
-[23:01:47] 4 restore into a new local PostgreSQL 18 (127.0.0.1:55434)
+[15:46:04] 4 restore into a new local PostgreSQL 18 (127.0.0.1:55434)
 PASS restored in one transaction (excluded only pg_session_jwt: 2 entries)
-[23:01:48] 5 compare every table with production
+[15:46:05] 5 compare every table with production
 PASS 47 tables: row counts and content digests identical to production
 PASS copy ledger 20 applied
 PASS published catalogue function answers on the copy (26 items)
-[23:01:48] 6 0022 up, down, up ON THE COPY
+[15:46:06] 6 0022 up, down, up ON THE COPY
 PASS up: hero_text added; only cms.homepage_slots changed (cms.homepage_slots)
 PASS 5 slots, no hero text yet
 PASS catalogue unchanged after up
 PASS down: every table digest back to the restored state
 PASS public homepage output identical after down
 PASS re-apply after rollback succeeds
-psql:/Users/taylor/Desktop/finance-psu-handover/d51/serverless/db/rollback/0022_homepage_hero_text.down.sql:10: ERROR:  0022 is not applied here; nothing to roll back
+psql:~/Desktop/finance-psu-handover/d51/serverless/db/rollback/0022_homepage_hero_text.down.sql:10: ERROR:  0022 is not applied here; nothing to roll back
 CONTEXT:  PL/pgSQL function inline_code_block line 4 at RAISE
 PASS second rollback refused
-[23:01:48] 7 manifest neon_prod.py checks
-INFO backup precondition OK: production-20261031T230119.dump.enc (sha256 23
+[15:46:06] 7 manifest neon_prod.py checks
+INFO backup precondition OK: production-20261101T154527.dump.enc (sha256 24
 PASS manifest accepted by neon_prod.py's own check; valid for 6 hours
-[23:01:48] 8 destroy the copy and plaintext
+[15:46:06] 8 destroy the copy and plaintext
 PASS local copy and plaintext destroyed
-encrypted sha256 23fcfbb3cfdfd260574c757c6e76be1aa03137cbecea3458781b92fa43b0c349
-backup dir /Users/taylor/PSU-backups/d51-20261031T230119
+encrypted sha256 241a2b4e669072fe5c800e1bdb0cd5524359f459305cd23868819bcf18834447
+backup dir ~/PSU-backups/d51-20261101T154527
+keychain service psu-backup-production-20261101T154527.dump.enc
 summary: rehearsal PASS; production not written; 0022 not applied to production

@@ -1,4 +1,4 @@
-run 8ebf9f: app https://cms-dev.finance-psu-guide.pages.dev, branch phase9-development (verified), test accounts psu9b-e2e-8ebf9f-*@example.com
+run c8a11e: app https://cms-dev.finance-psu-guide.pages.dev, branch phase9-development (verified), test accounts psu9b-e2e-c8a11e-*@example.com
 
 [  PASS   ] E1 sign up with username/email/password — HTTP 200; neon_auth.user row exists=True, emailVerified=False
 [  PASS   ] E2 login before verification is refused — HTTP 403 EMAIL_NOT_VERIFIED
