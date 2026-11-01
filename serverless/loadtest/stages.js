@@ -1,5 +1,6 @@
-// D53-4: staged run with a hard request budget. TEST TOOLING ONLY.
-// Three ladders, one after another: static pages (no Workers quota), public API (Pages Functions), signed-in readers
+// D53-4: staged run with a hard request budget. TEST TOOLING ONLY. Run one ladder per invocation (LADDER=static|api|readers):
+// k6 reuses VUs across scenarios, which would make readers share accounts and displace each other (D20) and look like a limit.
+// The ladders: static pages (no Workers quota), public API (Pages Functions), signed-in readers
 // (sign-in once per VU, library, dashboard, PDF open, token). No numeric pass mark is asserted (D7): the thresholds below only
 // expose per-stage numbers and stop the run at the budget or on a collapse. config.js refuses production before any request.
 import http from "k6/http";
@@ -19,18 +20,16 @@ const steps = (list, rampPerVu) => { let at = 0, prev = 0; return list.flatMap((
 const STATIC = [20, 50, 100], API = [5, 10, 20], READERS = [5, 10, 25, 50];
 const seconds = (s) => s.reduce((n, x) => n + parseInt(x.duration, 10), 0) + 5;
 const staticSteps = steps(STATIC, 0.2), apiSteps = steps(API, 0.5), readerSteps = steps(READERS, 4);
-const apiStart = seconds(staticSteps) + 10, readerStart = apiStart + seconds(apiSteps) + 10;
+const LADDER = __ENV.LADDER || "readers";
+if (LADDER === "readers" && users.length < Math.max(...READERS)) throw new Error("readers needs one account per VU");
 
 const tagged = {};
-for (const [name, list] of [["static", STATIC], ["api", API], ["readers", READERS]]) for (const v of list) for (const m of ["http_req_duration", "http_req_failed", "http_reqs"]) tagged[`${m}{stage:${name}${v}}`] = [m === "http_req_duration" ? "p(95)<120000" : m === "http_req_failed" ? "rate<=1" : "count>=0"];
+for (const [name, list] of [[LADDER, { static: STATIC, api: API, readers: READERS }[LADDER]]]) for (const v of list) for (const m of ["http_req_duration", "http_req_failed", "http_reqs"]) tagged[`${m}{stage:${name}${v}}`] = [m === "http_req_duration" ? "p(95)<120000" : m === "http_req_failed" ? "rate<=1" : "count>=0"];
 
 export const options = {
-  scenarios: {
-    static: { executor: "ramping-vus", exec: "staticPages", startVUs: 0, stages: staticSteps, gracefulRampDown: "5s" },
-    api: { executor: "ramping-vus", exec: "publicApi", startVUs: 0, stages: apiSteps, startTime: `${apiStart}s`, gracefulRampDown: "5s" },
-    readers: { executor: "ramping-vus", exec: "reader", startVUs: 0, stages: readerSteps, startTime: `${readerStart}s`, gracefulRampDown: "10s" },
-  },
-  thresholds: { ...tagged, worker_requests: [{ threshold: `count<${BUDGET}`, abortOnFail: true }], http_req_failed: [{ threshold: "rate<0.5", abortOnFail: true, delayAbortEval: "60s" }] },
+  scenarios: { [LADDER]: { executor: "ramping-vus", exec: { static: "staticPages", api: "publicApi", readers: "reader" }[LADDER], startVUs: 0, stages: { static: staticSteps, api: apiSteps, readers: readerSteps }[LADDER], gracefulRampDown: "10s" } },
+  // Stops at the budget, or on a collapse. Not a pass mark: no numeric target exists (D7).
+  thresholds: { ...tagged, worker_requests: [{ threshold: `count<${BUDGET}`, abortOnFail: true }], http_req_failed: [{ threshold: "rate<0.5", abortOnFail: true, delayAbortEval: "45s" }] },
   noCookiesReset: true,
   summaryTrendStats: ["avg", "p(50)", "p(95)", "p(99)", "max"],
 };
@@ -52,7 +51,9 @@ export function publicApi() { label("api", API, apiSteps); functions.add(1); htt
 let session = null; let assets = null;
 export function reader() {
   label("readers", READERS, readerSteps);
-  if (!session) { functions.add(2); session = login(users[(exec.vu.idInTest) % users.length]); if (!session) return sleep(8); }
+  // One sign-in per VU: every request is made once and never retried (README). A VU that could not sign in stays idle.
+  if (session === null) { functions.add(2); session = login(users[exec.vu.idInTest - 1]) || false; }
+  if (session === false) return sleep(30);
   if (!assets) { functions.add(1); const c = catalog(); assets = c.status === 200 ? c.json().map((a) => a.id) : []; }
   const pick = Math.random();
   if (pick < .4 && assets.length) { functions.add(1); openPdf(session, assets[Math.floor(Math.random() * assets.length)]); }

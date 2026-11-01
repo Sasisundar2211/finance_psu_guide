@@ -103,7 +103,9 @@ def render(route, title, blks):
     <link rel="stylesheet"
           href="/static/vendor/bootstrap-5.3.3/bootstrap.min.css"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH">
+    <link rel="preload" as="font" type="font/woff2" href="/static/fonts/poppins-latin-600-normal.woff2" crossorigin>
     <link rel="stylesheet" href="/static/css/site.css">
+    <script src="/static/js/ux.js"></script>
 </head>
 <body class="d-flex flex-column min-vh-100" data-page="legal">
 <!-- psu:header -->

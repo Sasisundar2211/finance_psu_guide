@@ -104,6 +104,10 @@ describe("reader.js", () => {
     expect(words(broken)[0]).toMatch(/no readable text/);
     expect(broken.els["pdf-status"].hidden).toBe(true);
   });
+  it("D53-6: a failed draw leaves no words from an earlier page, and the scrolling page view can be reached by keyboard", async () => {
+    expect(readerSrc.indexOf("pageText?.replaceChildren(); // never")).toBeLessThan(readerSrc.indexOf("await page.render("));
+    expect(readerHtml).toMatch(/id="pdf-stage"[^>]*tabindex="0"/);
+  });
   it("D53-6: adds no download, print, blob URL or innerHTML path", () => {
     expect(readerSrc).not.toMatch(/innerHTML|createObjectURL|window\.print/);
     expect(readerHtml).toMatch(/<div id="pdf-text" class="visually-hidden d-print-none" role="region" aria-label="Text of this page">/);

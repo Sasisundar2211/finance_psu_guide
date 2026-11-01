@@ -35,10 +35,15 @@ function refuse(what) {
 }
 for (const [what, url] of [["APP_URL", APP], ["DATA_API_URL", DATA_API]]) {
   if (/financepsuguide\.com/i.test(url)) refuse(what); // production zone: never, in any mode
+  if (/ep-odd-hill-azmr9yq0/i.test(url)) refuse(what); // production database endpoint: never, in any mode
 }
+// The client's Pages project: its branch and per-deployment hosts run production bindings and share production's daily
+// Workers quota. Only the development alias, only with a stated request budget (stages.js), and only with its dev database.
+if (/\.finance-psu-guide\.pages\.dev$/i.test(APP) && !(APP === "https://cms-dev.finance-psu-guide.pages.dev" && __ENV.WORKER_BUDGET)) refuse("APP_URL");
 if (LOCAL) {
   if (!LOCAL_APP.test(APP)) refuse("APP_URL");
   const own = localAppDataApi();
+  if (own && /ep-odd-hill-azmr9yq0/i.test(own)) refuse("LOCAL_APP_CONFIG");
   if (!LOCAL_DATA.test(DATA_API) && !(own && DATA_API === own && STAGING_DATA.test(own))) refuse("DATA_API_URL");
 } else {
   if (!STAGING_APP.test(APP)) refuse("APP_URL");

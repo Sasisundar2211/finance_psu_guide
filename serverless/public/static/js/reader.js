@@ -115,7 +115,7 @@
       lines = [];
     }
     if (!lines.length) lines = ["This page has no readable text. It may be a scanned image."];
-    pageText.replaceChildren(...lines.map((text) => {
+    pageText?.replaceChildren(...lines.map((text) => {
       const p = document.createElement("p");
       p.textContent = text;
       return p;
@@ -131,6 +131,7 @@
     try {
       do {
         renderAgain = false;
+        pageText?.replaceChildren(); // never leave another page's words under this page's number
         const page = await pdfDoc.getPage(pageNum);
         const viewport = page.getViewport({ scale });
         const ratio = window.devicePixelRatio || 1;
@@ -146,7 +147,6 @@
         await showPageText(page);
       } while (renderAgain);
       statusBox.hidden = true;
-      window.PSUUX?.announce("Page " + pageNum + " of " + pdfDoc.numPages);
     } catch {
       showStatus("This page could not be displayed. Try another page or reload.", true);
     } finally {

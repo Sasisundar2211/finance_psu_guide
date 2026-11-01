@@ -631,3 +631,6 @@ summary { cursor: pointer; }
 [data-bs-theme="dark"] .pagination { --bs-pagination-bg: #16233a; --bs-pagination-active-bg: #24375a; --bs-pagination-active-border-color: #5f7fb8; }
 [data-bs-theme="dark"] .dropdown-menu { --bs-dropdown-bg: #16233a; --bs-dropdown-link-active-bg: #24375a; }
 [data-bs-theme="dark"] .chart-key.series-c { color: #75d9a7; }
+[data-bs-theme="dark"] .text-bg-primary { color: #0b1424 !important; }
+[data-bs-theme="dark"] .text-bg-light { background-color: #24375a !important; color: #e4eaf4 !important; }
+[data-bs-theme="dark"] .form-check-input:checked { background-color: #2f5fb3; border-color: #9dbcf5; }
