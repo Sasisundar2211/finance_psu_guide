@@ -1,0 +1,7 @@
+PASS backup checksum production-20261101T164613.dump.enc
+PASS backup decrypts with the Keychain key
+PASS restored and 0022 applied on the copy
+tables: copy       47, live       47
+DIFF neon_auth.session rows copy 7 live 6
+DIFF psu_meta.applied_migrations rows copy 20 live 21
+identical tables: 45

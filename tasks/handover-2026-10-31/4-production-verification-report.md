@@ -2,6 +2,18 @@
 
 Checks were read-only: anonymous requests, Cloudflare reads with the owner's login, and server-enforced READ ONLY Neon sessions through the project's own tools. Non-GET requests were one unauthenticated cross-origin POST to `/api/admin/blog` (403) and the verifier's two anonymous checkout POSTs (503). Nothing was written or deployed.
 
+## D51 production results, 2026-11-01
+
+Deployment `e8fb7cc1` from `6577815`. **Technically accepted with exceptions; no critical check failed.** Full record: [d51-post-deploy-acceptance.md](d51-post-deploy-acceptance.md).
+
+| Check | Result |
+|---|---|
+| Verifier: identity, payments off, SEO, headers, anonymous refusals, ledger 21/0, 0 plans, rollback available | **44 of 44 PASS** |
+| Public browser on the custom domain, 8 widths | **121 PASS, 1 FAIL** (Cloudflare beacon, I1) |
+| Owner browser: Content Manager, homepage edit, save and restore, 26 of 26 PDFs, logout | **0 FAIL** |
+| Database against the pre-migration backup | 39 of 47 tables identical; all 8 differences accounted for |
+| Student isolation on production | **NOT VERIFIED:** needs an approved test student |
+
 ## D48 production results, 2026-10-31
 
 Deployment `08d33704-1be4-4362-b702-22d12e295463` from `a13a1d0`, on both domains. `RAZORPAY_ALLOW_LIVE` bound `"false"`.

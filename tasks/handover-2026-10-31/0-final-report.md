@@ -16,7 +16,7 @@ See [the master matrix](1-requirement-acceptance-report.md). All rows: 15 PASS, 
 | Database | Neon `tiny-mode-61261264`, 20 migrations applied, 0 pending |
 | `RAZORPAY_ALLOW_LIVE` | Bound `"false"` |
 | D48 | **Deployed.** 40 of 40 automated, 14 of 14 owner browser checks, layout walk 0 FAIL. Owner save on production and student isolation not tested |
-| Next candidate | `293ba6f` (D51 + D52), guards pass, **not deployed, 0022 not applied** |
+| Production | D51 `6577815`, deployment `e8fb7cc1`, ledger 21/0, technically accepted with exceptions, see [D51 acceptance](d51-post-deploy-acceptance.md). Client design approval not recorded |
 | Hero | PR #15, **not merged, 0022 not applied** |
 
 ## 3. Owner and student UAT
