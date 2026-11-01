@@ -90,6 +90,17 @@ https://:version.:project.pages.dev/*
 # private PDFs) set their own private, no-store headers and are never matched here.
 /static/vendor/pdfjs-6.3.289/*
   Cache-Control: public, max-age=31536000, immutable
+
+# D53-3: repeat visits stop re-checking every file. File names here are stable, so nothing is immutable: fonts and images
+# for a week, styles and scripts for five minutes so a release reaches visitors quickly. Pages, /api and PDFs are not matched.
+/static/fonts/*
+  Cache-Control: public, max-age=604800
+/static/img/*
+  Cache-Control: public, max-age=604800
+/static/css/*
+  Cache-Control: public, max-age=300
+/static/js/*
+  Cache-Control: public, max-age=300
 `,
 );
 console.log(`config written (data API origin: ${dataOrigin || "<none>"})`);

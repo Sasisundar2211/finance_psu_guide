@@ -1039,3 +1039,15 @@ Visual only. No access, price, entitlement, payment, API or copy rule changes. T
 | D52-4 | **Motion.** Hover lift, a once-only hero arrival and a loading pulse, transform and opacity only, all off under `prefers-reduced-motion`. | `static/css/site.css` |
 | D52-5 | **Release.** Ships with D51 after migration 0022, under its own authorization. | `tasks/handover-2026-10-31/` |
 
+## D53 — Site-wide dark mode, premium components, performance and load-test scope [Owner directive, 2026-11-01; mechanisms = Resolved implementation choices]
+
+The owner calls this release "D52". It is recorded as D53 because D52 above already names the premium visual system that shipped with D51.
+
+| # | Decision | Where |
+|---|---|---|
+| D53-1 | **Dark mode.** Complete across public, signed-in and owner pages, from the banner's navy and gold. The client's photograph stays, dimmed. A PDF page stays white. Light remains the default; dark applies only when a visitor chooses it. `DARK_MODE_ENABLED` stays `false` and the toggle hidden until the client approves (D50-2). | `static/css/site.css`, `static/js/ux.js` |
+| D53-2 | **Components.** One finish for alerts, cards, badges, lists, tables, pagination, progress bars and menus, using banner colours only. | `static/css/site.css` |
+| D53-3 | **Performance.** Measured first: pages were already fast, repeat visits re-checked every file. Fonts and images are cached for a week and styles and scripts for five minutes, in public static folders only; pages, `/api` and PDFs are unchanged (SECURITY.md §9). The heading font is preloaded. Phones no longer preload the hero photograph, which sits below the fold there. | `scripts/build-config.mjs`, `public/**/*.html` |
+| D53-4 | **Load testing.** Local contract runs only. A capacity run needs the separate Cloudflare account, budget and Neon clearance in `capacity-plan-5000.md`, because a test on the client's Free account would spend production's shared daily quota. No capacity figure is claimed (D27), and no numeric pass mark is asserted (D7). | `serverless/loadtest/` |
+| D53-5 | **Release.** No production deployment and no migration without a separate guarded authorization. | `tasks/handover-2026-10-31/` |
+

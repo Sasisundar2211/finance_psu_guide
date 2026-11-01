@@ -49,6 +49,8 @@ describe("_headers caching (P1)", () => {
   it("no other rule allows shared or long-lived caching", () => {
     for (const r of rules(headers)) {
       if (r.path === "/static/vendor/pdfjs-6.3.289/*") continue;
+      // D53-3: the four public static folders, exact paths and exact values; design-system.test.js pins them. Everything else stays strict.
+      if (["/static/fonts/*", "/static/img/*", "/static/css/*", "/static/js/*"].includes(r.path)) continue;
       for (const l of r.lines.filter((x) => /^cache-control:/i.test(x))) {
         expect(l, r.path).not.toMatch(/public|immutable|max-age=[1-9]/i);
       }
