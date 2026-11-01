@@ -592,6 +592,9 @@ body:has(.analytics-banner:not([hidden])) .back-to-top { display: none; }
     .site-nav .nav-link, .nav-pills .nav-link { transition: none; }
 }
 
+/* D53-6: for screen readers. Not in the way of a visitor selecting the page. */
+#pdf-text { -webkit-user-select: none; user-select: none; }
+
 /* D53 premium components: one finish for what every page shares. Banner colours only. */
 .alert { border-width: 1px 1px 1px 4px; }
 .card { --bs-card-border-color: var(--psu-border); --bs-card-border-radius: var(--psu-radius); }

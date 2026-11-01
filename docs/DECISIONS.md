@@ -1045,9 +1045,11 @@ The owner calls this release "D52". It is recorded as D53 because D52 above alre
 
 | # | Decision | Where |
 |---|---|---|
-| D53-1 | **Dark mode.** Complete across public, signed-in and owner pages, from the banner's navy and gold. The client's photograph stays, dimmed. A PDF page stays white. Light remains the default; dark applies only when a visitor chooses it. `DARK_MODE_ENABLED` stays `false` and the toggle hidden until the client approves (D50-2). | `static/css/site.css`, `static/js/ux.js` |
+| D53-1 | **Dark mode.** Complete across public, signed-in and owner pages, from the banner's navy and gold. The client's photograph stays, dimmed. A PDF page stays white. Light remains the default; dark applies only when a visitor chooses it. The owner reports client approval of site-wide light and dark themes (2026-11-01), which satisfies D50-2: `DARK_MODE_ENABLED` is `true`. | `static/css/site.css`, `static/js/ux.js` |
 | D53-2 | **Components.** One finish for alerts, cards, badges, lists, tables, pagination, progress bars and menus, using banner colours only. | `static/css/site.css` |
 | D53-3 | **Performance.** Measured first: pages were already fast, repeat visits re-checked every file. Fonts and images are cached for a week and styles and scripts for five minutes, in public static folders only; pages, `/api` and PDFs are unchanged (SECURITY.md §9). The heading font is preloaded. Phones no longer preload the hero photograph, which sits below the fold there. | `scripts/build-config.mjs`, `public/**/*.html` |
 | D53-4 | **Load testing.** Local contract runs only. A capacity run needs the separate Cloudflare account, budget and Neon clearance in `capacity-plan-5000.md`, because a test on the client's Free account would spend production's shared daily quota. No capacity figure is claimed (D27), and no numeric pass mark is asserted (D7). | `serverless/loadtest/` |
 | D53-5 | **Release.** No production deployment and no migration without a separate guarded authorization. | `tasks/handover-2026-10-31/` |
+| D53-6 | **Reader for screen readers.** The current page's words are placed in a visually hidden region, as text, after the same authorized fetch. One page at a time; no new route, no download or print control. A page with no extractable text says so. | `static/js/reader.js` |
+| D53-7 | **Bootstrap from this site.** A/B tests showed first paint waiting on the third-party CSS. Byte-identical 5.3.3 files, same integrity hashes, and `cdn.jsdelivr.net` removed from the CSP, which makes it stricter. | `static/vendor/bootstrap-5.3.3/` |
 

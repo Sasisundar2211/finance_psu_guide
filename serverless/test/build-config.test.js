@@ -48,7 +48,7 @@ describe("_headers caching (P1)", () => {
 
   it("no other rule allows shared or long-lived caching", () => {
     for (const r of rules(headers)) {
-      if (r.path === "/static/vendor/pdfjs-6.3.289/*") continue;
+      if (["/static/vendor/pdfjs-6.3.289/*", "/static/vendor/bootstrap-5.3.3/*"].includes(r.path)) continue;
       // D53-3: the four public static folders, exact paths and exact values; design-system.test.js pins them. Everything else stays strict.
       if (["/static/fonts/*", "/static/img/*", "/static/css/*", "/static/js/*"].includes(r.path)) continue;
       for (const l of r.lines.filter((x) => /^cache-control:/i.test(x))) {
@@ -77,7 +77,7 @@ describe("CSP (S6: WebAssembly stays blocked)", () => {
       const rule = r.find((x) => x.path === path);
       expect(rule.lines[0]).toBe("! Content-Security-Policy");
       const csp = rule.lines[1].replace(/^Content-Security-Policy: /, "");
-      expect(csp).toBe(site.replace("script-src 'self' https://cdn.jsdelivr.net", "script-src 'self' https://cdn.jsdelivr.net https://checkout.razorpay.com")
+      expect(csp).toBe(site.replace("script-src 'self'", "script-src 'self' https://checkout.razorpay.com")
         .replace("; frame-ancestors", "; frame-src https://api.razorpay.com https://checkout.razorpay.com; frame-ancestors"));
     }
     expect(r.filter((x) => x.lines.some((l) => /razorpay/.test(l))).map((x) => x.path).sort()).toEqual(["/courses/detail/*", "/mock-tests/detail/*"]);
@@ -85,7 +85,8 @@ describe("CSP (S6: WebAssembly stays blocked)", () => {
 
   it("script-src has no 'unsafe-eval' or 'wasm-unsafe-eval'", () => {
     const csp = headers.match(/Content-Security-Policy: (.*)/)[1];
-    expect(csp).toContain("script-src 'self' https://cdn.jsdelivr.net;");
+    expect(csp).toContain("script-src 'self';");
+    expect(csp).not.toContain("jsdelivr");
     expect(csp).not.toMatch(/unsafe-eval/);
   });
 });

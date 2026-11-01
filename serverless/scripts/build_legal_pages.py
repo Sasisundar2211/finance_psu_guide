@@ -101,9 +101,8 @@ def render(route, title, blks):
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{html.escape(title)} — Finance PSU Guide</title>
     <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
-          crossorigin="anonymous">
+          href="/static/vendor/bootstrap-5.3.3/bootstrap.min.css"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH">
     <link rel="stylesheet" href="/static/css/site.css">
 </head>
 <body class="d-flex flex-column min-vh-100" data-page="legal">

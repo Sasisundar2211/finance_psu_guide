@@ -11,7 +11,7 @@
   const SWR_PATHS = ["/api/catalog", "/api/courses", "/api/mock-tests", "/api/blog"];
   const SWR_MAX_AGE_MS = 10 * 60 * 1000;
   const SIZES = [["small", "A−", "Smaller text"], ["normal", "A", "Normal text"], ["large", "A+", "Larger text"]];
-  const DARK_MODE_ENABLED = false;
+  const DARK_MODE_ENABLED = true;
   const RECENT_KEY = "psu.recent";
   const RECENT_MAX = 5;
   // Public course and article pages only: a preview link, a reader link or a signed-in page can never be stored.
@@ -29,8 +29,7 @@
   };
   const prefersReducedMotion = () => Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-  // ---- Theme and text size. D50-2: light only, and the toggle stays hidden, until the client approves the dark look;
-  // a stored choice is ignored meanwhile.
+  // ---- Theme and text size. D53-1: the client approved light and dark. Light is the default; dark only when a visitor chooses it.
   function applyTheme(theme) { root.setAttribute("data-bs-theme", DARK_MODE_ENABLED && theme === "dark" ? "dark" : "light"); }
   function applySize(size) { root.setAttribute("data-text-size", SIZES.some(([s]) => s === size) ? size : "normal"); }
   applyTheme(stored("localStorage", THEME_KEY));
