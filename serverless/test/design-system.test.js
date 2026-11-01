@@ -93,8 +93,21 @@ describe("D53 dark mode, components and caching", () => {
   it("gives the hero, its logo and its waves their own dark colours", () => {
     for (const rule of [/\[data-bs-theme="dark"\] \.home-hero \{[^}]*--hero-navy: #eaf0f9/, /\[data-bs-theme="dark"\] \.brand-logo-navy \{/, /\[data-bs-theme="dark"\] \.home-hero-wave-light \{/]) expect(css).toMatch(rule);
   });
-  it("keeps a PDF page white in dark mode", () => {
-    expect(css).toMatch(/\[data-bs-theme="dark"\] #pdf-stage \{ background: #fff; \}/);
+  it("draws the PDF page on white in either theme, and dark mode never overrides it", () => {
+    expect(css).toMatch(/#pdf-canvas \{[^}]*background: #fff/);
+    expect(css).not.toMatch(/\[data-bs-theme="dark"\][^{]*#pdf-canvas/);
+  });
+  it("the consent banner follows dark mode", () => {
+    expect(css).toMatch(/\[data-bs-theme="dark"\] \.analytics-banner\.bg-white \{ background: #16233a !important; \}/);
+  });
+  it("sets the theme in <head> on every page, so no light flash before the body", () => {
+    for (const path of listPages()) {
+      const html = readFileSync(path, "utf8");
+      const script = html.indexOf('<script src="/static/js/ux.js"></script>');
+      expect(script, path).toBeGreaterThan(0);
+      expect(script, path).toBeLessThan(html.indexOf("</head>"));
+      expect(html.indexOf('<script src="/static/js/ux.js"></script>', script + 1), path).toBe(-1);
+    }
   });
   it("caches only static folders: never pages, /api or PDFs, and nothing with a stable name is immutable", () => {
     const rules = [...build.matchAll(/^(\/\S*)\n {2}Cache-Control: (public[^\n]*)$/gm)].map((m) => [m[1], m[2]]);

@@ -536,6 +536,7 @@ body:has(.analytics-banner:not([hidden])) .back-to-top { display: none; }
     --bs-primary: #9dbcf5; --bs-primary-rgb: 157, 188, 245; --bs-link-color: #9dbcf5; --bs-link-color-rgb: 157, 188, 245;
     --bs-link-hover-color: #c0d4fa; --bs-link-hover-color-rgb: 192, 212, 250;
     --bs-emphasis-color: #fff; --bs-border-color: var(--psu-border); --bs-focus-ring-color: rgba(242, 176, 30, .45);
+    --bs-secondary-bg: #16233a; --bs-secondary-bg-rgb: 22, 35, 58; --bs-tertiary-bg-rgb: 22, 35, 58;
 }
 [data-bs-theme="dark"] body { background: var(--bs-body-bg); }
 [data-bs-theme="dark"] :focus-visible, [data-bs-theme="dark"] .btn:focus-visible, [data-bs-theme="dark"] .site-nav .nav-link:focus-visible { outline-color: var(--psu-gold); }
@@ -558,8 +559,6 @@ body:has(.analytics-banner:not([hidden])) .back-to-top { display: none; }
 [data-bs-theme="dark"] .check-list li { border-bottom-color: var(--psu-border); }
 [data-bs-theme="dark"] .progress { --bs-progress-bg: #24375a; }
 [data-bs-theme="dark"] .chart-bar, [data-bs-theme="dark"] .chart-dot { fill: #9dbcf5; }
-/* The reader always shows the page on white: a PDF is a printed page, not themed content. */
-[data-bs-theme="dark"] #pdf-stage { background: #fff; }
 
 /* ---- D52 shared controls ---- */
 /* Forms and tables outside the auth cards: one height, one ring. */
@@ -609,6 +608,7 @@ summary { cursor: pointer; }
 
 /* D53 dark mode, site wide: the banner's navy and gold on a dark ground. The client's photograph stays, dimmed; PDFs stay white. */
 [data-bs-theme="dark"] .brand-logo-navy { fill: #eaf0f9; }
+[data-bs-theme="dark"] .analytics-banner.bg-white { background: #16233a !important; }
 [data-bs-theme="dark"] .form-control, [data-bs-theme="dark"] .form-select { --bs-border-color: #41526d; --bs-body-bg: #0f1a2c; background-color: #0f1a2c; }
 [data-bs-theme="dark"] .form-check-input:not(:checked) { background-color: #0f1a2c; border-color: #5a6b86; }
 [data-bs-theme="dark"] .form-control:focus, [data-bs-theme="dark"] .form-select:focus { border-color: #9dbcf5; box-shadow: 0 0 0 .2rem rgba(157, 188, 245, .25); }
