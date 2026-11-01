@@ -72,10 +72,15 @@ const ctx = {
 
 view.addEventListener('input', () => { ctx.dirty = true; });
 
+// A slow tab must not draw over the one chosen after it: each render gets its own host, and only the newest stays in #view.
+let showing = 0;
+
 async function show(tab) {
   if (!TABS.includes(tab)) tab = 'courses';
   if (ctx.dirty && !window.confirm('You have unsaved changes on this screen. Leave without saving?')) return;
   ctx.dirty = false;
+  showing += 1;
+  const mine = showing;
   for (const b of tabs.querySelectorAll('[data-tab]')) {
     const on = b.dataset.tab === tab;
     b.classList.toggle('active', on);
@@ -90,13 +95,16 @@ async function show(tab) {
     // A missing module means the section is not built yet; any other failure is a defect and
     // must be visible to the developer (console), not disguised as "not built".
     console.error('owner page: could not load section', tab, err);
-    clear(view).append(node('div', 'alert alert-secondary', 'This section is not available in this development slice.'));
+    if (mine === showing) clear(view).append(node('div', 'alert alert-secondary', 'This section is not available in this development slice.'));
     return;
   }
+  if (mine !== showing) return;
+  const host = node('div');
+  clear(view).append(host);
   try {
-    await mod.render(ctx, clear(view));
+    await mod.render(ctx, host);
   } catch (err) {
-    clear(view).append(node('div', 'alert alert-danger',
+    if (mine === showing) clear(host).append(node('div', 'alert alert-danger',
       err instanceof ApiError ? err.message : 'This section could not be loaded. Reload the page to try again.'));
   }
 }

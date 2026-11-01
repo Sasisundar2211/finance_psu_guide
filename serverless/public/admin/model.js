@@ -343,11 +343,14 @@ export function announcementPayload(v) {
   return { errors: e, payload: { title, kind: v.kind, shortMessage: message, linkUrl: link, priority, startsAt, expiresAt } };
 }
 
-// Homepage hero image and module cards (D48, migration 0021). These are the SHIPPED values in public/index.html
+// Homepage hero text + image (D48, D51, migrations 0021-0022) and module cards. These are the SHIPPED values in public/index.html
 // (test/admin-model.test.js keeps them in step); an empty field restores them. Links are fixed per card.
 export const HOMEPAGE_SLOTS = Object.freeze([
-  { slot: 'hero', label: 'Banner (top of the homepage)', image: '/static/img/site/homepage-banner-1536.jpg',
-    size: '2048 × 768 pixels (wide banner)' },
+  { slot: 'hero', label: 'Banner (top of the homepage)', image: '/static/img/site/hero-art-800.jpg',
+    size: '962 × 768 pixels (the picture beside the banner text)',
+    text: Object.freeze({ line1: 'Your Guide to', line2: 'PSU Finance Careers', tag1: 'Study Material',
+      tag2: 'Practice Questions', tag3: 'Expert Guidance', feature1: 'Comprehensive Study Material',
+      feature2: 'Practice Questions', feature3: 'Exam-Focused Content', feature4: 'Support for Your Journey' }) },
   { slot: 'previous-papers', label: 'Previous Papers card', title: '130+ Previous Papers',
     subtitle: 'Past PSU finance exam papers, organised by PSU. Upcoming collection.', availability: 'coming-soon',
     image: '/static/img/site/previous-papers-960.jpg', link: '/library/#previous-papers', size: '1672 × 941 pixels' },
@@ -372,6 +375,18 @@ export function homepagePayload(v) {
   need(e, 'subtitle', subtitle.length <= 200, 'Short text: up to 200 characters (leave empty for the original).');
   need(e, 'availability', v.availability === '' || Object.hasOwn(AVAILABILITY, v.availability), 'Choose a status.');
   return { errors: e, payload: { title: title || null, subtitle: subtitle || null, availability: v.availability || null } };
+}
+
+/** Banner text (D51): every place optional, '' = the shipped wording. No text left = null, which restores them all. */
+export function heroTextPayload(v) {
+  const e = {};
+  const heroText = {};
+  for (const place of Object.keys(HOMEPAGE_SLOTS[0].text)) {
+    const value = trimmed(v[place]);
+    need(e, place, value.length <= 40, 'Up to 40 characters (leave empty for the original).');
+    if (value) heroText[place] = value;
+  }
+  return { errors: e, payload: { heroText: Object.keys(heroText).length ? heroText : null } };
 }
 
 /** Image replacement: a JPEG/PNG/WebP of at most 2 MB and its description for screen readers. */

@@ -1006,7 +1006,7 @@ Implements `tasks/d50-ux-audit-2026-10-27.md` from the deployed D48 commit `a13a
 | # | Rule | Where |
 |---|---|---|
 | D50-1 | **One sync script from the shared header** (`ux.js`) applies theme and text size before first paint and exposes `window.PSUUX`. Every page works without it. | `partials/header.html`, `static/js/ux.js` |
-| D50-2 | **Light only until the client approves the dark look** (owner decision, 2026-10-31): the toggle stays hidden and `DARK_MODE_ENABLED` is false, so a stored choice is ignored. Once approved, dark is a visitor's explicit choice stored on the device; the system setting never switches it, and the PDF page stays on white. | `ux.js`, `site.css` |
+| D50-2 | **Light only until the client approves the dark look** (owner decision, 2026-10-31): the toggle stays hidden and `DARK_MODE_ENABLED` is false, so a stored choice is ignored. Once approved, dark is a visitor's explicit choice stored on the device; the system setting never switches it, and the PDF page stays on white. Before the flag is flipped, the D51 hero and header logo need dark treatment: their navy text is literal and would sit on a dark ground. | `ux.js`, `site.css` |
 | D50-3 | **Stale-while-revalidate for exactly four public paths** (`/api/catalog`, `/api/courses`, `/api/mock-tests`, `/api/blog`), in sessionStorage, for at most 10 minutes, always followed by a server read. Session-specific answers (`readable`, entitlements), PDFs and owner data are never stored. No service worker, no Cache Storage. | `ux.js`, `pages.js`, `learn.js` |
 | D50-4 | **Recently viewed ships switched off** until the client approves it. When on it holds public course and article titles only, on the device, through an allow-list of paths. | `ux.js` |
 | D50-5 | **The command menu navigates only.** Every action still passes its own screen, confirmation and server authorisation. | `admin/ui/command-menu.js` |
@@ -1014,4 +1014,28 @@ Implements `tasks/d50-ux-audit-2026-10-27.md` from the deployed D48 commit `a13a
 | D50-7 | **One shared notification** with polite status, alert for errors, no focus theft, a pause on hover or focus, and a Dismiss button. Undo exists only where the server can reverse the action: blog and announcement status, course status, and archive, whose action says "Restore as unpublished" because that is what the server does. Undoing a first publish returns the item to unpublished but it can no longer be deleted (the server keeps first publication; the message says so). An undo reads the current version first, so it overwrites a status change made elsewhere meanwhile. Permanent delete and resource unpublish (republishing needs the rights confirmation) have no Undo. | `admin/ui/common.js`, `admin/app.js` |
 | D50-8 | **Optimistic display only for blog and announcement status,** marked "(saving…)" and rolled back on refusal. Never for money, access, plans or course publication. | `admin/ui/blog.js`, `announcements.js` |
 | D50-9 | **Not built, by decision:** public pre-rendering (item 6: edge rendering conflicts with D18's "Workers never for ordinary reads" and a build snapshot needs database access at build, so skeletons plus D50-3 stand in until the client chooses) and the FAQ (item 17: no client text exists; none is invented). Phone OTP autofill stays N/A while phone login is off (D35). View transitions (item 7) are withheld: Chrome raised page errors on redirects during load. | — |
+
+## D51 — Homepage hero as real HTML with owner-editable text [Owner directive, 2026-10-31; mechanisms = Resolved implementation choices]
+
+Amends D48-2 ("the banner takes an image only") and D48-3 for the hero only. The client's approved **Homepage Banner** (`Finance PSU Guide_ Homepage Banner.png`, D42-1) is rebuilt with the same composition, wording, colours and hierarchy, but its words are page text. Awaiting the client's screenshot acceptance; layout-equivalent, not pixel-identical (the site fonts (Poppins for headings, D52), gold darkened for contrast).
+
+| # | Rule | Where |
+|---|---|---|
+| D51-1 | **Text is real.** One `h1`, the tag line and the four highlights are text in nine fixed places (`line1`, `line2`, `tag1`–`tag3`, `feature1`–`feature4`), each at most 40 characters. An empty place keeps the shipped wording. No new sections, links, layouts or scripts. | `index.html`, `home-content.js`, `validation.mjs` |
+| D51-2 | **Storage.** Additive `cms.homepage_slots.hero_text`, on the hero slot only, re-validated in SQL. The five fixed slots, `hero_image_only`, the owner gate, version lock and audit row are unchanged. | `0022_homepage_hero_text.sql` |
+| D51-3 | **Picture.** Only the banner's text-free right side is delivered, as a described image; an owner upload replaces that picture and should carry no words. This is the one exception to "artwork is never cropped". | `optimize_client_images.py`, `site.css` |
+| D51-4 | **Not copied from the other artwork.** `Finance PSU Guide Hero Banner.png` is an unused alternative. Its phone number, statistics ("5000+ MCQs", "500+ Memory Maps", "100+ Mock Tests") and website line are not on the approved banner and are not added. | — |
+| D51-5 | **Release.** Requires its own release after D48: 0022 first (old code ignores `heroText`), then the application, each with separate authorization. Before it, confirm the hero slot has no owner image: an image with words in it would repeat the banner text. Rollback: Pages instant rollback; `db/rollback/0022_homepage_hero_text.down.sql`. | deployment plan |
+
+## D52 — Premium visual system drawn from the approved banner [Owner directive, 2026-10-31; mechanisms = Resolved implementation choices]
+
+Visual only. No access, price, entitlement, payment, API or copy rule changes. The client's approval of the look is still required before release.
+
+| # | Rule | Where |
+|---|---|---|
+| D52-1 | **Source.** Palette, type and signature all come from the approved Homepage Banner (D42-1): navy and gold tokens stay; the banner's waves and gold curve appear in the page header, sign-in pages and footer. No new brand, palette or claim. | `static/css/site.css` |
+| D52-2 | **Type.** Poppins 600 and 700, latin subset, self-hosted under SIL OFL 1.1 (`@fontsource/poppins` 5.2.7), for headings, buttons and the brand. Body text stays on the system stack. No font CDN and no CSP change. | `static/fonts/` |
+| D52-3 | **Logo.** The site header uses the banner's book-and-bars mark. The favicon stays as D47-4 decided. | `partials/header.html` |
+| D52-4 | **Motion.** Hover lift, a once-only hero arrival and a loading pulse, transform and opacity only, all off under `prefers-reduced-motion`. | `static/css/site.css` |
+| D52-5 | **Release.** Ships with D51 after migration 0022, under its own authorization. | `tasks/handover-2026-10-31/` |
 
