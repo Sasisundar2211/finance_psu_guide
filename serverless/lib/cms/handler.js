@@ -5,6 +5,9 @@ import { neon } from "../neon-http.js";
 import { createCmsHttp } from "./http.mjs";
 import { createCmsAdapters, neonAuthSession } from "./neon-adapters.js";
 import { createCmsService } from "./service.mjs";
+import { withSessionMappingCache } from "./session-mapping-cache.js";
+
+const cachedNeonAuthSession = withSessionMappingCache(neonAuthSession); // one per isolate (D54)
 
 export function neonWorkerSql(env) {
   return (text, params) => {
@@ -17,7 +20,7 @@ export function neonWorkerSql(env) {
 export function handleCms(request, env, deps = {}) {
   const adapters = createCmsAdapters(request, env, {
     sql: deps.sql || neonWorkerSql(env),
-    fetchSession: deps.fetchSession || neonAuthSession,
+    fetchSession: deps.fetchSession || cachedNeonAuthSession,
   });
   // cache / waitUntil: the D22.1 edge cache for public catalogue reads (injectable for tests).
   // analytics: D38-3 collection switch (wrangler.toml ANALYTICS_COLLECTION); off unless exactly "on".
