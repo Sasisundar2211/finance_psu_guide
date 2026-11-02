@@ -636,3 +636,4 @@ summary { cursor: pointer; }
 [data-bs-theme="dark"] .form-check-input:checked { background-color: #2f5fb3; border-color: #9dbcf5; }
 [data-bs-theme="dark"] .text-danger { color: #f28b95 !important; }
 [data-bs-theme="dark"] .btn-outline-danger { --bs-btn-color: #f28b95; --bs-btn-border-color: #f28b95; --bs-btn-hover-color: #0b1424; --bs-btn-hover-bg: #f28b95; --bs-btn-hover-border-color: #f28b95; --bs-btn-active-color: #0b1424; --bs-btn-active-bg: #f28b95; --bs-btn-active-border-color: #f28b95; }
+[data-bs-theme="dark"] .text-success { color: #75d9a7 !important; }
