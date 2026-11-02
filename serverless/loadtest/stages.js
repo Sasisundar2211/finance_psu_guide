@@ -17,7 +17,7 @@ const BUDGET = Number(__ENV.WORKER_BUDGET || 5000);
 const HOLD = Number(__ENV.HOLD_S || 90);
 
 const steps = (list, rampPerVu) => { let at = 0, prev = 0; return list.flatMap((vus) => { const ramp = Math.max(5, (vus - prev) * rampPerVu); const out = [{ duration: `${ramp}s`, target: vus }, { duration: `${HOLD}s`, target: vus }]; prev = vus; at += ramp + HOLD; return out; }); };
-const STATIC = [20, 50, 100], API = [5, 10, 20], READERS = [5, 10, 25, 50];
+const STATIC = [20, 50, 100], API = [5, 10, 20], READERS = (__ENV.READERS || "5,10,25,50").split(",").map(Number);
 const seconds = (s) => s.reduce((n, x) => n + parseInt(x.duration, 10), 0) + 5;
 const staticSteps = steps(STATIC, 0.2), apiSteps = steps(API, 0.5), readerSteps = steps(READERS, 4);
 const LADDER = __ENV.LADDER || "readers";
@@ -56,9 +56,11 @@ export function reader() {
   if (session === false) return sleep(30);
   if (!assets) { functions.add(1); const c = catalog(); assets = c.status === 200 ? c.json().map((a) => a.id) : []; }
   const pick = Math.random();
-  if (pick < .4 && assets.length) { functions.add(1); openPdf(session, assets[Math.floor(Math.random() * assets.length)]); }
-  else if (pick < .6) { functions.add(1); apiGet(session, "/api/assets/readable", "readable"); }
-  else if (pick < .8) { rpc(session, "my_profile"); rpc(session, "my_courses"); }
+  // DIAG=1: status and a short body of a server error, for diagnosis on a development target. Never tokens or request data.
+  const seen = (r) => { if (__ENV.DIAG && r && r.status >= 500) console.error(`${Math.round((Date.now() - exec.scenario.startTime) / 1000)}s vu${exec.vu.idInTest} ${r.request.url.split("/").pop().split("?")[0].slice(0, 20)} ${r.status} ${String(r.body).slice(0, 160)}`); return r; };
+  if (pick < .4 && assets.length) { functions.add(1); const r = openPdf(session, assets[Math.floor(Math.random() * assets.length)]); if (r.status >= 500) seen({ status: r.status, request: r.request, body: "<binary route>" }); }
+  else if (pick < .6) { functions.add(1); seen(apiGet(session, "/api/assets/readable", "readable")); }
+  else if (pick < .8) { seen(rpc(session, "my_profile")); seen(rpc(session, "my_courses")); }
   else { functions.add(1); session.token = refreshToken() || session.token; }
   sleep(4 + Math.random() * 4);
 }

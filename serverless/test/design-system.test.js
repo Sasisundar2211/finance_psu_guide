@@ -105,6 +105,10 @@ describe("D53 dark mode, components and caching", () => {
     expect(css).toMatch(/#pdf-canvas \{[^}]*background: #fff/);
     expect(css).not.toMatch(/\[data-bs-theme="dark"\][^{]*#pdf-canvas/);
   });
+  it("danger text and outline danger buttons reach AA on the dark ground (hosted run: 4.06:1)", () => {
+    expect(css).toMatch(/\[data-bs-theme="dark"\] \.text-danger \{ color: #f28b95 !important; \}/);
+    expect(css).toMatch(/\[data-bs-theme="dark"\] \.btn-outline-danger \{ --bs-btn-color: #f28b95/);
+  });
   it("the consent banner follows dark mode", () => {
     expect(css).toMatch(/\[data-bs-theme="dark"\] \.analytics-banner\.bg-white \{ background: #16233a !important; \}/);
   });
