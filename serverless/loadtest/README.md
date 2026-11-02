@@ -5,6 +5,8 @@
 - **Never executed against any environment.** Running them needs the client's approvals: the staging accounts, the budget, and Neon's clearance for the auth stages (`tasks/reviews/neon-support-question.md`).
 - Thresholds are the **proposals** in capacity plan §5 and audit §3.4, not approved acceptance criteria.
 
+**Update (D53-4, 2026-11-02):** `stages.js` ran one ladder per invocation on `cms-dev` with a request budget (`WORKER_BUDGET`). See `tasks/handover-2026-10-31/d53-load-test.md`. Those numbers are not capacity evidence, and the auth ladders still need Neon's clearance. `config.js` now refuses every host of the client's Pages project except `cms-dev` with a budget, and the production database in all modes.
+
 ## Stages → `SCENARIO`
 
 | Plan stage | `SCENARIO` | Key variables |

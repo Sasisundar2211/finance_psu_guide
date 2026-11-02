@@ -20,3 +20,19 @@ describe("k6 client", () => {
     expect(fn).toMatch(/expectedStatuses\(200, 404\)/);
   });
 });
+
+describe("k6 targets (D53-4)", () => {
+  const config = readFileSync(new URL("../loadtest/lib/config.js", import.meta.url), "utf8");
+  const stages = readFileSync(new URL("../loadtest/stages.js", import.meta.url), "utf8");
+  it("refuses the production database in every mode, and every host of the client's project except cms-dev with a budget", () => {
+    expect(config).toMatch(/ep-odd-hill-azmr9yq0/);
+    expect(config).toMatch(/refuse\("LOCAL_APP_CONFIG"\)/);
+    expect(config).toMatch(/APP === "https:\/\/cms-dev\.finance-psu-guide\.pages\.dev" && __ENV\.WORKER_BUDGET/);
+  });
+  it("gives each reader its own account, signs in once and never retries", () => {
+    expect(stages).toMatch(/users\[exec\.vu\.idInTest - 1\]/);
+    expect(stages).toMatch(/readers needs one account per VU/);
+    expect(stages).toMatch(/if \(session === false\) return sleep\(30\)/);
+  });
+});
+

@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { listPages } from "../scripts/build-pages.mjs";
 
@@ -41,7 +42,7 @@ describe("premium visual system (D52)", () => {
 
   it("decorative waves are inert data images that the unchanged CSP already allows", () => {
     const waves = css.match(/url\("data:image\/svg\+xml[^"]*"\)/g);
-    expect(waves.length).toBe(3);
+    expect(waves.length).toBe(5); // three, plus the dark versions of two (D53)
     for (const w of waves) expect(w).not.toMatch(/script|href|onload/i);
     const policy = readFileSync(new URL("../scripts/build-config.mjs", import.meta.url), "utf8");
     expect(policy).toContain("img-src 'self' data:");
@@ -80,3 +81,51 @@ describe("hero geometry rules (D51 review: clipped at 1920 px and wider)", () =>
   });
 });
 
+describe("D53 dark mode, components and caching", () => {
+  const css = readFileSync(new URL("../public/static/css/site.css", import.meta.url), "utf8");
+  const ux = readFileSync(new URL("../public/static/js/ux.js", import.meta.url), "utf8");
+  const build = readFileSync(new URL("../scripts/build-config.mjs", import.meta.url), "utf8");
+  it("offers dark mode, approved by the client (D53-1)", () => {
+    expect(ux).toMatch(/const DARK_MODE_ENABLED = true;/);
+  });
+  it("serves Bootstrap from this site, matching the published integrity hashes (D53-7)", () => {
+    for (const [file, hash] of [["bootstrap.min.css", "QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"], ["bootstrap.bundle.min.js", "YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"]]) {
+      const bytes = readFileSync(new URL(`../public/static/vendor/bootstrap-5.3.3/${file}`, import.meta.url));
+      expect(createHash("sha384").update(bytes).digest("base64")).toBe(hash);
+    }
+    for (const path of listPages()) expect(readFileSync(path, "utf8"), path).not.toContain("cdn.jsdelivr.net");
+  });
+  it("does not invert Bootstrap's already light dark-mode menu icon", () => {
+    expect(css).not.toMatch(/\.navbar-toggler-icon\s*\{[^}]*invert/);
+  });
+  it("gives the hero, its logo and its waves their own dark colours", () => {
+    for (const rule of [/\[data-bs-theme="dark"\] \.home-hero \{[^}]*--hero-navy: #eaf0f9/, /\[data-bs-theme="dark"\] \.brand-logo-navy \{/, /\[data-bs-theme="dark"\] \.home-hero-wave-light \{/]) expect(css).toMatch(rule);
+  });
+  it("draws the PDF page on white in either theme, and dark mode never overrides it", () => {
+    expect(css).toMatch(/#pdf-canvas \{[^}]*background: #fff/);
+    expect(css).not.toMatch(/\[data-bs-theme="dark"\][^{]*#pdf-canvas/);
+  });
+  it("danger text and outline danger buttons reach AA on the dark ground (hosted run: 4.06:1)", () => {
+    expect(css).toMatch(/\[data-bs-theme="dark"\] \.text-danger \{ color: #f28b95 !important; \}/);
+    expect(css).toMatch(/\[data-bs-theme="dark"\] \.text-success \{ color: #75d9a7 !important; \}/);
+    expect(css).toMatch(/\[data-bs-theme="dark"\] \.btn-outline-danger \{ --bs-btn-color: #f28b95/);
+  });
+  it("the consent banner follows dark mode", () => {
+    expect(css).toMatch(/\[data-bs-theme="dark"\] \.analytics-banner\.bg-white \{ background: #16233a !important; \}/);
+  });
+  it("sets the theme in <head> on every page, so no light flash before the body", () => {
+    for (const path of listPages()) {
+      const html = readFileSync(path, "utf8");
+      const script = html.indexOf('<script src="/static/js/ux.js"></script>');
+      expect(script, path).toBeGreaterThan(0);
+      expect(script, path).toBeLessThan(html.indexOf("</head>"));
+      expect(html.indexOf('<script src="/static/js/ux.js"></script>', script + 1), path).toBe(-1);
+    }
+  });
+  it("caches only static folders: never pages, /api or PDFs, and nothing with a stable name is immutable", () => {
+    const rules = [...build.matchAll(/^(\/\S*)\n {2}Cache-Control: (public[^\n]*)$/gm)].map((m) => [m[1], m[2]]);
+    expect(rules.map(([path]) => path).sort()).toEqual(["/static/css/*", "/static/fonts/*", "/static/img/*", "/static/js/*", "/static/vendor/bootstrap-5.3.3/*", "/static/vendor/pdfjs-6.3.289/*"]);
+    for (const [path, value] of rules) if (!path.includes("vendor")) expect(value).not.toMatch(/immutable/);
+    expect(rules.find(([path]) => path === "/static/js/*")[1]).toBe("public, max-age=300");
+  });
+});

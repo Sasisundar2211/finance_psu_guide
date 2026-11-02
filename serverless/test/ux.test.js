@@ -34,18 +34,27 @@ describe("theme and text size apply before first paint", () => {
     expect(attrs["data-text-size"]).toBe("normal");
     expect(src).not.toMatch(/prefers-color-scheme/);
   });
-  it("stays light and keeps the toggle hidden until the client approves dark (D50-2)", () => {
-    expect(src).toContain("const DARK_MODE_ENABLED = false;");
-    expect(load({ local: { "psu.theme": "dark" } }).attrs["data-bs-theme"]).toBe("light");
-    const button = { hidden: true, setAttribute() {}, addEventListener: vi.fn() };
-    const window = { localStorage: { getItem: () => null }, sessionStorage: { getItem: () => null } };
+  it("starts light, honours a stored dark choice and shows the toggle (D53-1, client approved)", () => {
+    expect(src).toContain("const DARK_MODE_ENABLED = true;");
+    expect(load({ local: {} }).attrs["data-bs-theme"]).toBe("light");
+    expect(load({ local: { "psu.theme": "dark" } }).attrs["data-bs-theme"]).toBe("dark");
+    expect(load({ local: { "psu.theme": "something-else" } }).attrs["data-bs-theme"]).toBe("light");
+    const button = { hidden: true, setAttribute() {}, getAttribute: () => "Switch to dark mode", addEventListener: vi.fn() };
+    const window = { localStorage: { getItem: () => null }, sessionStorage: { getItem: () => null }, addEventListener() {} };
     const attrs = {};
-    const document = { documentElement: { setAttribute: (k, v) => { attrs[k] = v; }, getAttribute: (k) => attrs[k] }, readyState: "complete",
-      getElementById: (id) => (id === "theme-toggle" ? button : null), querySelector: () => null, body: { dataset: { page: "reader" } }, addEventListener() {} };
+    const document = { documentElement: { setAttribute: (k, v) => { attrs[k] = v; }, getAttribute: (k) => attrs[k] }, readyState: "complete", createElement: () => ({ setAttribute() {}, addEventListener() {}, append() {} }),
+      getElementById: (id) => (id === "theme-toggle" ? button : null), querySelector: () => null, body: { dataset: { page: "reader" }, append() {} }, addEventListener() {} };
     window.document = document;
     vm.runInNewContext(src, { window, document, Date, JSON, Math, String, Boolean, WeakMap, Map, Set });
-    expect(button.hidden).toBe(true);
-    expect(button.addEventListener).not.toHaveBeenCalled();
+    expect(button.hidden).toBe(false);
+    expect(button.addEventListener).toHaveBeenCalledTimes(1);
+  });
+  it("still starts light when browser storage is blocked", () => {
+    const attrs = {}; const window = {}; Object.defineProperty(window, "localStorage", { get() { throw new Error("SecurityError"); } }); Object.defineProperty(window, "sessionStorage", { get() { throw new Error("SecurityError"); } });
+    const document = { documentElement: { setAttribute: (k, v) => { attrs[k] = v; }, getAttribute: (k) => attrs[k] }, readyState: "loading", getElementById: () => null, querySelector: () => null, body: { dataset: {} }, addEventListener() {} };
+    window.document = document;
+    expect(() => vm.runInNewContext(src, { window, document, Date, JSON, Math, String, Boolean, WeakMap, Map, Set })).not.toThrow();
+    expect(attrs["data-bs-theme"]).toBe("light");
   });
   it("keeps a stored text size and ignores unknown values", () => {
     expect(load({ local: { "psu.textSize": "large" } }).attrs["data-text-size"]).toBe("large");

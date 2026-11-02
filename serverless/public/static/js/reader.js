@@ -32,6 +32,7 @@
   const viewer = $("pdf-viewer");
   const stage = $("pdf-stage");
   const canvas = $("pdf-canvas");
+  const pageText = $("pdf-text");
   const statusBox = $("pdf-status");
   const prevButton = $("pdf-prev");
   const nextButton = $("pdf-next");
@@ -97,6 +98,30 @@
 
   // Render the current page/zoom from the in-memory document. A request that
   // arrives mid-render is coalesced, so two renders never share the canvas.
+  // The canvas is a picture, so screen readers get the words of the current page here (D53-6). Only this page, set as
+  // text, after the same authorized fetch. Scanned pages have no words, and the reader says so instead of staying silent.
+  async function showPageText(page) {
+    let lines = [];
+    try {
+      const content = await page.getTextContent();
+      let line = "";
+      for (const item of content.items) {
+        line += item.str || "";
+        if (item.hasEOL) { lines.push(line); line = ""; }
+      }
+      lines.push(line);
+      lines = lines.map((t) => t.trim()).filter(Boolean);
+    } catch {
+      lines = [];
+    }
+    if (!lines.length) lines = ["This page has no readable text. It may be a scanned image."];
+    pageText?.replaceChildren(...lines.map((text) => {
+      const p = document.createElement("p");
+      p.textContent = text;
+      return p;
+    }));
+  }
+
   async function renderPage() {
     if (rendering) {
       renderAgain = true;
@@ -106,6 +131,7 @@
     try {
       do {
         renderAgain = false;
+        pageText?.replaceChildren(); // never leave another page's words under this page's number
         const page = await pdfDoc.getPage(pageNum);
         const viewport = page.getViewport({ scale });
         const ratio = window.devicePixelRatio || 1;
@@ -118,6 +144,7 @@
           viewport,
           transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0],
         }).promise;
+        await showPageText(page);
       } while (renderAgain);
       statusBox.hidden = true;
     } catch {

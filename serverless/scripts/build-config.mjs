@@ -33,8 +33,8 @@ const RAZORPAY_SCRIPT = "https://checkout.razorpay.com";
 const RAZORPAY_FRAMES = "https://api.razorpay.com https://checkout.razorpay.com";
 const cspFor = ({ razorpay = false } = {}) => [
   "default-src 'self'",
-  `script-src 'self' https://cdn.jsdelivr.net${razorpay ? ` ${RAZORPAY_SCRIPT}` : ""}`,
-  "style-src 'self' https://cdn.jsdelivr.net",
+  `script-src 'self'${razorpay ? ` ${RAZORPAY_SCRIPT}` : ""}`,
+  "style-src 'self'",
   `connect-src 'self'${dataOrigin ? ` ${dataOrigin}` : ""}`,
   "img-src 'self' data:",
   ...(razorpay ? [`frame-src ${RAZORPAY_FRAMES}`] : []),
@@ -90,6 +90,21 @@ https://:version.:project.pages.dev/*
 # private PDFs) set their own private, no-store headers and are never matched here.
 /static/vendor/pdfjs-6.3.289/*
   Cache-Control: public, max-age=31536000, immutable
+
+# D53-7: Bootstrap served from this site, byte-identical to the published 5.3.3 files (same SRI hashes). Version in the folder name.
+/static/vendor/bootstrap-5.3.3/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# D53-3: repeat visits stop re-checking every file. File names here are stable, so nothing is immutable: fonts and images
+# for a week, styles and scripts for five minutes so a release reaches visitors quickly. Pages, /api and PDFs are not matched.
+/static/fonts/*
+  Cache-Control: public, max-age=604800
+/static/img/*
+  Cache-Control: public, max-age=604800
+/static/css/*
+  Cache-Control: public, max-age=300
+/static/js/*
+  Cache-Control: public, max-age=300
 `,
 );
 console.log(`config written (data API origin: ${dataOrigin || "<none>"})`);

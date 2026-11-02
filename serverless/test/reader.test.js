@@ -13,6 +13,7 @@ const ID = "44444444-4444-4444-8444-444444444444";
 
 function element() {
   const n = {
+    replaceChildren(...kids) { n.kids = kids; },
     disabled: false, hidden: false, className: "", textContent: "", style: {}, attrs: {}, handlers: {},
     clientWidth: 800, width: 0, height: 0,
     addEventListener(type, fn) { n.handlers[type] = fn; },
@@ -22,9 +23,9 @@ function element() {
   return n;
 }
 
-async function runReader(search, respond) {
+async function runReader(search, respond, getTextContent) {
   const ids = ["pdf-viewer", "pdf-stage", "pdf-canvas", "pdf-status", "pdf-prev", "pdf-next", "pdf-zoom-out",
-    "pdf-zoom-in", "pdf-fullscreen", "pdf-page-num", "pdf-page-count"];
+    "pdf-zoom-in", "pdf-fullscreen", "pdf-page-num", "pdf-page-count", "pdf-text"];
   const els = Object.fromEntries(ids.map((id) => [id, element()]));
   const fetched = [];
   const docs = [];
@@ -32,7 +33,7 @@ async function runReader(search, respond) {
     GlobalWorkerOptions: {},
     getDocument(args) {
       docs.push(args);
-      const page = { getViewport: ({ scale }) => ({ width: 600 * scale, height: 800 * scale }), render: () => ({ promise: Promise.resolve() }) };
+      const page = { getViewport: ({ scale }) => ({ width: 600 * scale, height: 800 * scale }), render: () => ({ promise: Promise.resolve() }), getTextContent: getTextContent || (async () => ({ items: [] })) };
       return { promise: Promise.resolve({ numPages: 2, getPage: async () => page }) };
     },
   };
@@ -45,12 +46,13 @@ async function runReader(search, respond) {
   const ctx = {
     window, globalThis: null, URLSearchParams, Uint8Array,
     URL: { createObjectURL: (b) => { blobUrls.push(b); return "blob:x"; } },
-    document: { getElementById: (id) => els[id], addEventListener(type, fn) { docHandlers[type] = fn; }, fullscreenElement: null },
+    document: { getElementById: (id) => els[id], createElement: () => ({ textContent: "" }), addEventListener(type, fn) { docHandlers[type] = fn; }, fullscreenElement: null },
   };
   ctx.globalThis = { pdfjsLib };
   ctx.pdfjsLib = pdfjsLib;
   vm.runInContext(readerSrc, vm.createContext(ctx));
   await window.PSUReader.ready;
+  await new Promise((resolve) => setTimeout(resolve, 0)); // start() does not wait for the first page to finish drawing
   return { els, fetched, docs, blobUrls, window, pdfjsLib, docHandlers };
 }
 const pdf = () => new Response(new Uint8Array([37, 80, 68, 70]), { status: 200 });
@@ -89,6 +91,27 @@ describe("reader page", () => {
 });
 
 describe("reader.js", () => {
+  const words = (r) => r.els["pdf-text"].kids.map((k) => k.textContent);
+  it("D53-6: gives screen readers the current page's words, as text, line by line", async () => {
+    const r = await runReader(`?id=${ID}`, pdf, async () => ({ items: [{ str: "<b>Income", hasEOL: false }, { str: " Tax</b>", hasEOL: true }, { str: "Chapter 1", hasEOL: true }] }));
+    expect(words(r)).toEqual(["<b>Income Tax</b>", "Chapter 1"]);
+    expect(r.fetched).toEqual([`/api/assets/${ID}/pdf`]);
+  });
+  it("D53-6: a scanned page says it has no text, and a failed text read does not break the page", async () => {
+    const none = await runReader(`?id=${ID}`, pdf);
+    expect(words(none)[0]).toMatch(/no readable text/);
+    const broken = await runReader(`?id=${ID}`, pdf, async () => { throw new Error("x"); });
+    expect(words(broken)[0]).toMatch(/no readable text/);
+    expect(broken.els["pdf-status"].hidden).toBe(true);
+  });
+  it("D53-6: a failed draw leaves no words from an earlier page, and the scrolling page view can be reached by keyboard", async () => {
+    expect(readerSrc.indexOf("pageText?.replaceChildren(); // never")).toBeLessThan(readerSrc.indexOf("await page.render("));
+    expect(readerHtml).toMatch(/id="pdf-stage"[^>]*tabindex="0"/);
+  });
+  it("D53-6: adds no download, print, blob URL or innerHTML path", () => {
+    expect(readerSrc).not.toMatch(/innerHTML|createObjectURL|window\.print/);
+    expect(readerHtml).toMatch(/<div id="pdf-text" class="visually-hidden d-print-none" role="region" aria-label="Text of this page">/);
+  });
   it("student: ONE authorized GET of the PDF route; PDF.js gets bytes, never a URL", async () => {
     const r = await runReader(`?id=${ID}`, pdf);
     expect(r.fetched).toEqual([`/api/assets/${ID}/pdf`]);
