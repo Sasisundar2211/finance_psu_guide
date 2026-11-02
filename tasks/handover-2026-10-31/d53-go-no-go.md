@@ -1,6 +1,6 @@
 # D53 final release gate, 2026-11-02
 
-**Final SHA: `179930878598792389833ad85f07d57bdbc8270a`**, draft PR #24. **Not deployed.** Production stays on D51 `e8fb7cc1`, ledger 21/0, `RAZORPAY_ALLOW_LIVE="false"`, 0 price plans. **Rollback ID: `e8fb7cc1`.**
+**Final SHA: `179930878598792389833ad85f07d57bdbc8270a`**, draft PR #24. **Deployed, confirmed 2026-11-02: Pages `7ff2ac44`, post-deploy verifier 50 PASS, 0 FAIL.** The text below is the gate as written before that. At the time, production was on D51 `e8fb7cc1`, ledger 21/0, `RAZORPAY_ALLOW_LIVE="false"`, 0 price plans. **Rollback ID: `e8fb7cc1`.**
 
 | Decision | Status |
 |---|---|

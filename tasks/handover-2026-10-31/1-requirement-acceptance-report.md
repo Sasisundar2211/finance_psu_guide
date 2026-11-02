@@ -1,4 +1,4 @@
-# Master acceptance matrix, 2026-10-31
+# Master acceptance matrix, 2026-10-31, updated 2026-11-02 for issue #27
 
 **Verdict: not accepted.** Engineering status record, not a certification.
 
@@ -18,8 +18,9 @@
 |---|---|---|---|
 | PASS | 11 | 4 | 0 |
 | PARTIAL | 21 | 16 | 1 |
-| NOT VERIFIED | 36 | 7 | 0 |
-| CLIENT APPROVAL | 19 | 6 | 1 |
+| NOT VERIFIED | 37 | 7 | 0 |
+| CLIENT APPROVAL | 16 | 5 | 1 |
+| CLIENT BLOCKED | 2 | 1 | 0 |
 | FAIL | 1 | 1 | 0 |
 | N/A | 4 | 0 | 0 |
 | **Total** | **92** | **34** | **2** |
@@ -51,7 +52,7 @@ Invoice deliverables C01–C35 alone: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLI
 | C19 | Razorpay checkout | Standard Checkout | Unit and SQL only. TEST run blocked: cms-dev TEST keys rejected | 503 on checkout today; 0 plans | Install fresh TEST keys | **NOT VERIFIED** |
 | C20 | Server verification before access | Signed payment.captured and status captured only | SQL and Vitest only | Not exercised | Install fresh TEST keys | **NOT VERIFIED** |
 | C21 | Automatic access after verified payment | Webhook grants in one transaction | SQL and Vitest only | Not exercised | Install fresh TEST keys | **NOT VERIFIED** |
-| C22 | 10,000 concurrent users, load-tested before launch at that scale | Static pages and Workers; loadtest tooling | Not run. D27 amended the figure to 4k-5k on the free tier | Unproven | Choose the target; approve the test and any Workers Paid cost | **CLIENT APPROVAL** |
+| C22 | 10,000 concurrent users, load-tested before launch at that scale | Static pages and Workers; loadtest tooling | Not run. D27 amended the figure to 4k-5k on the free tier. **2026-11-02:** Still no capacity test. Largest run: 20 readers, one Mac, cms-dev | Unproven | Choose the target; approve the test and any Workers Paid cost | **CLIENT APPROVAL** |
 | C23 | Scalable private document storage | Private R2 | Anonymous PDF 401 today; catalog has no storage key or signed URL. R2 hash manifest not re-run | Live | None until hash re-run | **PARTIAL** |
 | C24 | Requirements mapping, architecture, secure data model | docs/ and this report | Documents exist; client has not signed the mapping | n/a | Confirm the C and G lists | **CLIENT APPROVAL** |
 | C25 | Account recovery | Reset page and flow | Reset page 200 today. Real inbox not run; dev mail key broken | Live, unproven | Fix dev Brevo key or provide a test inbox | **NOT VERIFIED** |
@@ -59,7 +60,7 @@ Invoice deliverables C01–C35 alone: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLI
 | C27 | Production deployment | Cloudflare Pages | Cloudflare: 1d9091b5 from 2d9c6c9 holds financepsuguide.com and www. D47 verifier 22/22 | Live | None | **PASS** |
 | C28 | Security checks | Headers, CSP, audits, scans | See security report. HSTS Stage A and branch protection open | Live | Apply HSTS Stage A; protect main | **PARTIAL** |
 | C29 | Backups | Integrity tooling; schedules disabled | Operator backup and verified restore 2026-10-25; dev rehearsal 7/7. 0/13 owner credentials; no scheduled run | Not automated | Create backup credentials | **NOT VERIFIED** |
-| C30 | Load testing | loadtest tooling | Not run | Unproven | Same decision as C22 | **NOT VERIFIED** |
+| C30 | Load testing | loadtest tooling | Not run. **2026-11-02:** Reader ladder 5/10/20 on `cms-dev`: 930 requests, 2 auth-route 429s, 0 reader failures. Development only, not capacity evidence | Unproven | Same decision as C22 | **NOT VERIFIED** |
 | C31 | Source code handover | Private GitHub repo | Repo current; PR #15 draft; ownership not transferred | Not transferred | Name the receiving account | **NOT VERIFIED** |
 | C32 | Administrator access handover | Owner is the only cms.owners member (2026-10-25) | Inventory not acknowledged | Not acknowledged | Acknowledge the inventory | **NOT VERIFIED** |
 | C33 | Deployment setup handed over | DEPLOYMENT.md runbooks; D47 and D48 scripts assume Windows paths; a macOS copy released D48 | Client-owned accounts not acknowledged | Not acknowledged | Acknowledge accounts | **NOT VERIFIED** |
@@ -78,7 +79,7 @@ Invoice deliverables C01–C35 alone: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLI
 | C46 | Students reach only what they bought | SQL predicates | Read-only Neon: 8 non-owner users, 0 readable pairs, 0 entitlements. cms-dev 2026-10-26: paid 200, unpaid/expired/revoked 404. No entitled production session | Live, unproven with a paying student | Approve a test student | **NOT VERIFIED** |
 | C47 | Purchased course opens as digital book | Subject, Chapter, items | cms-dev hosted run 2026-10-24, not production | Unproven | UAT | **NOT VERIFIED** |
 | C48 | Mock listing, details, purchase | Built | No published mocks or plans | No content | Supply content and prices | **NOT VERIFIED** |
-| C49 | Hero: animated coded vs replaceable image, client to choose | D48 image control, plus PR #15 HTML hero | D48 image control live. PR #15 local tests and screenshots, not live | Not live | Compare screenshots; authorize releases | **CLIENT APPROVAL** |
+| C49 | Hero: animated coded vs replaceable image, client to choose | D48 image control, plus PR #15 HTML hero | D48 image control live. PR #15 local tests and screenshots, not live. **2026-11-02:** HTML hero live since D51 and on D53 `7ff2ac44`. The animated hero (D55) passed 266/266 routes and widths in each theme locally and 8/8 hosted, but is not in production | HTML hero live; animated hero not live | Authorize D55 | **NOT VERIFIED** |
 | C50 | Owner changes homepage imagery without code | D48 Homepage tab; 0021 applied | Neon: 5 slots, 0 overridden. cms-dev 2026-10-24. Owner in Chrome on D48 2026-10-31: tab shows 5 slots; no save tested on production | Live | Owner saves and restores one change | **PARTIAL** |
 | C51 | Show password control | In D48, not in D47 | Production D48 2026-10-31: Show toggles to Hide at 375, 768 and 1366 px | Live | None | **PASS** |
 | C52 | Email sign-up needs verified link | Implemented | Real inbox not run | Unproven | Provide a test inbox | **NOT VERIFIED** |
@@ -89,8 +90,8 @@ Invoice deliverables C01–C35 alone: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLI
 | C57 | 'Total verified students' lists them | Tile and directory | Count matches SQL on dev; click-through not run | Unproven | UAT | **NOT VERIFIED** |
 | C58 | Exclude owner from student counts | Directory 'all' includes the owner | Decision outstanding | Open | Decide | **CLIENT APPROVAL** |
 | C59 | Visitors and audience analytics | Opt-in, aggregate (D38); collection off | Off in release config; privacy wording not approved | Off | Approve privacy wording | **CLIENT APPROVAL** |
-| C60 | Capture mobile numbers to reach users | Built, hidden, fail-closed | No consent wording or provider | Hidden | Decide; approve consent wording | **CLIENT APPROVAL** |
-| C61 | Phone OTP sign-in | Built, hidden | MSG91 and DLT not active | Hidden | Activate MSG91 and DLT, with separate consent | **CLIENT APPROVAL** |
+| C60 | Capture mobile numbers to reach users | Built, hidden, fail-closed | No consent wording or provider. **2026-11-02:** Neon Auth phone plugin is off on development, and production has no phone column; no MSG91 secret on production | Hidden | Supply MSG91 account, DLT sender and template, consent wording; enable the plugin | **CLIENT BLOCKED** |
+| C61 | Phone OTP sign-in | Built, hidden | MSG91 and DLT not active. **2026-11-02:** Same blockers. No real SMS has ever been sent; expiry, resend and linking are unverified on real delivery | Hidden | As C60; then test on real authorized phones | **CLIENT BLOCKED** |
 | C62 | Receptionist chatbot | Branch only, not in release | Optional; privacy sign-off pending | Not in release | Say in or out of scope | **CLIENT APPROVAL** |
 | C63 | Owner edits course text, images, prices, blogs, mocks | CMS | cms-dev hosted run 2026-10-24, not production | Owner check pending | UAT | **PARTIAL** |
 | C64 | Four independent modules, no generic course | D42/D43 homepage | Anonymous Chrome walk 2026-10-31, 1366 and 375 px: 4 modules in order | Live | None | **PASS** |
@@ -104,7 +105,7 @@ Invoice deliverables C01–C35 alone: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLI
 | C72 | Study material: Subject then Chapter | CMS | cms-dev hosted run 2026-10-24, not production | Unproven | UAT | **NOT VERIFIED** |
 | C73 | Each chapter: Summary notes, MCQs, Mind map | Same upload path | No client content; summary and mind-map types not uploaded individually | No content | Supply content | **CLIENT APPROVAL** |
 | C74 | Chapter expands to the three item types | Chapter page lists by type | Not walked with content | Unproven | Check after upload | **NOT VERIFIED** |
-| C75 | Module 3: AAI Model Question Sets, 30 topic sets | Published AAI sets | Read-only Neon: 26 published, 2 unpublished. Topic 28 AAI Manager vs Junior Executive discrepancy open | Live, 26 published | Publish Topics 29/30; resolve Topic 28 | **PARTIAL** |
+| C75 | Module 3: AAI Model Question Sets, 30 topic sets | Published AAI sets | Read-only Neon: 26 published, 2 unpublished. Topic 28 AAI Manager vs Junior Executive discrepancy open. **2026-11-02:** Free for registered users in D56 once released. 2 of 28 still unpublished | Live, 26 published | Publish Topics 29/30; resolve Topic 28 | **PARTIAL** |
 | C76 | Upload the client's AAI files | 28 supplied, 26 published | Hash match 28/28 on 2026-10-14; not re-run | Live | Owner re-hash when R2 access exists | **NOT VERIFIED** |
 | C77 | Owner adds exam folders | Helper in D48 | cms-dev hosted run 2026-10-24; shipped in D48, not exercised on production | Live, untested | Owner creates one folder in UAT | **PARTIAL** |
 | C78 | Module 4: exam, subject, Mock 1..N | Engine built | No content | No content | Supply content | **CLIENT APPROVAL** |
@@ -147,16 +148,16 @@ Invoice deliverables C01–C35 alone: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLI
 | G18 | Analytics tiles | 0017 | Counts match on dev; click-through not run | Unproven | UAT | **PARTIAL** |
 | G19 | Entitlement grant, adjust, revoke with audit | SQL | cms-dev hosted run 2026-10-24, not production | Unproven | UAT with a test student | **PARTIAL** |
 | G20 | Email and Google account journeys | Neon Auth | Pages render; journeys not run in production | Unproven | Provide a test inbox | **NOT VERIFIED** |
-| G21 | Phone OTP | Hidden, fail-closed | Provider and consent absent | Hidden | Decide; MSG91 and DLT | **CLIENT APPROVAL** |
+| G21 | Phone OTP | Hidden, fail-closed | Provider and consent absent. **2026-11-02:** See C60 and C61. Owner directory D57 built and tested on cms-dev; its list is empty while the plugin is off | Hidden | As C60 | **CLIENT BLOCKED** |
 | G22 | Owner homepage control | 0021, D48; PR #15 | Dev pass. Owner in Chrome on D48 2026-10-31: tab shows 5 slots; no save tested on production. Phone preview overflow fixed in PR #15 | Live | Owner saves and restores one change | **PARTIAL** |
 | G23 | Blog, announcements, course CRUD | CMS | cms-dev hosted run 2026-10-24, not production | Unproven | UAT | **PARTIAL** |
 | G24 | Support channels | WhatsApp, email | Link present; destination and mail delivery untested | Unproven | Verify number; test mail | **NOT VERIFIED** |
 | G25 | SEO basics | D47 | Passes anonymous checks today | Live | None | **PASS** |
 | G26 | Security headers and access | _headers, gates | See security report. HSTS 30 days, beacon blocked by CSP | Live | HSTS Stage A; disable beacon | **PARTIAL** |
 | G27 | Privacy wording for analytics, chat, phone | Collection off | Not approved | Open | Approve wording | **CLIENT APPROVAL** |
-| G28 | Mobile and accessibility | site.css | Anonymous Chrome walk 2026-10-31, 1366 and 375 px. axe 0 on 10 public pages at 1366. No real phone, no signed-in pages | Live | Real-phone check in UAT | **PARTIAL** |
+| G28 | Mobile and accessibility | site.css | Anonymous Chrome walk 2026-10-31, 1366 and 375 px. axe 0 on 10 public pages at 1366. No real phone, no signed-in pages. **2026-11-02:** D55 axe 0 at 7 widths on 36 routes in both themes, using the local mock. Still no real phone or screen-reader user | Live | Real-phone check in UAT | **PARTIAL** |
 | G29 | Version locks and cache timing | http.mjs, SQL | Dev: stale writes 409, change visible within 90 s; two-tab race not run | Unproven | None | **PARTIAL** |
-| G30 | Backups, restore, capacity | Tooling | No scheduled run, 0/13 credentials, no load test | Not ready | Credentials; capacity decision | **NOT VERIFIED** |
+| G30 | Backups, restore, capacity | Tooling | No scheduled run, 0/13 credentials, no load test. **2026-11-02:** Fresh encrypted backup and restore rehearsal for 0023: 47 tables identical, up, down and up pass on the copy. Scheduled backups and capacity unchanged | Not ready | Credentials; capacity decision | **NOT VERIFIED** |
 | G31 | Clean process: PRs, CI, scans | GitHub | PR #15 CI pass; gitleaks 0; main has no enforced protection | Open finding | Protect main | **PARTIAL** |
 | G32 | Separately authorized guarded releases | Guard scripts | D47 released and verified. D48 `08d33704` deployed by the owner through the guards and typed confirmation 2026-10-31, verified 40/40 | D47 and D48 done | None | **PASS** |
 | G33 | Supervised owner walkthrough | CMS | Not done; demo script ready | Not done | Attend UAT | **NOT VERIFIED** |
@@ -168,3 +169,23 @@ Invoice deliverables C01–C35 alone: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLI
 |---|---|---|---|---|---|---|
 | X01 | Public search and filtering of content | None on public pages. Admin student search exists (C55) | Code search: no search or filter control on library, courses, question sets, mocks or blog | Not implemented | Say whether public search is required; no client source available here asks for it | **CLIENT APPROVAL** |
 | X02 | Accessibility | Semantic pages, axe in tests | Anonymous Chrome walk 2026-10-31, axe 0 on 10 public pages at 1366 px. No signed-in pages, no screen reader run | Live | Include in UAT | **PARTIAL** |
+
+## Issue #27 items, 2026-11-02
+
+PASS still means observed against production. Nothing from D55, D54, D56 or D57 can be PASS until it is deployed and checked there. Gate: [issue-27-release-gate.md](issue-27-release-gate.md).
+
+| ID | Requirement | Current implementation | Test evidence | Production status | Owner action | Status |
+|---|---|---|---|---|---|---|
+| Y01 | D53 release | Deployed | Pages `7ff2ac44`, source `1799308`; post-deploy verifier 50 PASS, 0 FAIL; ledger 21/0 | Live | Zone cache check still open | **PASS** |
+| Y02 | Razorpay LIVE off, no plans | `RAZORPAY_ALLOW_LIVE="false"` | Production binding read 2026-11-02; 0 price plans | Live | None | **PASS** |
+| Y03 | Client palette, light and dark | D55 `69b49f7` | Local: 36 routes at 7 widths, 266/266 per theme, axe 0. Contrast computed. The hero photograph keeps its original gold curve | Not deployed | Authorize D55; replace the photograph if wanted | **NOT VERIFIED** |
+| Y04 | Animated hero, reduced motion, CTAs | D55; free CTA in D56 | Hosted 8/8 widths and themes; reduced motion stops all animation; keyboard reaches and opens the CTA; geometry 39/39. Button labels are not owner-editable | Not deployed | Authorize | **NOT VERIFIED** |
+| Y05 | Free AAI entitlement, new and existing users | D56 `c89aa40`, migration 0023 | SQL 12 tests; hosted 22/22 on real Worker, Neon dev, R2; real browser flow; restored production copy: 5 of 5 profiles granted, up/down/up pass | Not deployed | Authorize backup, migration, deploy | **NOT VERIFIED** |
+| Y06 | AAI content complete | Course as supplied | Production: 28 PDFs, 26 published, 2 draft with rights pending; 0 mocks; 0 practice questions; Topic 28 naming open | Incomplete | Publish or supply content | **PARTIAL** |
+| Y07 | Real OTP delivery, expiry, resend, abuse limits, linking, session on real phones | D35 code, hidden, fail-closed | Unit tests only. Never run with real SMS. No credentials, plugin off | Off | MSG91, DLT, plugin, consent, real phones | **CLIENT BLOCKED** |
+| Y08 | Owner verified-phone directory | D57 `c333c73`, migration 0024 | SQL 8 tests with simulated plugin columns: masked, audited, student refused (42501). Hosted owner page 200, anonymous 401. Never seen on a real plugin schema or with a real number | Not deployed | Authorize after D56 | **NOT VERIFIED** |
+| Y09 | Neon Auth limits | D54 reduces `get-session` calls; `ecf935f` | Revocation suite 6/6 on the final code. Ladder 5/10/20: 0 reader failures, 2 auth 429s. Still limited: `token`, sign-in, and sign-up (429 at about 4-9 sign-ups in a burst). Neon has published no numbers | Not deployed; production still exposed | Send Neon the prepared question | **FAIL** |
+| Y10 | Capacity for 4,000-5,000 users | None proven | No distributed test. Largest run 20 readers from one Mac | Unproven | Separate test setup; approve targets | **NOT VERIFIED** |
+| Y11 | p75 LCP under 2 s | Static caching from D53 | Lab, slow-phone profile, median of 3. Production D53 cold: home 2.8 s, courses 4.1 s, library 2.6 s, with CLS 0.16-0.17 on courses and library. cms-dev cold: 1.3-1.8 s. No field p75 data; the gap between them is unexplained | Above target in the lab | Investigate after D55 | **FAIL** |
+| Y12 | Security, CI, secrets, dependencies | Guards, Gitleaks, audit | CI success on all four SHAs; Gitleaks 0 on `1799308..c333c73`; production audit 0; independent review 0 Critical or High, 3 Low, 1 fixed | Not deployed | Accept the 2 recorded Low items | **NOT VERIFIED** |
+| Y13 | Real phones, screen readers | None run | No person has tested with VoiceOver or NVDA; no real phone | Not done | UAT | **NOT VERIFIED** |

@@ -16,3 +16,5 @@
 | — | [D48 GO/NO-GO](d48-go-no-go.md) |
 
 Logs and screenshots are in `evidence/`. Contact details are removed from the logs.
+
+Issue #27 releases: [release gate](issue-27-release-gate.md).
