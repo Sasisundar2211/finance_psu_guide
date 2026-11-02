@@ -1054,3 +1054,12 @@ The owner calls this release "D52". It is recorded as D53 because D52 above alre
 | D53-7 | **Bootstrap from this site.** A/B tests showed first paint waiting on the third-party CSS. Byte-identical 5.3.3 files, same integrity hashes, and `cdn.jsdelivr.net` removed from the CSP, which makes it stricter. | `static/vendor/bootstrap-5.3.3/` |
 | D53-8 | **Launch gate.** Production-scale launch stays blocked until signed-in load tests meet explicit reliability and latency targets. Proposed targets are the capacity plan's §5, restated in `tasks/handover-2026-10-31/d53-load-test.md`; they bind once the client approves them (D7). | `tasks/handover-2026-10-31/` |
 
+
+## D55 — Client palette and animated hero [Client decision, 2026-11-02, issue #27]
+
+| # | Rule | Where |
+|---|---|---|
+| D55-1 | Palette: white `#F9F9F9`, blue `#004E72`, orange `#FF6E42`, navy `#092634`. Every other colour is a tint or contrast variant of these. Supersedes the navy and gold of D52 and D53. The PDF page stays true white. | `static/css/site.css` |
+| D55-2 | Orange is never text on the page ground (2.9:1 with white): orange backgrounds carry navy text (5.6:1) and orange text uses `--psu-accent-ink` (5.2:1). Danger and success have their own tokens because Bootstrap's stock values fall below 4.5:1 on `#F9F9F9`. *[Resolved implementation choice]* | same |
+| D55-3 | Hero: navy ground in both themes, two decorative glows drifting by `transform` only, off under reduced motion. The nine owner-editable text places (D51) are unchanged. Button labels are fixed in the page, not owner-editable. | `index.html`, `site.css` |
+| D55-4 | The client's hero photograph still contains its original gold curve. It is dimmed, not repainted; the owner can replace it through the existing homepage slot. No "Free AAI" call to action ships until the free entitlement does. | `index.html` |

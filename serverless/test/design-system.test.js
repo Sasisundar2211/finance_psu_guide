@@ -20,9 +20,12 @@ describe("premium visual system (D52)", () => {
     expect(read("index.html")).not.toMatch(/fonts\.(googleapis|gstatic)/);
   });
 
-  it("keeps the approved navy and gold tokens", () => {
-    expect(css).toContain("--psu-navy: #0b1f3a");
-    expect(css).toContain("--psu-gold: #f2b01e");
+  it("keeps the client palette tokens (D55)", () => {
+    expect(css).toContain("--psu-paper: #f9f9f9");
+    expect(css).toContain("--psu-blue: #004e72");
+    expect(css).toContain("--psu-navy: #092634");
+    expect(css).toContain("--psu-accent: #ff6e42");
+    expect(css).not.toMatch(/#0b1f3a|#f2b01e|#1a3f86|#c79a3f/i);
   });
 
   it("every animation and every hover lift has a reduced-motion rule that switches that property off", () => {
@@ -98,8 +101,10 @@ describe("D53 dark mode, components and caching", () => {
   it("does not invert Bootstrap's already light dark-mode menu icon", () => {
     expect(css).not.toMatch(/\.navbar-toggler-icon\s*\{[^}]*invert/);
   });
-  it("gives the hero, its logo and its waves their own dark colours", () => {
-    for (const rule of [/\[data-bs-theme="dark"\] \.home-hero \{[^}]*--hero-navy: #eaf0f9/, /\[data-bs-theme="dark"\] \.brand-logo-navy \{/, /\[data-bs-theme="dark"\] \.home-hero-wave-light \{/]) expect(css).toMatch(rule);
+  it("keeps the hero navy in both themes, and gives the nav logo its dark colour", () => {
+    expect(css).toMatch(/\.home-hero \{ --hero-ink: #f9f9f9;[^}]*#092634/);
+    expect(css).not.toMatch(/\[data-bs-theme="dark"\] \.home-hero \{/);
+    expect(css).toMatch(/\[data-bs-theme="dark"\] \.brand-logo-navy \{/);
   });
   it("draws the PDF page on white in either theme, and dark mode never overrides it", () => {
     expect(css).toMatch(/#pdf-canvas \{[^}]*background: #fff/);
@@ -111,7 +116,7 @@ describe("D53 dark mode, components and caching", () => {
     expect(css).toMatch(/\[data-bs-theme="dark"\] \.btn-outline-danger \{ --bs-btn-color: #f28b95/);
   });
   it("the consent banner follows dark mode", () => {
-    expect(css).toMatch(/\[data-bs-theme="dark"\] \.analytics-banner\.bg-white \{ background: #16233a !important; \}/);
+    expect(css).toMatch(/\[data-bs-theme="dark"\] \.analytics-banner\.bg-white \{ background: #0f3344 !important; \}/);
   });
   it("sets the theme in <head> on every page, so no light flash before the body", () => {
     for (const path of listPages()) {
