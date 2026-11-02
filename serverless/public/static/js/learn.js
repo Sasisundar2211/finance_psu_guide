@@ -153,8 +153,11 @@
     const k = c.counts || {};
     const content = contentLine(k);
     if (content) body.append(el("p", "small text-body-secondary mb-2", content));
-    if (c.freeForRegistered) body.append(el("div", "offer mb-2", el("span", "badge offer-free", "Free with a registered account")));
-    else body.append(offerBlock(c.plans));
+    if (c.freeForRegistered) {
+      const box = el("div", "offer mb-2");
+      box.append(el("span", "badge offer-free", "Free with a registered account"));
+      body.append(box);
+    } else body.append(offerBlock(c.plans));
     const best = cheapestPlan(c.plans);
     if (best) body.append(el("p", "small text-body-secondary mb-2", `Access for ${validity(best.validityDays)}`));
     const bar = el("div", "d-flex flex-wrap gap-2 mt-auto");
