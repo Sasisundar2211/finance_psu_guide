@@ -1,0 +1,80 @@
+{
+ "vus_max": {
+  "min": 25,
+  "max": 25,
+  "value": 25
+ },
+ "auth_failures": {
+  "count": 2,
+  "rate": 0.005085180368944939
+ },
+ "http_req_duration{stage:readers25}": {
+  "avg": 202.17241219512184,
+  "p(50)": 158.9155,
+  "p(95)": 483.62849999999986,
+  "p(99)": 801.7272199999999,
+  "max": 4089.447
+ },
+ "rate_limited_429": {
+  "count": 1,
+  "rate": 0.0025425901844724694
+ },
+ "http_req_failed{stage:readers10}": {
+  "passes": 0,
+  "fails": 172,
+  "rate": 0
+ },
+ "http_req_failed{stage:readers5}": {
+  "rate": 0,
+  "passes": 0,
+  "fails": 86
+ },
+ "http_reqs{stage:readers5}": {
+  "count": 86,
+  "rate": 0.21866275586463238
+ },
+ "http_req_failed": {
+  "passes": 2,
+  "fails": 952,
+  "rate": 0.0020964360587002098
+ },
+ "http_req_duration{stage:readers5}": {
+  "p(50)": 189.97750000000002,
+  "p(95)": 516.815,
+  "p(99)": 641.5445,
+  "max": 682.574,
+  "avg": 214.73229069767442
+ },
+ "http_reqs{stage:readers25}": {
+  "count": 410,
+  "rate": 1.0424619756337126
+ },
+ "worker_requests": {
+  "count": 684,
+  "rate": 1.739131686179169
+ },
+ "http_reqs{stage:readers10}": {
+  "count": 172,
+  "rate": 0.43732551172926476
+ },
+ "http_req_duration{stage:readers10}": {
+  "avg": 197.62929069767443,
+  "p(50)": 170.45049999999998,
+  "p(95)": 515.43105,
+  "p(99)": 710.7785199999998,
+  "max": 832.761
+ },
+ "http_req_failed{stage:readers25}": {
+  "fails": 410,
+  "rate": 0,
+  "passes": 0
+ },
+ "http_reqs": {
+  "count": 954,
+  "rate": 2.425631035986736
+ },
+ "server_errors_5xx": {
+  "count": 1,
+  "rate": 0.0025425901844724694
+ }
+}

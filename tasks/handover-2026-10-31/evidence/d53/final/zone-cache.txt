@@ -1,0 +1,13 @@
+zones ok True  []
+cache rules NOT READABLE 403 [{'code': 10000, 'message': 'Authentication error', 'documentation_url': 'https://developers.cloudfl 
+page rules NOT READABLE 403 [{'code': 9109, 'message': 'Unauthorized to access requested resource'}] 
+browser cache ttl NOT READABLE 403 [{'code': 10000, 'message': 'Authentication error', 'documentation_url': 'https://developers.cloudfl 
+cache level NOT READABLE 403 [{'code': 10000, 'message': 'Authentication error', 'documentation_url': 'https://developers.cloudfl 
+/api/catalog cache-control: public, max-age=30, s-maxage=60 cf-cache-status: DYNAMIC 200 
+/api/home cf-cache-status: DYNAMIC cache-control: public, max-age=30, s-maxage=60 200 
+/api/session/claim cache-control: private, no-store cf-cache-status: DYNAMIC 405 
+/api/assets/readable cache-control: private, no-store, max-age=0 cf-cache-status: DYNAMIC 401 
+/dashboard/ cache-control: private, no-store cf-cache-status: DYNAMIC 200 
+/admin/ cache-control: private, no-store cf-cache-status: DYNAMIC 200 
+/accounts/login/ cache-control: no-store cf-cache-status: DYNAMIC 200 
+/my/courses/ cache-control: public, max-age=0, must-revalidate cf-cache-status: DYNAMIC 200 

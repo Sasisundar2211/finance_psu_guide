@@ -1,0 +1,76 @@
+# content walk 2026-11-02T14:31:28.407Z; 2 courses, 3 mock tests on dev
+PASS dark: entitled student signs in
+PASS dark 1366px course-detail axe 0 overflow 0
+PASS dark 1366px my-courses axe 0 overflow 0
+INFO dark 1366px practice page: 0 radio options, 4 buttons; Practice: P1 Chapter One P1 Accounts 10011228 0 of 0 answered correctly (2 que
+PASS dark 1366px practice-question axe 0 overflow 0
+PASS dark 1366px mock-detail axe 0 overflow 0
+INFO dark 1366px mock attempt shows no question: Mock test This attempt is not available.
+PASS dark 1366px mock-attempt axe 0 overflow 0
+PASS dark 375px course-detail axe 0 overflow 0
+PASS dark 375px my-courses axe 0 overflow 0
+INFO dark 375px practice page: 0 radio options, 4 buttons; Practice: P1 Chapter One P1 Accounts 10011228 0 of 0 answered correctly (2 que
+PASS dark 375px practice-question axe 0 overflow 0
+PASS dark 375px mock-detail axe 0 overflow 0
+INFO dark 375px mock attempt shows no question: Mock test This attempt is not available.
+PASS dark 375px mock-attempt axe 0 overflow 0
+PASS dark: owner signs in
+PASS dark 1366px admin-courses axe 0 overflow 0
+PASS dark 375px admin-courses axe 0 overflow 0
+PASS dark 1366px admin-resources axe 0 overflow 0
+PASS dark 375px admin-resources axe 0 overflow 0
+PASS dark 1366px admin-papers axe 0 overflow 0
+PASS dark 375px admin-papers axe 0 overflow 0
+PASS dark 1366px admin-practice axe 0 overflow 0
+PASS dark 375px admin-practice axe 0 overflow 0
+PASS dark 1366px admin-mocks axe 0 overflow 0
+PASS dark 375px admin-mocks axe 0 overflow 0
+PASS dark 1366px admin-blog axe 0 overflow 0
+PASS dark 375px admin-blog axe 0 overflow 0
+PASS dark 1366px admin-announcements axe 0 overflow 0
+PASS dark 375px admin-announcements axe 0 overflow 0
+PASS dark 1366px admin-homepage axe 0 overflow 0
+PASS dark 375px admin-homepage axe 0 overflow 0
+PASS dark 1366px admin-students axe 0 overflow 0
+PASS dark 375px admin-students axe 0 overflow 0
+PASS dark 1366px admin-analytics axe 0 overflow 0
+PASS dark 375px admin-analytics axe 0 overflow 0
+PASS light: entitled student signs in
+PASS light 1366px course-detail axe 0 overflow 0
+PASS light 1366px my-courses axe 0 overflow 0
+INFO light 1366px practice page: 0 radio options, 4 buttons; Practice: P1 Chapter One P1 Accounts 10011228 0 of 0 answered correctly (2 que
+PASS light 1366px practice-question axe 0 overflow 0
+PASS light 1366px mock-detail axe 0 overflow 0
+INFO light 1366px mock attempt shows no question: Mock test This attempt is not available.
+PASS light 1366px mock-attempt axe 0 overflow 0
+PASS light 375px course-detail axe 0 overflow 0
+PASS light 375px my-courses axe 0 overflow 0
+INFO light 375px practice page: 0 radio options, 4 buttons; Practice: P1 Chapter One P1 Accounts 10011228 0 of 0 answered correctly (2 que
+PASS light 375px practice-question axe 0 overflow 0
+PASS light 375px mock-detail axe 0 overflow 0
+INFO light 375px mock attempt shows no question: Mock test This attempt is not available.
+PASS light 375px mock-attempt axe 0 overflow 0
+PASS light: owner signs in
+PASS light 1366px admin-courses axe 0 overflow 0
+PASS light 375px admin-courses axe 0 overflow 0
+PASS light 1366px admin-resources axe 0 overflow 0
+PASS light 375px admin-resources axe 0 overflow 0
+PASS light 1366px admin-papers axe 0 overflow 0
+PASS light 375px admin-papers axe 0 overflow 0
+PASS light 1366px admin-practice axe 0 overflow 0
+PASS light 375px admin-practice axe 0 overflow 0
+PASS light 1366px admin-mocks axe 0 overflow 0
+PASS light 375px admin-mocks axe 0 overflow 0
+PASS light 1366px admin-blog axe 0 overflow 0
+PASS light 375px admin-blog axe 0 overflow 0
+PASS light 1366px admin-announcements axe 0 overflow 0
+PASS light 375px admin-announcements axe 0 overflow 0
+PASS light 1366px admin-homepage axe 0 overflow 0
+PASS light 375px admin-homepage axe 0 overflow 0
+PASS light 1366px admin-students axe 0 overflow 0
+PASS light 375px admin-students axe 0 overflow 0
+PASS light 1366px admin-analytics axe 0 overflow 0
+PASS light 375px admin-analytics axe 0 overflow 0
+PASS no script errors 
+PASS no CSP violation 
+summary: 0 FAIL

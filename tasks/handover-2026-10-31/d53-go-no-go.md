@@ -1,59 +1,72 @@
-# D53 GO/NO-GO, 2026-11-02
+# D53 final release gate, 2026-11-02
 
-Candidate `00a3f2d8d1906b86c5c5b4b14302d06c9b47c398`, draft PR #24. **Not deployed.** Production stays on D51 `e8fb7cc1`, ledger 21/0, `RAZORPAY_ALLOW_LIVE="false"`, 0 price plans.
+**Final SHA: `179930878598792389833ad85f07d57bdbc8270a`**, draft PR #24. **Not deployed.** Production stays on D51 `e8fb7cc1`, ledger 21/0, `RAZORPAY_ALLOW_LIVE="false"`, 0 price plans. **Rollback ID: `e8fb7cc1`.**
 
 | Decision | Status |
 |---|---|
-| Release D53 (dark mode, components, caching, reader text) | **GO, subject to the owner's typed authorization** and the conditions below |
-| Public launch at scale, or any capacity claim | **NO-GO** ([load test](d53-load-test.md)) |
-| Razorpay LIVE | **NO-GO**, out of scope |
+| Release D53 | **GO, after the owner's typed authorization**, and after the zone cache check below |
+| Production-scale launch, or any capacity claim | **BLOCKED** ([load test](d53-load-test.md)) |
+| Razorpay LIVE | **Blocked**, out of scope |
+| D54 authentication fix | **Proposed only**, not in this release |
 
-## Conditions the owner accepts by authorizing
+## Evidence on this exact commit
 
-1. **Client approval of dark mode** rests on the owner's statement of 2026-11-01. No client document was seen.
-2. **Reader text.** The current page's words are now in the page for screen readers. Print, select-all and browser storage are clean, but browser Save As, translation tools, extensions and developer tools can reach that one page's text. Access control is unchanged.
-3. **Student access on production** remains NOT VERIFIED; tested on `cms-dev` only.
-4. **Screen readers.** Verified by the browser's accessibility tree on the real stack. No person has tested with VoiceOver or NVDA. Production PDFs without a text layer will announce that they have no readable text; how many there are is unknown.
-
-## Results on the candidate
-
-| Item | Result |
+| Check | Result |
 |---|---|
-| A/B against production D51 code | Repeat visits about 40% faster in both runs. First visits are unchanged in calm conditions and faster under network jitter. See below |
-| Routes, themes, widths | 36 routes, 7 widths (320-2560 px): light 266/266 (on `33527ac`; later changes are dark-only), dark 266/266 |
-| Real data, both themes | 66/66 walk, real mock attempt and answered practice questions: all pass, after fixing 4 dark contrast defects this found |
-| Storage blocked, reduced motion | PASS, on the real stack |
-| Reader access | Owner and entitled student read; unentitled student 404; anonymous and logged-out refused; all without page text |
-| Regression | Reader 7/7, hero 19/19, mobile 24/24 (on `39fbe18`; later changes are dark CSS). Main suite 53 + 1 FAIL: "toggle hidden", now an outdated expectation |
-| Tests | Vitest 1083, SQL 427, tooling 71 |
-| CI | serverless-ci success, runs 41449731628, 41449719565 |
-| Gitleaks | Exit 0, staged and `6577815..HEAD` |
+| Vitest / SQL / tooling | 1083 / 427 / 71 pass |
+| CI | serverless-ci success, runs 41456477932, 41456467378 |
+| Gitleaks | Exit 0, range `6577815..1799308` |
 | Dependency audit | Production: 0 vulnerabilities |
-| Headers | CSP without unsafe-inline, unsafe-eval or jsDelivr; X-Frame-Options, nosniff, referrer and permissions policies present |
-| Caching | Login, dashboard, admin and PDF routes no-store. Other pages always revalidate and hold no personal data. Public static folders only are cached |
-| Independent review | No critical issues in the site. Serious load-test flaws and smaller UI defects found, all fixed |
-| Gate dry run | PASS on this commit, nothing deployed. `--deploy` itself not yet exercised |
+| Guarded dry run | PASS, nothing deployed. `--deploy` itself not yet exercised |
+| Independent review | No Critical or Important findings. 4 Low in tooling and docs, fixed on the D54 branch to keep this commit's evidence intact |
+| Auth and security suite | 36 PASS + 3 MANUAL. One earlier run stopped on a transient 503 at sign-in; kept in evidence |
+| Sign-in limiter | PASS |
+| Regression, hosted | Main 54/54 (outdated "toggle hidden" corrected), reader 7/7, hero 19/19, mobile 24/24 |
+| Mock browser | 54/54 (two more outdated dark expectations corrected) |
+| Hero geometry | 39/39 |
+| Routes x themes x widths | 36 routes at 7 widths: light 266/266, dark 266/266 |
+| Real data, both themes | Walk 66/66, mock attempt 6/6, practice 13/13 |
+| Storage blocked, reduced motion | PASS on the real stack (35/35 in `d53-hosted`) |
 
-## Performance, slow phone profile, median of 9 alternating samples
+## Accessible PDF text
 
-| Page | Measure | D51 → D53, calm run | D51 → D53, noisy run |
-|---|---|---|---|
-| `/` | First paint, first visit | 1288 → 1120 ms | 1944 → 1372 ms |
-| `/courses/` | First paint, first visit | 1016 → 1052 ms | 1784 → 1428 ms |
-| `/courses/` | Main content, first visit | 1172 → 1128 ms | 2068 → 1592 ms |
-| `/courses/` | First paint, repeat visit | 392 → 228 ms | 688 → 304 ms |
+| Who | PDF and text |
+|---|---|
+| Owner, entitled student | Read; words reach the browser's accessibility tree |
+| Unentitled student | 404 on PDF, Range request and text paths; 403 on owner preview; no page text; no bytes |
+| Anonymous, after logout | 401 or sent to login; no page text |
 
-The earlier 1944 ms `/courses/` figure was an empty edge cache, not a regression. In calm conditions first paint is limited by the 1.6 Mbps link, and the remaining +36 ms is small. Going further means trimming Bootstrap's CSS, which is not safe this close to release. Both hosts are `*.pages.dev`, so the custom domain was not part of this comparison.
+There is no text endpoint and no server-side extraction: text is produced in the browser from bytes already authorized.
 
-## Rollback
+**Recorded limitation:** an authorized reader's current page text is in the page, so browser extensions, Save As, translation tools and developer tools can reach that one page. This gives no access beyond the PDF bytes that reader already holds. It is not copy protection.
 
-- **Application:** promote Cloudflare Pages deployment `e8fb7cc1` (retained, answers 200). The action itself has not been exercised.
-- **Database:** none. D53 has no migration, so no data is at risk.
-- **Cache after rollback:** returning visitors may hold new styles and scripts for up to 5 minutes. The reader tolerates this. No fonts or images changed.
+**Not a certification:** automated checks and the accessibility tree only. No person has tested with VoiceOver or NVDA, and this is not an accessibility certification. Scanned PDFs announce that they have no readable text; how many production PDFs are scanned is unknown.
 
-## Open items
+## Scope and caching
 
-- Cloudflare beacon console error (I1): owner setting.
-- Neon question: client to send. See the load test.
-- Real email journeys and Google consent untested.
-- Phone OTP: separately under Issue #22, no work started.
+- Git tree and blob hashes are identical to production for `functions`, `lib`, `db`, `wrangler.toml`, and `psu-auth.js`, `nav.js`, `learn.js`, `pages.js`, `analytics.js`. **No authentication, entitlement, payment, database or Worker logic changed.** One server-independent script changed in reader and one in theme: `reader.js`, `ux.js`.
+- Cache rules cover only `/static/{css,fonts,img,js}` and the versioned Bootstrap and PDF.js folders. Signed-in API responses, sessions and PDFs are `private, no-store` and were verified with a real session. Login, dashboard and admin pages are no-store. `/my` and reader pages revalidate every time and are static shells with no personal data.
+
+## Remaining blockers
+
+**To deploy D53:**
+1. **Owner's typed authorization.**
+2. **Zone cache check, owner, dashboard:** confirm no Cache Rule or Page Rule covers `/api/*`, and Browser Cache TTL respects existing headers. The wrangler login gets 403 on these settings. Sampled anonymous production responses all show `cf-cache-status: DYNAMIC`, which is suggestive but not proof.
+
+**Recorded, not blocking this release:** student access on production NOT VERIFIED; screen-reader test by a person; Cloudflare beacon console error (I1); real email and Google consent untested.
+
+**To launch at scale:** see the load test. In short, Neon's answer, D54 or an alternative, the `token` limit, a separate test setup, and approved targets.
+
+**Separate finding, in production today:** anonymous traffic can exhaust the Neon Auth limit and cause 503s for real users. It fails closed. Recommend a Cloudflare rate-limit rule on protected API routes.
+
+## Commands
+
+Before running: copy `d51/serverless/.env.neon.production` to `d52-site/serverless/`, which the release tooling reads. Type `DEPLOY D53 1799308 TO PRODUCTION`.
+
+```
+cd ~/Desktop/finance-psu-handover/tools/d53-release && SHA=179930878598792389833ad85f07d57bdbc8270a WT=$HOME/Desktop/finance-psu-handover/d52-site PY=$HOME/Desktop/finance-psu-handover/tools/venv/bin/python bash 02_deploy_d53.sh --deploy
+```
+
+After deploy: `SHA=1799308 WT=... PY=... bash tools/post-d53/05_post_deploy_d53.sh`
+
+Rollback: promote Cloudflare Pages `e8fb7cc1`. No database rollback applies.

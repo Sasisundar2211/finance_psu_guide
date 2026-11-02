@@ -1,0 +1,40 @@
+{
+ "http_req_duration{stage:readers25}": {
+  "avg": 194.81559530623917,
+  "p(50)": 166.143,
+  "p(95)": 427.8917999999999,
+  "p(99)": 692.0785199999998,
+  "max": 2101.921
+ },
+ "rate_limited_429": {
+  "count": 29,
+  "rate": 0.061978398083327016
+ },
+ "worker_requests": {
+  "rate": 2.9642771772956746,
+  "count": 1387
+ },
+ "http_req_failed": {
+  "rate": 0.014173998044965786,
+  "passes": 29,
+  "fails": 2017
+ },
+ "http_reqs{stage:readers25}": {
+  "count": 1747,
+  "rate": 3.7336641879852515
+ },
+ "http_req_failed{stage:readers25}": {
+  "rate": 0.01659988551803091,
+  "passes": 29,
+  "fails": 1718
+ },
+ "vus_max": {
+  "value": 25,
+  "min": 25,
+  "max": 25
+ },
+ "http_reqs": {
+  "count": 2046,
+  "rate": 4.3726828440857615
+ }
+}
