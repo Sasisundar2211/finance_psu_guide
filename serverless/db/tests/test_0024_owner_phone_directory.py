@@ -63,6 +63,10 @@ class Phones(Case):
         self.assertEqual(count(), before)
         self.listing(FLT)
         self.assertEqual(count(), before + 1)
+        self.listing("all", "+9198")
+        self.assertEqual(count(), before + 2)
+        details = self.row("SELECT details::text FROM cms.audit WHERE action = 'phone-directory-view' ORDER BY id DESC LIMIT 1")[0]
+        self.assertNotIn("9198", details)
 
     def test_a_student_is_refused(self):
         student = self.login()
