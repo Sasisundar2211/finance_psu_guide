@@ -23,10 +23,11 @@ function element() {
   return n;
 }
 
-async function runReader(search, respond, getTextContent) {
+async function runReader(search, respond, getTextContent, { withoutText = false } = {}) {
   const ids = ["pdf-viewer", "pdf-stage", "pdf-canvas", "pdf-status", "pdf-prev", "pdf-next", "pdf-zoom-out",
     "pdf-zoom-in", "pdf-fullscreen", "pdf-page-num", "pdf-page-count", "pdf-text"];
   const els = Object.fromEntries(ids.map((id) => [id, element()]));
+  if (withoutText) delete els["pdf-text"];
   const fetched = [];
   const docs = [];
   const pdfjsLib = {
@@ -103,6 +104,10 @@ describe("reader.js", () => {
     const broken = await runReader(`?id=${ID}`, pdf, async () => { throw new Error("x"); });
     expect(words(broken)[0]).toMatch(/no readable text/);
     expect(broken.els["pdf-status"].hidden).toBe(true);
+  });
+  it("D53-6: a page whose text region is missing still draws, for pages cached across a rollback", async () => {
+    const r = await runReader(`?id=${ID}`, pdf, async () => ({ items: [{ str: "x", hasEOL: true }] }), { withoutText: true });
+    expect(r.els["pdf-status"].hidden).toBe(true);
   });
   it("D53-6: a failed draw leaves no words from an earlier page, and the scrolling page view can be reached by keyboard", async () => {
     expect(readerSrc.indexOf("pageText?.replaceChildren(); // never")).toBeLessThan(readerSrc.indexOf("await page.render("));

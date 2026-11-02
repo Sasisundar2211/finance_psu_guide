@@ -38,7 +38,7 @@ for (const [what, url] of [["APP_URL", APP], ["DATA_API_URL", DATA_API]]) {
   if (/ep-odd-hill-azmr9yq0/i.test(url)) refuse(what); // production database endpoint: never, in any mode
 }
 // The client's Pages project: its branch and per-deployment hosts run production bindings and share production's daily
-// Workers quota. Only the development alias, only with a stated request budget (stages.js), and only with its dev database.
+// Workers quota. Only the development alias, and only with a stated request budget (stages.js). main.js refuses this project outright.
 if (/\.finance-psu-guide\.pages\.dev$/i.test(APP) && !(APP === "https://cms-dev.finance-psu-guide.pages.dev" && __ENV.WORKER_BUDGET)) refuse("APP_URL");
 if (LOCAL) {
   if (!LOCAL_APP.test(APP)) refuse("APP_URL");

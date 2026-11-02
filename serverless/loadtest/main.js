@@ -21,6 +21,8 @@ import { SCENARIO, num } from "./lib/config.js";
 import { apiGet, catalog, login, openPdf, refreshToken, rpc } from "./lib/client.js";
 import { checkpointAttempt, scoreOf, startAttempt, submitAttempt } from "./lib/mock-contract.js";
 
+// No budget logic here, so this script never runs on the client's Cloudflare account (D53-4); stages.js does, with a cap.
+if (/\.finance-psu-guide\.pages\.dev$/i.test(String(__ENV.APP_URL || "").replace(/\/+$/, ""))) throw new Error("main.js refuses the client's Pages project; use a separate test account");
 const users = new SharedArray("users", () => JSON.parse(open(__ENV.USERS_FILE))); // [{email,password}], never committed
 const loginTime = new Trend("login_duration", true);
 const scoreMismatch = new Counter("mock_score_mismatch");

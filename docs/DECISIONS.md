@@ -1054,6 +1054,9 @@ The owner calls this release "D52". It is recorded as D53 because D52 above alre
 | D53-7 | **Bootstrap from this site.** A/B tests showed first paint waiting on the third-party CSS. Byte-identical 5.3.3 files, same integrity hashes, and `cdn.jsdelivr.net` removed from the CSP, which makes it stricter. | `static/vendor/bootstrap-5.3.3/` |
 | D53-8 | **Launch gate.** Production-scale launch stays blocked until signed-in load tests meet explicit reliability and latency targets. Proposed targets are the capacity plan's §5, restated in `tasks/handover-2026-10-31/d53-load-test.md`; they bind once the client approves them (D7). | `tasks/handover-2026-10-31/` |
 
+## D54 — Remember which session a cookie belongs to [PROPOSED, not approved, not released]
+
+Load tests found managed Neon Auth answering 429 on `get-session` near 1-2 calls per second, and every protected Worker request makes that call. `app_private.cms_actor` already checks on every request that the session row exists, is unexpired, is the active session and matches the nonce. So for rows that exist, `get-session` per request mainly maps a signed cookie to its ids, which does not change. Invalidation that leaves the row in place, such as rotating Neon Auth's secret, takes up to 10 minutes per isolate: revoke by deleting `neon_auth.session` rows. Requests without a session cookie no longer call upstream. This remembers that mapping for 10 minutes per isolate, as a SHA-256 of the cookie. The checkout routes and the sign-in path are not changed. Fails closed. Needs its own review, its own release and the owner's decision.
 
 ## D55 — Client palette and animated hero [Client decision, 2026-11-02, issue #27]
 
