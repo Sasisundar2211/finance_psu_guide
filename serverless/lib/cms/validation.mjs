@@ -300,7 +300,7 @@ export function studentQuery(q) {
 export function studentListInput(params) {
   const get = (k) => (params && typeof params.get === 'function' ? params.get(k) : null);
   const filter = get('filter') || 'all';
-  if (!['all', 'verified', 'today'].includes(filter)) throw bad('Unknown student filter');
+  if (!['all', 'verified', 'today', 'phone-verified'].includes(filter)) throw bad('Unknown student filter');
   const q = (get('q') || '').trim();
   if (q && (q.length < 2 || q.length > 254)) throw new CmsError('QUERY_TOO_SHORT', 422, 'Type at least 2 characters of the e-mail, name or phone');
   const raw = get('offset') || '0';
