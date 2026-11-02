@@ -44,7 +44,7 @@ There is no text endpoint and no server-side extraction: text is produced in the
 
 ## Scope and caching
 
-- Git tree and blob hashes are identical to production for `functions`, `lib`, `db`, `wrangler.toml`, and `psu-auth.js`, `nav.js`, `learn.js`, `pages.js`, `analytics.js`. **No authentication, entitlement, payment, database or Worker logic changed.** One server-independent script changed in reader and one in theme: `reader.js`, `ux.js`.
+- Git tree and blob hashes are identical to production for `functions`, `lib`, `db`, `wrangler.toml`, and `psu-auth.js`, `nav.js`, `learn.js`, `pages.js`, `analytics.js`. **No authentication, entitlement, payment, database or Worker logic changed.** The only browser scripts that changed are `reader.js` (text region) and `ux.js` (dark mode flag).
 - Cache rules cover only `/static/{css,fonts,img,js}` and the versioned Bootstrap and PDF.js folders. Signed-in API responses, sessions and PDFs are `private, no-store` and were verified with a real session. Login, dashboard and admin pages are no-store. `/my` and reader pages revalidate every time and are static shells with no personal data.
 
 ## Remaining blockers
