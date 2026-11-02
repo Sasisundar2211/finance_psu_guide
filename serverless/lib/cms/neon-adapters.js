@@ -104,6 +104,10 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     return ctx.pending;
   }
 
+  async function nonceSuperseded(nonce) {
+    try { return (await sql("SELECT app_private.cms_nonce_superseded($1) AS r", [nonce]))[0]?.r === true; } catch { return false; } // 401 stands
+  }
+
   async function call(fn, args = [], { proof = true } = {}) {
     const p = proof ? ctx.proof : null;
     if (proof && !p) throw new CmsError("UNAUTHORIZED", 401, "Please log in again"); // fail closed
@@ -113,7 +117,11 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     try {
       rows = await sql(`SELECT app_private.${fn}(${ph}) AS r`, all);
     } catch (err) {
-      throw mapDbError(err);
+      const mapped = mapDbError(err);
+      // D54: with a remembered mapping, a session displaced by a newer login reaches the database and fails here instead of at
+      // get-session. Give it the same answer as verify() does, so that browser still sees "signed in on another device".
+      if (proof && mapped.code === "UNAUTHORIZED" && (await nonceSuperseded(p.nonce))) throw new CmsError("SESSION_CONFLICT", 409, "Signed in on another device");
+      throw mapped;
     }
     return rows[0] ? rows[0].r : null;
   }

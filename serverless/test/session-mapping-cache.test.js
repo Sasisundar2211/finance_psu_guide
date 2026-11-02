@@ -66,3 +66,30 @@ describe("the database still decides on every request (D54)", () => {
     expect(checkout).not.toMatch(/session-mapping-cache/);
   });
 });
+
+describe("a remembered mapping keeps today's answers (D54)", () => {
+  const N = "44444444-4444-4444-8444-444444444444";
+  const request = () => new Request("https://x/api/assets/readable", { headers: { "x-psu-session": N, cookie: "__Secure-neon-auth.session_token=tok.sig" } });
+  const run = async (superseded) => {
+    const { createCmsAdapters } = await import("../lib/cms/neon-adapters.js");
+    const seen = [];
+    const sql = vi.fn(async (text) => {
+      seen.push(text);
+      if (text.includes("cms_nonce_superseded")) return [{ r: superseded }];
+      throw Object.assign(new Error("no live session"), { code: "28000" });
+    });
+    const a = createCmsAdapters(request(), {}, { sql, fetchSession: async () => ({ user: { id: U }, session: { id: S, userId: U } }) });
+    const out = await a.identity.requireStudent().catch((e) => e);
+    return { out, seen };
+  };
+  it("a displaced session answers 409, as it does without the cache", async () => {
+    const { out, seen } = await run(true);
+    expect([out.status, out.code]).toEqual([409, "SESSION_CONFLICT"]);
+    expect(seen.some((t) => t.includes("cms_actor"))).toBe(true);
+  });
+  it("a signed-out or expired session answers 401", async () => {
+    const { out } = await run(false);
+    expect([out.status, out.code]).toEqual([401, "UNAUTHORIZED"]);
+  });
+});
+
