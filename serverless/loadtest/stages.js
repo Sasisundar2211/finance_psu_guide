@@ -56,9 +56,17 @@ export function reader() {
   if (session === false) return sleep(30);
   if (!assets) { functions.add(1); const c = catalog(); assets = c.status === 200 ? c.json().map((a) => a.id) : []; }
   const pick = Math.random();
-  // DIAG=1: status and a short body of a server error, for diagnosis on a development target. Never tokens or request data.
-  const seen = (r) => { if (__ENV.DIAG && r && r.status >= 500) console.error(`${Math.round((Date.now() - exec.scenario.startTime) / 1000)}s vu${exec.vu.idInTest} ${r.request.url.split("/").pop().split("?")[0].slice(0, 20)} ${r.status} ${String(r.body).slice(0, 160)}`); return r; };
-  if (pick < .4 && assets.length) { functions.add(1); const r = openPdf(session, assets[Math.floor(Math.random() * assets.length)]); if (r.status >= 500) seen({ status: r.status, request: r.request, body: "<binary route>" }); }
+  // DIAG=1, development only. After a protected route fails, one follow-up through the same proxy shows what Neon Auth answers:
+  // its status, its retry hints and request id. Never a cookie, a token, or the body of a successful session.
+  const seen = (r) => {
+    if (__ENV.DIAG && r && r.status >= 500) {
+      const f = http.get(`${APP}/api/auth/get-session`, { tags: { name: "diag-get-session" } });
+      const body = f.status === 200 ? "" : String(f.body).slice(0, 120);
+      console.error(`${Math.round((Date.now() - exec.scenario.startTime) / 1000)}s vu${exec.vu.idInTest} route ${r.status} upstream ${f.status} retry=${f.headers["X-Retry-After"] || f.headers["Retry-After"] || "-"} id=${f.headers["X-Neon-Ret-Request-Id"] || "-"} ${body}`);
+    }
+    return r;
+  };
+  if (pick < .4 && assets.length) { functions.add(1); seen(openPdf(session, assets[Math.floor(Math.random() * assets.length)])); }
   else if (pick < .6) { functions.add(1); seen(apiGet(session, "/api/assets/readable", "readable")); }
   else if (pick < .8) { seen(rpc(session, "my_profile")); seen(rpc(session, "my_courses")); }
   else { functions.add(1); session.token = refreshToken() || session.token; }
