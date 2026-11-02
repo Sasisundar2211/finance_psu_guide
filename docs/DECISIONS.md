@@ -1076,3 +1076,12 @@ Load tests found managed Neon Auth answering 429 on `get-session` near 1-2 calls
 | D56-3 | **Revocation.** The owner's per-student revoke applies, and neither the migration nor the trigger grants a revoked row again. Paid and owner rows are left as they are. | `0023` |
 | D56-4 | **No checkout.** A live price plan on a free course is refused by a trigger, so no order can exist for it. Payment functions are unchanged. | `0023` |
 | D56-5 | **Owner analytics.** "With course access" now counts every registered account that holds this row, not paying students. *[Recorded effect, not changed]* | `0017` |
+
+## D57 — Owner-only verified-phone directory [Client decision, 2026-11-02, issue #27]
+
+| # | Rule | Where |
+|---|---|---|
+| D57-1 | The owner's Students tab gains "Verified phones": accounts with a verified number, owner-only and paginated. Each view is audited. | `0024`, `students.js` |
+| D57-2 | Every directory row carries a masked number (last four digits), built in the database. A full number comes only from the existing audited student record. A malformed value is hidden. | `0024` |
+| D57-3 | Numbers stay in Neon Auth's tables; none are copied. While the phone plugin is off (production and development, 2026-11-02) the list is empty. The field names follow D44's reading of the plugin and have not been seen on a real plugin schema. | `0024` |
+| D57-4 | **Phone OTP remains off.** D35-5 stands: MSG91 account, DLT sender and template, and enabling Neon Auth's plugin are client inputs. The sign-in and link forms stay hidden and the send path fails closed until real delivery has been verified on a real phone. | `wrangler.toml`, `accounts/login`, `dashboard` |
