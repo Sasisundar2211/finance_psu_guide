@@ -1,0 +1,25 @@
+PASS student 375px /dashboard/ overflow 0 axe 0
+PASS student 375px /my/courses/ overflow 0 axe 0
+PASS student 375px /my/mock-tests/ overflow 0 axe 0
+PASS student 375px /library/ overflow 0 axe 0
+PASS student 375px /courses/ overflow 0 axe 0
+PASS student 375px no script errors 
+PASS student 768px /dashboard/ overflow 0 axe 0
+PASS student 768px /my/courses/ overflow 0 axe 0
+PASS student 768px /my/mock-tests/ overflow 0 axe 0
+PASS student 768px /library/ overflow 0 axe 0
+PASS student 768px /courses/ overflow 0 axe 0
+PASS student 768px no script errors 
+PASS owner 375px /admin/ overflow 0 axe 0
+PASS owner 375px /admin/#blog overflow 0 axe 0
+PASS owner 375px /admin/#homepage overflow 0 axe 0
+PASS owner 375px /admin/#students overflow 0 axe 0
+PASS owner 375px /admin/#analytics overflow 0 axe 0
+PASS owner 375px no script errors 
+PASS owner 768px /admin/ overflow 0 axe 0
+PASS owner 768px /admin/#blog overflow 0 axe 0
+PASS owner 768px /admin/#homepage overflow 0 axe 0
+PASS owner 768px /admin/#students overflow 0 axe 0
+PASS owner 768px /admin/#analytics overflow 0 axe 0
+PASS owner 768px no script errors 
+summary: 0 FAIL

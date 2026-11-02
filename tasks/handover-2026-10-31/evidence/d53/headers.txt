@@ -1,0 +1,24 @@
+# headers and caching on the candidate (cms-dev, 2026-11-02T13:16:45Z)
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://ep-twilight-voice-b3jjivst.apirest.c-4.ap-southeast-1.aws.neon.tech; img-src 'self' data:; 
+x-frame-options: DENY
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+x-robots-tag: noindex
+/ -> public, max-age=0, must-revalidate
+/courses/ -> public, max-age=0, must-revalidate
+/accounts/login/ -> no-store
+/dashboard/ -> private, no-store
+/my/courses/ -> public, max-age=0, must-revalidate
+/admin/ -> private, no-store
+/library/read/ -> public, max-age=0, must-revalidate
+/api/catalog -> public, max-age=30, s-maxage=60
+/static/css/site.css -> public, max-age=300
+/static/js/ux.js -> public, max-age=300
+/static/js/config.js -> public, max-age=300
+/static/fonts/poppins-latin-600-normal.woff2 -> public, max-age=604800
+/static/img/site/hero-art-800.webp -> public, max-age=604800
+/static/vendor/bootstrap-5.3.3/bootstrap.min.css -> public, max-age=31536000, immutable
+PDF anonymous: 401 cache-control: private, no-store, max-age=0
+checkout CSP: content-security-policy: default-src 'self'; script-src 'self' https://checkout.razorpay.com; style-src 'self'; connect-src 'self' https://ep-twilight-voice-b3jjivst.apirest.c
+rollback e8fb7cc1: 200 jsdelivr-in-CSP=1 (D51 keeps its own policy)

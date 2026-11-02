@@ -1,0 +1,49 @@
+# A/B 2026-11-01T13:49:35.530Z A=https://e8fb7cc1.finance-psu-guide.pages.dev B=https://cms-dev.finance-psu-guide.pages.dev n=9; phone 375x812, 1.6 Mbps, 150 ms, 4x CPU; fresh browser context each cold sample
+/ cold A: fcp 1300 (p25 1288, p75 1324), lcp 1300 (p25 1288, p75 1324), load 2562 (p25 2544, p75 2581), kb 385 (p25 381, p75 385), cls 0.000
+/ cold B: fcp 1148 (p25 1124, p75 1152), lcp 1148 (p25 1124, p75 1152), load 2480 (p25 2452, p75 2483), kb 384 (p25 384, p75 384), cls 0.000
+/ repeat A: fcp 404 (p25 396, p75 408), lcp 404 (p25 396, p75 408), load 572 (p25 563, p75 581), kb 14 (p25 14, p75 15), cls 0.000
+/ repeat B: fcp 248 (p25 244, p75 252), lcp 248 (p25 244, p75 252), load 228 (p25 220, p75 237), kb 2 (p25 2, p75 3), cls 0.000
+/courses/ cold A: fcp 1044 (p25 1028, p75 1068), lcp 1192 (p25 1184, p75 1228), load 1285 (p25 1269, p75 1304), kb 128 (p25 128, p75 131), cls 0.000
+/courses/ cold B: fcp 1092 (p25 1040, p75 1144), lcp 1168 (p25 1140, p75 1204), load 1283 (p25 1238, p75 1344), kb 128 (p25 128, p75 130), cls 0.000
+/courses/ repeat A: fcp 404 (p25 388, p75 408), lcp 408 (p25 396, p75 420), load 562 (p25 543, p75 567), kb 9 (p25 9, p75 11), cls 0.000
+/courses/ repeat B: fcp 232 (p25 228, p75 236), lcp 232 (p25 228, p75 236), load 217 (p25 213, p75 217), kb 2 (p25 2, p75 2), cls 0.000
+## waterfall A /courses/, one cold sample: start-end ms, KB, render blocking
+    0-265      0KB       document
+  265-722     12KB BLOCK /static/css/site.css
+  265-963     32KB BLOCK CDN:bootstrap@5.3.3/dist/css/bootstrap.min.css
+  265-565      5KB       /static/js/ux.js
+  268-519      3KB       /static/js/analytics.js
+  268-894     21KB       CDN:bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js
+  268-460      0KB       /static/js/config.js
+  268-445      1KB       /static/js/nav.js
+  268-595      4KB       /static/js/psu-auth.js
+  268-797     17KB       /static/js/learn.js
+  987-1149     1KB       /api/courses
+  995-1277     8KB       /static/fonts/poppins-latin-600-normal.woff2
+  995-1284     8KB       /static/fonts/poppins-latin-700-normal.woff2
+ 1287-1449     0KB       /favicon.svg
+ 1466-1645     2KB       /favicon.ico
+## waterfall B /courses/, one cold sample: start-end ms, KB, render blocking
+    0-242      0KB       document
+  238-1087    32KB BLOCK CDN:bootstrap@5.3.3/dist/css/bootstrap.min.css
+  238-591      8KB       /static/fonts/poppins-latin-600-normal.woff2
+  238-576      5KB BLOCK /static/js/ux.js
+  238-667     13KB BLOCK /static/css/site.css
+  242-1108    24KB       CDN:bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js
+  242-409      0KB       /static/js/config.js
+  242-531      4KB       /static/js/psu-auth.js
+  242-1259     3KB       /static/js/analytics.js
+  243-411      1KB       /static/js/nav.js
+  243-682     17KB       /static/js/learn.js
+ 1106-1340     8KB       /static/fonts/poppins-latin-700-normal.woff2
+ 1150-1310     1KB       /api/courses
+ 1354-1513     0KB       /favicon.svg
+ 1528-1693     2KB       /favicon.ico
+/library/ cold A: fcp 1044 (p25 1020, p75 1072), lcp 1044 (p25 1020, p75 1072), load 1286 (p25 1261, p75 1300), kb 124 (p25 124, p75 127), cls 0.000
+/library/ cold B: fcp 1040 (p25 1028, p75 1056), lcp 1128 (p25 1124, p75 1176), load 1230 (p25 1225, p75 1271), kb 128 (p25 126, p75 128), cls 0.000
+/library/ repeat A: fcp 420 (p25 416, p75 432), lcp 420 (p25 416, p75 432), load 574 (p25 568, p75 582), kb 11 (p25 11, p75 11), cls 0.000
+/library/ repeat B: fcp 256 (p25 248, p75 260), lcp 260 (p25 252, p75 268), load 243 (p25 228, p75 248), kb 5 (p25 5, p75 5), cls 0.000
+/accounts/login/ cold A: fcp 1040 (p25 1028, p75 1064), lcp 1040 (p25 1028, p75 1064), load 1281 (p25 1267, p75 1291), kb 125 (p25 122, p75 125), cls 0.000
+/accounts/login/ cold B: fcp 1052 (p25 1044, p75 1068), lcp 1052 (p25 1044, p75 1068), load 1248 (p25 1234, p75 1254), kb 126 (p25 123, p75 126), cls 0.000
+/accounts/login/ repeat A: fcp 400 (p25 384, p75 416), lcp 400 (p25 384, p75 416), load 560 (p25 548, p75 581), kb 11 (p25 11, p75 11), cls 0.000
+/accounts/login/ repeat B: fcp 236 (p25 224, p75 236), lcp 236 (p25 224, p75 236), load 219 (p25 212, p75 222), kb 5 (p25 5, p75 5), cls 0.000

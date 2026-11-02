@@ -2,6 +2,10 @@
 
 Checks were read-only: anonymous requests, Cloudflare reads with the owner's login, and server-enforced READ ONLY Neon sessions through the project's own tools. Non-GET requests were one unauthenticated cross-origin POST to `/api/admin/blog` (403) and the verifier's two anonymous checkout POSTs (503). Nothing was written or deployed.
 
+## D53 candidate, not deployed
+
+See [d53-go-no-go.md](d53-go-no-go.md) and [d53-load-test.md](d53-load-test.md). Load testing found a Neon Auth limit that also applies to production today, so no capacity claim is made.
+
 ## D51 production results, 2026-11-01
 
 Deployment `e8fb7cc1` from `6577815`. **Technically accepted with exceptions; no critical check failed.** Full record: [d51-post-deploy-acceptance.md](d51-post-deploy-acceptance.md).

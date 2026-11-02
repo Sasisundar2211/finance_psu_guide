@@ -1,0 +1,30 @@
+# D51 hero, hosted 2026-11-01T15:10:21.369Z https://cms-dev.finance-psu-guide.pages.dev
+PASS 375px hero: overflow 0, one h1, axe 0
+INFO 375px LCP {"ms":320,"el":"IMG"} (one load, this machine's network)
+PASS 768px hero: overflow 0, one h1, axe 0
+INFO 768px LCP {"ms":316,"el":"IMG"} (one load, this machine's network)
+PASS 1366px hero: overflow 0, one h1, axe 0
+INFO 1366px LCP {"ms":296,"el":"IMG"} (one load, this machine's network)
+PASS anonymous hero text write refused (401)
+PASS student hero text write refused by the server (403)
+PASS nothing from the student reached the homepage
+PASS owner signs in
+PASS Homepage tab axe 0
+INFO save message: Working…
+PASS owner save reaches the server
+PASS edit appears on the public homepage within the edge cache time
+PASS owner text with markup stays text, never markup
+PASS edited hero at 375 px, overflow 0
+INFO 1366px first visit: first paint 1232 ms, owner words 3114 ms, shipped wording visible 1882 ms, layout shift 0.008
+INFO 1366px returning visit: first paint 132 ms, owner words 112 ms, shipped wording visible 0 ms, layout shift 0
+PASS 1366px returning visitor never sees the shipped wording
+INFO 375px first visit: first paint 1940 ms, owner words 3068 ms, shipped wording visible 1128 ms, layout shift 0.031
+INFO 375px returning visit: first paint 320 ms, owner words 297 ms, shipped wording visible 0 ms, layout shift 0
+PASS 375px returning visitor never sees the shipped wording
+PASS with site data blocked, the owner text still appears
+PASS clearing the boxes restores the shipped wording on the server
+PASS shipped wording back on the public homepage
+INFO homepage JSON before: {}
+PASS no script errors 
+PASS no CSP violation 
+summary: 0 FAIL
