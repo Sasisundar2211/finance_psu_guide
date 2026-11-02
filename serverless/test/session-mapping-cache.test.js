@@ -36,10 +36,27 @@ describe("session mapping cache (D54)", () => {
       expect(f).toHaveBeenCalledTimes(2);
     }
   });
-  it("passes through without a session cookie", async () => {
-    const f = vi.fn(async () => null); const c = withSessionMappingCache(f);
-    await c(new Request("https://x/"), {}); await c(new Request("https://x/"), {});
-    expect(f).toHaveBeenCalledTimes(2);
+  it("answers no session without an upstream call when there is no session cookie, so anonymous traffic cannot spend the limit", async () => {
+    const f = vi.fn(async () => live); const c = withSessionMappingCache(f);
+    expect(await c(new Request("https://x/"), {})).toBeNull();
+    expect(await c(new Request("https://x/", { headers: { cookie: "other=1; __Secure-neon-auth.session_token_x=a" } }), {})).toBeNull();
+    expect(f).not.toHaveBeenCalled();
+  });
+  it("does not remember a mapping when upstream may have validated another credential", async () => {
+    for (const r of [
+      new Request("https://x/", { headers: { cookie: "__Secure-neon-auth.session_token=k.s", authorization: "Bearer own" } }),
+      new Request("https://x/?neon_auth_session_verifier=v", { headers: { cookie: "__Secure-neon-auth.session_token=k.s" } }),
+      new Request("https://x/", { headers: { cookie: "__Secure-neon-auth.session_token=k.s; __Secure-neon-auth.session_token=other.s" } }),
+    ]) {
+      const entries = new Map(); await withSessionMappingCache(async () => live, { entries })(r, {});
+      expect(entries.size).toBe(0);
+    }
+  });
+  it("evicts the oldest entry first, and a hit just before expiry still counts", async () => {
+    let t = 0; const entries = new Map(); const f = vi.fn(async () => live); const c = withSessionMappingCache(f, { entries, max: 2, ttlMs: 10, now: () => t });
+    await c(req("a.s"), {}); await c(req("b.s"), {}); await c(req("c.s"), {}); expect(f).toHaveBeenCalledTimes(3);
+    t = 9; await c(req("c.s"), {}); expect(f).toHaveBeenCalledTimes(3);
+    t = 0; await c(req("a.s"), {}); expect(f).toHaveBeenCalledTimes(4);
   });
   it("stores a hash and ids only: no cookie, token or email, and stays within its size limit", async () => {
     const entries = new Map(); const f = vi.fn(async () => live); const c = withSessionMappingCache(f, { entries, max: 2 });
@@ -93,3 +110,17 @@ describe("a remembered mapping keeps today's answers (D54)", () => {
   });
 });
 
+describe("the CMS handler uses the cache (D54)", () => {
+  it("two protected reads with one cookie make one upstream session call, and the database is asked both times", async () => {
+    const { handleCms } = await import("../lib/cms/handler.js");
+    let upstream = 0;
+    vi.stubGlobal("fetch", vi.fn(async (u) => { if (String(u).includes("get-session")) upstream++; return new Response(JSON.stringify({ user: { id: U }, session: { id: S, userId: U } }), { status: 200, headers: { "content-type": "application/json" } }); }));
+    const sql = vi.fn(async () => [{ r: [] }]);
+    const call = () => handleCms(new Request("https://site.test/api/assets/readable", { headers: { "x-psu-session": "44444444-4444-4444-8444-444444444444", cookie: "__Secure-neon-auth.session_token=wiring.sig" } }), { NEON_AUTH_BASE_URL: "https://auth.test/x" }, { sql });
+    const a = await call(); const b = await call();
+    vi.unstubAllGlobals();
+    expect([a.status, b.status]).toEqual([200, 200]);
+    expect(upstream).toBe(1);
+    expect(sql.mock.calls.filter(([t]) => t.includes("cms_actor")).length).toBeGreaterThanOrEqual(2);
+  });
+});
