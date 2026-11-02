@@ -8,7 +8,7 @@ import exec from "k6/execution";
 import { sleep } from "k6";
 import { Counter } from "k6/metrics";
 import { SharedArray } from "k6/data";
-import { APP, DATA_API } from "./lib/config.js";
+import { APP } from "./lib/config.js";
 import { apiGet, catalog, login, openPdf, refreshToken, rpc } from "./lib/client.js";
 
 const users = new SharedArray("users", () => JSON.parse(open(__ENV.USERS_FILE)));
@@ -16,9 +16,8 @@ const functions = new Counter("worker_requests");
 const BUDGET = Number(__ENV.WORKER_BUDGET || 5000);
 const HOLD = Number(__ENV.HOLD_S || 90);
 
-const steps = (list, rampPerVu) => { let at = 0, prev = 0; return list.flatMap((vus) => { const ramp = Math.max(5, (vus - prev) * rampPerVu); const out = [{ duration: `${ramp}s`, target: vus }, { duration: `${HOLD}s`, target: vus }]; prev = vus; at += ramp + HOLD; return out; }); };
+const steps = (list, rampPerVu) => { let prev = 0; return list.flatMap((vus) => { const ramp = Math.max(5, (vus - prev) * rampPerVu); const out = [{ duration: `${ramp}s`, target: vus }, { duration: `${HOLD}s`, target: vus }]; prev = vus; return out; }); };
 const STATIC = [20, 50, 100], API = [5, 10, 20], READERS = (__ENV.READERS || "5,10,25,50").split(",").map(Number);
-const seconds = (s) => s.reduce((n, x) => n + parseInt(x.duration, 10), 0) + 5;
 const staticSteps = steps(STATIC, 0.2), apiSteps = steps(API, 0.5), readerSteps = steps(READERS, 4);
 const LADDER = __ENV.LADDER || "readers";
 if (LADDER === "readers" && users.length < Math.max(...READERS)) throw new Error("readers needs one account per VU");
@@ -52,7 +51,7 @@ let session = null; let assets = null;
 export function reader() {
   label("readers", READERS, readerSteps);
   // One sign-in per VU: every request is made once and never retried (README). A VU that could not sign in stays idle.
-  if (session === null) { functions.add(2); session = login(users[exec.vu.idInTest - 1]) || false; }
+  if (session === null) { functions.add(3); session = login(users[exec.vu.idInTest - 1]) || false; }
   if (session === false) return sleep(30);
   if (!assets) { functions.add(1); const c = catalog(); assets = c.status === 200 ? c.json().map((a) => a.id) : []; }
   const pick = Math.random();
@@ -60,6 +59,7 @@ export function reader() {
   // its status, its retry hints and request id. Never a cookie, a token, or the body of a successful session.
   const seen = (r) => {
     if (__ENV.DIAG && r && r.status >= 500) {
+      functions.add(1);
       const f = http.get(`${APP}/api/auth/get-session`, { tags: { name: "diag-get-session" } });
       const body = f.status === 200 ? "" : String(f.body).slice(0, 120);
       console.error(`${Math.round((Date.now() - exec.scenario.startTime) / 1000)}s vu${exec.vu.idInTest} route ${r.status} upstream ${f.status} retry=${f.headers["X-Retry-After"] || f.headers["Retry-After"] || "-"} id=${f.headers["X-Neon-Ret-Request-Id"] || "-"} ${body}`);
