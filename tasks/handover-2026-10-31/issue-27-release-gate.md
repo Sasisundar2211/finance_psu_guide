@@ -65,7 +65,7 @@ deploy.sh prints the exact rollback deployment ID before it deploys. Roll the ap
 | Accessibility | 266/266 in each theme | Local mock, D55 build. D56 and D57 pages rechecked by hosted flow only |
 | Free AAI hosted | 22/22 | cms-dev. Revocation set directly in the database, not through the owner page |
 | Browser flow | Sign-in, My Courses, reader, anonymous 401, 19 checks | cms-dev |
-| Session revocation | 6/6 | On D56 code |
+| Session revocation | 7/7 | On D56 code |
 | Directory hosted | Owner 200, no full number, anonymous 401 | The hosted student request had no session header, so its 401 is not owner-check proof; the SQL test is |
 | Restore rehearsal 0023 | 47 tables identical, 5 of 5 granted | Manifest expires after 6 hours: take a fresh one |
 | Load | 930 requests, 5/10/20 readers, 2 auth 429s, reader p95 532-769 ms | One Mac, development. **Not capacity evidence** |
