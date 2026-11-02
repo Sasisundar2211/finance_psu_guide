@@ -5,7 +5,7 @@
 import { endOfDayIso, formatPaise, validateAccessChange } from '../model.js';
 import { badge, button, clear, confirmAction, field, formatDate, node, showErrors, values } from './common.js';
 
-const SOURCE = { 'owner-grant': 'Owner grant', payment: 'Payment', 'dev-grant': 'Development grant' };
+const SOURCE = { 'owner-grant': 'Owner grant', payment: 'Payment', 'free-registered': 'Free for registered users', 'dev-grant': 'Development grant' };
 const FILTERS = [['all', 'All students'], ['verified', 'Verified students'], ['today', 'New registrations today']];
 const ORDER_STATUS = { verified: 'Paid (verified)', pending: 'Pending', created: 'Checkout started', failed: 'Failed' };
 let current = null; // selected student id

@@ -288,3 +288,7 @@ Django's built-in admin site (`django.contrib.admin`) is the confirmed, final in
   - `GET /api/admin/homepage` — the five slots with `version`.
   - `PATCH /api/admin/homepage/<slot>` — `{ version, title?, subtitle?, availability?, imageAlt?, image: null? }`; null/empty = original; `image: null` restores the original artwork. The banner accepts image fields only.
   - `POST /api/admin/homepage/<slot>/image` — multipart `metadata = { version, imageAlt }`, `file` = JPEG/PNG/WebP ≤ 2 MB (checked by content). Stored in private R2; served by `GET /api/thumbs/<imageId>` only while a slot uses it.
+
+### 10.9 Free courses (new — D56, migration 0023)
+
+`GET /api/courses` gains `freeForRegistered` (boolean) on each course. No new route: access is an ordinary entitlement, so every existing authorization path applies. `cms_create_plan` answers `409 INVALID_INPUT` for a free course.

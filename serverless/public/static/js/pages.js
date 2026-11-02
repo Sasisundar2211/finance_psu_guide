@@ -440,7 +440,7 @@
     }
     if (!courses) return; // null: the page is leaving for the login page
     if (!Array.isArray(courses) || !courses.length) {
-      return root.append(el("p", "empty-state mb-0", "You have no courses yet. Courses you purchase will appear here."));
+      return root.append(el("p", "empty-state mb-0", "You have no courses yet. Courses you have access to appear here."));
     }
     const list = el("ul", "list-group");
     for (const c of courses) {

@@ -153,7 +153,8 @@
     const k = c.counts || {};
     const content = contentLine(k);
     if (content) body.append(el("p", "small text-body-secondary mb-2", content));
-    body.append(offerBlock(c.plans));
+    if (c.freeForRegistered) body.append(el("div", "offer mb-2", el("span", "badge offer-free", "Free with a registered account")));
+    else body.append(offerBlock(c.plans));
     const best = cheapestPlan(c.plans);
     if (best) body.append(el("p", "small text-body-secondary mb-2", `Access for ${validity(best.validityDays)}`));
     const bar = el("div", "d-flex flex-wrap gap-2 mt-auto");
@@ -620,7 +621,7 @@
 
       const buy = el("section", "panel");
       buy.id = "access";
-      buy.append(el("h2", "", "Access and price"));
+      buy.append(el("h2", "", c.freeForRegistered ? "Free access" : "Access and price"));
       const own = (await myCourses()).get(c.id);
       if (own) {
         buy.append(el("p", "", own.expiresAt ? `You have access to this course until ${date(own.expiresAt)}.` : "You have access to this course."),
@@ -630,6 +631,11 @@
           buy.append(el("p", "mt-3 mb-1", "Renew now — the new period starts when your current access ends:"),
             plansTable(c.plans, startCheckout({ targetType: "course", id: c.id }), "Renew"));
         }
+      } else if (c.freeForRegistered) {
+        // D56: the server grants this at sign-up; there is nothing to buy. Signed in without it means the owner revoked it.
+        if (signedIn()) buy.append(el("p", "empty-state mb-0", "Your access to this course is not active. Please contact support."));
+        else buy.append(el("p", "", "Free for every registered student. Create an account, verify your email, and it appears in My Courses."),
+          link("/accounts/signup/", "Sign up free", "btn btn-gold me-2"), link("/accounts/login/", "Log in", "btn btn-outline-primary"));
       } else if (c.plans && c.plans.length) {
         buy.append(plansTable(c.plans, startCheckout({ targetType: "course", id: c.id })));
       } else {

@@ -422,6 +422,7 @@ a { text-underline-offset: .18em; }
 .announce-strip .announce-msg { color: #c7d6dd; }
 .product-card { border-color: var(--psu-border); }
 .product-card .card-img-top { aspect-ratio: 16 / 9; object-fit: cover; }
+.offer-free { color: var(--psu-navy); background: var(--psu-accent-soft); border: 1px solid var(--psu-accent); }
 .offer { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .4rem; }
 .offer-price { color: var(--psu-navy); }
 .home-updates .list-group-item { border-color: var(--psu-border); }

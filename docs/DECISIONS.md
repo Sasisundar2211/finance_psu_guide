@@ -1066,3 +1066,13 @@ Load tests found managed Neon Auth answering 429 on `get-session` near 1-2 calls
 | D55-2 | Orange is never text on the page ground (2.9:1 with white): orange backgrounds carry navy text (5.6:1) and orange text uses `--psu-accent-ink` (5.2:1). Danger and success have their own tokens because Bootstrap's stock values fall below 4.5:1 on `#F9F9F9`. *[Resolved implementation choice]* | same |
 | D55-3 | Hero: navy ground in both themes, two decorative glows drifting by `transform` only, off under reduced motion. The nine owner-editable text places (D51) are unchanged. Button labels are fixed in the page, not owner-editable. | `index.html`, `site.css` |
 | D55-4 | The client's hero photograph still contains its original gold curve. It is dimmed, not repainted; the owner can replace it through the existing homepage slot. No "Free AAI" call to action ships until the free entitlement does. | `index.html` |
+
+## D56 — Free AAI access for every signed-up user [Client decision, 2026-11-02, issue #27]
+
+| # | Rule | Where |
+|---|---|---|
+| D56-1 | **Scope.** The free offering is the one course titled "AAI Finance Course Bundle". On production on 2026-11-02 that is 28 chapters and 28 `MCQ_PDF` files, 26 published and 2 draft with rights pending, plus 0 mocks and 0 practice questions. Drafts stay unreadable until the owner publishes them. Anything the owner later links to this course is free too. | `0023` |
+| D56-2 | **Mechanism.** An ordinary permanent `cms.entitlements` row, source `free-registered`. New accounts get it when their profile is created, which needs a verified session claim; existing profiles are backfilled. Read, practice, mock and My Courses rules are unchanged. PDFs stay private and presigned. | `0023` |
+| D56-3 | **Revocation.** The owner's per-student revoke applies, and neither the migration nor the trigger grants a revoked row again. Paid and owner rows are left as they are. | `0023` |
+| D56-4 | **No checkout.** A live price plan on a free course is refused by a trigger, so no order can exist for it. Payment functions are unchanged. | `0023` |
+| D56-5 | **Owner analytics.** "With course access" now counts every registered account that holds this row, not paying students. *[Recorded effect, not changed]* | `0017` |

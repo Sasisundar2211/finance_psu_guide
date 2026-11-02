@@ -233,7 +233,7 @@ describe("homepage modules (D43)", () => {
 
   it("keeps the hero banner and its calls to action", () => {
     expect(home).toContain('<section class="home-hero" aria-labelledby="hero-heading">');
-    for (const a of ['href="/accounts/signup/" data-auth="out">Sign up', 'href="/courses/">Browse courses']) expect(home).toContain(a);
+    for (const a of ['href="/courses/aai-junior-executive/model-question-sets/">Explore Free AAI', 'href="/courses/">Browse courses', 'href="/accounts/signup/" data-auth="out">Sign up']) expect(home).toContain(a);
   });
 
   it("D51: the hero's words are real text in fixed editable places, in the approved banner's order", () => {
