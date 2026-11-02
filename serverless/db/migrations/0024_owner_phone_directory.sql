@@ -1,7 +1,7 @@
 -- 0024 — Owner-only verified-phone directory (DECISIONS.md D57; issue #27, D35).
 --
 -- The Students directory gains a 'phone-verified' filter. Every list row now carries a masked number, built in the database, so
--- a full number leaves only through the existing audited student record. Viewing the filter is audited. cms_actor(..., true) keeps
+-- a full number leaves only through the existing audited student record. Viewing the filter and every search are audited, because a search also matches on the phone field; the audit row never holds the search text. cms_actor(..., true) keeps
 -- all of this owner-only. It reads the phone fields through to_jsonb because neon_auth."user" has them only while Neon Auth's
 -- phone-number plugin is enabled; with it off the filter is simply empty. No identity data is copied into our tables.
 -- Rollback: db/rollback/0024_owner_phone_directory.down.sql.
@@ -64,7 +64,7 @@ BEGIN
     IF q <> '' THEN
         pattern := '%' || replace(replace(replace(q, '\', '\\'), '%', '\%'), '_', '\_') || '%';
     END IF;
-    IF p_filter = 'phone-verified' THEN
+    IF p_filter = 'phone-verified' OR q <> '' THEN  -- a search can match on the phone field, so it is audited too
         PERFORM app_private.cms_audit(actor, 'phone-directory-view', 'student', actor, jsonb_build_object('offset', p_offset, 'searched', q <> ''));
     END IF;
     RETURN jsonb_build_object(
