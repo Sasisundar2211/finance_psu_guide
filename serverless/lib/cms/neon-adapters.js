@@ -39,11 +39,12 @@ const PSU09_TEXT = Object.freeze({
   TOO_MANY_ORDERS: "Too many checkout attempts in the last hour. Please try again later.",
   MOCK_HAS_ATTEMPTS: "Students have already taken this test, so its questions, options and answers are locked. You can still fix wording.",
   INVALID_INPUT: "Invalid input.",
+  FREE_COURSE_NO_PLAN: "This course is free for registered users, so it cannot have a price plan.",
   REASON_REQUIRED: "Give a short reason (3–500 characters).",
   INVALID_EXPIRY: "The end date must be in the future.",
 });
 const PSU09_INPUT = new Set(["ATTEST_REQUIRED", "INVALID_ORDER", "INVALID_STATUS", "INVALID_KIND",
-  "QUERY_TOO_SHORT", "REASON_REQUIRED", "INVALID_EXPIRY", "INVALID_INPUT"]);
+  "QUERY_TOO_SHORT", "REASON_REQUIRED", "INVALID_EXPIRY", "INVALID_INPUT", "FREE_COURSE_NO_PLAN"]);
 
 /** Postgres error → CmsError (SQLSTATEs defined by migrations 0003/0008). Unknown → rethrow (500). */
 export function mapDbError(err) {

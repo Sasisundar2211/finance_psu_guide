@@ -291,4 +291,4 @@ Django's built-in admin site (`django.contrib.admin`) is the confirmed, final in
 
 ### 10.9 Free courses (new — D56, migration 0023)
 
-`GET /api/courses` gains `freeForRegistered` (boolean) on each course. No new route: access is an ordinary entitlement, so every existing authorization path applies. `cms_create_plan` answers `409 INVALID_INPUT` for a free course.
+`GET /api/courses` gains `freeForRegistered` (boolean) on each course. No new route: access is an ordinary entitlement, so every existing authorization path applies. Creating or restoring a live price plan on a free course answers `422 FREE_COURSE_NO_PLAN`.

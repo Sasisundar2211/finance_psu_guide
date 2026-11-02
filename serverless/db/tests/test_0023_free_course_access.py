@@ -112,7 +112,7 @@ class BoundaryTests(FreeCase):
         course, *_ = self.library()
         self.make_free(course)
         plan = '{"validityDays": 30, "pricePaise": 10000, "onSale": true}'
-        self.assertEqual(self.err("cms_create_plan", course["id"], plan), ("PSU09", "INVALID_INPUT"))
+        self.assertEqual(self.err("cms_create_plan", course["id"], plan), ("PSU09", "FREE_COURSE_NO_PLAN"))
         other = self.course("Paid course", publish=True)
         self.assertTrue(self.w("cms_create_plan", other["id"], plan)["id"])
 

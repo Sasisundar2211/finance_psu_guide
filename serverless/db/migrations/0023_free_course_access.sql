@@ -55,7 +55,7 @@ SET search_path = pg_catalog, pg_temp
 AS $$
 BEGIN
     IF NEW.archived_at IS NULL AND EXISTS (SELECT 1 FROM cms.courses c WHERE c.id = NEW.course_id AND c.free_for_registered) THEN
-        RAISE EXCEPTION 'INVALID_INPUT' USING ERRCODE = 'PSU09';
+        RAISE EXCEPTION 'FREE_COURSE_NO_PLAN' USING ERRCODE = 'PSU09';
     END IF;
     RETURN NEW;
 END;
