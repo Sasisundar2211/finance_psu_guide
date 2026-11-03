@@ -4,6 +4,7 @@
   if (typeof document === "undefined") return;
   const preview = document.getElementById("hero-feature-preview");
   if (!preview) return;
+  const hero = preview.closest(".home-hero");
 
   const triggers = [...document.querySelectorAll(".home-hero-feature[data-preview]")];
   const panels = [...preview.querySelectorAll("[data-hero-panel]")];
@@ -20,6 +21,7 @@
 
   function hide(restoreFocus) {
     preview.hidden = true;
+    if (hero) hero.classList.remove("is-preview-open");
     preview.removeAttribute("aria-labelledby");
     for (const trigger of triggers) {
       trigger.setAttribute("aria-expanded", "false");
@@ -45,10 +47,11 @@
     currentTrigger = trigger;
     preview.setAttribute("aria-labelledby", "hero-panel-title-" + key);
     preview.hidden = false;
+    if (hero) hero.classList.add("is-preview-open");
     preview.focus({ preventScroll: true });
     // On narrow screens the preview follows the features in document order.
     if (window.matchMedia && window.matchMedia("(max-width: 1199px)").matches) {
-      preview.scrollIntoView({ block: "nearest", behavior: prefersLessMotion() ? "instant" : "smooth" });
+      preview.scrollIntoView({ block: "nearest", behavior: prefersLessMotion() ? "auto" : "smooth" });
     }
   }
 
