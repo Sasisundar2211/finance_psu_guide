@@ -83,7 +83,7 @@
       if (!res) return null;
       return { status: res.status, data: await res.json().catch(() => null) };
     },
-    // Standard Checkout callback: signature check only. Access still comes from the webhook alone.
+    // Standard Checkout callback: signature check only. Access comes only from the server (webhook, or D59 reconciliation).
     async verifyPayment(resp) {
       const res = await PSU.apiFetch("/api/checkout/verify-payment", {
         method: "POST", headers: { "content-type": "application/json" },
