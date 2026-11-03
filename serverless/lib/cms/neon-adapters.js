@@ -271,6 +271,8 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     createOrder: (targetType, planId) => call("cms_create_order", [targetType, planId]),
     attachRazorpayOrder: (orderId, razorpayOrderId) => call("cms_attach_razorpay_order", [orderId, razorpayOrderId]),
     failOrder: (orderId) => call("cms_fail_order", [orderId]),
+    // ---- 0025 (D59): the student's own order, only while it awaits payment; the grant stays cms_payment_captured
+    ownOrderForReconcile: (orderId) => call("cms_own_order_for_reconcile", [orderId]),
   };
 
   return { identity, db, r2: createR2Adapter(env) };

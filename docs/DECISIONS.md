@@ -1093,3 +1093,13 @@ Load tests found managed Neon Auth answering 429 on `get-session` near 1-2 calls
 | D60-1 | **Supersedes D55's palette and hero.** The palette returns to D52/D53: navy `#0B1F3A`, blue `#1A3F86`, white and warm off-white, with the D53 gold kept for the primary call to action only. No orange or coral token remains. Dark mode is D53's blue-family dark theme. | `static/css/site.css`, favicons |
 | D60-2 | **Hero.** The image-led D51/D53 hero returns: the approved banner photograph on the light ground, the nine owner-editable text places unchanged, no drifting glows. D56's calls to action and their routes stay; only their styling returns to D53 (gold primary, outline secondary). *[Resolved implementation choice]* | `index.html` |
 | D60-3 | **Base.** Built on D56 `c89aa40`, the last guarded release, so D56's free AAI access, which the 2026-11-05 interactive-hero deploy `d961010` (built on D54) left out of production, is served again. That interactive hero is not carried forward. No Worker, SQL, auth, payment or configuration change. | release tooling |
+
+## D59 — Reconcile captured payments that no webhook delivered [Owner decision, 2026-11-03, issue #29; amends D11.1]
+
+| # | Rule | Where |
+|---|---|---|
+| D59-1 | **Amends D11.1.** A paid grant now comes from either the verified `payment.captured` webhook **or** an authenticated server-to-server read of the order's payments from Razorpay's Payments API, using the key secret. Both go through the unchanged `cms_payment_captured`, which locks the order and checks `status == "captured"`, the Razorpay order, the amount and the currency in one transaction. **Browser callbacks still never grant.** | `lib/razorpay-reconcile.js`, `0025` |
+| D59-2 | **Own order.** While a page waits (about 15, 45 and 90 s in), it may ask the server to check the signed-in student's own order. The page sends the order id only, never a payment, amount or result. The server checks only an order of that student, awaiting payment, at least 15 s old. | `POST /api/checkout/reconcile` |
+| D59-3 | **Sweep.** A scheduled job calls a bearer-token endpoint every 15 minutes, which checks orders awaiting payment for 10 minutes to 7 days, at most 25 per run. Without a configured token of 32 or more characters it refuses (503). | `POST /api/razorpay/reconcile`, `payment-reconcile.yml` |
+| D59-4 | A webhook arriving after reconciliation answers `duplicate`. A second captured payment on a settled order answers `anomaly` and grants nothing. Logs carry outcome words and HTTP statuses only. | `0011`, `razorpay-reconcile.js` |
+| D59-5 | Order creation failures now log Razorpay's HTTP status and error code (no ids, amounts, keys or bodies), so a bad key can be told from an outage. | `lib/checkout.js` |
