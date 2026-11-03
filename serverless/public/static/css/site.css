@@ -747,6 +747,7 @@ summary { cursor: pointer; }
 }
 @media (prefers-reduced-motion: reduce) {
     .hero-preview-surface { animation: none; }
+    .home-hero-feature:hover .home-hero-icon { transform: none; }
     .home-hero-feature, .home-hero-feature .home-hero-icon, .hero-preview-links .hero-preview-primary,
     .hero-preview-paths a, .hero-preview-choices button { transition: none; transform: none; }
 }
