@@ -33,12 +33,10 @@ function runtime(mobile = false) {
   const triggers = keys.map((key) => mockElement({ preview: key }));
   const panels = keys.map((key) => mockElement({ heroPanel: key }, true));
   const close = mockElement();
-  const choices = ["credit", "debit", "neither"].map((key) => mockElement({ heroChoice: key }));
-  const feedback = mockElement({}, true);
   const preview = mockElement({}, true);
   preview.closest = () => hero;
-  preview.querySelectorAll = (selector) => selector === "[data-hero-panel]" ? panels : choices;
-  preview.querySelector = (selector) => selector === ".hero-preview-close" ? close : feedback;
+  preview.querySelectorAll = (selector) => selector === "[data-hero-panel]" ? panels : [];
+  preview.querySelector = (selector) => selector === ".hero-preview-close" ? close : null;
   const listeners = new Map();
   const document = {
     getElementById: (id) => id === "hero-feature-preview" ? preview : null,
@@ -46,7 +44,7 @@ function runtime(mobile = false) {
     addEventListener: (event, cb) => listeners.set(event, cb),
   };
   vm.runInNewContext(script, { document, window: { matchMedia: (q) => ({ matches: mobile && q.includes("max-width") }) } });
-  return { hero, triggers, panels, close, choices, feedback, preview, listeners };
+  return { hero, triggers, panels, close, preview, listeners };
 }
 
 describe("interactive hero", () => {
@@ -58,7 +56,9 @@ describe("interactive hero", () => {
       expect(home).toContain('data-hero-panel="' + key + '"');
       expect(home).toContain('id="hero-panel-title-' + key + '"');
     }
-    expect(home).toContain('id="hero-feature-preview" role="region" tabindex="-1" hidden');
+    // One landmark per open panel, named by its own heading: the container is not a second region with the same name.
+    expect(home).toContain('<div class="hero-feature-preview" id="hero-feature-preview" hidden>');
+    for (const key of keys) expect(home).toContain('data-hero-panel="' + key + '" aria-labelledby="hero-panel-title-' + key + '" tabindex="-1" hidden');
     expect(home).toContain('src="/static/js/hero-preview.js"');
   });
 
@@ -67,7 +67,8 @@ describe("interactive hero", () => {
     for (let i = 0; i < keys.length; i += 1) {
       triggers[i].click();
       expect(preview.hidden).toBe(false);
-      expect(preview.getAttribute("aria-labelledby")).toBe("hero-panel-title-" + keys[i]);
+      expect(preview.getAttribute("aria-labelledby")).toBe(null);
+      expect(panels[i].focused).toBe(true);
       expect(hero.classList.contains("is-preview-open")).toBe(true);
       expect(triggers.map((x) => x.getAttribute("aria-expanded"))).toEqual(keys.map((_, n) => String(n === i)));
       expect(panels.map((x) => x.hidden)).toEqual(keys.map((_, n) => n !== i));
@@ -93,19 +94,12 @@ describe("interactive hero", () => {
     expect(triggers[0].focused).toBe(true);
   });
 
-  it("responds to sample answers without recording a score or submitting an exam attempt", () => {
-    const { triggers, choices, feedback } = runtime();
-    triggers[1].click();
-    choices[0].click();
-    expect(feedback.hidden).toBe(false);
-    expect(feedback.dataset.result).toBe("incorrect");
-    expect(feedback.textContent).toMatch(/debit increases an asset account/i);
-    choices[1].click();
-    expect(feedback.dataset.result).toBe("correct");
-    expect(choices[1].getAttribute("aria-pressed")).toBe("true");
-    expect(choices[0].getAttribute("aria-pressed")).toBe("false");
-    expect(home).toContain("not an official exam question");
-    expect(script).not.toMatch(/fetch\(|localStorage|sessionStorage/);
+  it("shows no invented exam question (D34-1): practice points to the client's published sets", () => {
+    const start = home.indexOf('data-hero-panel="practice"');
+    const practice = home.slice(start, home.indexOf("</section>", start));
+    expect(practice).not.toMatch(/data-hero-choice|hero-quiz-feedback|\?<\/p>/);
+    expect(practice).toContain('href="/courses/aai-junior-executive/model-question-sets/"');
+    expect(script).not.toMatch(/fetch\(|localStorage|sessionStorage|choice|feedback/);
   });
 
   it("uses existing destination routes, has focus and reduced-motion styles, and no new libraries", () => {

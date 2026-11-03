@@ -9,9 +9,7 @@
   const triggers = [...document.querySelectorAll(".home-hero-feature[data-preview]")];
   const panels = [...preview.querySelectorAll("[data-hero-panel]")];
   const close = preview.querySelector(".hero-preview-close");
-  const choices = [...preview.querySelectorAll("[data-hero-choice]")];
-  const feedback = preview.querySelector("#hero-quiz-feedback");
-  if (triggers.length !== 4 || panels.length !== 4 || !close || !feedback) return;
+  if (triggers.length !== 4 || panels.length !== 4 || !close) return;
 
   let currentTrigger = null;
   const prefersLessMotion = () => {
@@ -22,7 +20,6 @@
   function hide(restoreFocus) {
     preview.hidden = true;
     if (hero) hero.classList.remove("is-preview-open");
-    preview.removeAttribute("aria-labelledby");
     for (const trigger of triggers) {
       trigger.setAttribute("aria-expanded", "false");
       trigger.classList.remove("is-active");
@@ -45,10 +42,10 @@
       item.classList.toggle("is-active", active);
     }
     currentTrigger = trigger;
-    preview.setAttribute("aria-labelledby", "hero-panel-title-" + key);
     preview.hidden = false;
     if (hero) hero.classList.add("is-preview-open");
-    preview.focus({ preventScroll: true });
+    // Focus lands on the open panel: a region named by its own heading, so it is the only landmark with that name.
+    panel.focus({ preventScroll: true });
     // On narrow screens the preview follows the features in document order.
     if (window.matchMedia && window.matchMedia("(max-width: 1199px)").matches) {
       preview.scrollIntoView({ block: "nearest", behavior: prefersLessMotion() ? "auto" : "smooth" });
@@ -66,18 +63,4 @@
     }
   });
 
-  // A clearly-labelled illustration, never a real exam score or stored attempt.
-  for (const choice of choices) {
-    choice.addEventListener("click", () => {
-      for (const button of choices) {
-        button.setAttribute("aria-pressed", String(button === choice));
-      }
-      const correct = choice.dataset.heroChoice === "debit";
-      feedback.hidden = false;
-      feedback.dataset.result = correct ? "correct" : "incorrect";
-      feedback.textContent = correct
-        ? "Correct. A debit increases an asset account in double-entry bookkeeping."
-        : "Not quite. A debit increases an asset account in double-entry bookkeeping. Try another answer.";
-    });
-  }
 })();
