@@ -76,6 +76,13 @@
       if (!res) return null;  // leaving for the login page
       return { status: res.status, data: await res.json().catch(() => null) };
     },
+    // D59: ask the server to check this order with Razorpay. The server decides; the page sends only the order id.
+    async reconcile(orderId) {
+      const res = await PSU.apiFetch("/api/checkout/reconcile", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ orderId }) });
+      if (!res) return null;
+      return { status: res.status, data: await res.json().catch(() => null) };
+    },
     // Standard Checkout callback: signature check only. Access still comes from the webhook alone.
     async verifyPayment(resp) {
       const res = await PSU.apiFetch("/api/checkout/verify-payment", {
@@ -491,10 +498,13 @@
 
   const CONFIRM_POLLS = 40;
   const CONFIRM_EVERY_MS = 3000;
+  const RECONCILE_AT = Object.freeze([4, 14, 29]);
   async function confirmOrder(order, product, box) {
     say(box, "body-secondary", "Payment submitted. Confirming with the server — this usually takes a few seconds…");
     for (let i = 0; i < CONFIRM_POLLS; i += 1) {
       await new Promise((r) => setTimeout(r, CONFIRM_EVERY_MS));
+      // D59: if the webhook is late, ask the server to check with Razorpay itself (about 15 s, 45 s and 90 s in).
+      if (RECONCILE_AT.includes(i)) { try { await api.reconcile(order.orderId); } catch { /* the polling below decides */ } }
       let o;
       try {
         o = await api.rpc("my_order", { p_order: order.orderId });

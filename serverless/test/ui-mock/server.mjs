@@ -198,6 +198,12 @@ createServer(async (req, res) => {
       if (!/^order_\w+$/.test(v.razorpayOrderId || '') || !/^pay_\w+$/.test(v.razorpayPaymentId || '')) return send(res, 422, { error: 'INVALID_INPUT' });
       return send(res, 200, { signatureValid: v.razorpaySignature === 'valid-ui-mock' });
     }
+    // D59 fake of POST /api/checkout/reconcile: the real Worker asks Razorpay; this fake never grants, the page keeps polling.
+    if (url.pathname === '/api/checkout/reconcile' && req.method === 'POST') {
+      const v = await body(req);
+      if (!/^[0-9a-f-]{36}$/i.test(v.orderId || '')) return send(res, 422, { error: 'INVALID_INPUT' });
+      return send(res, 200, { status: 'pending' });
+    }
     if (url.pathname === '/__mock/pay') return send(res, 200, { paid: student.pay(url.searchParams.get('order'), db, () => new Date().toISOString()) });
     if (url.pathname === '/__mock/short-attempts') { db.durationOverrideSeconds = Number(url.searchParams.get('seconds') || 20); return send(res, 200, { ok: true }); }
     if (url.pathname.startsWith('/api/auth/')) return send(res, 200, mode.role === 'none' ? null : { user: { id: 'u', email: 'owner@example.com', name: 'Owner' } });
