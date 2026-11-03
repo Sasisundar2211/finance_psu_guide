@@ -19,30 +19,43 @@ The first run reported 49 PASS, 1 FAIL. That failure was in the verifier, not th
 
 Not covered: axe and the interaction checks were not repeated on production. They ran locally and on cms-dev against the same files.
 
-## PR #28, interactive hero: not ready to integrate
+## PR #28, interactive hero (D58 candidate): fixed and tested, not released
 
-| Check | Result |
-|---|---|
-| Unit | 1088 pass |
-| Routes x widths, both themes | 266/266 light, 266/266 dark |
-| Interactions, 8 width and theme combinations | 56 PASS, 8 FAIL: axe `landmark-unique` on `#hero-feature-preview` whenever a preview is open |
-| Hero geometry with owner text | 33 PASS, 6 FAIL: at 1366 px and wider the shipped words break mid-word ("Comprehensiv-e", "Exam-Focused"). Tiles are 108 px wide against D55's 119 px. Screenshots in `evidence/d55/` |
-| Keyboard, Escape, focus restore, answers announced, reduced motion | Pass |
-| Merge onto D56 `c89aa40` and D57 `c333c73` | Clean, no conflicts |
-| **Policy** | The Practice panel contains a sample MCQ written by the platform. D34-1 says the platform never invents exam content. It is labelled "not an official exam question", but it still needs the client's decision, or client-supplied text |
+Fix commit `ce04a6e9bdd428a8e640f3d46225ed863e6f2130` on the PR branch, CI run 41675922417 success.
 
-It needs a fix for both FAILs and the client's decision on the sample question, then a rerun of these checks. After that it ships as its own release after D57, so no approved SHA changes. Nothing in D54, D56 or D57 implements hero previews, so there is no duplicate.
+| Finding (2026-11-03) | Cause | Fix |
+|---|---|---|
+| 8 axe `landmark-unique` | The preview container was a region labelled by the open panel's heading, which already labelled that panel's region | The container is no longer a landmark; focus moves to the open, uniquely named panel |
+| 6 geometry word breaks at 1366 px and wider | The new tile buttons' side padding and border removed 11.6 px from the text width | Side padding removed; the border is an inset shadow; words keep D55's width |
+| Sample MCQ written by the platform (D34-1) | | Removed. Practice links to the client's published AAI model question sets |
+
+| Check after the fix | Local mock | Hosted, cms-dev |
+|---|---|---|
+| Unit | 1088 | 1104 on the trial merge onto D57 |
+| Routes x 7 widths, axe | 266/266 light, 266/266 dark | Not rerun hosted |
+| Interactions: 4 previews x 8 width and theme combinations, axe with each open, keyboard, Escape, focus return, reduced motion, D34-1 content | 96/96 | 97/97, including a CSP-enforced check with no violation |
+| Geometry with owner text | 39/39 | 39/39 |
+| Owner CMS round trip: edit Highlight 1 in the real Homepage tab, see it in the tile, tile still opens, restore | | 5/5. Public reads are cached about 90 s in the Worker; the change appeared after 5 s and the restore after 10 s |
+
+Hosted runs used a **trial** merge onto D57 (`trial/hero-on-d57`), which is not a release SHA. cms-dev was restored to D57 `c333c73` afterwards. axe is injected into the hosted page with Playwright's CSP bypass, because the real CSP refuses inline scripts.
+
+**Integration base:** D57 once it is live in production. The release commit is made then, by merging PR #28 onto the production D57 commit; it merges without conflicts. It gets its own CI, preflight and acceptance. Not tested: real phones, screen readers by a person.
 
 ## Next production step: D54
 
-Dry run on 2026-11-03 against production D55: every gate passes with no order warning. Ledger 21/0, LIVE off, 0 plans, 1098 unit tests. Rollback target: D55 `54da502e`. D54 changes authentication, so it needs the owner's decision as well as the typed confirmation.
+Preflight on 2026-11-03 against production D55 `54da502e`: every gate passes with no order warning (`evidence/d55/d54-preflight.txt`). CI run 41495727007; scope is Worker session code only; ledger 21/0; LIVE off; 0 plans; 1098 unit tests; rollback target D55 `54da502e`. The auth diff is as reviewed: only a SHA-256 of the cookie is mapped to user and session for 10 minutes; session existence, expiry, the active-session rule and the nonce are still checked in the database on every request; upstream errors are never cached; cookie-less requests no longer spend the rate-limited call. DECISIONS.md still labels D54 "PROPOSED": deploying it is the owner's approval, to be recorded afterwards.
+
+The deploy needs the owner's typed confirmation, which only the owner can give, in the owner's own terminal:
 
 ```
 cd ~/Desktop/finance-psu-handover/tools/d55-release
 P=$HOME/Desktop/finance-psu-handover; PY=$P/tools/venv/bin/python
 RELEASE=D54 WT=$P/rel-d54 PY=$PY bash deploy.sh --deploy        # type: DEPLOY D54 ecf935f TO PRODUCTION
 RELEASE=D54 SHA=ecf935f7b95df1e16615c7d107768b4e0d088005 EXPECT_ID=<id wrangler prints> ROLLBACK=54da502e-b736-48ef-8181-f66215fe1110 WT=$P/rel-d54 PY=$PY bash post_acceptance.sh
+$PY prod_d54_sessions.py <test-student.json>   # two devices: displacement, sign-out revocation, forged cookie, wrong nonce
 ```
+
+`prod_d54_sessions.py` uses only sign-in, claim, protected reads and sign-out over HTTP; it writes nothing to the database. It needs one ordinary verified **student** account the owner creates for testing, never the owner account, with its email and password in a JSON file kept outside every repository. A 429 at sign-in is reported as inconclusive, not as a pass or fail.
 
 Then the owner steps: sign in on two devices, confirm the first is displaced and shows the session-conflict page; sign out, confirm the old tab loses access.
 

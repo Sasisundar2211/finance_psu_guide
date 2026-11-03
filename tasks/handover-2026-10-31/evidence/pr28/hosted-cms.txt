@@ -1,0 +1,6 @@
+PASS the owner's text appears inside the interactive tile after 5 s: "Owner edit, D58 test"
+PASS the text is inside the study tile button
+PASS the edited tile still opens its preview
+PASS restoring returns the shipped wording after 10 s: "Comprehensive Study Material"
+PASS no script errors on the owner page 
+summary: 0 FAIL
