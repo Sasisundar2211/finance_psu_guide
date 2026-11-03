@@ -20,8 +20,9 @@ BEGIN
 END;
 $$;
 
+-- No foreign key to cms.orders: 0010's rollback drops that table on its own, and a check time for a vanished order is harmless.
 CREATE TABLE cms.order_reconcile_checks (
-    order_id   uuid PRIMARY KEY REFERENCES cms.orders (id) ON DELETE CASCADE,
+    order_id   uuid PRIMARY KEY,
     checked_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE cms.order_reconcile_checks ENABLE ROW LEVEL SECURITY;
