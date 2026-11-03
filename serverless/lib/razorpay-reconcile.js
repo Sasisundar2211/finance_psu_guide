@@ -14,6 +14,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RAZORPAY_ORDER_ID = /^order_[A-Za-z0-9]{1,40}$/;
 const RAZORPAY_PAYMENT_ID = /^pay_[A-Za-z0-9]{1,40}$/;
 const enc = new TextEncoder();
+const SWEEP_BATCH = 10, SWEEP_CONCURRENCY = 5;
 const reply = (status, body) => new Response(JSON.stringify(body), {
   status,
   headers: { "content-type": "application/json; charset=utf-8", "cache-control": "private, no-store, max-age=0",
@@ -104,15 +105,16 @@ export async function handleReconcileSweep(request, env, deps = {}) {
   const processCaptured = deps.processCaptured || paymentCapturedStep(env, { sql });
   let ids;
   try {
-    ids = (await sql("SELECT app_private.cms_orders_to_reconcile($1) AS r", [25])).map((x) => x.r);
+    ids = (await sql("SELECT app_private.cms_orders_to_reconcile($1) AS r", [SWEEP_BATCH])).map((x) => x.r);
   } catch {
     return reply(503, { error: "unavailable" });
   }
   const counts = {};
-  for (const rid of ids) {
-    let o;
-    try { o = await settle(cfg, rid, processCaptured, deps.fetch, "sweep"); } catch { o = "unavailable"; }
-    counts[o] = (counts[o] || 0) + 1;
+  // Five at a time: a slow Razorpay keeps a run of 10 under about 20 s, well inside the scheduler's timeout.
+  for (let i = 0; i < ids.length; i += SWEEP_CONCURRENCY) {
+    const outs = await Promise.all(ids.slice(i, i + SWEEP_CONCURRENCY).map((rid) =>
+      settle(cfg, rid, processCaptured, deps.fetch, "sweep").catch(() => "unavailable")));
+    for (const o of outs) counts[o] = (counts[o] || 0) + 1;
   }
   return reply(200, { checked: ids.length, outcomes: counts });
 }

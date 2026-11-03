@@ -118,7 +118,7 @@ export async function handleCreateOrder(request, env, deps = {}) {
 // POST /api/checkout/verify-payment: Standard Checkout success callback. Checks Razorpay's
 // razorpay_signature = HMAC-SHA256(order_id + "|" + payment_id, key secret) so the page can tell a
 // genuine callback from a tampered one. It reads and writes nothing in the database and grants
-// nothing: access still comes only from the verified payment.captured webhook (D11.1).
+// nothing: access comes only from the server, by the verified webhook or D59 reconciliation (D11.1 as amended).
 export async function handleVerifyPayment(request, env, deps = {}) {
   if (request.method !== "POST") return reply(405, { error: "METHOD_NOT_ALLOWED" });
   const url = new URL(request.url);

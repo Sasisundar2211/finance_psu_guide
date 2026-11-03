@@ -1,8 +1,8 @@
 """SQL tests for migration 0025 — reconciliation lookups for captured payments no webhook delivered (DECISIONS.md D59).
 
-Proves: a student sees only their OWN order, only while it awaits payment and is at least 15 s old; another student, a settled,
-failed or unattached order, and a stale session get nothing; the sweep lists only orders awaiting payment for 10 minutes to 7 days,
-capped at 50; neither lookup grants; a reconciled grant goes through the unchanged cms_payment_captured exactly once; only the
+Proves: a student sees only their OWN order, only while it awaits payment, 15 s to 7 days old, at most once per 30 s; another
+student, a settled, failed or unattached order, and a stale session get nothing; the sweep lists only orders awaiting payment for 10
+minutes to 7 days, least recently checked first, capped at 50, so old abandoned orders cannot starve a newer one; neither lookup grants; a reconciled grant goes through the unchanged cms_payment_captured exactly once; only the
 Worker role can call them; rollback.
 """
 import unittest
@@ -47,6 +47,8 @@ class Reconcile(PayCase):
     def setUp(self):
         super().setUp()
         self.backdate("status = 'created'", "30 days")   # earlier tests share this database: keep their orders out of the sweep
+        with self.connect() as c:
+            c.execute("DELETE FROM cms.order_reconcile_checks")
 
     def test_the_student_sees_only_their_own_order_awaiting_payment_after_15_seconds(self):
         s, other = self.login(), self.login()
@@ -57,6 +59,33 @@ class Reconcile(PayCase):
         self.assertEqual(self.own(s, o["orderId"]), self.rzp_of(o["orderId"]))
         self.assertIsNone(self.own(other, o["orderId"]))                  # another student's order
         self.assertIsNone(self.own(s, "00000000-0000-4000-8000-000000000009"))
+
+    def test_a_student_can_check_an_order_at_most_once_per_30_seconds(self):
+        s = self.login()
+        _, plan = self.priced_course()
+        o = self.order(s, "course", plan)
+        self.age(o["orderId"], "1 minute")
+        self.assertEqual(self.own(s, o["orderId"]), self.rzp_of(o["orderId"]))
+        self.assertIsNone(self.own(s, o["orderId"]))                      # looping is refused
+        with self.connect() as c:
+            c.execute("UPDATE cms.order_reconcile_checks SET checked_at = now() - interval '31 seconds' WHERE order_id = %s", (o["orderId"],))
+        self.assertEqual(self.own(s, o["orderId"]), self.rzp_of(o["orderId"]))
+        self.age(o["orderId"], "8 days")
+        with self.connect() as c:
+            c.execute("DELETE FROM cms.order_reconcile_checks WHERE order_id = %s", (o["orderId"],))
+        self.assertIsNone(self.own(s, o["orderId"]))                      # older than 7 days
+
+    def test_abandoned_orders_cannot_starve_a_newer_one(self):
+        s = self.login()
+        ids = []
+        for i in range(4):
+            _, plan = self.priced_course()
+            o = self.order(s, "course", plan)
+            self.age(o["orderId"], f"{5 - i} hours")
+            ids.append(self.rzp_of(o["orderId"]))
+        self.assertEqual(self.sweep(2), ids[:2])
+        self.assertEqual(self.sweep(2), ids[2:])                          # the next run reaches the newer ones
+        self.assertEqual(self.sweep(2), ids[:2])                          # then rotates back
 
     def test_settled_failed_and_unattached_orders_answer_nothing(self):
         s = self.login()
@@ -92,7 +121,7 @@ class Reconcile(PayCase):
             self.age(o["orderId"], interval)
             ids[name] = self.rzp_of(o["orderId"])
         self.assertEqual(self.sweep(), [ids["a"], ids["b"]])
-        self.assertEqual(self.sweep(1), [ids["a"]])
+        self.assertEqual(self.sweep(1), [ids["a"]])                       # both just checked: the older one again
         self.assertEqual(len(self.sweep(10_000)), 2)                      # capped at 50, never more
 
     def test_lookups_grant_nothing_and_the_reconciled_grant_is_exactly_once(self):
@@ -118,6 +147,7 @@ class Reconcile(PayCase):
     def test_down_removes_both_and_up_reapplies(self):
         self.run_as_owner(DOWN)
         self.assertIsNone(self.row("SELECT to_regprocedure('app_private.cms_orders_to_reconcile(integer)')")[0])
+        self.assertIsNone(self.row("SELECT to_regclass('cms.order_reconcile_checks')")[0])
         self.run_as_owner(UP)
         self.assertEqual(self.sweep(), [])
 
