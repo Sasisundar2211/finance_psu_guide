@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core'; import { readFileSync } from 'node:fs';
+const B = process.env.BASE || 'https://cms-dev.finance-psu-guide.pages.dev'; const [, student] = JSON.parse(readFileSync(process.env.USERS, 'utf8'));
+const b = await chromium.launch({ channel: 'chrome', headless: true }); const c = await b.newContext({ viewport: { width: 1366, height: 900 } }); const p = await c.newPage();
+const log = []; p.on('console', (m) => log.push(`console.${m.type()}: ${m.text().slice(0, 160)}`)); p.on('pageerror', (e) => log.push(`pageerror: ${e.message.slice(0, 160)}`));
+p.on('response', (r) => { if (/checkout|razorpay/.test(r.url())) log.push(`resp ${r.status()} ${r.url().replace(/[?#].*/, '').slice(0, 90)}`); }); p.on('requestfailed', (r) => log.push(`failed ${r.url().slice(0, 90)} ${r.failure()?.errorText}`));
+await p.goto(`${B}/accounts/login/`, { waitUntil: 'load' }); await p.fill('input[type=email], input[name=email]', student.email); await p.fill('input[type=password]', student.password); await p.click('form button[type=submit]'); await p.waitForURL(/\/dashboard\//, { timeout: 45000 });
+await p.goto(`${B}/courses/detail/?id=${process.env.COURSE}`, { waitUntil: 'load' }); await p.waitForSelector('#access button', { timeout: 30000 });
+await p.locator('#access button', { hasText: /Buy/ }).first().click(); await p.waitForTimeout(10000);
+console.log('box:', (await p.locator('#access').innerText()).replace(/\s+/g, ' ').slice(0, 300)); console.log('frames:', p.frames().map((f) => f.url().slice(0, 80)).join(' | '));
+for (const l of log) console.log(l); await p.screenshot({ path: process.env.OUT + '/probe.png' }); await b.close();
