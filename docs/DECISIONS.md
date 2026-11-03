@@ -1085,3 +1085,13 @@ Load tests found managed Neon Auth answering 429 on `get-session` near 1-2 calls
 | D57-2 | Every directory row carries a masked number (last four digits), built in the database. A full number comes only from the existing audited student record. A malformed value is hidden. | `0024` |
 | D57-3 | Numbers stay in Neon Auth's tables; none are copied. While the phone plugin is off (production and development, 2026-11-02) the list is empty. The field names follow D44's reading of the plugin and have not been seen on a real plugin schema. | `0024` |
 | D57-4 | **Phone OTP remains off.** D35-5 stands: MSG91 account, DLT sender and template, and enabling Neon Auth's plugin are client inputs. The sign-in and link forms stay hidden and the send path fails closed until real delivery has been verified on a real phone. | `wrangler.toml`, `accounts/login`, `dashboard` |
+
+## D59 — Reconcile captured payments that no webhook delivered [Owner decision, 2026-11-03, issue #29; amends D11.1]
+
+| # | Rule | Where |
+|---|---|---|
+| D59-1 | **Amends D11.1.** A paid grant now comes from either the verified `payment.captured` webhook **or** an authenticated server-to-server read of the order's payments from Razorpay's Payments API, using the key secret. Both go through the unchanged `cms_payment_captured`, which locks the order and checks `status == "captured"`, the Razorpay order, the amount and the currency in one transaction. **Browser callbacks still never grant.** | `lib/razorpay-reconcile.js`, `0025` |
+| D59-2 | **Own order.** While a page waits (about 15, 45 and 90 s in), it may ask the server to check the signed-in student's own order. The page sends the order id only, never a payment, amount or result. The server checks only an order of that student, awaiting payment, at least 15 s old. | `POST /api/checkout/reconcile` |
+| D59-3 | **Sweep.** A scheduled job calls a bearer-token endpoint every 15 minutes, which checks orders awaiting payment for 10 minutes to 7 days, at most 25 per run. Without a configured token of 32 or more characters it refuses (503). | `POST /api/razorpay/reconcile`, `payment-reconcile.yml` |
+| D59-4 | A webhook arriving after reconciliation answers `duplicate`. A second captured payment on a settled order answers `anomaly` and grants nothing. Logs carry outcome words and HTTP statuses only. | `0011`, `razorpay-reconcile.js` |
+| D59-5 | Order creation failures now log Razorpay's HTTP status and error code (no ids, amounts, keys or bodies), so a bad key can be told from an outage. | `lib/checkout.js` |
