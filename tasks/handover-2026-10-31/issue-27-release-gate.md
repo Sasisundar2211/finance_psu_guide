@@ -1,6 +1,50 @@
 # Issue #27 release gate, 2026-11-02
 
-**Nothing here is deployed.** Production is D53: Pages `7ff2ac44`, source `1799308`, ledger 21/0, `RAZORPAY_ALLOW_LIVE="false"`, 0 price plans. Each release needs the owner's own typed confirmation, which the scripts ask for.
+**D55 is deployed and accepted (2026-11-03).** Production is Pages `54da502e-b736-48ef-8181-f66215fe1110`, source `69b49f7f8d4410966628282b5cab3620522419cb`, ledger 21/0, `RAZORPAY_ALLOW_LIVE="false"`, 0 price plans. D54, D56 and D57 are not deployed. Each release needs the owner's own typed confirmation, which the scripts ask for.
+
+## D55 acceptance, corrected
+
+The first run reported 49 PASS, 1 FAIL. That failure was in the verifier, not the release:
+
+| Defect | Fix | Negative control after the fix |
+|---|---|---|
+| wrangler lists only the first 7 characters of the source commit, and the check compared them with the full 40 | Compare the 7-character form; the Cloudflare API's full `commit_hash` must equal the full SHA exactly | A wrong full SHA fails |
+| Rollback target was still D51 `e8fb7cc1`, so "a new deployment is current" only proved production was not D51 | Each release names its own rollback target (D55: D53 `7ff2ac44`) and expected deployment ID | Current deployment named as the rollback target fails; wrong expected ID fails; an unlisted rollback fails |
+| The rollback comparison used `!=` on a full ID against an 8-character prefix | Prefix comparison in both directions | Found by the control above, then fixed |
+| D55 acceptance carried free-AAI expectations | D55 now asserts the absence of D56: no free call to action, no `freeForRegistered` field | |
+
+**Provenance, independent of Cloudflare's label:** site.css, ux.js, reader.js, learn.js, home-content.js, favicon.svg, favicon.ico, and the `/` and `/courses/` pages are byte-identical to git at `69b49f7`. HTML is compared only after reversing Cloudflare's zone **Email Address Obfuscation**, which rewrites the footer `mailto:` link and adds `/cdn-cgi/.../email-decode.min.js`. A page with any other change still fails. This zone setting predates D55.
+
+**Result:** base verifier 51 PASS, 0 FAIL; release checks 19 PASS, 0 FAIL. Evidence: `evidence/d55/`.
+
+Not covered: axe and the interaction checks were not repeated on production. They ran locally and on cms-dev against the same files.
+
+## PR #28, interactive hero: not ready to integrate
+
+| Check | Result |
+|---|---|
+| Unit | 1088 pass |
+| Routes x widths, both themes | 266/266 light, 266/266 dark |
+| Interactions, 8 width and theme combinations | 56 PASS, 8 FAIL: axe `landmark-unique` on `#hero-feature-preview` whenever a preview is open |
+| Hero geometry with owner text | 33 PASS, 6 FAIL: at 1366 px and wider the shipped words break mid-word ("Comprehensiv-e", "Exam-Focused"). Tiles are 108 px wide against D55's 119 px. Screenshots in `evidence/d55/` |
+| Keyboard, Escape, focus restore, answers announced, reduced motion | Pass |
+| Merge onto D56 `c89aa40` and D57 `c333c73` | Clean, no conflicts |
+| **Policy** | The Practice panel contains a sample MCQ written by the platform. D34-1 says the platform never invents exam content. It is labelled "not an official exam question", but it still needs the client's decision, or client-supplied text |
+
+It needs a fix for both FAILs and the client's decision on the sample question, then a rerun of these checks. After that it ships as its own release after D57, so no approved SHA changes. Nothing in D54, D56 or D57 implements hero previews, so there is no duplicate.
+
+## Next production step: D54
+
+Dry run on 2026-11-03 against production D55: every gate passes with no order warning. Ledger 21/0, LIVE off, 0 plans, 1098 unit tests. Rollback target: D55 `54da502e`. D54 changes authentication, so it needs the owner's decision as well as the typed confirmation.
+
+```
+cd ~/Desktop/finance-psu-handover/tools/d55-release
+P=$HOME/Desktop/finance-psu-handover; PY=$P/tools/venv/bin/python
+RELEASE=D54 WT=$P/rel-d54 PY=$PY bash deploy.sh --deploy        # type: DEPLOY D54 ecf935f TO PRODUCTION
+RELEASE=D54 SHA=ecf935f7b95df1e16615c7d107768b4e0d088005 EXPECT_ID=<id wrangler prints> ROLLBACK=54da502e-b736-48ef-8181-f66215fe1110 WT=$P/rel-d54 PY=$PY bash post_acceptance.sh
+```
+
+Then the owner steps: sign in on two devices, confirm the first is displaced and shows the session-conflict page; sign out, confirm the old tab loses access.
 
 ## Releases, in order
 
@@ -38,7 +82,7 @@ SHA=c333c73bc31345150672a79d1a2900c3a5510f62 WT=$P/d56 PY=$PY MANIFEST=<backup d
 RELEASE=D57 WT=$P/d56 PY=$PY bash deploy.sh --deploy
 ```
 
-After each: `RELEASE=<release> SHA=<first 7> WT=<worktree> PY=$PY bash post_acceptance.sh`, then the owner steps it prints.
+After each: `RELEASE=<release> SHA=<full 40> EXPECT_ID=<new deployment id> ROLLBACK=<previous deployment id> WT=<worktree> PY=$PY bash post_acceptance.sh`, then the owner steps it prints.
 
 ## Migrating before deploying
 

@@ -1,0 +1,77 @@
+PASS light 320px owner-edited feature text appears inside the four buttons
+PASS light 320px click opens only study, expanded, labelled, no overflow (0)
+PASS light 320px click opens only practice, expanded, labelled, no overflow (0)
+FAIL light 320px axe on the hero with the practice preview open: landmark-unique(1)
+PASS light 320px click opens only exam, expanded, labelled, no overflow (0)
+PASS light 320px click opens only support, expanded, labelled, no overflow (0)
+PASS light 320px clicking the open tile again closes it
+PASS light 320px no script or CSP errors 
+PASS light 390px owner-edited feature text appears inside the four buttons
+PASS light 390px click opens only study, expanded, labelled, no overflow (0)
+PASS light 390px click opens only practice, expanded, labelled, no overflow (0)
+FAIL light 390px axe on the hero with the practice preview open: landmark-unique(1)
+PASS light 390px click opens only exam, expanded, labelled, no overflow (0)
+PASS light 390px click opens only support, expanded, labelled, no overflow (0)
+PASS light 390px clicking the open tile again closes it
+PASS light 390px no script or CSP errors 
+PASS light 820px owner-edited feature text appears inside the four buttons
+PASS light 820px click opens only study, expanded, labelled, no overflow (0)
+PASS light 820px click opens only practice, expanded, labelled, no overflow (0)
+FAIL light 820px axe on the hero with the practice preview open: landmark-unique(1)
+PASS light 820px click opens only exam, expanded, labelled, no overflow (0)
+PASS light 820px click opens only support, expanded, labelled, no overflow (0)
+PASS light 820px clicking the open tile again closes it
+PASS light 820px no script or CSP errors 
+PASS light 1440px owner-edited feature text appears inside the four buttons
+PASS light 1440px click opens only study, expanded, labelled, no overflow (0)
+PASS light 1440px click opens only practice, expanded, labelled, no overflow (0)
+FAIL light 1440px axe on the hero with the practice preview open: landmark-unique(1)
+PASS light 1440px click opens only exam, expanded, labelled, no overflow (0)
+PASS light 1440px click opens only support, expanded, labelled, no overflow (0)
+PASS light 1440px clicking the open tile again closes it
+PASS light 1440px no script or CSP errors 
+PASS dark 320px owner-edited feature text appears inside the four buttons
+PASS dark 320px click opens only study, expanded, labelled, no overflow (0)
+PASS dark 320px click opens only practice, expanded, labelled, no overflow (0)
+FAIL dark 320px axe on the hero with the practice preview open: landmark-unique(1)
+PASS dark 320px click opens only exam, expanded, labelled, no overflow (0)
+PASS dark 320px click opens only support, expanded, labelled, no overflow (0)
+PASS dark 320px clicking the open tile again closes it
+PASS dark 320px no script or CSP errors 
+PASS dark 390px owner-edited feature text appears inside the four buttons
+PASS dark 390px click opens only study, expanded, labelled, no overflow (0)
+PASS dark 390px click opens only practice, expanded, labelled, no overflow (0)
+FAIL dark 390px axe on the hero with the practice preview open: landmark-unique(1)
+PASS dark 390px click opens only exam, expanded, labelled, no overflow (0)
+PASS dark 390px click opens only support, expanded, labelled, no overflow (0)
+PASS dark 390px clicking the open tile again closes it
+PASS dark 390px no script or CSP errors 
+PASS dark 820px owner-edited feature text appears inside the four buttons
+PASS dark 820px click opens only study, expanded, labelled, no overflow (0)
+PASS dark 820px click opens only practice, expanded, labelled, no overflow (0)
+FAIL dark 820px axe on the hero with the practice preview open: landmark-unique(1)
+PASS dark 820px click opens only exam, expanded, labelled, no overflow (0)
+PASS dark 820px click opens only support, expanded, labelled, no overflow (0)
+PASS dark 820px clicking the open tile again closes it
+PASS dark 820px no script or CSP errors 
+PASS dark 1440px owner-edited feature text appears inside the four buttons
+PASS dark 1440px click opens only study, expanded, labelled, no overflow (0)
+PASS dark 1440px click opens only practice, expanded, labelled, no overflow (0)
+FAIL dark 1440px axe on the hero with the practice preview open: landmark-unique(1)
+PASS dark 1440px click opens only exam, expanded, labelled, no overflow (0)
+PASS dark 1440px click opens only support, expanded, labelled, no overflow (0)
+PASS dark 1440px clicking the open tile again closes it
+PASS dark 1440px no script or CSP errors 
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+page.goto: Timeout 30000ms exceeded.
+Call log:
+[2m  - navigating to "http://127.0.0.1:8811/", waiting until "networkidle"[22m
+
+    at /Users/taylor/Desktop/finance-psu-handover/tools/pr28-interactions.mjs:30:137 {
+  name: 'TimeoutError'
+}
+
+Node.js v26.13.0

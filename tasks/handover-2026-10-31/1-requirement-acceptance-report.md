@@ -17,8 +17,8 @@
 | Status | C01–C92 | G01–G34 | Added |
 |---|---|---|---|
 | PASS | 11 | 4 | 0 |
-| PARTIAL | 21 | 16 | 1 |
-| NOT VERIFIED | 37 | 7 | 0 |
+| PARTIAL | 22 | 16 | 1 |
+| NOT VERIFIED | 36 | 7 | 0 |
 | CLIENT APPROVAL | 16 | 5 | 1 |
 | CLIENT BLOCKED | 2 | 1 | 0 |
 | FAIL | 1 | 1 | 0 |
@@ -79,7 +79,7 @@ Invoice deliverables C01–C35 alone: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLI
 | C46 | Students reach only what they bought | SQL predicates | Read-only Neon: 8 non-owner users, 0 readable pairs, 0 entitlements. cms-dev 2026-10-26: paid 200, unpaid/expired/revoked 404. No entitled production session | Live, unproven with a paying student | Approve a test student | **NOT VERIFIED** |
 | C47 | Purchased course opens as digital book | Subject, Chapter, items | cms-dev hosted run 2026-10-24, not production | Unproven | UAT | **NOT VERIFIED** |
 | C48 | Mock listing, details, purchase | Built | No published mocks or plans | No content | Supply content and prices | **NOT VERIFIED** |
-| C49 | Hero: animated coded vs replaceable image, client to choose | D48 image control, plus PR #15 HTML hero | D48 image control live. PR #15 local tests and screenshots, not live. **2026-11-02:** HTML hero live since D51 and on D53 `7ff2ac44`. The animated hero (D55) passed 266/266 routes and widths in each theme locally and 8/8 hosted, but is not in production | HTML hero live; animated hero not live | Authorize D55 | **NOT VERIFIED** |
+| C49 | Hero: animated coded vs replaceable image, client to choose | D48 image control, plus PR #15 HTML hero | D48 image control live. PR #15 local tests and screenshots, not live. **2026-11-02:** HTML hero live since D51 and on D53 `7ff2ac44`. The animated hero (D55) passed 266/266 routes and widths in each theme locally and 8/8 hosted, but is not in production. **2026-11-03:** D55 animated hero live on `54da502e` | Live | Authorize D55 | **PARTIAL** |
 | C50 | Owner changes homepage imagery without code | D48 Homepage tab; 0021 applied | Neon: 5 slots, 0 overridden. cms-dev 2026-10-24. Owner in Chrome on D48 2026-10-31: tab shows 5 slots; no save tested on production | Live | Owner saves and restores one change | **PARTIAL** |
 | C51 | Show password control | In D48, not in D47 | Production D48 2026-10-31: Show toggles to Hide at 375, 768 and 1366 px | Live | None | **PASS** |
 | C52 | Email sign-up needs verified link | Implemented | Real inbox not run | Unproven | Provide a test inbox | **NOT VERIFIED** |
@@ -172,14 +172,14 @@ Invoice deliverables C01–C35 alone: 3 PASS, 11 PARTIAL, 17 NOT VERIFIED, 2 CLI
 
 ## Issue #27 items, 2026-11-02
 
-PASS still means observed against production. Nothing from D55, D54, D56 or D57 can be PASS until it is deployed and checked there. Gate: [issue-27-release-gate.md](issue-27-release-gate.md).
+PASS still means observed against production. Nothing from D54, D56 or D57 can be PASS until it is deployed and checked there. D55 was deployed on 2026-11-03. Gate: [issue-27-release-gate.md](issue-27-release-gate.md).
 
 | ID | Requirement | Current implementation | Test evidence | Production status | Owner action | Status |
 |---|---|---|---|---|---|---|
 | Y01 | D53 release | Deployed | Pages `7ff2ac44`, source `1799308`; post-deploy verifier 50 PASS, 0 FAIL; ledger 21/0 | Live | Zone cache check still open | **PASS** |
 | Y02 | Razorpay LIVE off, no plans | `RAZORPAY_ALLOW_LIVE="false"` | Production binding read 2026-11-02; 0 price plans | Live | None | **PASS** |
-| Y03 | Client palette, light and dark | D55 `69b49f7` | Local: 36 routes at 7 widths, 266/266 per theme, axe 0. Contrast computed. The hero photograph keeps its original gold curve | Not deployed | Authorize D55; replace the photograph if wanted | **NOT VERIFIED** |
-| Y04 | Animated hero, reduced motion, CTAs | D55; free CTA in D56 | Hosted 8/8 widths and themes; reduced motion stops all animation; keyboard reaches and opens the CTA; geometry 39/39. Button labels are not owner-editable | Not deployed | Authorize | **NOT VERIFIED** |
+| Y03 | Client palette, light and dark | D55 `69b49f7` | Local: 36 routes at 7 widths, 266/266 per theme, axe 0. Contrast computed. The hero photograph keeps its original gold curve. **2026-11-03:** Live on `54da502e`; served CSS byte-identical to `69b49f7`, old tokens gone. axe not yet rerun on production | Live | Authorize D55; replace the photograph if wanted | **PARTIAL** |
+| Y04 | Animated hero, reduced motion, CTAs | D55; free CTA in D56 | Hosted 8/8 widths and themes; reduced motion stops all animation; keyboard reaches and opens the CTA; geometry 39/39. Button labels are not owner-editable. **2026-11-03:** Live; animation and reduced-motion rule served byte-identical. Interaction checks ran on cms-dev, not production. PR #28 (interactive previews) not integrated: 8 axe and 6 geometry FAILs | Live, without PR #28 | Authorize | **PARTIAL** |
 | Y05 | Free AAI entitlement, new and existing users | D56 `c89aa40`, migration 0023 | SQL 12 tests; hosted 22/22 on real Worker, Neon dev, R2; real browser flow; restored production copy: 5 of 5 profiles granted, up/down/up pass | Not deployed | Authorize backup, migration, deploy | **NOT VERIFIED** |
 | Y06 | AAI content complete | Course as supplied | Production: 28 PDFs, 26 published, 2 draft with rights pending; 0 mocks; 0 practice questions; Topic 28 naming open | Incomplete | Publish or supply content | **PARTIAL** |
 | Y07 | Real OTP delivery, expiry, resend, abuse limits, linking, session on real phones | D35 code, hidden, fail-closed | Unit tests only. Never run with real SMS. No credentials, plugin off | Off | MSG91, DLT, plugin, consent, real phones | **CLIENT BLOCKED** |
