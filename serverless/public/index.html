@@ -83,11 +83,47 @@
                 <h1 id="hero-heading" class="home-hero-title"><span class="visually-hidden">Finance PSU Guide: </span><span class="home-hero-line1" data-hero-text="line1">Your Guide to</span> <span class="home-hero-line2" data-hero-text="line2">PSU Finance Careers</span></h1>
                 <p class="home-hero-tags"><span data-hero-text="tag1">Study Material</span><span class="home-hero-sep" aria-hidden="true">|</span><span data-hero-text="tag2">Practice Questions</span><span class="home-hero-sep" aria-hidden="true">|</span><span data-hero-text="tag3">Expert Guidance</span></p>
                 <ul class="home-hero-features">
-                    <li><span class="home-hero-icon" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M24 12c-5-4-12-5-19-4v28c7-1 14 0 19 4 5-4 12-5 19-4V8c-7-1-14 0-19 4Z"/><path d="M24 12v28"/></svg></span><span data-hero-text="feature1">Comprehensive Study Material</span></li>
-                    <li><span class="home-hero-icon" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="10" y="6" width="28" height="36" rx="3"/><path d="M16 15h16M16 23h16M16 31h6M26 32l4 4 7-8"/></svg></span><span data-hero-text="feature2">Practice Questions</span></li>
-                    <li><span class="home-hero-icon" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 40V30h7v10M21 40V22h7v18M34 40V16h7v24M6 40h37M8 20 20 11l8 5L41 5M34 5h7v7"/></svg></span><span data-hero-text="feature3">Exam-Focused Content</span></li>
-                    <li><span class="home-hero-icon" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 18 24 8l21 10-21 10Z"/><path d="M12 23v10c7 6 17 6 24 0V23M45 18v12"/></svg></span><span data-hero-text="feature4">Support for Your Journey</span></li>
+                    <li><button type="button" class="home-hero-feature" data-preview="study" aria-expanded="false" aria-controls="hero-feature-preview"><span class="visually-hidden">Preview: </span><span class="home-hero-icon" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M24 12c-5-4-12-5-19-4v28c7-1 14 0 19 4 5-4 12-5 19-4V8c-7-1-14 0-19 4Z"/><path d="M24 12v28"/></svg></span><span data-hero-text="feature1">Comprehensive Study Material</span></button></li>
+                    <li><button type="button" class="home-hero-feature" data-preview="practice" aria-expanded="false" aria-controls="hero-feature-preview"><span class="visually-hidden">Preview: </span><span class="home-hero-icon" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="10" y="6" width="28" height="36" rx="3"/><path d="M16 15h16M16 23h16M16 31h6M26 32l4 4 7-8"/></svg></span><span data-hero-text="feature2">Practice Questions</span></button></li>
+                    <li><button type="button" class="home-hero-feature" data-preview="exam" aria-expanded="false" aria-controls="hero-feature-preview"><span class="visually-hidden">Preview: </span><span class="home-hero-icon" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 40V30h7v10M21 40V22h7v18M34 40V16h7v24M6 40h37M8 20 20 11l8 5L41 5M34 5h7v7"/></svg></span><span data-hero-text="feature3">Exam-Focused Content</span></button></li>
+                    <li><button type="button" class="home-hero-feature" data-preview="support" aria-expanded="false" aria-controls="hero-feature-preview"><span class="visually-hidden">Preview: </span><span class="home-hero-icon" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 18 24 8l21 10-21 10Z"/><path d="M12 23v10c7 6 17 6 24 0V23M45 18v12"/></svg></span><span data-hero-text="feature4">Support for Your Journey</span></button></li>
                 </ul>
+                <p class="home-hero-hint">Select a feature to explore it <span aria-hidden="true">↗</span></p>
+            </div>
+            <div class="hero-feature-preview" id="hero-feature-preview" hidden>
+                <div class="hero-preview-surface">
+                    <button class="hero-preview-close" type="button" aria-label="Close feature preview"><span aria-hidden="true">&times;</span></button>
+                    <section data-hero-panel="study" aria-labelledby="hero-panel-title-study" tabindex="-1" hidden>
+                        <p class="hero-preview-kicker">Explore the library</p>
+                        <h2 id="hero-panel-title-study">Your study material, organised.</h2>
+                        <p>Find the resources currently published for finance and accounting exam preparation.</p>
+                        <div class="hero-preview-flow" aria-hidden="true"><span>Choose a subject</span><span>Read a resource</span><span>Revise at your pace</span></div>
+                        <div class="hero-preview-links"><a class="hero-preview-primary" href="/library/">Open study library <span aria-hidden="true">↗</span></a><a href="/courses/">Browse courses</a></div>
+                    </section>
+                    <section data-hero-panel="practice" aria-labelledby="hero-panel-title-practice" tabindex="-1" hidden>
+                        <p class="hero-preview-kicker">Practise with published sets</p>
+                        <h2 id="hero-panel-title-practice">Work through real question sets.</h2>
+                        <p>The AAI Junior Executive model question sets are topic-wise and open in the in-site reader.</p>
+                        <div class="hero-preview-links"><a class="hero-preview-primary" href="/courses/aai-junior-executive/model-question-sets/">Open AAI question sets <span aria-hidden="true">↗</span></a><a href="/model-question-sets/">All model question sets</a></div>
+                    </section>
+                    <section data-hero-panel="exam" aria-labelledby="hero-panel-title-exam" tabindex="-1" hidden>
+                        <p class="hero-preview-kicker">Plan your preparation</p>
+                        <h2 id="hero-panel-title-exam">From the syllabus to practice.</h2>
+                        <p>Choose the resource that matches your next study session. Availability is shown on each destination page.</p>
+                        <nav class="hero-preview-paths" aria-label="Exam preparation resources">
+                            <a href="/courses/"><span>01</span><strong>Courses</strong><span aria-hidden="true">↗</span></a>
+                            <a href="/model-question-sets/"><span>02</span><strong>Model question sets</strong><span aria-hidden="true">↗</span></a>
+                            <a href="/mock-tests/"><span>03</span><strong>Mock tests</strong><span aria-hidden="true">↗</span></a>
+                        </nav>
+                    </section>
+                    <section data-hero-panel="support" aria-labelledby="hero-panel-title-support" tabindex="-1" hidden>
+                        <p class="hero-preview-kicker">We're here to help</p>
+                        <h2 id="hero-panel-title-support">Not sure where to begin?</h2>
+                        <p>Explore the preparation resources or ask the Finance PSU Guide support team a question.</p>
+                        <div class="hero-preview-support-mark" aria-hidden="true"><span>?</span><span>Guidance for your next step</span></div>
+                        <div class="hero-preview-links"><a class="hero-preview-primary" href="https://wa.me/919010397696" target="_blank" rel="noopener noreferrer">Chat on WhatsApp <span aria-hidden="true">↗</span></a><a href="mailto:financepsuguide@gmail.com">Send an email</a></div>
+                    </section>
+                </div>
             </div>
             </div>
             <div class="home-hero-bar">
@@ -334,6 +370,7 @@
     <script src="/static/js/nav.js"></script>
     <script src="/static/js/pages.js"></script>
     <script src="/static/js/home-content.js"></script>
+    <script src="/static/js/hero-preview.js"></script>
     <script src="/static/js/learn.js"></script>
 </body>
 </html>
