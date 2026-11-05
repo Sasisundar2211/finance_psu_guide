@@ -77,9 +77,9 @@ describe("hero geometry rules (D51 review: clipped at 1920 px and wider)", () =>
   it("owner text can never widen the page", () => {
     expect(css).toMatch(/\[data-hero-text\] \{ overflow-wrap: break-word; min-width: 0; max-width: 100%; \}/);
   });
-  it("image sizes match the 1200 px two-column layout, in the preload and the source alike", () => {
+  it("optional owner banner retains its responsive source without an unnecessary preload", () => {
     const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
-    expect(html.match(/(?:image)?sizes="\(min-width: 1200px\) 47vw, 100vw"/g)).toHaveLength(2);
+    expect(html.match(/(?:image)?sizes="\(min-width: 1200px\) 47vw, 100vw"/g)).toHaveLength(1);
     expect(html).not.toMatch(/\b100\+|\b500\+|\b5000\+/);
   });
 });

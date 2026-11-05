@@ -8,12 +8,12 @@
     <title>Finance PSU Guide — PSU finance and accounting exam preparation</title>
     <meta name="description" content="Finance PSU Guide: study material, topic-wise MCQs, summary notes, mind maps, previous papers, model question sets and mock tests for PSU finance exams.">
     <link rel="canonical" href="https://financepsuguide.com/">
-    <link rel="preload" as="image" type="image/webp" imagesrcset="/static/img/site/hero-art-480.webp 480w, /static/img/site/hero-art-800.webp 800w, /static/img/site/hero-art-962.webp 962w" imagesizes="(min-width: 1200px) 47vw, 100vw" media="(min-width: 768px)">
     <link rel="stylesheet"
           href="/static/vendor/bootstrap-5.3.3/bootstrap.min.css"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH">
     <link rel="preload" as="font" type="font/woff2" href="/static/fonts/poppins-latin-600-normal.woff2" crossorigin>
     <link rel="stylesheet" href="/static/css/site.css">
+    <link rel="stylesheet" href="/static/css/hero.css">
     <script src="/static/js/ux.js"></script>
 </head>
 <body class="d-flex flex-column min-vh-100" data-page="home">
@@ -65,43 +65,101 @@
     </header>
 <!-- /psu:header -->
     <main id="main" class="flex-grow-1" tabindex="-1">
-        <section class="home-hero" aria-labelledby="hero-heading">
-            <div class="home-hero-stage">
-            <svg class="home-hero-wave" viewBox="0 0 600 170" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="home-hero-wave-light" d="M0 0c50 12 75 90 130 108 95 30 200-14 310 6 60 12 115 34 160 56H0Z"/><path class="home-hero-wave-navy" d="M0 4c45 14 65 88 118 108 70 26 150-6 225 6 45 8 85 28 120 52H0Z"/><path class="home-hero-wave-gold" d="M0 58c60 24 130 84 225 112"/></svg>
-            <div class="home-hero-art">
-                <picture>
+        <section class="home-hero" aria-labelledby="hero-heading" data-hero>
+    <div class="container hero-studio"><div class="hero-workspace">
+        <div class="hero-introduction">
+            <h1 id="hero-heading"><span data-hero-text="line1">Your Guide to</span> <span data-hero-text="line2">PSU Finance Careers</span></h1>
+            <p class="hero-topics"><span data-hero-text="tag1">Study Material</span> &middot; <span data-hero-text="tag2">Practice Questions</span> &middot; <span data-hero-text="tag3">Expert Guidance</span></p>
+            <p class="lead">Study material and practice for PSU and government finance and accounting exam candidates.</p>
+            <p class="home-benefit">Explore course material, check your understanding with practice questions, and find exam-specific question sets.</p>
+            <div id="message" class="alert" role="status" hidden></div><div class="hero-primary-actions">
+                <a class="btn btn-primary" href="/courses/">Browse courses</a><a class="btn btn-outline-primary" href="/accounts/signup/" data-auth="out">Sign up</a>
+                <a class="btn btn-link" href="/mock-tests/">Browse mock tests</a>
+            </div>
+            <nav class="hero-features" id="hero-feature-menu" tabindex="-1" data-hero-tabs aria-label="Explore how you can prepare">
+                <a href="#hero-panel-material" id="hero-tab-material" data-hero-tab="material">
+                    <span><span data-hero-text="feature1">Comprehensive Study Material</span><small>Explore course contents</small></span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                </a>
+                <a href="#hero-panel-practice" id="hero-tab-practice" data-hero-tab="practice">
+                    <span><span data-hero-text="feature2">Practice Questions</span><small>Try an example with feedback</small></span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                </a>
+                <a href="#hero-panel-exam" id="hero-tab-exam" data-hero-tab="exam">
+                    <span><span data-hero-text="feature3">Exam-Focused Content</span><small>Explore exam preparation</small></span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                </a>
+                <a href="#hero-panel-support" id="hero-tab-support" data-hero-tab="support">
+                    <span><span data-hero-text="feature4">Support for Your Journey</span><small>Find guidance and your next step</small></span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                </a>
+            </nav><details class="hero-brand-art"><summary>About Finance PSU Guide</summary><picture>
                     <source type="image/webp" srcset="/static/img/site/hero-art-480.webp 480w, /static/img/site/hero-art-800.webp 800w, /static/img/site/hero-art-962.webp 962w" sizes="(min-width: 1200px) 47vw, 100vw">
-                    <img class="home-hero-img" src="/static/img/site/hero-art-800.jpg" width="962" height="768" loading="eager" fetchpriority="high" decoding="async"
+                    <img class="home-hero-img" src="/static/img/site/hero-art-800.jpg" width="962" height="768" loading="lazy" decoding="async"
                          alt="A stack of finance textbooks on a desk: Accounting, Taxation, Cost Accounting and Law.">
-                </picture>
-            </div>
-            <div class="container home-hero-content">
-                <p class="home-hero-brand">
-                    <svg class="home-hero-logo" viewBox="0 0 64 56" width="72" height="63" aria-hidden="true" focusable="false"><path class="home-hero-logo-gold" d="M16 22h7v20h-7zM26 14h7v26h-7zM36 6h7v34h-7zM46 2h7v40h-7z"/><path class="home-hero-logo-navy" d="M3 18v30c11-3 21-2 29 5 8-7 18-8 29-5V18h-4v25c-9-1-18 0-25 5-7-5-16-6-25-5V18z"/></svg>
-                    <span class="home-hero-brand-text"><span class="home-hero-brand-name">Finance PSU <span class="home-hero-brand-gold">Guide</span></span><span class="home-hero-brand-tag">Learn <span aria-hidden="true">|</span> Prepare <span aria-hidden="true">|</span> Grow</span></span>
-                </p>
-                <h1 id="hero-heading" class="home-hero-title"><span class="visually-hidden">Finance PSU Guide: </span><span class="home-hero-line1" data-hero-text="line1">Your Guide to</span> <span class="home-hero-line2" data-hero-text="line2">PSU Finance Careers</span></h1>
-                <p class="home-hero-tags"><span data-hero-text="tag1">Study Material</span><span class="home-hero-sep" aria-hidden="true">|</span><span data-hero-text="tag2">Practice Questions</span><span class="home-hero-sep" aria-hidden="true">|</span><span data-hero-text="tag3">Expert Guidance</span></p>
-                <ul class="home-hero-features">
-                    <li><span class="home-hero-icon" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M24 12c-5-4-12-5-19-4v28c7-1 14 0 19 4 5-4 12-5 19-4V8c-7-1-14 0-19 4Z"/><path d="M24 12v28"/></svg></span><span data-hero-text="feature1">Comprehensive Study Material</span></li>
-                    <li><span class="home-hero-icon" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="10" y="6" width="28" height="36" rx="3"/><path d="M16 15h16M16 23h16M16 31h6M26 32l4 4 7-8"/></svg></span><span data-hero-text="feature2">Practice Questions</span></li>
-                    <li><span class="home-hero-icon" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 40V30h7v10M21 40V22h7v18M34 40V16h7v24M6 40h37M8 20 20 11l8 5L41 5M34 5h7v7"/></svg></span><span data-hero-text="feature3">Exam-Focused Content</span></li>
-                    <li><span class="home-hero-icon" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 18 24 8l21 10-21 10Z"/><path d="M12 23v10c7 6 17 6 24 0V23M45 18v12"/></svg></span><span data-hero-text="feature4">Support for Your Journey</span></li>
-                </ul>
-            </div>
-            </div>
-            <div class="home-hero-bar">
-                <div class="container">
-                    <div id="message" class="alert" role="status" hidden></div>
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <a class="btn btn-gold btn-lg" href="/dashboard/" data-auth="in" hidden>Go to your dashboard</a>
-                        <a class="btn btn-gold btn-lg" href="/accounts/signup/" data-auth="out">Sign up</a>
-                        <a class="btn btn-light-on-dark btn-lg" href="/courses/">Browse courses</a>
-                        <p class="home-hero-note mb-0 ms-sm-2" data-auth="out">Already registered? <a href="/accounts/login/">Log in</a></p>
-                    </div>
+                </picture></details>
+        </div>
+        <div class="hero-preview" data-ui>
+            <a class="hero-return" href="#hero-feature-menu">Choose another preview</a>
+            <section class="hero-panel" id="hero-panel-material" data-hero-panel="material" aria-labelledby="hero-material-heading">
+                <div class="hero-panel-heading">
+                    <h2 id="hero-material-heading">A place to begin.</h2>
+                    <p>Explore the material behind your next study session.</p>
                 </div>
-            </div>
-        </section>
+                <ol class="hero-study-path">
+                    <li><strong>Find your subject</strong><span>Review the subjects and material listed on each course page.</span></li>
+                    <li><strong>Study chapter by chapter</strong><span>Open your enrolled material from My Courses.</span></li>
+                    <li><strong>Check your understanding</strong><span>Use chapter practice questions with explanations.</span></li>
+                </ol>
+                <a class="hero-text-action" href="/courses/">Explore course contents <span aria-hidden="true">&rarr;</span></a>
+                <p class="hero-panel-note">Review course details and validity before enrolling. Study material opens inside your enrolled course.</p>
+            </section>
+            <section class="hero-panel" id="hero-panel-practice" data-hero-panel="practice" aria-labelledby="hero-practice-heading">
+                <div class="hero-panel-heading">
+                    <h2 id="hero-practice-heading">Try a question.</h2>
+                    <p>Illustrative example. Not part of a scored test.</p>
+                </div>
+                <fieldset class="hero-question" data-demo-choices disabled>
+                    <legend>Under accrual accounting, when is revenue recognised?</legend>
+                    <label class="hero-answer"><input type="radio" name="hero-demo-answer" value="earned" data-demo-answer><span>When it is earned, even if cash arrives later.</span></label>
+                    <label class="hero-answer"><input type="radio" name="hero-demo-answer" value="cash" data-demo-answer><span>Only when payment is received.</span></label>
+                    <label class="hero-answer"><input type="radio" name="hero-demo-answer" value="invoice" data-demo-answer><span>Always at the end of the financial year.</span></label>
+                </fieldset>
+                <p class="hero-answer-feedback" data-demo-feedback role="status" aria-live="polite">Sample answer: revenue is recognised when earned. Accrual accounting separates recognition from the timing of cash receipts.</p>
+                <button class="hero-reset" type="button" data-demo-reset disabled>Try again</button>
+                <noscript><p>The example answer is shown above. Enable JavaScript to select an answer and try the interactive preview.</p></noscript>
+                <div class="hero-panel-close">
+                    <a class="hero-text-action" href="/courses/">Explore practice courses <span aria-hidden="true">&rarr;</span></a>
+                    <p class="hero-panel-note">Chapter practice is available inside enrolled courses.</p>
+                </div>
+            </section>
+            <section class="hero-panel" id="hero-panel-exam" data-hero-panel="exam" aria-labelledby="hero-exam-heading">
+                <div class="hero-panel-heading">
+                    <h2 id="hero-exam-heading">Prepare for your exam.</h2>
+                    <p>Find exam-specific question sets and check available mock tests.</p>
+                </div>
+                <ul class="hero-exam-list">
+                    <li><a href="/model-question-sets/">PSU-specific model question sets</a><span>Explore the available exam folders and their question sets.</span></li>
+                    <li><a href="/mock-tests/">Mock-test catalogue</a><span>Check current availability, duration and access on each test page.</span></li>
+                </ul>
+                <a class="hero-text-action" href="/mock-tests/">Explore all mock tests <span aria-hidden="true">&rarr;</span></a>
+                <p class="hero-panel-note">Check each test's details and access options before you start.</p>
+            </section>
+            <section class="hero-panel" id="hero-panel-support" data-hero-panel="support" aria-labelledby="hero-support-heading">
+                <div class="hero-panel-heading">
+                    <h2 id="hero-support-heading">A clear next step.</h2>
+                    <p>Find your way around courses and learning access.</p>
+                </div>
+                <div class="hero-guidance">
+                    <details><summary>Where should I start?</summary><p>Browse courses to review subjects, chapter and practice-question counts, mock tests, and validity options.</p></details>
+                    <details><summary>Where is my purchased material?</summary><p>Sign in and open My Courses to access your enrolled courses and their chapter material.</p></details>
+                </div>
+                <a class="btn btn-primary" href="https://wa.me/919010397696" target="_blank" rel="noopener noreferrer">Chat with support</a><p class="hero-panel-note">Opens WhatsApp in a new tab.</p>
+                <a class="hero-text-action" href="/my/courses/">Open My Courses <span aria-hidden="true">&rarr;</span></a>
+            </section>
+        </div>
+    </div>
+</div></section>
 
         <!-- D36: dynamic sections. Each one is hidden until the server returns something real to show. -->
         <section id="home-updates" class="section pb-0" aria-labelledby="updates-heading" hidden>
@@ -334,6 +392,7 @@
     <script src="/static/js/nav.js"></script>
     <script src="/static/js/pages.js"></script>
     <script src="/static/js/home-content.js"></script>
+    <script src="/static/js/hero.js"></script>
     <script src="/static/js/learn.js"></script>
 </body>
 </html>

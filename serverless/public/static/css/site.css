@@ -643,3 +643,16 @@ summary { cursor: pointer; }
 [data-bs-theme="dark"] .text-danger { color: #f28b95 !important; }
 [data-bs-theme="dark"] .btn-outline-danger { --bs-btn-color: #f28b95; --bs-btn-border-color: #f28b95; --bs-btn-hover-color: #092634; --bs-btn-hover-bg: #f28b95; --bs-btn-hover-border-color: #f28b95; --bs-btn-active-color: #092634; --bs-btn-active-bg: #f28b95; --bs-btn-active-border-color: #f28b95; }
 [data-bs-theme="dark"] .text-success { color: #75d9a7 !important; }
+
+/* Shared motion: immediate focus, restrained pointer feedback, still learning surfaces. */
+.btn:active { transform: none; }
+:root { --psu-ease-out: cubic-bezier(0.23, 1, 0.32, 1); --psu-motion-press: 160ms; --psu-motion-color: 150ms; }
+@media (prefers-reduced-motion: no-preference) {
+    .btn, a, .navbar-toggler, .hero-reset, .hero-guidance summary { transition: color var(--psu-motion-color) ease, background-color var(--psu-motion-color) ease, border-color var(--psu-motion-color) ease; }
+}
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+    .btn, .navbar-toggler { transition: transform var(--psu-motion-press) var(--psu-ease-out), color var(--psu-motion-color) ease, background-color var(--psu-motion-color) ease, border-color var(--psu-motion-color) ease; }
+    .btn:not(:disabled):not(.disabled):not([aria-disabled="true"]):active:not(:focus-visible), .navbar-toggler:active:not(:focus-visible) { transform: scale(.97); }
+}
+/* Do not lift whole reading/catalogue cards or retain hover movement on touch. */
+.card-grid .card:hover, .promo-link:hover, .product-card:hover { transform: none; }

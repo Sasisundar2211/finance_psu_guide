@@ -75,7 +75,7 @@ function parse(html) {
 }
 
 function homepage() {
-  const hero = page.slice(page.indexOf('<section class="home-hero"'), page.indexOf("</section>") + 10);
+  const hero = page.slice(page.indexOf('<section class="home-hero"'), page.indexOf("<!-- D36: dynamic sections."));
   const grid = page.slice(page.indexOf('<ul class="promo-grid'), page.indexOf("</ul>", page.indexOf('<ul class="promo-grid')) + 5);
   const doc = parse(hero + grid);
   doc.createElement = (tag) => new Node(tag);

@@ -19,14 +19,14 @@ describe("homepage: client artwork", () => {
   const imgs = [...home.matchAll(/<img\b([^>]*)>/g)].map((m) => m[1]);
   const attr = (a, name) => (a.match(new RegExp(`\\b${name}="([^"]*)"`)) || [])[1];
 
-  it("the designated Homepage Banner's picture is the first image, eager and high priority, and preloaded", () => {
-    expect(manifest["hero-art"].source).toBe("Finance PSU Guide_ Homepage Banner.png");
-    const first = imgs[0];
-    expect(attr(first, "src")).toMatch(/^\/static\/img\/site\/hero-art-\d+\.jpg$/);
-    expect(attr(first, "loading")).toBe("eager");
-    expect(attr(first, "fetchpriority")).toBe("high");
-    expect(home).toMatch(/<link rel="preload" as="image" type="image\/webp" imagesrcset="[^"]*hero-art-962\.webp 962w/);
-    expect(home.indexOf("hero-art")).toBeLessThan(home.indexOf("study-bundle"));
+  it("the owner-editable banner remains responsive and lazy in its optional disclosure", () => {
+    const hero = home.slice(home.indexOf('<section class="home-hero"'), home.indexOf('id="home-updates"'));
+    expect(hero).toContain('class="hero-brand-art"');
+    expect(hero).toContain('loading="lazy"');
+    expect(hero).toContain('hero-art-962.webp 962w');
+    expect(hero).toContain('width="962" height="768"');
+    expect(home).toContain('href="/static/css/hero.css"');
+    expect(home).toContain('src="/static/js/hero.js"');
   });
 
   it("D43 (supersedes RC6.2's withdrawal): '130+ Previous Papers' appears only as an upcoming, Coming Soon module", () => {
@@ -232,7 +232,7 @@ describe("homepage modules (D43)", () => {
   const card = (name) => { const c = modules.slice(modules.indexOf(`data-module="${name}"`)); return c.slice(0, c.indexOf("</li>")); };
 
   it("keeps the hero banner and its calls to action", () => {
-    expect(home).toContain('<section class="home-hero" aria-labelledby="hero-heading">');
+    expect(home).toContain('<section class="home-hero" aria-labelledby="hero-heading" data-hero>');
     for (const a of ['href="/accounts/signup/" data-auth="out">Sign up', 'href="/courses/">Browse courses']) expect(home).toContain(a);
   });
 
