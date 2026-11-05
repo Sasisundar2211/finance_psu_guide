@@ -129,15 +129,15 @@ describe("favicon (D47-4)", () => {
     expect(sizes).toEqual([16, 32, 48]);
   });
 
-  it("favicon.svg is the site's brand mark (navy tile, orange FP) with no script or external reference", () => {
+  it("favicon.svg is the site's brand mark (navy tile, gold FP) with no script or external reference", () => {
     const svg = read("favicon.svg");
-    expect(svg).toContain('fill="#092634"');
-    expect(svg).toContain('fill="#ff6e42"');
+    expect(svg).toContain('fill="#0b1f3a"');
+    expect(svg).toContain('fill="#f2b01e"');
     expect(svg).toMatch(/>FP<\/text>/);
     expect(svg).not.toMatch(/<script|href=|url\((?!#)/i);
     const css = read("static/css/site.css");
-    expect(css).toContain("--psu-navy: #092634;");
-    expect(css).toContain("--psu-accent: #ff6e42;");
+    expect(css).toContain("--psu-navy: #0b1f3a;");
+    expect(css).toContain("--psu-gold: #f2b01e;");
   });
 
   it("every page links both icons from its own origin", () => {

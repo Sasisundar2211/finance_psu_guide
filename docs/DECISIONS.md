@@ -1076,3 +1076,11 @@ Load tests found managed Neon Auth answering 429 on `get-session` near 1-2 calls
 | D56-3 | **Revocation.** The owner's per-student revoke applies, and neither the migration nor the trigger grants a revoked row again. Paid and owner rows are left as they are. | `0023` |
 | D56-4 | **No checkout.** A live price plan on a free course is refused by a trigger, so no order can exist for it. Payment functions are unchanged. | `0023` |
 | D56-5 | **Owner analytics.** "With course access" now counts every registered account that holds this row, not paying students. *[Recorded effect, not changed]* | `0017` |
+
+## D60 — Restore the D53 blue-and-white look [Owner directive, 2026-11-05; visual only]
+
+| # | Rule | Where |
+|---|---|---|
+| D60-1 | **Supersedes D55's palette and hero.** The palette returns to D52/D53: navy `#0B1F3A`, blue `#1A3F86`, white and warm off-white, with the D53 gold kept for the primary call to action only. No orange or coral token remains. Dark mode is D53's blue-family dark theme. | `static/css/site.css`, favicons |
+| D60-2 | **Hero.** The image-led D51/D53 hero returns: the approved banner photograph on the light ground, the nine owner-editable text places unchanged, no drifting glows. D56's calls to action and their routes stay; only their styling returns to D53 (gold primary, outline secondary). *[Resolved implementation choice]* | `index.html` |
+| D60-3 | **Base.** Built on D56 `c89aa40`, the last guarded release, so D56's free AAI access, which the 2026-11-05 interactive-hero deploy `d961010` (built on D54) left out of production, is served again. That interactive hero is not carried forward. No Worker, SQL, auth, payment or configuration change. | release tooling |
