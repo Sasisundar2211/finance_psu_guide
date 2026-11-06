@@ -638,3 +638,17 @@ summary { cursor: pointer; }
 [data-bs-theme="dark"] .text-danger { color: #f28b95 !important; }
 [data-bs-theme="dark"] .btn-outline-danger { --bs-btn-color: #f28b95; --bs-btn-border-color: #f28b95; --bs-btn-hover-color: #0b1424; --bs-btn-hover-bg: #f28b95; --bs-btn-hover-border-color: #f28b95; --bs-btn-active-color: #0b1424; --bs-btn-active-bg: #f28b95; --bs-btn-active-border-color: #f28b95; }
 [data-bs-theme="dark"] .text-success { color: #75d9a7 !important; }
+
+/* Option B keeps D60's image composition and nine CMS text places. */
+[data-page="home"] .home-audience { color: var(--hero-navy); font-size: .8rem; line-height: 1.7; }
+[data-page="home"] .home-hero-summary { color: var(--hero-navy); font-size: 1.05rem; line-height: 1.75; margin-bottom: 1rem; }
+[data-page="home"] .home-hero-line2 { color: var(--hero-navy); }
+[data-page="home"] .home-secondary { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; font-weight: 600; }
+[data-page="home"] .home-actions .btn { white-space: normal; }
+[data-page="home"] .navbar-toggler, [data-page="home"] .theme-toggle { min-width: 44px; min-height: 44px; }
+[data-page="home"] .nav-link { min-height: 44px; display: flex; align-items: center; }
+[data-page="home"] .promo-link picture[hidden] { display: none; }
+@media (min-width: 768px) {
+    [data-page="home"] .home-hero-title { font-size: clamp(1.9rem, 3.4vw, 3.7rem); }
+    [data-page="home"] .home-hero-content { padding-block: 2.5rem 4rem; }
+}

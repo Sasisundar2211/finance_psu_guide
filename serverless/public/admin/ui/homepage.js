@@ -38,7 +38,7 @@ export async function render(ctx, view) {
     head.append(node('h3', 'h6 mb-0 me-auto', d.label));
     if (d.slot !== 'hero') {
       const status = row.availability || d.availability;
-      head.append(badge(status === 'available' ? 'Available' : 'Coming Soon', status === 'available' ? 'success' : 'secondary'));
+      head.append(badge(status === 'available' ? 'Available' : 'Not currently available', status === 'available' ? 'success' : 'secondary'));
     }
     head.append(badge(row.imageId ? 'Your image' : 'Original artwork', 'light'));
     panel.append(head);
@@ -55,9 +55,9 @@ export async function render(ctx, view) {
   }
 
   function heroForm(d, row) {
-    const LABELS = { line1: 'Heading, first line', line2: 'Heading, second line (gold)', tag1: 'Line under the heading, part 1',
-      tag2: 'Line under the heading, part 2', tag3: 'Line under the heading, part 3', feature1: 'Highlight 1', feature2: 'Highlight 2',
-      feature3: 'Highlight 3', feature4: 'Highlight 4' };
+    const LABELS = { line1: 'Heading, first line', line2: 'Heading, second line', tag1: 'Line under the heading, part 1',
+      tag2: 'Line under the heading, part 2', tag3: 'Line under the heading, part 3', feature1: 'Revision sentence, part 1', feature2: 'Revision sentence, part 2',
+      feature3: 'Revision sentence, part 3', feature4: 'Revision sentence, part 4' };
     const form = node('form', 'mb-3');
     form.noValidate = true;
     const saved = row.heroText || {};

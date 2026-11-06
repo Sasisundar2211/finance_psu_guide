@@ -29,11 +29,13 @@ describe("homepage: client artwork", () => {
     expect(home.indexOf("hero-art")).toBeLessThan(home.indexOf("study-bundle"));
   });
 
-  it("D43 (supersedes RC6.2's withdrawal): '130+ Previous Papers' appears only as an upcoming, Coming Soon module", () => {
+  it("unavailable artwork is hidden and no previous-paper count is advertised", () => {
     expect(manifest["previous-papers"].source).toBe("1_130+ PSU Finance Previous Papers.png");
     const card = home.slice(home.indexOf('data-module="previous-papers"'));
     const cardHtml = card.slice(0, card.indexOf("</li>"));
-    expect(cardHtml).toContain("Coming Soon");
+    expect(cardHtml).toContain("Not currently available");
+    expect(cardHtml).toContain("<picture hidden>");
+    expect(home).not.toMatch(/130\+/);
     expect(cardHtml).not.toMatch(/<a\b|href=/);   // never links to an unavailable collection
     const outside = home.replace(cardHtml, "");
     expect(outside).not.toMatch(/130\+|previous-papers-/);   // the number appears nowhere else on the page
@@ -101,11 +103,10 @@ describe("homepage: client artwork", () => {
     expect(home).toContain('class="promo-link" href="/model-question-sets/"');   // D43: the one available module
   });
 
-  it("the subjects section is the verbatim text of the supplied 'Subjects details' image", () => {
+  it("subjects describe published AAI PDF topics without unsupported aptitude products", () => {
     const section = home.slice(home.indexOf('id="subjects-heading"'), home.indexOf('id="package-heading"'));
-    expect(text(section)).toContain("Chapter-wise MCQs (E-Book) Professional Knowledge Financial Accounting Cost Accounting "
-      + "Corporate Accounting Financial Management Taxation Auditing Business Laws etc. General Aptitude English Language "
-      + "Reasoning Quantitative Aptitude GK/GS Current Affairs");
+    for (const topic of ["Build Your Finance Fundamentals", "bank reconciliation", "standard costing", "financial ratios", "Income tax", "Auditing", "Sale of Goods Act"]) expect(section).toContain(topic);
+    expect(section).not.toMatch(/etc\.|General Aptitude|Current Affairs|English Language/);
   });
 });
 
@@ -209,7 +210,8 @@ describe("Model Question Sets pages (D42/D43): clean, image-free browsing", () =
       expect(read(p), p).not.toMatch(/Model Set Questions/);
       // the stamped site header (nav) only; <head> may name the page's own canonical URL (D47)
       const header = read(p).slice(read(p).indexOf("<!-- psu:header -->"), read(p).indexOf("<!-- /psu:header -->"));
-      expect(header, p).not.toContain(href);
+      if (p === "index.html") expect(header).toContain(`href="${href}">Free AAI Finance`);
+      else expect(header, p).not.toContain(href);
       expect(header, p).not.toContain('href="/model-question-sets/"');
     }
   });
@@ -233,17 +235,18 @@ describe("homepage modules (D43)", () => {
 
   it("keeps the hero banner and its calls to action", () => {
     expect(home).toContain('<section class="home-hero" aria-labelledby="hero-heading">');
-    for (const a of ['href="/courses/aai-junior-executive/model-question-sets/">Explore Free AAI', 'href="/courses/">Browse courses', 'href="/accounts/signup/" data-auth="out">Sign up']) expect(home).toContain(a);
+    for (const a of ['href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Finance Questions', 'href="/courses/">Explore All Courses']) expect(home).toContain(a);
   });
 
   it("D51: the hero's words are real text in fixed editable places, in the approved banner's order", () => {
     const hero = home.slice(home.indexOf('<section class="home-hero"'), home.indexOf("</section>"));
     expect(hero.match(/<h1\b/g)).toHaveLength(1);
-    expect(hero).toMatch(/<h1 id="hero-heading"[^>]*>.*Your Guide to.*PSU Finance Careers.*<\/h1>/);
+    expect(hero).toMatch(/<h1 id="hero-heading"[^>]*>.*Stop Guessing the Syllabus\..*Crack PSU Finance Exams\..*<\/h1>/);
     const places = [...hero.matchAll(/data-hero-text="(\w+)">([^<]+)</g)].map((m) => [m[1], m[2]]);
-    expect(places).toEqual([["line1", "Your Guide to"], ["line2", "PSU Finance Careers"], ["tag1", "Study Material"],
-      ["tag2", "Practice Questions"], ["tag3", "Expert Guidance"], ["feature1", "Comprehensive Study Material"],
-      ["feature2", "Practice Questions"], ["feature3", "Exam-Focused Content"], ["feature4", "Support for Your Journey"]]);
+    expect(places).toEqual([["line1", "Stop Guessing the Syllabus."], ["line2", "Crack PSU Finance Exams."],
+      ["tag1", "Prepare for PSU Finance and Accounts"], ["tag2", "recruitment with structured AAI Finance"], ["tag3", "question-set PDFs."],
+      ["feature1", "Choose a topic,"], ["feature2", "work through the PDF,"], ["feature3", "and revisit questions"], ["feature4", "during revision."]]);
+    expect(places.every(([, value]) => value.length <= 40)).toBe(true);
     expect(hero).not.toMatch(/\bstyle=|homepage-banner|<script/);
   });
 
@@ -255,8 +258,8 @@ describe("homepage modules (D43)", () => {
   });
 
   it("exactly four modules in the client's order, each with its supplied artwork", () => {
-    expect(home.match(/Everything You Need for PSU Finance Exams/g)).toHaveLength(1);
-    expect(titles).toEqual(["130+ Previous Papers", "Study Material", "Model Question Sets", "Mock Tests"]);
+    expect(home.match(/Know What Is Available Today/g)).toHaveLength(1);
+    expect(titles).toEqual(["Previous Papers", "Study Material", "Model Question Sets", "Mock Tests"]);
     expect(modules.match(/<li class="promo-card">/g)).toHaveLength(4);
     for (const [name, slug] of [["previous-papers", "previous-papers"], ["study-material", "study-bundle"],
       ["model-question-sets", "model-question-sets"], ["mock-tests", "mock-tests"]]) {
@@ -266,10 +269,10 @@ describe("homepage modules (D43)", () => {
 
   it("three Coming Soon cards without links; Model Question Sets is the one available, linked module", () => {
     for (const name of ["previous-papers", "study-material", "mock-tests"]) {
-      expect(card(name), name).toContain('<span class="badge promo-badge promo-badge-soon">Coming Soon</span>');
+      expect(card(name), name).toContain('<span class="badge promo-badge promo-badge-soon">Not currently available</span>');
       expect(card(name), name).not.toMatch(/<a\b|href=/);
     }
-    expect(modules.match(/Coming Soon/g)).toHaveLength(3);
+    expect(modules.match(/Not currently available<\/span>/g)).toHaveLength(3);
     expect(modules).toContain('<a class="promo-link" href="/model-question-sets/" data-module="model-question-sets">');
     expect(modules.match(/<a\b/g)).toHaveLength(1);   // the only link among the four modules
     expect(card("model-question-sets")).toContain("Available");

@@ -348,23 +348,23 @@ export function announcementPayload(v) {
 export const HOMEPAGE_SLOTS = Object.freeze([
   { slot: 'hero', label: 'Banner (top of the homepage)', image: '/static/img/site/hero-art-800.jpg',
     size: '962 × 768 pixels (the picture beside the banner text)',
-    text: Object.freeze({ line1: 'Your Guide to', line2: 'PSU Finance Careers', tag1: 'Study Material',
-      tag2: 'Practice Questions', tag3: 'Expert Guidance', feature1: 'Comprehensive Study Material',
-      feature2: 'Practice Questions', feature3: 'Exam-Focused Content', feature4: 'Support for Your Journey' }) },
-  { slot: 'previous-papers', label: 'Previous Papers card', title: '130+ Previous Papers',
-    subtitle: 'Past PSU finance exam papers, organised by PSU. Upcoming collection.', availability: 'coming-soon',
+    text: Object.freeze({ line1: 'Stop Guessing the Syllabus.', line2: 'Crack PSU Finance Exams.',
+      tag1: 'Prepare for PSU Finance and Accounts', tag2: 'recruitment with structured AAI Finance', tag3: 'question-set PDFs.',
+      feature1: 'Choose a topic,', feature2: 'work through the PDF,', feature3: 'and revisit questions', feature4: 'during revision.' }) },
+  { slot: 'previous-papers', label: 'Previous Papers card', title: 'Previous Papers',
+    subtitle: 'Not currently available. No publication date announced.', availability: 'coming-soon',
     image: '/static/img/site/previous-papers-960.jpg', link: '/library/#previous-papers', size: '1672 × 941 pixels' },
   { slot: 'study-material', label: 'Study Material card', title: 'Study Material',
-    subtitle: 'Topic-wise notes, summaries and mind maps for every subject.', availability: 'coming-soon',
+    subtitle: 'Standalone study notes are not currently available.', availability: 'coming-soon',
     image: '/static/img/site/study-bundle-960.jpg', link: '/library/', size: '1672 × 941 pixels' },
   { slot: 'model-question-sets', label: 'Model Question Sets card', title: 'Model Question Sets',
     subtitle: 'Exam-wise model question sets, starting with AAI Junior Executive.', availability: 'available',
     image: '/static/img/site/model-question-sets-960.jpg', link: '/model-question-sets/', size: '1672 × 941 pixels' },
   { slot: 'mock-tests', label: 'Mock Tests card', title: 'Mock Tests',
-    subtitle: 'Timed mock tests in the real exam pattern.', availability: 'coming-soon',
+    subtitle: 'No mock tests are currently published. No launch date announced.', availability: 'coming-soon',
     image: '/static/img/site/mock-tests-960.jpg', link: '/mock-tests/', size: '1672 × 941 pixels' },
 ]);
-export const AVAILABILITY = Object.freeze({ 'coming-soon': 'Coming Soon (not a link)', available: 'Available (opens the module)' });
+export const AVAILABILITY = Object.freeze({ 'coming-soon': 'Not currently available (not a link)', available: 'Available (opens the module)' });
 
 /** Card text + status. '' = the shipped wording / status (sent as null). */
 export function homepagePayload(v) {

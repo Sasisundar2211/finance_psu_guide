@@ -59,3 +59,6 @@
 - Rule: judge a test run by its EXIT CODE and the `Errors` line, never by the pass count alone.
 - Rule: page scripts read the URL via `window.location.*` (the test shims provide `window.location`, not a bare `location`).
 - Rule: on Windows, Python `write_text` writes CRLF; patch files with `write_bytes`/`newline=""` or the Edit tool, then `file` check.
+
+## 2026-11-06 — Accepted source is explicit, development branches are not production
+- Use the owner-confirmed checkout and exact accepted SHA as the isolated worktree base. Newer D57/D59 development candidates do not establish production acceptance. Preserve those worktrees and reconcile the homepage commit only at the integration checkpoint.

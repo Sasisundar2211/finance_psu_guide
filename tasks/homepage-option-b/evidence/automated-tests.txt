@@ -1,0 +1,8 @@
+
+ RUN  v5.0.2 /private/tmp/finance-psu-homepage-option-b/serverless
+
+
+ Test Files  36 passed (36)
+      Tests  1100 passed (1100)
+   Start at  19:20:54
+   Duration  8.39s (tests 88%, transform 6%, import 5%, worker 1%)

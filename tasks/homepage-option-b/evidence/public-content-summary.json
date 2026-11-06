@@ -1,0 +1,43 @@
+{
+  "checkedAt": "2026-11-06T13:53:45.341919+00:00",
+  "catalogSource": "https://financepsuguide.com/api/catalog",
+  "publishedResources": 26,
+  "kinds": [
+    "MCQ_PDF"
+  ],
+  "titles": [
+    "Topic 3 \u2014 Income Tax",
+    "Topic 4 \u2014 Auditing",
+    "Topic 4 \u2014 Overheads",
+    "Topic 5 \u2014 Companies Act \u2014 Auditor",
+    "Topic 6 \u2014 Cost Accounting \u2014 Overheads",
+    "Topic 7 \u2014 Standard Costing / Variance",
+    "Topic 8 \u2014 Marginal Costing",
+    "Topic 9 \u2014 BRS",
+    "Topic 11 \u2014 Branch Accounting",
+    "Topic 12 \u2014 Sectional Balancing / Self Balancing",
+    "Topic 13 \u2014 Accounting Principles / Concepts",
+    "Topic 14 \u2014 Capital vs Revenue Expenditure",
+    "Topic 15 \u2014 Final Accounts",
+    "Topic 16 \u2014 Non-Profit Organisation",
+    "Topic 17 \u2014 Bills of Exchange",
+    "Topic 18 \u2014 Financial Ratios",
+    "Topic 19 \u2014 Cash Flow / Fund Flow",
+    "Topic 20 \u2014 Financial Management",
+    "Topic 21 \u2014 Material Cost",
+    "Topic 22 \u2014 Labour Cost",
+    "Topic 23 \u2014 Cost Accounting Standards",
+    "Topic 24 \u2014 Companies Act \u2014 Share Capital / Prospectus",
+    "Topic 25 \u2014 Sale of Goods Act",
+    "Topic 26 \u2014 Payment of Bonus Act",
+    "Topic 27 \u2014 Payment of Wages Act",
+    "Topic 28 \u2014 Information Technology Act"
+  ],
+  "homepageSource": "https://financepsuguide.com/api/home",
+  "homepage": {
+    "announcements": [],
+    "homepage": {}
+  },
+  "accessDecision": "docs/DECISIONS.md D56: free for registered students; no checkout",
+  "sample": "Blocked: no approved public question/options/answer/explanation or public-excerpt permission supplied."
+}
