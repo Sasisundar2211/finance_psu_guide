@@ -21,6 +21,7 @@
   function useImage(picture, o, preload) {
     const img = picture && picture.querySelector("img");
     if (!img || !UUID_RE.test(String(o.imageId))) return;
+    picture.removeAttribute("hidden");
     const src = `/api/thumbs/${o.imageId.toLowerCase()}`;
     const swap = () => {
       for (const s of picture.querySelectorAll("source")) s.remove();
@@ -59,7 +60,7 @@
       const badge = card.querySelector(".promo-badge");
       if (badge) {
         badge.className = `badge promo-badge ${available ? "promo-badge-live" : "promo-badge-soon"}`;
-        badge.textContent = available ? "Available" : "Coming Soon";
+        badge.textContent = available ? "Available Now" : "Coming Soon";
       }
       const cta = card.querySelector(".promo-cta");
       if (!available && cta) cta.remove();
@@ -100,7 +101,8 @@
 
   // Owner hero text arrives after first paint. A returning visitor's browser keeps the last public text and paints it
   // first, so only a first visit can show the shipped wording briefly. Public text only; the server's answer always wins.
-  const SAVED_HERO = "psu.heroText";
+  // The revised text-place meanings must not replay earlier homepage copy.
+  const SAVED_HERO = "psu.heroText.sixSections";
   function savedHero(doc) {
     try {
       const saved = JSON.parse(window.localStorage.getItem(SAVED_HERO) || "null");
