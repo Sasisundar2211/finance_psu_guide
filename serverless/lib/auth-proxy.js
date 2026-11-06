@@ -246,22 +246,29 @@ async function resetThroughD32(request, env, path, d32) {
 // allowed countries are refused here, uncounted. No client IP or any limiter failure → 503 (fail closed).
 // shortcut: carrier-grade NAT shares one IP across many phones; raise SMS_IP_LIMITS if real users hit 429.
 const SMS_IP_LIMITS = Object.freeze({ resend: 1, perHour: 20, perDay: 50 });
-async function smsThroughD32(request, env, path, d32) {
-  const { text, data } = await readJson(request);
-  if (!phoneAllowed(data?.phoneNumber, env)) return json(400, { code: "INVALID_PHONE_NUMBER" });
+/** Per-IP then per-number SMS admission (D35-4, D61). null = send allowed; otherwise the refusal to return. */
+export async function admitSms(request, env, phone, d32, action) {
+  if (!phoneAllowed(phone, env)) return json(400, { code: "INVALID_PHONE_NUMBER" });
   const ip = request.headers.get("cf-connecting-ip");
-  if (!d32 || !env.D32_KEY_SECRET || !ip) return limiterUnavailable(path);
+  if (!d32 || !env.D32_KEY_SECRET || !ip) return limiterUnavailable(action);
   const { resend, perHour, perDay } = smsLimits(env);
   let verdict;
   try {
     const { resend: r, perHour: h, perDay: d } = SMS_IP_LIMITS;
     verdict = verdictOf(await d32.smsHit(await smsIpKey(env, ip), r, h, d), 86_400);
-    if (verdict?.allowed) verdict = verdictOf(await d32.smsHit(await smsKey(env, data.phoneNumber), resend, perHour, perDay), 86_400);
+    if (verdict?.allowed) verdict = verdictOf(await d32.smsHit(await smsKey(env, phone), resend, perHour, perDay), 86_400);
   } catch {
-    return limiterUnavailable(path);
+    return limiterUnavailable(action);
   }
-  if (!verdict) return limiterUnavailable(path);
-  if (!verdict.allowed) return tooMany(path, verdict.retry_after);
+  if (!verdict) return limiterUnavailable(action);
+  if (!verdict.allowed) return tooMany(action, verdict.retry_after);
+  return null;
+}
+
+async function smsThroughD32(request, env, path, d32) {
+  const { text, data } = await readJson(request);
+  const refused = await admitSms(request, env, data?.phoneNumber, d32, path);
+  if (refused) return refused;
   return relayResponse(await forwardToNeonAuth(request, env, path, { body: text }));
 }
 
