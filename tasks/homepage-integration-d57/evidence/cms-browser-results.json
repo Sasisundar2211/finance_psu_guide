@@ -1,0 +1,72 @@
+{
+  "passed": 16,
+  "failed": 0,
+  "environment": "Local Chrome; real owner/public UI, in-memory API; no live authentication or hosted persistence acceptance",
+  "results": [
+    {
+      "name": "owner homepage tab renders all five slots",
+      "pass": true
+    },
+    {
+      "name": "nine hero fields retain 40-character limits",
+      "pass": true
+    },
+    {
+      "name": "field labels reflect sentence mapping",
+      "pass": true
+    },
+    {
+      "name": "Option B headline is the CMS original",
+      "pass": true
+    },
+    {
+      "name": "hero save uses existing CMS payload",
+      "pass": true
+    },
+    {
+      "name": "saved hero renders on public homepage",
+      "pass": true
+    },
+    {
+      "name": "clearing hero resets stored override",
+      "pass": true
+    },
+    {
+      "name": "cleared override restores exact Option B H1",
+      "pass": true
+    },
+    {
+      "name": "card text and availability save through existing CMS payload",
+      "pass": true
+    },
+    {
+      "name": "available override links only to fixed module route",
+      "pass": true
+    },
+    {
+      "name": "unavailable override removes link and uses accurate label",
+      "pass": true
+    },
+    {
+      "name": "D57 Verified phones control retained",
+      "pass": true
+    },
+    {
+      "name": "D57 Verified phones requests original directory API",
+      "pass": true
+    },
+    {
+      "name": "empty verified-phone directory is accessible",
+      "pass": true
+    },
+    {
+      "name": "no JavaScript exceptions",
+      "pass": true
+    },
+    {
+      "name": "all writes stay on mocked local homepage endpoints",
+      "pass": true
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,8 @@
+
+ RUN  v5.0.2 /Users/taylor/Desktop/finance-psu-handover/homepage-option-b-d57/serverless
+
+
+ Test Files  36 passed (36)
+      Tests  1101 passed (1101)
+   Start at  19:42:12
+   Duration  8.42s (tests 87%, transform 6%, import 5%, worker 1%)

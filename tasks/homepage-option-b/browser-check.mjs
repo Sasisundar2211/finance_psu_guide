@@ -1,8 +1,8 @@
 // Local-only verification; uses existing external tooling, never an installed production dependency.
 import { writeFileSync, mkdirSync } from 'node:fs';
 const { chromium } = await import(process.env.PSU_BROWSER_MODULE);
-const base = 'http://127.0.0.1:8809';
-const out = new URL('./evidence/', import.meta.url);
+const base = process.env.PSU_BROWSER_BASE || 'http://127.0.0.1:8809';
+const out = new URL(process.env.PSU_BROWSER_OUT || './evidence/', import.meta.url);
 mkdirSync(out, { recursive: true });
 const results = [];
 const check = (name, pass, detail = '') => { results.push({ name, pass, detail }); console.log(`${pass ? 'PASS' : 'FAIL'} ${name} ${detail}`); };

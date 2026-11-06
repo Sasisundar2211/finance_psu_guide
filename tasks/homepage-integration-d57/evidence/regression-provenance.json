@@ -1,0 +1,40 @@
+{
+  "baseSha": "c7f57661482866517ab88d1f7bb5b93f5da1c48c",
+  "homepageCherryPick": "4832c725251cde0eaf9a3ca4206991ab435eebd5",
+  "D57FilesUnchanged": {
+    "docs/DECISIONS.md": true,
+    "serverless/db/migrations/0024_owner_phone_directory.sql": true,
+    "serverless/db/rollback/0024_owner_phone_directory.down.sql": true,
+    "serverless/db/tests/test_0024_owner_phone_directory.py": true,
+    "serverless/lib/cms/validation.mjs": true,
+    "serverless/public/admin/ui/students.js": true,
+    "serverless/test/cms-owner-api.test.js": true
+  },
+  "protectedTreesUnchanged": {
+    "serverless/lib": true,
+    "serverless/functions": true,
+    "serverless/db": true,
+    "serverless/wrangler.toml": true,
+    ".github": true,
+    "serverless/package.json": true,
+    "serverless/package-lock.json": true,
+    "serverless/public/static/js/psu-auth.js": true,
+    "serverless/public/static/js/pages.js": true,
+    "serverless/public/static/js/learn.js": true,
+    "serverless/partials": true,
+    "serverless/public/accounts": true
+  },
+  "reviewedHomepageFilesIdentical": {
+    "serverless/public/admin/model.js": true,
+    "serverless/public/admin/ui/homepage.js": true,
+    "serverless/public/index.html": true,
+    "serverless/public/static/css/site.css": true,
+    "serverless/public/static/js/home-content.js": true,
+    "serverless/scripts/build-pages.mjs": true,
+    "serverless/test/home-content.test.js": true,
+    "serverless/test/shell.test.js": true,
+    "serverless/test/site-content.test.js": true
+  },
+  "D59IsNotAncestor": true,
+  "D59MigrationAbsent": true
+}

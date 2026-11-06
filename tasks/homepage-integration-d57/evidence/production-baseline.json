@@ -1,0 +1,81 @@
+{
+  "checkedAt": "2026-11-06T14:12:57.541295+00:00",
+  "deployment": "6b050677-912a-4ad0-9ae0-ace91101f65f",
+  "sourceSha": "c7f57661482866517ab88d1f7bb5b93f5da1c48c",
+  "ledger": "applied: 23; pending: 0",
+  "cloudflareSourceVerifiedBy": "tools/post-d53/check_live_flag.py exact fullSHA and wrangler pages deployment list",
+  "results": [
+    {
+      "path": "static/css/site.css",
+      "match": true,
+      "servedSha256": "faa6d2bc42a5418857b833a3d15f19dd00ddd7b2c75554afa785199bc6541a70",
+      "gitSha256": "faa6d2bc42a5418857b833a3d15f19dd00ddd7b2c75554afa785199bc6541a70"
+    },
+    {
+      "path": "static/js/ux.js",
+      "match": true,
+      "servedSha256": "90afccead331c8e11ac308dba6c31fd686f1ae1c1584bea4ad38ffdca589359f",
+      "gitSha256": "90afccead331c8e11ac308dba6c31fd686f1ae1c1584bea4ad38ffdca589359f"
+    },
+    {
+      "path": "static/js/home-content.js",
+      "match": true,
+      "servedSha256": "5efa46a5133f25990cff1120b6331ac9a837485c67175047c4fb19b84d7abd80",
+      "gitSha256": "5efa46a5133f25990cff1120b6331ac9a837485c67175047c4fb19b84d7abd80"
+    },
+    {
+      "path": "static/js/learn.js",
+      "match": true,
+      "servedSha256": "615000f6d3e6fd86e2c5c6834c2fbe3ea6ed7c3c592111a0e96b40e1650f73a6",
+      "gitSha256": "615000f6d3e6fd86e2c5c6834c2fbe3ea6ed7c3c592111a0e96b40e1650f73a6"
+    },
+    {
+      "path": "static/js/pages.js",
+      "match": true,
+      "servedSha256": "be0824965829bbd1c3185846b302678b20922910c4ace89ff1180faee688dc57",
+      "gitSha256": "be0824965829bbd1c3185846b302678b20922910c4ace89ff1180faee688dc57"
+    },
+    {
+      "path": "static/js/psu-auth.js",
+      "match": true,
+      "servedSha256": "a435e6ca579c218837cce4aab41b24b91e3a428a2431d2c523da851c7af64949",
+      "gitSha256": "a435e6ca579c218837cce4aab41b24b91e3a428a2431d2c523da851c7af64949"
+    },
+    {
+      "path": "admin/ui/students.js",
+      "match": true,
+      "servedSha256": "004e292e6c194dd09b2fda363da2d491318ee15bcd306e2c8e05fb9d6b5ec83f",
+      "gitSha256": "004e292e6c194dd09b2fda363da2d491318ee15bcd306e2c8e05fb9d6b5ec83f"
+    },
+    {
+      "path": "admin/model.js",
+      "match": true,
+      "servedSha256": "c522f1eee4825b09548274103841308bf455e4cac98f17e994f6d73f7fc3bfb7",
+      "gitSha256": "c522f1eee4825b09548274103841308bf455e4cac98f17e994f6d73f7fc3bfb7"
+    },
+    {
+      "path": "admin/ui/homepage.js",
+      "match": true,
+      "servedSha256": "f71e75be0f74550148bd1c1fdf75975ce3af66c27676c04e491c9f5a9e6797e9",
+      "gitSha256": "f71e75be0f74550148bd1c1fdf75975ce3af66c27676c04e491c9f5a9e6797e9"
+    },
+    {
+      "path": "favicon.svg",
+      "match": true,
+      "servedSha256": "4b04ac7bbd49bb83d976b6a8462bd18c1cc8bee19faeb9d2eba813203c784f6b",
+      "gitSha256": "4b04ac7bbd49bb83d976b6a8462bd18c1cc8bee19faeb9d2eba813203c784f6b"
+    },
+    {
+      "path": "index.html",
+      "match": true,
+      "servedSha256": "a19a55b252429331bc7ec720a694781a84932283e2c559b2983660a48b8190bb",
+      "gitSha256": "a19a55b252429331bc7ec720a694781a84932283e2c559b2983660a48b8190bb"
+    },
+    {
+      "path": "courses/index.html",
+      "match": true,
+      "servedSha256": "f3a74253189d78209854a0db79561c197c2d47f488becba5c5ddc11122780d4d",
+      "gitSha256": "f3a74253189d78209854a0db79561c197c2d47f488becba5c5ddc11122780d4d"
+    }
+  ]
+}

@@ -1,0 +1,637 @@
+{
+  "passed": 126,
+  "failed": 0,
+  "environment": "Local Chrome, API responses stubbed; no live sign-in or deployment",
+  "results": [
+    {
+      "name": "320/light theme persists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "320/light exact H1",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "320/light no horizontal overflow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "320/light hero image loaded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "320/light reduced motion",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "320/light no unsupported visible claims",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "320/light axe WCAG 2.2 AA",
+      "pass": true,
+      "detail": "{\"violations\":[],\"incomplete\":[{\"id\":\"color-contrast\",\"nodes\":[{\"target\":[\".brand-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-secondary[href$=\\\"courses/\\\"] > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".promo-cta > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".home-why > .container > .section-head.home-section-head > div > .home-kicker\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"#why-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(1)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(3)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".package-text > .home-secondary > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\"#cta-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".home-cta > .container > p:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".mt-3\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".link-light\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".footer-brand\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0 > a\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > ul > li:nth-child(1) > a[href=\\\"/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(2) > a[href$=\\\"courses/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(3) > a[href$=\\\"mock-tests/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"library/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(5) > a[href$=\\\"blog/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(6) > a[href=\\\"https://wa.me/919010397696\\\"][target=\\\"_blank\\\"][rel=\\\"noopener noreferrer\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"nav[aria-label=\\\"Footer: account\\\"] > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(2) > a[href$=\\\"login/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(3) > a[href$=\\\"signup/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-12 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"privacy-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"terms-and-conditions/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"refund-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-bottom\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"}]}]}"
+    },
+    {
+      "name": "320/light computed contrast review",
+      "pass": true,
+      "detail": "{\"minimum\":5.46,\"failures\":[]}"
+    },
+    {
+      "name": "320/dark theme persists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "320/dark exact H1",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "320/dark no horizontal overflow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "320/dark hero image loaded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "320/dark reduced motion",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "320/dark no unsupported visible claims",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "320/dark axe WCAG 2.2 AA",
+      "pass": true,
+      "detail": "{\"violations\":[],\"incomplete\":[{\"id\":\"color-contrast\",\"nodes\":[{\"target\":[\".brand-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-secondary[href$=\\\"courses/\\\"] > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".promo-cta > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".home-why > .container > .section-head.home-section-head > div > .home-kicker\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"#why-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(1)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(3)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".package-text > .home-secondary > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\"#cta-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".home-cta > .container > p:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".mt-3\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".link-light\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".footer-brand\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0 > a\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > ul > li:nth-child(1) > a[href=\\\"/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(2) > a[href$=\\\"courses/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(3) > a[href$=\\\"mock-tests/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"library/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(5) > a[href$=\\\"blog/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(6) > a[href=\\\"https://wa.me/919010397696\\\"][target=\\\"_blank\\\"][rel=\\\"noopener noreferrer\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"nav[aria-label=\\\"Footer: account\\\"] > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(2) > a[href$=\\\"login/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(3) > a[href$=\\\"signup/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-12 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"privacy-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"terms-and-conditions/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"refund-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-bottom\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"}]}]}"
+    },
+    {
+      "name": "320/dark computed contrast review",
+      "pass": true,
+      "detail": "{\"minimum\":7.27,\"failures\":[]}"
+    },
+    {
+      "name": "320 longest CMS words fit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "320 CMS text stays inside hero",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375/light theme persists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375/light exact H1",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375/light no horizontal overflow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375/light hero image loaded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375/light reduced motion",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375/light no unsupported visible claims",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375/light axe WCAG 2.2 AA",
+      "pass": true,
+      "detail": "{\"violations\":[],\"incomplete\":[{\"id\":\"color-contrast\",\"nodes\":[{\"target\":[\".brand-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-secondary[href$=\\\"courses/\\\"] > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".promo-cta > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".home-why > .container > .section-head.home-section-head > div > .home-kicker\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"#why-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(1)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(3)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".package-text > .home-secondary > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\"#cta-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".home-cta > .container > p:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".mt-3\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".link-light\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".footer-brand\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0 > a\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > ul > li:nth-child(1) > a[href=\\\"/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(2) > a[href$=\\\"courses/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(3) > a[href$=\\\"mock-tests/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"library/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(5) > a[href$=\\\"blog/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(6) > a[href=\\\"https://wa.me/919010397696\\\"][target=\\\"_blank\\\"][rel=\\\"noopener noreferrer\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"nav[aria-label=\\\"Footer: account\\\"] > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(2) > a[href$=\\\"login/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(3) > a[href$=\\\"signup/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-12 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"privacy-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"terms-and-conditions/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"refund-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-bottom\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"}]}]}"
+    },
+    {
+      "name": "375/light computed contrast review",
+      "pass": true,
+      "detail": "{\"minimum\":5.46,\"failures\":[]}"
+    },
+    {
+      "name": "375/dark theme persists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375/dark exact H1",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375/dark no horizontal overflow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375/dark hero image loaded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375/dark reduced motion",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375/dark no unsupported visible claims",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375/dark axe WCAG 2.2 AA",
+      "pass": true,
+      "detail": "{\"violations\":[],\"incomplete\":[{\"id\":\"color-contrast\",\"nodes\":[{\"target\":[\".brand-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-secondary[href$=\\\"courses/\\\"] > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".promo-cta > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".home-why > .container > .section-head.home-section-head > div > .home-kicker\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"#why-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(1)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(3)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".package-text > .home-secondary > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\"#cta-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".home-cta > .container > p:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".mt-3\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".link-light\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".footer-brand\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0 > a\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > ul > li:nth-child(1) > a[href=\\\"/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(2) > a[href$=\\\"courses/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(3) > a[href$=\\\"mock-tests/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"library/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(5) > a[href$=\\\"blog/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(6) > a[href=\\\"https://wa.me/919010397696\\\"][target=\\\"_blank\\\"][rel=\\\"noopener noreferrer\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"nav[aria-label=\\\"Footer: account\\\"] > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(2) > a[href$=\\\"login/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(3) > a[href$=\\\"signup/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-12 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"privacy-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"terms-and-conditions/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"refund-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-bottom\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"}]}]}"
+    },
+    {
+      "name": "375/dark computed contrast review",
+      "pass": true,
+      "detail": "{\"minimum\":7.27,\"failures\":[]}"
+    },
+    {
+      "name": "375 longest CMS words fit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375 CMS text stays inside hero",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "keyboard skip link",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "skip link focuses main",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "keyboard mobile menu opens",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "visible keyboard focus",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile touch targets",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "768/light theme persists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "768/light exact H1",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "768/light no horizontal overflow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "768/light hero image loaded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "768/light reduced motion",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "768/light no unsupported visible claims",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "768/light axe WCAG 2.2 AA",
+      "pass": true,
+      "detail": "{\"violations\":[],\"incomplete\":[{\"id\":\"color-contrast\",\"nodes\":[{\"target\":[\".brand-text\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".brand-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-secondary[href$=\\\"courses/\\\"] > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".promo-cta > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".home-why > .container > .section-head.home-section-head > div > .home-kicker\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"#why-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(1)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(3)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".package-text > .home-secondary > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\"#cta-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".home-cta > .container > p:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".mt-3\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".link-light\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".footer-brand\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0 > a\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > ul > li:nth-child(1) > a[href=\\\"/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(2) > a[href$=\\\"courses/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(3) > a[href$=\\\"mock-tests/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"library/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(5) > a[href$=\\\"blog/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(6) > a[href=\\\"https://wa.me/919010397696\\\"][target=\\\"_blank\\\"][rel=\\\"noopener noreferrer\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"nav[aria-label=\\\"Footer: account\\\"] > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(2) > a[href$=\\\"login/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(3) > a[href$=\\\"signup/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-12 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"privacy-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"terms-and-conditions/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"refund-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-bottom\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"}]}]}"
+    },
+    {
+      "name": "768/light computed contrast review",
+      "pass": true,
+      "detail": "{\"minimum\":5.46,\"failures\":[]}"
+    },
+    {
+      "name": "768/dark theme persists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "768/dark exact H1",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "768/dark no horizontal overflow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "768/dark hero image loaded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "768/dark reduced motion",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "768/dark no unsupported visible claims",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "768/dark axe WCAG 2.2 AA",
+      "pass": true,
+      "detail": "{\"violations\":[],\"incomplete\":[{\"id\":\"color-contrast\",\"nodes\":[{\"target\":[\".brand-text\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".brand-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-secondary[href$=\\\"courses/\\\"] > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".promo-cta > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".home-why > .container > .section-head.home-section-head > div > .home-kicker\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"#why-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(1)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(3)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".package-text > .home-secondary > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\"#cta-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".home-cta > .container > p:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".mt-3\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".link-light\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".footer-brand\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0 > a\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > ul > li:nth-child(1) > a[href=\\\"/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(2) > a[href$=\\\"courses/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(3) > a[href$=\\\"mock-tests/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"library/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(5) > a[href$=\\\"blog/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(6) > a[href=\\\"https://wa.me/919010397696\\\"][target=\\\"_blank\\\"][rel=\\\"noopener noreferrer\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"nav[aria-label=\\\"Footer: account\\\"] > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(2) > a[href$=\\\"login/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(3) > a[href$=\\\"signup/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-12 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"privacy-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"terms-and-conditions/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"refund-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-bottom\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"}]}]}"
+    },
+    {
+      "name": "768/dark computed contrast review",
+      "pass": true,
+      "detail": "{\"minimum\":7.27,\"failures\":[]}"
+    },
+    {
+      "name": "768 longest CMS words fit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "768 CMS text stays inside hero",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440/light theme persists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440/light exact H1",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440/light no horizontal overflow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440/light hero image loaded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440/light reduced motion",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440/light no unsupported visible claims",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440/light axe WCAG 2.2 AA",
+      "pass": true,
+      "detail": "{\"violations\":[],\"incomplete\":[{\"id\":\"color-contrast\",\"nodes\":[{\"target\":[\".brand-text\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".brand-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".active\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".nav-item:nth-child(2) > .nav-link\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".nav-item:nth-child(3) > .nav-link[href$=\\\"courses/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".nav-link[href$=\\\"blog/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".nav-item:nth-child(5) > a[href=\\\"https://wa.me/919010397696\\\"][target=\\\"_blank\\\"][rel=\\\"noopener noreferrer\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"#theme-toggle > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".nav-link[href$=\\\"login/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".ms-xl-1.btn-gold[href$=\\\"signup/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"tag1\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"tag2\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"feature1\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"feature2\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"feature3\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"feature4\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-secondary[href$=\\\"courses/\\\"] > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".promo-cta > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".home-why > .container > .section-head.home-section-head > div > .home-kicker\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"#why-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(1)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(3)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".package-text > .home-secondary > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\"#cta-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".home-cta > .container > p:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".mt-3\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".link-light\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".footer-brand\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0 > a\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > ul > li:nth-child(1) > a[href=\\\"/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(2) > a[href$=\\\"courses/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(3) > a[href$=\\\"mock-tests/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"library/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(5) > a[href$=\\\"blog/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(6) > a[href=\\\"https://wa.me/919010397696\\\"][target=\\\"_blank\\\"][rel=\\\"noopener noreferrer\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"nav[aria-label=\\\"Footer: account\\\"] > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(2) > a[href$=\\\"login/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(3) > a[href$=\\\"signup/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-12 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"privacy-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"terms-and-conditions/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"refund-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-bottom\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"}]}]}"
+    },
+    {
+      "name": "1440/light computed contrast review",
+      "pass": true,
+      "detail": "{\"minimum\":5.46,\"failures\":[]}"
+    },
+    {
+      "name": "1440/dark theme persists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440/dark exact H1",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440/dark no horizontal overflow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440/dark hero image loaded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440/dark reduced motion",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440/dark no unsupported visible claims",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440/dark axe WCAG 2.2 AA",
+      "pass": true,
+      "detail": "{\"violations\":[],\"incomplete\":[{\"id\":\"color-contrast\",\"nodes\":[{\"target\":[\".brand-text\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".brand-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".active\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".nav-item:nth-child(2) > .nav-link\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".nav-item:nth-child(3) > .nav-link[href$=\\\"courses/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".nav-link[href$=\\\"blog/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".nav-item:nth-child(5) > a[href=\\\"https://wa.me/919010397696\\\"][target=\\\"_blank\\\"][rel=\\\"noopener noreferrer\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"#theme-toggle > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".nav-link[href$=\\\"login/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".ms-xl-1.btn-gold[href$=\\\"signup/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"tag1\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"tag2\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"feature1\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"feature2\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"feature3\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"feature4\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-secondary[href$=\\\"courses/\\\"] > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".promo-cta > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".home-why > .container > .section-head.home-section-head > div > .home-kicker\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"#why-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(1)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(3)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".package-text > .home-secondary > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\"#cta-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".home-cta > .container > p:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".mt-3\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".link-light\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".footer-brand\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0 > a\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > ul > li:nth-child(1) > a[href=\\\"/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(2) > a[href$=\\\"courses/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(3) > a[href$=\\\"mock-tests/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"library/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(5) > a[href$=\\\"blog/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(6) > a[href=\\\"https://wa.me/919010397696\\\"][target=\\\"_blank\\\"][rel=\\\"noopener noreferrer\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"nav[aria-label=\\\"Footer: account\\\"] > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(2) > a[href$=\\\"login/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(3) > a[href$=\\\"signup/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-12 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"privacy-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"terms-and-conditions/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"refund-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-bottom\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"}]}]}"
+    },
+    {
+      "name": "1440/dark computed contrast review",
+      "pass": true,
+      "detail": "{\"minimum\":7.27,\"failures\":[]}"
+    },
+    {
+      "name": "1440 longest CMS words fit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440 CMS text stays inside hero",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local link /",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local link /courses/aai-junior-executive/model-question-sets/",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local link /courses/",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local link /blog/",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local link /dashboard/",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local link /my/courses/",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local link /my/mock-tests/",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local link /admin/",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local link /accounts/login/",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local link /accounts/signup/",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local link /model-question-sets/",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local link /mock-tests/",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local link /library/",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local link /privacy-policy/",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local link /terms-and-conditions/",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "local link /refund-policy/",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "two consistent primary CTAs",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AAI CTA navigates to real catalogue",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "AAI catalogue communicates free access",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "login route renders form",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CMS text editing",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CMS unavailable state has no link",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "CMS clearing restores Option B",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "long CMS content does not overflow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1920/light theme persists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1920/light exact H1",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1920/light no horizontal overflow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1920/light hero image loaded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1920/light reduced motion",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1920/light no unsupported visible claims",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1920/light axe WCAG 2.2 AA",
+      "pass": true,
+      "detail": "{\"violations\":[],\"incomplete\":[{\"id\":\"color-contrast\",\"nodes\":[{\"target\":[\".brand-text\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".brand-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".active\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".nav-item:nth-child(2) > .nav-link\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".nav-item:nth-child(3) > .nav-link[href$=\\\"courses/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".nav-link[href$=\\\"blog/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".nav-item:nth-child(5) > a[href=\\\"https://wa.me/919010397696\\\"][target=\\\"_blank\\\"][rel=\\\"noopener noreferrer\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"#theme-toggle > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".nav-link[href$=\\\"login/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".ms-xl-1.btn-gold[href$=\\\"signup/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-audience\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"tag1\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"tag2\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"feature1\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"feature2\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"feature3\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"feature4\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-secondary[href$=\\\"courses/\\\"] > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".promo-cta > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".home-why > .container > .section-head.home-section-head > div > .home-kicker\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"#why-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(1)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(3)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".package-text > .home-secondary > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\"#cta-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".home-cta > .container > p:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".mt-3\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".link-light\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".footer-brand\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0 > a\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > ul > li:nth-child(1) > a[href=\\\"/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(2) > a[href$=\\\"courses/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(3) > a[href$=\\\"mock-tests/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"library/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(5) > a[href$=\\\"blog/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(6) > a[href=\\\"https://wa.me/919010397696\\\"][target=\\\"_blank\\\"][rel=\\\"noopener noreferrer\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"nav[aria-label=\\\"Footer: account\\\"] > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(2) > a[href$=\\\"login/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(3) > a[href$=\\\"signup/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-12 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"privacy-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"terms-and-conditions/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"refund-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-bottom\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"}]}]}"
+    },
+    {
+      "name": "1920/light computed contrast review",
+      "pass": true,
+      "detail": "{\"minimum\":5.46,\"failures\":[]}"
+    },
+    {
+      "name": "1920/dark theme persists",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1920/dark exact H1",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1920/dark no horizontal overflow",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1920/dark hero image loaded",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1920/dark reduced motion",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1920/dark no unsupported visible claims",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1920/dark axe WCAG 2.2 AA",
+      "pass": true,
+      "detail": "{\"violations\":[],\"incomplete\":[{\"id\":\"color-contrast\",\"nodes\":[{\"target\":[\".brand-text\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".brand-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".active\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".nav-item:nth-child(2) > .nav-link\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".nav-item:nth-child(3) > .nav-link[href$=\\\"courses/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".nav-link[href$=\\\"blog/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".nav-item:nth-child(5) > a[href=\\\"https://wa.me/919010397696\\\"][target=\\\"_blank\\\"][rel=\\\"noopener noreferrer\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"#theme-toggle > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".nav-link[href$=\\\"login/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".ms-xl-1.btn-gold[href$=\\\"signup/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-audience\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"tag1\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"tag2\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"feature1\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"feature2\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"feature3\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"span[data-hero-text=\\\"feature4\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-secondary[href$=\\\"courses/\\\"] > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".promo-cta > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\".home-why > .container > .section-head.home-section-head > div > .home-kicker\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"#why-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(1)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".home-points > li:nth-child(3)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".package-text > .home-secondary > span[aria-hidden=\\\"true\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element content contains only non-text characters\"},{\"target\":[\"#cta-heading\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".home-cta > .container > p:nth-child(2)\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".mt-3\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".link-light\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a background gradient\"},{\"target\":[\".footer-brand\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-tagline\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-4 > .mb-0 > a\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-lg-3 > ul > li:nth-child(1) > a[href=\\\"/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(2) > a[href$=\\\"courses/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(3) > a[href$=\\\"mock-tests/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"library/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(5) > a[href$=\\\"blog/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li:nth-child(6) > a[href=\\\"https://wa.me/919010397696\\\"][target=\\\"_blank\\\"][rel=\\\"noopener noreferrer\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"nav[aria-label=\\\"Footer: account\\\"] > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(2) > a[href$=\\\"login/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"li[data-auth=\\\"out\\\"]:nth-child(3) > a[href$=\\\"signup/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".col-12 > h2\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"privacy-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"terms-and-conditions/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\"a[href$=\\\"refund-policy/\\\"]\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"},{\"target\":[\".footer-bottom\"],\"summary\":\"Fix any of the following:\\n  Element's background color could not be determined due to a pseudo element\"}]}]}"
+    },
+    {
+      "name": "1920/dark computed contrast review",
+      "pass": true,
+      "detail": "{\"minimum\":7.27,\"failures\":[]}"
+    },
+    {
+      "name": "1920 longest CMS words fit",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1920 CMS text stays inside hero",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375 default motion settles",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375 accessibility tree exposes exact H1",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "375 accessibility tree exposes primary CTA",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440 default motion settles",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440 accessibility tree exposes exact H1",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "1440 accessibility tree exposes primary CTA",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no browser JavaScript exceptions",
+      "pass": true,
+      "detail": "[]"
+    }
+  ]
+}
