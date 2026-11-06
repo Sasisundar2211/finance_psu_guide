@@ -13,6 +13,7 @@ case "$RELEASE" in   # the deployment this release replaced, which is its rollba
   D54) ROLLBACK=${ROLLBACK:?the D55 deployment id}; APPROVED=ecf935f7b95df1e16615c7d107768b4e0d088005; LEDGER="applied: 21; pending: 0";;
   D56) ROLLBACK=${ROLLBACK:?the D54 deployment id}; APPROVED=c89aa40f92a2869df42e4c9b65d1aa4b6db6854e; LEDGER="applied: 22; pending: 0";;
   D57) ROLLBACK=${ROLLBACK:-f9a10b0a-0d44-46cd-917a-4b6098ec055b}; APPROVED=c7f57661482866517ab88d1f7bb5b93f5da1c48c; LEDGER="applied: 23; pending: 0";;
+  D61) ROLLBACK=${ROLLBACK:-6b050677-912a-4ad0-9ae0-ace91101f65f}; APPROVED=a1226ce0f67a3296d16d9c6737742e0bf4051e9b; LEDGER="applied: 23; pending: 0";;
   D60) ROLLBACK=${ROLLBACK:-cd434f0a-572b-4877-a682-c78a18e7a817}; APPROVED=1b669c1c9addb08e18cf2efb8acd4f0a8c0ed40b; LEDGER="applied: 22; pending: 0";;
   *) echo "unknown release"; exit 2;;
 esac
@@ -37,7 +38,7 @@ done
 
 echo "== 3 $RELEASE checks"
 h=$(curl -s -m 20 $S/); c=$(curl -s -m 20 $S/static/css/site.css)
-if [[ "$RELEASE" =~ ^D(57|59|60)$ ]]; then  # every release built on D60 keeps blue-white
+if [[ "$RELEASE" =~ ^D(57|59|60|61)$ ]]; then  # every release built on D60 keeps blue-white
   grep -q -- '--psu-navy: #0b1f3a' <<<"$c" && grep -q -- '--psu-blue: #1a3f86' <<<"$c" && ok "D53 blue-and-white palette is live" || no "blue palette"
   grep -qiE 'ff6e42|psu-accent|#004e72|#092634' <<<"$c$h" && no "D55 orange or teal tokens are still served" || ok "no D55 orange or teal token is served"
   grep -q '@keyframes psu-drift-a' <<<"$c" && no "D55 hero animation is still served" || ok "D55 drifting hero is gone"
@@ -57,6 +58,16 @@ else
   free=$("$PY" -c 'import json,sys; d=json.loads(sys.argv[1]); d=d.get("courses",d); print([c["title"] for c in d if c.get("freeForRegistered")])' "$cat")
   [ "$free" = "['AAI Finance Course Bundle']" ] && ok "only the AAI course is free" || no "free list $free"
   grep -q 'Explore Free AAI' <<<"$h" && ok "Explore Free AAI is on the homepage" || no "call to action"
+fi
+if [ "$RELEASE" = D61 ]; then
+  echo "== 4 D61 checks"
+  want=$(git -C "$WT" show "$SHA:serverless/public/admin/ui/students.js" | shasum -a 256 | cut -c1-64); js=$(curl -s -m 20 $S/admin/ui/students.js)
+  [ "$(printf '%s' "$js" | shasum -a 256 | cut -c1-64)" = "$want" ] && ok "admin/ui/students.js byte-identical to git" || no "admin/ui/students.js differs from git"
+  grep -q 'function phoneReveal(' <<<"$js" && grep -q 'ctx.api.studentDetail(s.id)' <<<"$js" && ok "Reveal number reads the audited student record" || no "reveal code missing"
+  grep -q '<details class="phone-login mb-3" hidden>' <<<"$(curl -s -m 20 $S/accounts/login/)" && ok "phone login is still hidden" || no "phone login visible"
+  c=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "$S/api/admin/students/00000000-0000-4000-8000-000000000000/details"); [ "$c" = 401 ] && ok "anonymous student record: 401" || no "anonymous student record: $c"
+  c=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "$S/api/admin/students?filter=phone-verified&offset=0"); [ "$c" = 401 ] && ok "anonymous phone directory: 401" || no "anonymous phone directory: $c"
+  c=$(curl -s -o /dev/null -w '%{http_code}' -m 20 -X POST "$S/api/auth/phone-number/send-otp" -H "origin: $S" -H 'content-type: application/json' -d '{"phoneNumber":"12345"}'); [ "$c" = 400 ] && ok "malformed number refused before any limiter or SMS: 400" || no "malformed number: $c"
 fi
 echo "OWNER STEPS (not automated): sign in as a student and as the owner on a real phone and a desktop; check both themes."
 echo "summary: $f FAIL"; exit $f

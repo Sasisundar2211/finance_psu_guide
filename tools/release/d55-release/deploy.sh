@@ -5,7 +5,7 @@
 #   RELEASE=D55 WT=... PY=... bash deploy.sh --deploy                                  # same, then typed confirmation, then deploy
 set -euo pipefail
 TOOL=$(cd "$(dirname "$0")" && pwd); source "$TOOL/lib_gates.sh"
-RELEASE=${RELEASE:?D55, D54, D56, D57, D59 or D60}; WT=${WT:?}; PY=${PY:?}; MODE=${1:-}
+RELEASE=${RELEASE:?D55, D54, D56, D57, D59, D60 or D61}; WT=${WT:?}; PY=${PY:?}; MODE=${1:-}
 DATA_API=https://ep-odd-hill-azmr9yq0.apirest.c-3.ap-southeast-1.aws.neon.tech/neondb/rest/v1
 EV=$(dirname "$TOOL")/logs-d55; mkdir -p "$EV"
 case "$RELEASE" in
@@ -20,6 +20,9 @@ case "$RELEASE" in
        PAYOK='^serverless/(lib/(checkout|razorpay-reconcile)\.js|functions/api/(checkout|razorpay)/reconcile\.js|test/(checkout|razorpay-reconcile)\.test\.js|db/migrations/0025_payment_reconcile\.sql|db/rollback/0025_payment_reconcile\.down\.sql)$|^\.github/workflows/payment-reconcile\.yml$'; SERVER=payments; FREE=yes;;
   D57) SHA=c7f57661482866517ab88d1f7bb5b93f5da1c48c; BASE=1b669c1c9addb08e18cf2efb8acd4f0a8c0ed40b; LEDGER="applied: 23; pending: 0"
        SCOPE='^serverless/(public/admin/ui/students\.js$|test/|lib/cms/validation\.mjs$|db/(migrations|rollback)/0024_|db/tests/test_0024_)|^docs/DECISIONS.md$'; SERVER=directory; FREE=yes;;
+  D61) SHA=a1226ce0f67a3296d16d9c6737742e0bf4051e9b; BASE=c7f57661482866517ab88d1f7bb5b93f5da1c48c; LEDGER="applied: 23; pending: 0"
+       SCOPE='^serverless/(lib/(auth-proxy|d32)\.js$|public/admin/ui/students\.js$|test/(phone-auth|admin-modules)\.test\.js$)|^docs/DECISIONS\.md$'
+       PAYOK='^serverless/lib/auth-proxy\.js$'; SERVER=sms-limiter; FREE=yes;;  # D61: the auth proxy's send-otp limiter only, named here
   # D60 descends from D56 but replaces d961010, an unguarded deploy built on D54 (DECISIONS.md D60-3).
   D60) SHA=1b669c1c9addb08e18cf2efb8acd4f0a8c0ed40b; BASE=c89aa40f92a2869df42e4c9b65d1aa4b6db6854e; PREV=d961010; LEDGER="applied: 22; pending: 0"
        SCOPE='^serverless/(public/|test/)|^docs/DECISIONS.md$'; SERVER=none; FREE=yes;;
@@ -78,7 +81,7 @@ grep -q cloudflareinsights public/_headers && die "CSP must not allow the beacon
 grep -rqE "ep-twilight-voice|wandering-pine|cms-dev\.finance-psu-guide" public && die "development endpoint in build output"
 grep -rqE "rzp_(test|live)_[A-Za-z0-9]{6}|RAZORPAY_KEY_SECRET|npg_|MSG91_AUTH_KEY=" public && die "secret-looking value in build output"
 grep -q 'data-hero-text' public/index.html || die "hero text places are missing"
-if [[ "$RELEASE" =~ ^D(57|59|60)$ ]]; then grep -q -- '--psu-blue: #1a3f86' public/static/css/site.css || die "blue palette is missing"; grep -rqiE 'ff6e42|psu-accent' public && die "orange palette is still in the build"
+if [[ "$RELEASE" =~ ^D(57|59|60|61)$ ]]; then grep -q -- '--psu-blue: #1a3f86' public/static/css/site.css || die "blue palette is missing"; grep -rqiE 'ff6e42|psu-accent' public && die "orange palette is still in the build"
 else grep -q -- '--psu-accent: #ff6e42' public/static/css/site.css || die "palette is missing"; fi
 grep -q '<details class="phone-login mb-3" hidden>' public/accounts/login/index.html || die "phone login must stay hidden"; grep -q '<form id="phone-link-form" class="mb-3" novalidate hidden>' public/dashboard/index.html || die "phone link must stay hidden"
 if [ "$FREE" = yes ]; then grep -q 'Explore Free AAI' public/index.html || die "free call to action missing"; else grep -q 'Explore Free AAI' public/index.html && die "no free call to action before the entitlement ships"; fi
