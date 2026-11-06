@@ -15,10 +15,10 @@ case "$RELEASE" in
        SCOPE='^serverless/(lib/cms/(handler|neon-adapters|session-mapping-cache)\.js|test/|loadtest/)|^docs/DECISIONS.md$'; SERVER=session; FREE=no;;
   D56) SHA=c89aa40f92a2869df42e4c9b65d1aa4b6db6854e; BASE=ecf935f7b95df1e16615c7d107768b4e0d088005; LEDGER="applied: 22; pending: 0"
        SCOPE='^serverless/(public/|test/|lib/cms/neon-adapters\.js$|db/(migrations|rollback)/0023_|db/tests/test_0023_|scripts/test_neon_prod\.py$)|^docs/(DECISIONS|API).md$'; SERVER=entitlement; FREE=yes;;
-  D59) SHA=928e82b46e4e4fc58c01e22d9870e462b1a4c779; BASE=c333c73bc31345150672a79d1a2900c3a5510f62; LEDGER="applied: 24; pending: 0"
+  D59) SHA=34be48df4ced2db010da46989c284298230766ac; BASE=c7f57661482866517ab88d1f7bb5b93f5da1c48c; LEDGER="applied: 24; pending: 0"
        SCOPE='^serverless/(lib/(checkout|razorpay-reconcile)\.js$|lib/cms/neon-adapters\.js$|functions/api/(checkout|razorpay)/reconcile\.js$|public/static/js/learn\.js$|db/(migrations|rollback)/0025_|db/tests/test_0025_|test/)|^docs/(DECISIONS|API)\.md$|^CLAUDE\.md$|^\.github/workflows/payment-reconcile\.yml$'
        PAYOK='^serverless/(lib/(checkout|razorpay-reconcile)\.js|functions/api/(checkout|razorpay)/reconcile\.js|test/(checkout|razorpay-reconcile)\.test\.js|db/migrations/0025_payment_reconcile\.sql|db/rollback/0025_payment_reconcile\.down\.sql)$|^\.github/workflows/payment-reconcile\.yml$'; SERVER=payments; FREE=yes;;
-  D57) SHA=c333c73bc31345150672a79d1a2900c3a5510f62; BASE=c89aa40f92a2869df42e4c9b65d1aa4b6db6854e; LEDGER="applied: 23; pending: 0"
+  D57) SHA=c7f57661482866517ab88d1f7bb5b93f5da1c48c; BASE=1b669c1c9addb08e18cf2efb8acd4f0a8c0ed40b; LEDGER="applied: 23; pending: 0"
        SCOPE='^serverless/(public/admin/ui/students\.js$|test/|lib/cms/validation\.mjs$|db/(migrations|rollback)/0024_|db/tests/test_0024_)|^docs/DECISIONS.md$'; SERVER=directory; FREE=yes;;
   # D60 descends from D56 but replaces d961010, an unguarded deploy built on D54 (DECISIONS.md D60-3).
   D60) SHA=1b669c1c9addb08e18cf2efb8acd4f0a8c0ed40b; BASE=c89aa40f92a2869df42e4c9b65d1aa4b6db6854e; PREV=d961010; LEDGER="applied: 22; pending: 0"
@@ -78,7 +78,7 @@ grep -q cloudflareinsights public/_headers && die "CSP must not allow the beacon
 grep -rqE "ep-twilight-voice|wandering-pine|cms-dev\.finance-psu-guide" public && die "development endpoint in build output"
 grep -rqE "rzp_(test|live)_[A-Za-z0-9]{6}|RAZORPAY_KEY_SECRET|npg_|MSG91_AUTH_KEY=" public && die "secret-looking value in build output"
 grep -q 'data-hero-text' public/index.html || die "hero text places are missing"
-if [ "$RELEASE" = D60 ]; then grep -q -- '--psu-blue: #1a3f86' public/static/css/site.css || die "blue palette is missing"; grep -rqiE 'ff6e42|psu-accent' public && die "orange palette is still in the build"
+if [[ "$RELEASE" =~ ^D(57|59|60)$ ]]; then grep -q -- '--psu-blue: #1a3f86' public/static/css/site.css || die "blue palette is missing"; grep -rqiE 'ff6e42|psu-accent' public && die "orange palette is still in the build"
 else grep -q -- '--psu-accent: #ff6e42' public/static/css/site.css || die "palette is missing"; fi
 grep -q '<details class="phone-login mb-3" hidden>' public/accounts/login/index.html || die "phone login must stay hidden"; grep -q '<form id="phone-link-form" class="mb-3" novalidate hidden>' public/dashboard/index.html || die "phone link must stay hidden"
 if [ "$FREE" = yes ]; then grep -q 'Explore Free AAI' public/index.html || die "free call to action missing"; else grep -q 'Explore Free AAI' public/index.html && die "no free call to action before the entitlement ships"; fi

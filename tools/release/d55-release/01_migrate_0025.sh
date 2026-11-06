@@ -5,7 +5,7 @@
 set -euo pipefail
 TOOL=$(cd "$(dirname "$0")" && pwd)
 : "${SHA:?}" "${WT:?}" "${PY:?}" "${MANIFEST:?set MANIFEST to the backup manifest.json}"
-D50_SHA=c333c73bc31345150672a79d1a2900c3a5510f62; DIGEST_UP=8f853944cdc9; DIGEST_DOWN=f0dbd1bb2028; SITE=https://financepsuguide.com
+D50_SHA=c7f57661482866517ab88d1f7bb5b93f5da1c48c; DIGEST_UP=8f853944cdc9; DIGEST_DOWN=f0dbd1bb2028; SITE=https://financepsuguide.com
 LQ=$(brew --prefix libpq)/bin
 die() { echo "REFUSED: $*" >&2; exit 1; }; step() { echo "[$(date +%H:%M:%S)] $*"; }
 

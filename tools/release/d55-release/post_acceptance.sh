@@ -12,7 +12,7 @@ case "$RELEASE" in   # the deployment this release replaced, which is its rollba
   D55) ROLLBACK=7ff2ac44-556a-4a43-902a-68238247e8b2; APPROVED=69b49f7f8d4410966628282b5cab3620522419cb; LEDGER="applied: 21; pending: 0";;
   D54) ROLLBACK=${ROLLBACK:?the D55 deployment id}; APPROVED=ecf935f7b95df1e16615c7d107768b4e0d088005; LEDGER="applied: 21; pending: 0";;
   D56) ROLLBACK=${ROLLBACK:?the D54 deployment id}; APPROVED=c89aa40f92a2869df42e4c9b65d1aa4b6db6854e; LEDGER="applied: 22; pending: 0";;
-  D57) ROLLBACK=${ROLLBACK:?the D56 deployment id}; APPROVED=c333c73bc31345150672a79d1a2900c3a5510f62; LEDGER="applied: 23; pending: 0";;
+  D57) ROLLBACK=${ROLLBACK:-f9a10b0a-0d44-46cd-917a-4b6098ec055b}; APPROVED=c7f57661482866517ab88d1f7bb5b93f5da1c48c; LEDGER="applied: 23; pending: 0";;
   D60) ROLLBACK=${ROLLBACK:-cd434f0a-572b-4877-a682-c78a18e7a817}; APPROVED=1b669c1c9addb08e18cf2efb8acd4f0a8c0ed40b; LEDGER="applied: 22; pending: 0";;
   *) echo "unknown release"; exit 2;;
 esac
@@ -37,7 +37,7 @@ done
 
 echo "== 3 $RELEASE checks"
 h=$(curl -s -m 20 $S/); c=$(curl -s -m 20 $S/static/css/site.css)
-if [ "$RELEASE" = D60 ]; then
+if [[ "$RELEASE" =~ ^D(57|59|60)$ ]]; then  # every release built on D60 keeps blue-white
   grep -q -- '--psu-navy: #0b1f3a' <<<"$c" && grep -q -- '--psu-blue: #1a3f86' <<<"$c" && ok "D53 blue-and-white palette is live" || no "blue palette"
   grep -qiE 'ff6e42|psu-accent|#004e72|#092634' <<<"$c$h" && no "D55 orange or teal tokens are still served" || ok "no D55 orange or teal token is served"
   grep -q '@keyframes psu-drift-a' <<<"$c" && no "D55 hero animation is still served" || ok "D55 drifting hero is gone"
