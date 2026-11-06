@@ -12,7 +12,7 @@ const action = require("../auth0/actions/custom-phone-provider-msg91.cjs");
 const SITE = "https://d62-poc.finance-psu-guide.pages.dev";
 const DOMAIN = "psu-dev.in.auth0.com";
 const env = {
-  AUTH0_POC: "on", AUTH0_DOMAIN: DOMAIN, AUTH0_CLIENT_ID: "client-123", AUTH0_CLIENT_SECRET: "secret-test-only",
+  AUTH0_POC: "on", AUTH0_POC_HOST: "d62-poc.finance-psu-guide.pages.dev", AUTH0_DOMAIN: DOMAIN, AUTH0_CLIENT_ID: "client-123", AUTH0_CLIENT_SECRET: "secret-test-only",
   D32_KEY_SECRET: "d32-key-secret-test-only", ALLOWED_ORIGINS: "",
 };
 const PHONE = "+919812345678";
@@ -64,6 +64,12 @@ describe("auth0Config: the PoC is off unless explicitly on, and never on product
     expect(auth0Config({ ...env, AUTH0_DOMAIN: "https://x" }, r)).toBeNull();
     expect(auth0Config({ ...env, AUTH0_CLIENT_SECRET: "" }, r)).toBeNull();
     expect(auth0Config(env, r)).toMatchObject({ issuer: `https://${DOMAIN}/`, clientId: "client-123" });
+  });
+  it("off on every other preview alias that shares the Preview environment (cms-dev, d61-rc, deployment hashes)", () => {
+    for (const h of ["cms-dev.finance-psu-guide.pages.dev", "d61-rc.finance-psu-guide.pages.dev", "07ae4159.finance-psu-guide.pages.dev"]) {
+      expect(auth0Config(env, new Request(`https://${h}/api/auth0/phone/start`))).toBeNull();
+    }
+    expect(auth0Config({ ...env, AUTH0_POC_HOST: "" }, new Request(SITE))).toBeNull();
   });
   it("off on financepsuguide.com even when every variable is set", () => {
     expect(auth0Config(env, new Request("https://financepsuguide.com/api/auth0/phone/start"))).toBeNull();
