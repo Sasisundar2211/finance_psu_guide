@@ -1,4 +1,4 @@
-# D62 (PROPOSED, NOT APPROVED) — Phone-number-only sign-up
+# D62 — Phone-number-only sign-up (Option C selected by the owner 2026-11-06; proof of concept, NOT approved for production)
 
 Status: **proposal for owner/client decision.** Nothing here is implemented, migrated or configured. D35 remains in force
 until the client approves a replacement in DECISIONS.md.
@@ -10,9 +10,9 @@ until the client approves a replacement in DECISIONS.md.
 | `neon_auth."user".email` is `NOT NULL` and `UNIQUE` on production (read-only `information_schema` query). | production branch `br-young-dawn-azdxcqct` |
 | Neon Auth's Phone Number plugin is "sign-in only. There is no phone-first sign-up path." | https://neon.com/docs/auth/guides/plugins/phone-number |
 | Better Auth's phone sign-up (`signUpOnVerification`) requires `getTempEmail`, i.e. a fabricated address. | https://better-auth.com/docs/plugins/phone-number |
-| Eight tables reference `neon_auth."user"(id)` (0001, 0003 ×2, 0009 ×2, 0017 ×3). Workers authenticate with Neon Auth `get-session`; SQL functions check `neon_auth.session` and `profiles.active_session_nonce` (D20/D31.2). The Neon Data API is not used. | `db/migrations`, `lib/session-claim.js`, `lib/cms/neon-adapters.js` |
+| Eight tables reference `neon_auth."user"(id)` (0001, 0003 ×2, 0009 ×2, 0017 ×3). Workers authenticate with Neon Auth `get-session`; SQL functions check `neon_auth.session` and `profiles.active_session_nonce` (D20/D31.2). **Correction (2026-11-06): the student pages DO use the Neon Data API** (`PSU.rpc` → `PSU_CONFIG.dataApiUrl/rpc/my_courses`, `my_profile`, …) with Neon Auth's JWT; RLS checks `auth.uid()` and the `x-psu-session` nonce. The earlier statement was wrong. | `db/migrations`, `lib/session-claim.js`, `lib/cms/neon-adapters.js` |
 | Production has 9 users; sign-in methods: 6 credential, 5 Google (some users have both). | read-only count, no identities read |
-| Neon's Data API accepts JWTs from custom JWKS providers (relevant only if the Data API is adopted later). | https://neon.com/docs/data-api/custom-authentication-providers |
+| Neon's Data API accepts JWTs from a custom JWKS provider, configured as **the** provider (one dropdown: Neon Auth or Other Provider + JWKS URL); a custom provider must add `role: authenticated`. | https://neon.com/docs/data-api/custom-authentication-providers |
 | MSG91 SendOTP generates, stores and expires the code; Verify OTP checks it. | https://docs.msg91.com/otp/sendotp |
 | Auth0 passwordless SMS supports a custom phone provider through the `custom-phone-provider` Action. | https://auth0.com/docs/authenticate/passwordless/authentication-methods/sms-otp |
 | Firebase phone auth creates phone-only users but sends SMS only through Google's own service (Blaze plan, per-SMS billing). | https://firebase.google.com/docs/auth/web/phone-auth |
@@ -97,3 +97,21 @@ Secret names only, never values:
 - DLT (client, on the operator portal): principal entity ID, 6-character sender header, an approved OTP content template
   (with the code variable), the template linked to the sender inside MSG91.
 - Option C keeps the same secrets inside the Auth0 Action's secret store instead of Pages secrets.
+
+## 8. Proof of concept (branch `feat/d62-auth0-poc`) — what it shows and what it does not
+
+| Area | Status | Evidence |
+|---|---|---|
+| Auth0 passwordless SMS creates phone-only users; custom phone provider covers passwordless, not only MFA | Documented by Auth0; **not yet seen in a real tenant** | relevant-api-endpoints, configure-a-custom-phone-provider, custom-phone-provider event object |
+| Free plan includes passwordless + social; custom phone provider on Free | Passwordless/social: listed on auth0.com/pricing. Custom phone provider on Free: **not stated; confirm in the tenant** | auth0.com/pricing (2026-11-06) |
+| OTP code field in the Action event | Documented as an optional OTP field; the Action reads `notification.code` and **drops** the message if absent. Confirm the name in the tenant's Action test. | event object page |
+| Identity mapping, sessions, linking, free AAI, owner separation, rollback | PASS on throwaway PostgreSQL 18 (14 tests; negative control fails as expected) | `db/tests/test_proposed_0026.py` |
+| Handler, ID-token verification, MSG91 Action | PASS with a mock provider (33 tests; 3 negative controls fail as expected) | `test/auth0-poc.test.js` |
+| Browser flow (desktop/phone, light/dark, axe WCAG A/AA, no overflow) | PASS with a mock provider (109 checks) | `scripts/d62-poc/`, `evidence/d62-poc/` |
+| Dashboard (`my_courses` etc.) for phone-only students | **BLOCKED**: the Data API trusts one JWT issuer. Needs a Worker-issued JWT (`sub` = principal id, `role: authenticated`) for **every** student and the Data API switched to that JWKS — a production auth-settings change. The SQL side is proven in emulation (`mine()` passes for a phone-only principal). | — |
+| Owner directory listing phone-only students | **Not built**: `cms_student_list`/`detail` read `neon_auth."user"`; they must also read principals + `identity_link` (masked numbers, same audit). | — |
+| Paid checkout for phone-only students | **Not built** (payments are out of scope; `lib/checkout.js` still uses Neon Auth sessions). | — |
+| Real SMS, real Auth0, real Google through Auth0, real devices | **BLOCKED** on the owner's development tenant and MSG91/DLT. | — |
+
+Known behaviour change in 0026: deleting a Neon Auth user no longer cascades to student rows (they hang on `principal`);
+an explicit purge is needed (D28 retention policy).

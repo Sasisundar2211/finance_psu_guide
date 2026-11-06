@@ -6,8 +6,11 @@ import { createCmsHttp } from "./http.mjs";
 import { createCmsAdapters, neonAuthSession } from "./neon-adapters.js";
 import { createCmsService } from "./service.mjs";
 import { withSessionMappingCache } from "./session-mapping-cache.js";
+import { withAuth0Session } from "../auth0-poc.js";
 
 const cachedNeonAuthSession = withSessionMappingCache(neonAuthSession); // one per isolate (D54)
+// D62 PoC: an Auth0 session cookie answers only when AUTH0_POC=on off the production host; otherwise unchanged.
+const sessionSource = withAuth0Session(cachedNeonAuthSession, (env) => neonWorkerSql(env));
 
 export function neonWorkerSql(env) {
   return (text, params) => {
@@ -20,7 +23,7 @@ export function neonWorkerSql(env) {
 export function handleCms(request, env, deps = {}) {
   const adapters = createCmsAdapters(request, env, {
     sql: deps.sql || neonWorkerSql(env),
-    fetchSession: deps.fetchSession || cachedNeonAuthSession,
+    fetchSession: deps.fetchSession || sessionSource,
   });
   // cache / waitUntil: the D22.1 edge cache for public catalogue reads (injectable for tests).
   // analytics: D38-3 collection switch (wrangler.toml ANALYTICS_COLLECTION); off unless exactly "on".
