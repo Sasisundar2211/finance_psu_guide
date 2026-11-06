@@ -28,12 +28,15 @@ export class Auth0Error extends Error {
 
 /**
  * The PoC configuration, or null when it is off. It is never on for the production host, whatever the variables say.
- * Vars: AUTH0_POC=on, AUTH0_DOMAIN (tenant host, no scheme), AUTH0_CLIENT_ID; secret: AUTH0_CLIENT_SECRET.
+ * Vars: AUTH0_POC=on, AUTH0_POC_HOST (the one preview host), AUTH0_DOMAIN (tenant host, no scheme), AUTH0_CLIENT_ID;
+ * secret: AUTH0_CLIENT_SECRET.
  */
 export function auth0Config(env, request) {
   if (env.AUTH0_POC !== "on") return null;
   const host = new URL(request.url).hostname;
   if (host === "financepsuguide.com" || host === "www.financepsuguide.com") return null;
+  // Pages has one Preview environment for every alias (cms-dev, d61-rc, …): only the named alias host may use the PoC.
+  if (!env.AUTH0_POC_HOST || host !== String(env.AUTH0_POC_HOST)) return null;
   const domain = String(env.AUTH0_DOMAIN || "");
   if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(domain) || !env.AUTH0_CLIENT_ID || !env.AUTH0_CLIENT_SECRET) return null;
   return { domain, issuer: `https://${domain}/`, clientId: String(env.AUTH0_CLIENT_ID), clientSecret: String(env.AUTH0_CLIENT_SECRET) };
