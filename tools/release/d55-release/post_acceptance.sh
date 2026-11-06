@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# READ ONLY post-deploy acceptance for one issue #27 release. No sign-in, no order, no plan, no CMS write.
+#   RELEASE=D55 SHA=<full 40-character commit> EXPECT_ID=<deployment id or its first 8> WT=<worktree at SHA> PY=<python> bash post_acceptance.sh
+# 1 the D53 base verifier with this release's rollback target and expected deployment
+# 2 provenance independent of Cloudflare's label: served files byte-identical to git blobs at SHA
+# 3 the release's own checks. D55 and D54 are not entitlement releases: they must show nothing from D56.
+set -uo pipefail
+TOOL=$(cd "$(dirname "$0")" && pwd); S=https://financepsuguide.com; f=0
+RELEASE=${RELEASE:?}; SHA=${SHA:?}; EXPECT_ID=${EXPECT_ID:?the deployment id Cloudflare reported for this release}; WT=${WT:?}; PY=${PY:?}
+[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "SHA must be the full 40-character commit"; exit 2; }
+case "$RELEASE" in   # the deployment this release replaced, which is its rollback target
+  D55) ROLLBACK=7ff2ac44-556a-4a43-902a-68238247e8b2; APPROVED=69b49f7f8d4410966628282b5cab3620522419cb; LEDGER="applied: 21; pending: 0";;
+  D54) ROLLBACK=${ROLLBACK:?the D55 deployment id}; APPROVED=ecf935f7b95df1e16615c7d107768b4e0d088005; LEDGER="applied: 21; pending: 0";;
+  D56) ROLLBACK=${ROLLBACK:?the D54 deployment id}; APPROVED=c89aa40f92a2869df42e4c9b65d1aa4b6db6854e; LEDGER="applied: 22; pending: 0";;
+  D57) ROLLBACK=${ROLLBACK:?the D56 deployment id}; APPROVED=c333c73bc31345150672a79d1a2900c3a5510f62; LEDGER="applied: 23; pending: 0";;
+  D60) ROLLBACK=${ROLLBACK:-cd434f0a-572b-4877-a682-c78a18e7a817}; APPROVED=1b669c1c9addb08e18cf2efb8acd4f0a8c0ed40b; LEDGER="applied: 22; pending: 0";;
+  *) echo "unknown release"; exit 2;;
+esac
+ok() { echo "PASS $*"; }; no() { f=$((f+1)); echo "FAIL $*"; }
+[ "$SHA" = "$APPROVED" ] && ok "SHA is the approved $RELEASE commit" || no "SHA $SHA is not the approved $RELEASE commit $APPROVED"
+[ "$(git -C "$WT" rev-parse HEAD)" = "$SHA" ] && ok "worktree is at $SHA" || no "worktree is not at $SHA"
+
+echo "== 1 D53 base verifier, rollback ${ROLLBACK:0:8}, expected deployment ${EXPECT_ID:0:8}"
+base=$(ROLLBACK=$ROLLBACK EXPECT_ID=$EXPECT_ID LEDGER=$LEDGER SHA=$SHA WT=$WT PY=$PY bash "$TOOL/../post-d53/05_post_deploy_d53.sh" 2>&1); rc=$?
+grep -E '^(FAIL|INFO current production|current production deployment)' <<<"$base"; grep -E '^summary' <<<"$base"
+[ $rc = 0 ] && ok "base verifier: $(grep -E '^summary' <<<"$base" | cut -c10-30)" || no "base verifier"
+
+echo "== 2 provenance: served bytes against git at $SHA"
+# Pages serves index.html at its directory URL (/index.html answers 308 with an empty body), so pages are fetched there.
+for p in static/css/site.css static/js/ux.js static/js/reader.js static/js/learn.js static/js/home-content.js favicon.svg favicon.ico index.html courses/index.html; do
+  want=$(git -C "$WT" show "$SHA:serverless/public/$p" | shasum -a 256 | cut -c1-64)
+  if [[ "$p" == *.html ]]; then   # Cloudflare's zone rewrites e-mail links in HTML; only that exact rewrite is reversed
+    got=$(curl -s -m 20 "$S/${p%index.html}" | "$PY" "$TOOL/cf_html_normalise.py" 2>"$TOOL/.cf.$$" | shasum -a 256 | cut -c1-64); echo "INFO $p: $(cat "$TOOL/.cf.$$")"; rm -f "$TOOL/.cf.$$"
+  else got=$(curl -s -m 20 "$S/$p" | shasum -a 256 | cut -c1-64); fi
+  [ "$want" = "$got" ] && ok "$p byte-identical (${got:0:12})" || no "$p served ${got:0:12}, git ${want:0:12}"
+done
+
+echo "== 3 $RELEASE checks"
+h=$(curl -s -m 20 $S/); c=$(curl -s -m 20 $S/static/css/site.css)
+if [ "$RELEASE" = D60 ]; then
+  grep -q -- '--psu-navy: #0b1f3a' <<<"$c" && grep -q -- '--psu-blue: #1a3f86' <<<"$c" && ok "D53 blue-and-white palette is live" || no "blue palette"
+  grep -qiE 'ff6e42|psu-accent|#004e72|#092634' <<<"$c$h" && no "D55 orange or teal tokens are still served" || ok "no D55 orange or teal token is served"
+  grep -q '@keyframes psu-drift-a' <<<"$c" && no "D55 hero animation is still served" || ok "D55 drifting hero is gone"
+else
+grep -q -- '--psu-accent: #ff6e42' <<<"$c" && grep -q -- '--psu-paper: #f9f9f9' <<<"$c" && grep -q -- '--psu-navy: #092634' <<<"$c" && grep -q -- '--psu-blue: #004e72' <<<"$c" && ok "client palette is live" || no "palette"
+grep -qiE '#0b1f3a|#f2b01e' <<<"$c" && no "old navy or gold tokens are still served" || ok "old navy and gold tokens are gone"
+grep -q '@keyframes psu-drift-a' <<<"$c" && ok "hero animation is served" || no "hero animation missing"
+grep -q '\.home-hero::before, \.home-hero::after { animation: none; }' <<<"$c" && ok "reduced-motion rule switches the hero glows off" || no "reduced-motion rule missing"
+fi
+plan=$(cd "$WT/serverless/scripts" && "$PY" neon_prod.py --production plan 2>&1 | tail -1)
+grep -qxF "$LEDGER" <<<"$plan" && ok "ledger $LEDGER" || no "ledger is '$plan', expected '$LEDGER'"
+cat=$(curl -s -m 20 $S/api/courses)
+if [[ "$RELEASE" =~ ^D5[45]$ ]]; then
+  grep -q 'Explore Free AAI' <<<"$h" && no "a free call to action is served before D56" || ok "no free call to action (D56 not released)"
+  grep -q 'freeForRegistered' <<<"$cat" && no "the catalogue already carries D56's field" || ok "the catalogue has no free-access field (D56 not released)"
+else
+  free=$("$PY" -c 'import json,sys; d=json.loads(sys.argv[1]); d=d.get("courses",d); print([c["title"] for c in d if c.get("freeForRegistered")])' "$cat")
+  [ "$free" = "['AAI Finance Course Bundle']" ] && ok "only the AAI course is free" || no "free list $free"
+  grep -q 'Explore Free AAI' <<<"$h" && ok "Explore Free AAI is on the homepage" || no "call to action"
+fi
+echo "OWNER STEPS (not automated): sign in as a student and as the owner on a real phone and a desktop; check both themes."
+echo "summary: $f FAIL"; exit $f
