@@ -14,6 +14,7 @@ import {
 } from "./auth0.js";
 import { admitSms, isAllowedOrigin, json } from "./auth-proxy.js";
 import { hex, readCookie } from "./d32.js";
+import { mergedJwks } from "./site-jwt.js";
 
 export const A0_COOKIE = "__Host-psu-a0";
 export const A0_OAUTH_COOKIE = "__Host-psu-a0o";
@@ -63,6 +64,17 @@ async function signIn(sql, args, extraHeaders = {}) {
 }
 
 export async function handleAuth0(request, env, path, { sql, d32, fetchImpl = fetch, fetchJwks } = {}) {
+  // D62 Data API investigation: public keys only, independent of Auth0, never on the production host.
+  if (path === "jwks" && request.method === "GET") {
+    try {
+      const jwks = await mergedJwks(env, request, { fetchImpl });
+      if (!jwks) return json(404, { error: "not_found" });
+      return new Response(JSON.stringify(jwks), { status: 200, headers: { "content-type": "application/json", "cache-control": "public, max-age=300" } });
+    } catch {
+      log("jwks", "unavailable");
+      return json(503, { error: "jwks_unavailable" });
+    }
+  }
   const cfg = auth0Config(env, request);
   if (!cfg) return json(404, { error: "not_found" });
   const route = `${request.method} ${path}`;
