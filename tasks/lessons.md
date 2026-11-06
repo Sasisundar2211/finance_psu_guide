@@ -59,3 +59,7 @@
 - Rule: judge a test run by its EXIT CODE and the `Errors` line, never by the pass count alone.
 - Rule: page scripts read the URL via `window.location.*` (the test shims provide `window.location`, not a bare `location`).
 - Rule: on Windows, Python `write_text` writes CRLF; patch files with `write_bytes`/`newline=""` or the Edit tool, then `file` check.
+
+## 2026-11-06 — Editorial revision and structured release verification
+- The client's latest six-section brief supersedes Option B. Reverify availability, qualify incomplete syllabus areas, and keep the exact newly approved headline without carrying earlier editorial assertions into tests.
+- Release guards must use test process exit status plus structured failure/unhandled-error results, never an exact passed-test count. A production-config build can change dynamically enumerated test counts; any guard failure stops release until reviewed.

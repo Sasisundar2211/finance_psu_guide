@@ -167,11 +167,11 @@ describe("homepage slots", () => {
   });
 
   it("the five slots, in page order, with the shipped wording, status, artwork and link", () => {
-    expect(HOMEPAGE_SLOTS.map((s) => s.slot)).toEqual(["hero", "previous-papers", "study-material", "model-question-sets", "mock-tests"]);
+    expect(HOMEPAGE_SLOTS.map((s) => s.slot)).toEqual(["hero", "model-question-sets", "previous-papers", "study-material", "mock-tests"]);
     expect(home).toContain(`src="${HOMEPAGE_SLOTS[0].image}"`);
     for (const s of HOMEPAGE_SLOTS.slice(1)) {
       const c = card(s.slot);
-      expect(c, s.slot).toContain(`<span class="promo-title">${s.title}</span>`);
+      expect(c, s.slot).toContain(`<span class="promo-title">${s.title.replaceAll("&", "&amp;")}</span>`);
       expect(c, s.slot).toContain(`<span class="promo-sub">${s.subtitle}</span>`);
       expect(c, s.slot).toContain(`src="${s.image}"`);
       expect(c, s.slot).toContain(s.availability === "available" ? "promo-badge-live" : "promo-badge-soon");

@@ -1,0 +1,29 @@
+{
+  "base": "c7f57661482866517ab88d1f7bb5b93f5da1c48c",
+  "D57FilesUnchanged": {
+    "docs/DECISIONS.md": true,
+    "serverless/db/migrations/0024_owner_phone_directory.sql": true,
+    "serverless/db/rollback/0024_owner_phone_directory.down.sql": true,
+    "serverless/db/tests/test_0024_owner_phone_directory.py": true,
+    "serverless/lib/cms/validation.mjs": true,
+    "serverless/public/admin/ui/students.js": true,
+    "serverless/test/cms-owner-api.test.js": true
+  },
+  "protectedPathsUnchanged": {
+    "serverless/lib": true,
+    "serverless/functions": true,
+    "serverless/db": true,
+    "serverless/wrangler.toml": true,
+    ".github": true,
+    "serverless/package.json": true,
+    "serverless/package-lock.json": true,
+    "serverless/public/admin/ui/students.js": true,
+    "serverless/public/static/js/psu-auth.js": true,
+    "serverless/public/static/js/pages.js": true,
+    "serverless/public/static/js/learn.js": true,
+    "serverless/partials": true,
+    "serverless/public/accounts": true
+  },
+  "D59ReconciliationAbsent": true,
+  "D59MigrationAbsent": true
+}
