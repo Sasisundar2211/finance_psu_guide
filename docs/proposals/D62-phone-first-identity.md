@@ -115,3 +115,37 @@ Secret names only, never values:
 
 Known behaviour change in 0026: deleting a Neon Auth user no longer cascades to student rows (they hang on `principal`);
 an explicit purge is needed (D28 retention policy).
+
+## 9. Hosted development preview (2026-11-07)
+
+- Preview alias `https://d62-auth0-poc.finance-psu-guide.pages.dev` (deployment `b712bbf3-4f03-419d-b996-d799c8d751f9`, source
+  `2166f5c`), Preview environment → Neon development project `wandering-pine-77607644`, branch `phase9-development`
+  (`br-wild-voice-b3s29q3b`). The team's `cms-dev` alias is untouched.
+- `/api/auth0/*` answers 404 there until the Auth0 variables exist (fail closed, verified on the host). `/api/auth0/jwks` serves the
+  development Neon Auth Ed25519 key plus the dev site key (public members only).
+- **Data API facts (Neon docs, 2026-11-07):** "Only one provider can be configured at a time" per branch (`neon_auth`, or
+  `external` + `jwks_url`); the role comes from the token's `role` claim (`jwt_role_claim_key` `.role`); Neon Auth signs EdDSA
+  (Ed25519). The project-level JWKS list (`/projects/{id}/jwks`) is empty on development and is not what the Data API uses.
+- **Candidate without a cut-over:** point the branch's Data API at the merged JWKS, so existing Neon Auth tokens keep verifying and
+  site tokens verify too. **Unproven** until `scripts/d62-poc/data_api_probe.sh` runs on the development branch (owner-run; it needs a
+  verified development student in the Keychain and always restores the saved provider). If a wrong `iss` is accepted, trust rests
+  on the key alone; if Neon's keys rotate, the merged JWKS follows them (fetched live, cached 5 minutes).
+
+### Owner setup (secret names only)
+1. **Development student** (for the probe): `security add-generic-password -s psu-d62-dev-student -a <verified dev e-mail> -w`.
+2. **Auth0 development tenant** (owner-created, after reviewing plan and charges; confirm the custom phone provider is allowed on
+   the chosen plan before enabling it):
+   - Application, type Regular Web Application; grants: Authorization Code, Passwordless OTP.
+   - Allowed Callback URLs: `https://d62-auth0-poc.finance-psu-guide.pages.dev/api/auth0/callback`
+   - Allowed Logout URLs: `https://d62-auth0-poc.finance-psu-guide.pages.dev/accounts/mobile/`
+   - Allowed Web Origins: `https://d62-auth0-poc.finance-psu-guide.pages.dev`
+   - Connections: Passwordless **sms** (OTP length 6, expiry and attempt limits as required), **google-oauth2** with the client's
+     own Google OAuth client (redirect URI `https://<tenant>/login/callback`), enabled for this application.
+   - Branding > Phone Provider > Custom: paste `serverless/auth0/actions/custom-phone-provider-msg91.cjs`; Action secrets
+     `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`, `MSG91_OTP_VAR`; run the Action's test once to confirm the OTP field is `code`.
+3. **Cloudflare Pages, Preview environment** (applies to every preview alias, including `cms-dev`): variables `AUTH0_POC=on`,
+   `AUTH0_DOMAIN`, `AUTH0_CLIENT_ID`; secret `AUTH0_CLIENT_SECRET`. Then a redeploy of the alias.
+4. **MSG91/DLT:** principal entity ID, 6-character sender header, approved OTP content template with the code variable, linked
+   to the sender in MSG91.
+5. **Approval to apply proposed 0026 to the development branch** (schema change: required before any real phone sign-up can
+   complete; rehearsal and rollback as in section 5).
