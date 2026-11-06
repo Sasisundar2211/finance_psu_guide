@@ -11,10 +11,12 @@ const env = { NEON_AUTH_BASE_URL: "https://ep-x.neonauth.example.neon.tech/neond
   D32_KEY_SECRET: KEY_SECRET, D32_DEVICE_SECRET: "d32-device-secret-test-only" };
 const PHONE = "+919812345678";
 const phoneKey = (p) => createHmac("sha256", KEY_SECRET).update(`d32:sms:v1:${p}`).digest("hex");
+const IP = "203.0.113.7";
+const ipKey = (ip) => createHmac("sha256", KEY_SECRET).update(`d32:sms-ip:v1:${ip}`).digest("hex");
 const hex = (u8) => Buffer.from(u8).toString("hex");
 
-const req = (path, body) => new Request(`${SITE}/api/auth/${path}`, { method: "POST", body: JSON.stringify(body),
-  headers: { "content-type": "application/json", origin: SITE } });
+const req = (path, body, ip = IP) => new Request(`${SITE}/api/auth/${path}`, { method: "POST", body: JSON.stringify(body),
+  headers: { "content-type": "application/json", origin: SITE, ...(ip ? { "cf-connecting-ip": ip } : {}) } });
 const upstream = (status = 200, body = { status: true }) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 function stubFetch(res = upstream()) {
   const calls = [];
@@ -22,7 +24,7 @@ function stubFetch(res = upstream()) {
   return calls;
 }
 const d32 = (over = {}) => ({ smsHit: vi.fn(async () => ({ allowed: true, retry_after: 0 })), ...over });
-const proxy = (path, body, dd, e = env) => handleAuthProxy(req(path, body), e, path.split("/"), { d32: dd });
+const proxy = (path, body, dd, e = env, ip = IP) => handleAuthProxy(req(path, body, ip), e, path.split("/"), { d32: dd });
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -33,7 +35,8 @@ describe("phone-number/send-otp through the per-number limiter (D35-4)", () => {
     const body = { phoneNumber: PHONE };
     const res = await proxy("phone-number/send-otp", body, dd);
     expect(res.status).toBe(200);
-    const [k, resend, hour, day] = dd.smsHit.mock.calls[0];
+    expect(dd.smsHit).toHaveBeenCalledTimes(2);
+    const [k, resend, hour, day] = dd.smsHit.mock.calls[1];
     expect(hex(k)).toBe(phoneKey(PHONE));
     expect([resend, hour, day]).toEqual([60, 5, 10]);
     expect(calls).toHaveLength(1);
@@ -44,7 +47,7 @@ describe("phone-number/send-otp through the per-number limiter (D35-4)", () => {
     stubFetch();
     const dd = d32();
     await proxy("phone-number/send-otp", { phoneNumber: PHONE }, dd, { ...env, SMS_RESEND_SECONDS: "90", SMS_MAX_PER_HOUR: "3", SMS_MAX_PER_DAY: "6" });
-    expect(dd.smsHit.mock.calls[0].slice(1)).toEqual([90, 3, 6]);
+    expect(dd.smsHit.mock.calls[1].slice(1)).toEqual([90, 3, 6]);
   });
 
   it("denied → 429 TOO_MANY_ATTEMPTS with the exact Retry-After, nothing forwarded", async () => {
@@ -143,5 +146,54 @@ describe("MSG91 adapter (behind the provider interface)", () => {
     vi.stubGlobal("fetch", f);
     await expect(createSms(m).send({ to: "+15551234567", code: "123456" })).rejects.toThrow(/country/);
     expect(f).not.toHaveBeenCalled();
+  });
+});
+
+describe("phone-number/send-otp per-client-IP limiter (abuse control, before the per-number one)", () => {
+  it("counts the client IP first (own key namespace, 20/h, 50/day), then the number", async () => {
+    stubFetch();
+    const dd = d32();
+    expect((await proxy("phone-number/send-otp", { phoneNumber: PHONE }, dd)).status).toBe(200);
+    const [k, resend, hour, day] = dd.smsHit.mock.calls[0];
+    expect(hex(k)).toBe(ipKey(IP));
+    expect(hex(k)).not.toBe(phoneKey(PHONE));
+    expect([resend, hour, day]).toEqual([1, 20, 50]);
+    expect(hex(dd.smsHit.mock.calls[1][0])).toBe(phoneKey(PHONE));
+  });
+
+  it("different numbers from one IP share the IP counter", async () => {
+    stubFetch();
+    const dd = d32();
+    await proxy("phone-number/send-otp", { phoneNumber: "+919812345678" }, dd);
+    await proxy("phone-number/send-otp", { phoneNumber: "+919898989898" }, dd);
+    expect(hex(dd.smsHit.mock.calls[0][0])).toBe(hex(dd.smsHit.mock.calls[2][0]));
+    expect(hex(dd.smsHit.mock.calls[1][0])).not.toBe(hex(dd.smsHit.mock.calls[3][0]));
+  });
+
+  it("IP refused → 429 with its Retry-After; the number is not counted and nothing is forwarded", async () => {
+    const calls = stubFetch();
+    const dd = d32({ smsHit: vi.fn(async () => ({ allowed: false, retry_after: 1200 })) });
+    const res = await proxy("phone-number/send-otp", { phoneNumber: PHONE }, dd);
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("1200");
+    expect(dd.smsHit).toHaveBeenCalledTimes(1);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("number refused after the IP admitted → 429, nothing forwarded", async () => {
+    const calls = stubFetch();
+    const smsHit = vi.fn().mockResolvedValueOnce({ allowed: true, retry_after: 0 }).mockResolvedValueOnce({ allowed: false, retry_after: 45 });
+    const res = await proxy("phone-number/send-otp", { phoneNumber: PHONE }, d32({ smsHit }));
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("45");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("no CF-Connecting-IP → 503 fail closed, nothing counted or forwarded", async () => {
+    const calls = stubFetch();
+    const dd = d32();
+    expect((await proxy("phone-number/send-otp", { phoneNumber: PHONE }, dd, env, null)).status).toBe(503);
+    expect(dd.smsHit).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(0);
   });
 });

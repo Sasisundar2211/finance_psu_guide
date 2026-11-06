@@ -84,13 +84,41 @@ export async function render(ctx, view) {
     const top = node('div', 'fw-semibold text-break', s.name || 'Name not provided');
     top.append(' ', s.emailVerified ? badge('Verified', 'success') : badge('Not verified', 'secondary'));
     if (s.isOwner) top.append(' ', badge('Owner', 'dark'));
-    info.append(top, node('div', 'small text-break', s.email),
-      node('div', 'small text-body-secondary', `${s.phone ? `${s.phone} · ` : ''}Registered ${formatDate(s.createdAt)}`));
+    const meta = node('div', 'small text-body-secondary');
+    if (s.phone) meta.append(phoneReveal(s), ' · ');
+    meta.append(`Registered ${formatDate(s.createdAt)}`);
+    info.append(top, node('div', 'small text-break', s.email), meta);
     const acts = node('div', 'd-flex gap-2');
     acts.append(button('View details', () => { current = s.id; showDetails(); }, 'outline-primary'),
       button('View access', () => { current = s.id; profile.hidden = true; showStudent(); }));
     li.append(info, acts);
     return li;
+  }
+
+  // The list carries only the database-masked number. "Reveal number" fetches the student record, which the server
+  // returns only to an owner and audits as a view (actor, time, student); nothing full is cached or kept in the list.
+  function phoneReveal(s) {
+    const who = s.name || s.email;
+    const wrap = node('span', 'd-inline-flex align-items-center gap-2 flex-wrap');
+    const num = node('span', 'font-monospace', s.phone);
+    const reveal = button('Reveal number', async () => {
+      reveal.disabled = true;
+      reveal.textContent = 'Revealing…';
+      try {
+        const d = await ctx.api.studentDetail(s.id);
+        if (!d.phone) throw new Error('No phone number is recorded for this student.');
+        num.textContent = d.phone;
+        reveal.replaceWith(copyButton(d.phone, who));
+      } catch (err) {
+        reveal.disabled = false;
+        reveal.textContent = 'Reveal number';
+        wrap.append(node('span', 'text-danger', err.message || 'Could not reveal this number.'));
+      }
+    }, 'link', 'sm');
+    reveal.classList.add('p-0', 'align-baseline');
+    reveal.setAttribute('aria-label', `Reveal the full mobile number of ${who}`);
+    wrap.append(num, reveal);
+    return wrap;
   }
 
   // Read-only student record (D44). Missing values are said plainly; nothing is inferred.
@@ -120,7 +148,11 @@ export async function render(ctx, view) {
     row('Username', d.username || 'Not provided');
     row('E-mail', d.email);
     row('E-mail verification', verified(d.emailVerified));
-    row('Phone', !d.phoneRecorded ? 'Not recorded' : d.phone || 'Not provided');
+    if (d.phoneRecorded && d.phone) {
+      const phone = node('span', 'd-inline-flex align-items-center gap-2 flex-wrap');
+      phone.append(node('span', 'font-monospace', d.phone), copyButton(d.phone, d.name || d.email));
+      row('Phone', phone);
+    } else row('Phone', !d.phoneRecorded ? 'Not recorded' : 'Not provided');
     row('Phone verification', d.phoneRecorded && d.phone && typeof d.phoneVerified === 'boolean' ? verified(d.phoneVerified) : 'Not recorded');
     row('Registered', formatDate(d.registeredAt));
     row('Last sign-in', d.lastSignInAt ? formatDate(d.lastSignInAt) : 'Not recorded');
@@ -318,4 +350,25 @@ export async function render(ctx, view) {
 
   await load();
   if (current) await showStudent();
+}
+
+// Copies a revealed number; the result is announced to screen readers. The number itself is never logged.
+function copyButton(phone, who) {
+  const status = node('span', 'visually-hidden');
+  status.setAttribute('role', 'status');
+  const b = button('Copy number', async () => {
+    try {
+      await navigator.clipboard.writeText(phone);
+      b.textContent = 'Copied';
+      status.textContent = 'Number copied to the clipboard.';
+    } catch {
+      b.textContent = 'Copy failed';
+      status.textContent = 'Could not copy. Select the number and copy it manually.';
+    }
+    setTimeout(() => { b.textContent = 'Copy number'; }, 2000);
+  });
+  b.setAttribute('aria-label', `Copy the mobile number of ${who}`);
+  const wrap = node('span');
+  wrap.append(b, status);
+  return wrap;
 }

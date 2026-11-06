@@ -85,6 +85,8 @@ export const deviceKey = (env, acct, deviceId) => mac(secret(env, "D32_KEY_SECRE
 
 /** 32-byte phone key (D35-4): HMAC of the E.164 number; the database never sees the number. */
 export const smsKey = (env, e164) => mac(secret(env, "D32_KEY_SECRET"), `d32:sms:v1:${e164}`);
+// Per-client-IP SMS counter (same table and bounds as the per-number one; a different key namespace).
+export const smsIpKey = (env, ip) => mac(secret(env, "D32_KEY_SECRET"), `d32:sms-ip:v1:${ip}`);
 
 export const newDeviceId = () => b64url(crypto.getRandomValues(new Uint8Array(16)));
 

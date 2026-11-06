@@ -22,3 +22,32 @@ describe("owner page modules", () => {
     expect(src).not.toMatch(/\.innerHTML\s*=|insertAdjacentHTML|outerHTML\s*=/);
   });
 });
+
+// D57 follow-up: "Reveal number" in the directory. The list only ever holds the database-masked number; the full one
+// comes solely from the owner-only, audited student record (cms_student_detail via /details, no-store).
+describe("owner directory: reveal and copy a student's number", () => {
+  const src = readFileSync(new URL("../public/admin/ui/students.js", import.meta.url), "utf8");
+  const reveal = src.slice(src.indexOf("function phoneReveal("), src.indexOf("// Read-only student record"));
+
+  it("reveal fetches the audited student record, nothing else", () => {
+    expect(reveal).toContain("ctx.api.studentDetail(s.id)");
+    expect(reveal.match(/ctx\.api\.\w+/g)).toEqual(["ctx.api.studentDetail"]);
+    expect(src).toContain("studentDetail");
+  });
+
+  it("the row shows the masked list value until the reveal succeeds", () => {
+    expect(reveal).toContain("node('span', 'font-monospace', s.phone)");
+    expect(reveal).toContain("num.textContent = d.phone");
+  });
+
+  it("controls are named buttons and the copy result is announced", () => {
+    expect(reveal).toContain("aria-label', `Reveal the full mobile number of ${who}`");
+    expect(src).toContain("aria-label', `Copy the mobile number of ${who}`");
+    expect(src).toContain("setAttribute('role', 'status')");
+    expect(src).toContain("navigator.clipboard.writeText(phone)");
+  });
+
+  it("never logs or stores a number in the browser", () => {
+    expect(src).not.toMatch(/console\.|localStorage|sessionStorage|indexedDB/);
+  });
+});
