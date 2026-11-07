@@ -17,6 +17,8 @@ D60 = '1b669c1c9addb08e18cf2efb8acd4f0a8c0ed40b'
 D59 = '34be48df4ced2db010da46989c284298230766ac'
 DATA = 'https://ep-odd-hill-azmr9yq0.apirest.c-3.ap-southeast-1.aws.neon.tech/neondb/rest/v1'
 PYTHON = str(TOOLS / 'venv/bin/python')
+# The owner-approved candidate is pinned OUTSIDE the tree (a commit cannot name itself); any other SHA is refused.
+APPROVED_FILE = TOOLS / 'homepage-six-sections-release/APPROVED_SHA'
 RUNTIME = ['serverless/public/index.html', 'serverless/public/static/css/site.css',
            'serverless/public/static/js/home-content.js', 'serverless/public/admin/model.js',
            'serverless/public/admin/ui/homepage.js', 'serverless/scripts/build-pages.mjs']
@@ -78,6 +80,7 @@ def main():
     args = parser.parse_args()
     sha = args.candidate
     require(bool(re.fullmatch('[0-9a-f]{40}', sha)) and git('rev-parse', 'HEAD') == sha, 'HEAD is the exact reviewed candidate')
+    require(APPROVED_FILE.is_file() and APPROVED_FILE.read_text().strip() == sha, 'candidate is the pinned approved homepage commit')
     require(not git('status', '--porcelain'), 'worktree clean before build')
     run(['git', 'merge-base', '--is-ancestor', BASE, sha])
     require(scope_ok(git('diff', '--no-renames', '--name-only', BASE, sha).splitlines()), 'only reviewed homepage/test/evidence paths')
