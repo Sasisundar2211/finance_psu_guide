@@ -292,3 +292,9 @@ Django's built-in admin site (`django.contrib.admin`) is the confirmed, final in
 ### 10.9 Free courses (new — D56, migration 0023)
 
 `GET /api/courses` gains `freeForRegistered` (boolean) on each course. No new route: access is an ordinary entitlement, so every existing authorization path applies. Creating or restoring a live price plan on a free course answers `422 FREE_COURSE_NO_PLAN`.
+
+### 10.11 Payment reconciliation (new — D59, migration 0025)
+
+- `POST /api/checkout/reconcile` `{orderId}` (signed-in student, same origin) → `200 {status: "verified" | "pending" | "nothing_to_check"}`. Checks only that student's own order awaiting payment, at least 15 s old, with Razorpay. 403 cross-site, 401/409 session, 422 bad id, 503 payments off.
+- `POST /api/razorpay/reconcile` (`Authorization: Bearer <RECONCILE_TOKEN>`) → `200 {checked, outcomes}`. 401 wrong token; 503 when no token of 32+ characters is configured.
+- Both grant only through `cms_payment_captured`. Nothing the browser sends reaches the grant.
