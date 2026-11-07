@@ -82,7 +82,9 @@ HOME0=$(q "SELECT app_private.cms_public_catalog()::text")
 step "6 0025 up, down, up ON THE COPY"
 psqlf() { "$LQ/psql" "${Q[@]}" -d restored -q -v ON_ERROR_STOP=1 -f "$1" >/dev/null 2>"$TMP/e.txt" || { tail -2 "$TMP/e.txt" | cut -c1-200; return 1; }; }
 chg() { { diff "$1" "$2" || true; } | { grep '^>' || true; } | cut -d'|' -f1 | sed 's/^> //' | tr '\n' ' ' | sed 's/ $//'; }
-psqlf "$MIG" || die "0025 up"; q "$DIGEST_SQL" > "$TMP/r1.txt"; C=$(chg "$TMP/r0.txt" "$TMP/r1.txt")
+# The table 0025 creates is new, not changed: it is excluded here and checked to be empty on the next line.
+psqlf "$MIG" || die "0025 up"; q "$DIGEST_SQL" > "$TMP/r1.txt"; C=$(chg "$TMP/r0.txt" <(grep -v '^cms\.order_reconcile_checks|' "$TMP/r1.txt"))
+[ "$(grep -c '^cms\.order_reconcile_checks|' "$TMP/r1.txt")" = 1 ] || die "0025 up did not add exactly one new table digest"
 [ -z "$C" ] && ok "up: no existing table's data changed" || die "0025 up changed data: $C"
 [ "$(q "SELECT to_regclass('cms.order_reconcile_checks') IS NOT NULL")" = t ] && [ "$(q "SELECT count(*) FROM cms.order_reconcile_checks")" = 0 ] && ok "check table created empty" || die "check table"
 [ "$(q "SELECT count(*) FROM cms.orders o WHERE o.status='created' AND o.razorpay_order_id IS NOT NULL")" -ge 0 ] && ok "sweep candidates on the copy: $(q "SELECT count(*) FROM cms.orders o WHERE o.status='created' AND o.razorpay_order_id IS NOT NULL AND o.created_at > now() - interval '7 days'") in the 7-day window"

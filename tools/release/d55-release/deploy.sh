@@ -15,7 +15,7 @@ case "$RELEASE" in
        SCOPE='^serverless/(lib/cms/(handler|neon-adapters|session-mapping-cache)\.js|test/|loadtest/)|^docs/DECISIONS.md$'; SERVER=session; FREE=no;;
   D56) SHA=c89aa40f92a2869df42e4c9b65d1aa4b6db6854e; BASE=ecf935f7b95df1e16615c7d107768b4e0d088005; LEDGER="applied: 22; pending: 0"
        SCOPE='^serverless/(public/|test/|lib/cms/neon-adapters\.js$|db/(migrations|rollback)/0023_|db/tests/test_0023_|scripts/test_neon_prod\.py$)|^docs/(DECISIONS|API).md$'; SERVER=entitlement; FREE=yes;;
-  D59) SHA=34be48df4ced2db010da46989c284298230766ac; BASE=c7f57661482866517ab88d1f7bb5b93f5da1c48c; LEDGER="applied: 24; pending: 0"
+  D59) SHA=4ce86e6c5f870f4245e2f96d72ed91eaabaa224a; BASE=5d9eba30edb1c3876e5815f30b3e8ecfcd9597ec; LEDGER="applied: 24; pending: 0"
        SCOPE='^serverless/(lib/(checkout|razorpay-reconcile)\.js$|lib/cms/neon-adapters\.js$|functions/api/(checkout|razorpay)/reconcile\.js$|public/static/js/learn\.js$|db/(migrations|rollback)/0025_|db/tests/test_0025_|test/)|^docs/(DECISIONS|API)\.md$|^CLAUDE\.md$|^\.github/workflows/payment-reconcile\.yml$'
        PAYOK='^serverless/(lib/(checkout|razorpay-reconcile)\.js|functions/api/(checkout|razorpay)/reconcile\.js|test/(checkout|razorpay-reconcile)\.test\.js|db/migrations/0025_payment_reconcile\.sql|db/rollback/0025_payment_reconcile\.down\.sql)$|^\.github/workflows/payment-reconcile\.yml$'; SERVER=payments; FREE=yes;;
   D57) SHA=c7f57661482866517ab88d1f7bb5b93f5da1c48c; BASE=1b669c1c9addb08e18cf2efb8acd4f0a8c0ed40b; LEDGER="applied: 23; pending: 0"
