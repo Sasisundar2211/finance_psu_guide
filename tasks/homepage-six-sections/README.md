@@ -80,3 +80,13 @@ The complete exact manifest is `git diff --name-only c7f57661482866517ab88d1f7bb
 ## Outstanding approval and limits
 
 Owner authorization is required for deployment. No production sign-in,hosted CMS persistence,real-device or post-deployment acceptance is claimed. Local browser APIs are stubbed; actual source/API/SQL contracts are tested separately. No new dependencies,source-file deletion,schema change,security-policy change or production mutation was made.
+
+## D61 integration (2026-11-07)
+
+Branch `release/homepage-six-sections-d61`, created from production D61 `a1226ce0f67a3296d16d9c6737742e0bf4051e9b`
+(deployment `b55a584f-856c-4353-89bc-dec59160815f`). Commit `8ee9b94` cherry-picked with no conflicts and no file overlap with
+D61. All 11 files that D57 and D61 added since D60 are byte-identical; D59 and migration 0025 are absent.
+`release.py` is repinned: `BASE` = D61, `ROLLBACK` = `b55a584f-856c-4353-89bc-dec59160815f`, and the preservation gate now
+covers every D57 **and** D61 addition. Its other gates are unchanged.
+Re-run on the D61-based production build: unit suite 1112 PASS / 0 FAIL; `browser-check.mjs` 130 PASS / 0 FAIL;
+`cms-browser-check.mjs` 16 PASS / 0 FAIL (local, APIs stubbed). Rollback: promote `b55a584f-856c-4353-89bc-dec59160815f`.

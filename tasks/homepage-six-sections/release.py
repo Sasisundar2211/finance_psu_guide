@@ -11,8 +11,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = Path.home() / 'Desktop/finance-psu-handover/tools'
-BASE = 'c7f57661482866517ab88d1f7bb5b93f5da1c48c'
-ROLLBACK = '6b050677-912a-4ad0-9ae0-ace91101f65f'
+BASE = 'a1226ce0f67a3296d16d9c6737742e0bf4051e9b'  # D61, production since 2026-11-07
+ROLLBACK = 'b55a584f-856c-4353-89bc-dec59160815f'  # D61 production deployment
 D60 = '1b669c1c9addb08e18cf2efb8acd4f0a8c0ed40b'
 D59 = '34be48df4ced2db010da46989c284298230766ac'
 DATA = 'https://ep-odd-hill-azmr9yq0.apirest.c-3.ap-southeast-1.aws.neon.tech/neondb/rest/v1'
@@ -68,7 +68,7 @@ def current_production():
     # Existing helper reads Cloudflare's full SHA/flag, never secret values.
     report = run([PYTHON, str(TOOLS / 'post-d53/check_live_flag.py'), BASE], TOOLS.parent / 'd57-d60/serverless')
     require(f'current production deployment: {ROLLBACK} commit {BASE}' in report,
-            'exact D57 production deployment, full source SHA and LIVE=false')
+            'exact D61 production deployment, full source SHA and LIVE=false')
 
 
 def main():
@@ -82,8 +82,8 @@ def main():
     run(['git', 'merge-base', '--is-ancestor', BASE, sha])
     require(scope_ok(git('diff', '--no-renames', '--name-only', BASE, sha).splitlines()), 'only reviewed homepage/test/evidence paths')
     require(statuses_ok(git('diff', '--no-renames', '--name-status', BASE, sha).splitlines()), 'no deleted, renamed or copied files')
-    d57_paths = git('diff', '--name-only', D60, BASE).splitlines()
-    require(not git('diff', BASE, sha, '--', *d57_paths), 'all D57 directory additions retained byte-for-byte')
+    accepted_paths = git('diff', '--name-only', D60, BASE).splitlines()  # D57 directory + D61 limiter/reveal
+    require(bool(accepted_paths) and not git('diff', BASE, sha, '--', *accepted_paths), 'all D57 and D61 additions retained byte-for-byte')
     require(not git('ls-tree', '-r', '--name-only', sha, 'serverless/db/migrations/0025_payment_reconcile.sql') and
             subprocess.run(['git', 'merge-base', '--is-ancestor', D59, sha], cwd=ROOT).returncode == 1,
             'unaccepted D59 reconciliation excluded')
@@ -156,7 +156,7 @@ def main():
     require(not git('status', '--porcelain'), 'production build changes only ignored generated files')
     fingerprint = public_fingerprint()
     command = wrangler + ['pages', 'deploy', 'public', '--project-name', 'finance-psu-guide', '--branch', 'main',
-                         '--commit-hash', sha, '--commit-message', 'release-homepage-six-sections-d57', '--commit-dirty=true']
+                         '--commit-hash', sha, '--commit-message', 'release-homepage-six-sections-d61', '--commit-dirty=true']
     print('ROLLBACK: ' + ROLLBACK)
     print('CHECK LOGS: ' + str(log_dir))
     print('DEPLOY COMMAND (not executed by default): ' + ' '.join(command))
