@@ -61,8 +61,17 @@ else
 fi
 if [ "$RELEASE" = D61 ]; then
   echo "== 4 D61 checks"
-  want=$(git -C "$WT" show "$SHA:serverless/public/admin/ui/students.js" | shasum -a 256 | cut -c1-64); js=$(curl -s -m 20 $S/admin/ui/students.js)
-  [ "$(printf '%s' "$js" | shasum -a 256 | cut -c1-64)" = "$want" ] && ok "admin/ui/students.js byte-identical to git" || no "admin/ui/students.js differs from git"
+  want=$(git -C "$WT" show "$SHA:serverless/public/admin/ui/students.js" | shasum -a 256 | cut -c1-64)
+  js_file=$(mktemp)
+  if curl -fLsS --max-time 20 "$S/admin/ui/students.js" -o "$js_file"; then
+    got=$(shasum -a 256 "$js_file" | cut -c1-64)
+    [ "$got" = "$want" ] && ok "admin/ui/students.js byte-identical to git" || no "admin/ui/students.js differs from git"
+    js=$(cat "$js_file")
+  else
+    no "admin/ui/students.js fetch failed"
+    js=""
+  fi
+  rm -f "$js_file"
   grep -q 'function phoneReveal(' <<<"$js" && grep -q 'ctx.api.studentDetail(s.id)' <<<"$js" && ok "Reveal number reads the audited student record" || no "reveal code missing"
   grep -q '<details class="phone-login mb-3" hidden>' <<<"$(curl -s -m 20 $S/accounts/login/)" && ok "phone login is still hidden" || no "phone login visible"
   c=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "$S/api/admin/students/00000000-0000-4000-8000-000000000000/details"); [ "$c" = 401 ] && ok "anonymous student record: 401" || no "anonymous student record: $c"
