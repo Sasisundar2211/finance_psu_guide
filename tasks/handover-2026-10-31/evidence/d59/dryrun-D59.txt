@@ -1,0 +1,20 @@
+[23:22:38] 0 remote CI on 928e82b46e4e4fc58c01e22d9870e462b1a4c779
+   OK: serverless-ci success, run 41687445194
+[23:22:40] 1 clean worktree at 928e82b46e4e4fc58c01e22d9870e462b1a4c779, one step after c333c73
+[23:22:40] 1b scope
+   OK: only this release's reviewed paths (payments server change); no payment, auth proxy, SMS or config change
+[23:22:40] 1c production ledger (READ ONLY)
+   DRY RUN ONLY, a --deploy would refuse: ledger is '+ 0025_payment_reconcile.sql (sha256 8f853944cdc9)', this release needs 'applied: 24; pending: 0' (run its migration gate first)
+[23:22:44] 1d release order
+   DRY RUN ONLY, a --deploy would refuse: production source is '69b49f7', this release must follow c333c73
+   rollback target deployment: 54da502e-b736-48ef-8181-f66215fe1110
+[23:22:51] 2 LIVE stays off; secrets by name; plans
+   OK: production RAZORPAY_ALLOW_LIVE = "false" (LIVE keys refused, checkout 503)
+   OK: 4 core secrets; Razorpay KEY_ID + KEY_SECRET + WEBHOOK_SECRET present together; no SMS; no overrides
+   OK: 0 production price plans — the loaded Razorpay secrets cannot take a payment
+[23:22:57] 3 install, test, build for production, collection off
+      Tests  1115 passed (1115)
+   OK: built for production
+deploy command: npx wrangler pages deploy public --project-name finance-psu-guide --branch main --commit-hash 928e82b46e4e4fc58c01e22d9870e462b1a4c779 --commit-message release-D59-20261103 --commit-dirty=true
+rollback: promote deployment 54da502e-b736-48ef-8181-f66215fe1110 in Cloudflare Pages
+dry run: nothing deployed

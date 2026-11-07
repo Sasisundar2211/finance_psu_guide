@@ -1,0 +1,8 @@
+PASS sweep with no token configured on Preview refuses: 503 b'{"error":"not_configured"}'
+PASS sweep with an invented token, nothing configured: 503
+PASS own reconcile, anonymous: 401
+PASS own reconcile, cross-site: 403
+PASS own reconcile, malformed order id: 422
+PASS own reconcile, an order that is not this student's: 200 b'{"status":"nothing_to_check"}'
+PASS own reconcile, wrong session nonce: 409
+summary: 0 FAIL

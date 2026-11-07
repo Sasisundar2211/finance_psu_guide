@@ -1,0 +1,130 @@
+# D51 post-deploy public 2026-11-01T12:06:19.458Z https://financepsuguide.com
+PASS custom domain serves the guarded build: 63/63 static files identical 
+PASS phone 320px / 200 overflow 0
+PASS phone 320px /courses/ 200 overflow 0
+PASS phone 320px /courses/aai-junior-executive/model-question-sets/ 200 overflow 0
+PASS phone 320px /library/ 200 overflow 0
+PASS phone 320px /mock-tests/ 200 overflow 0
+PASS phone 320px /blog/ 200 overflow 0
+PASS phone 320px /accounts/login/ 200 overflow 0
+PASS phone 320px /accounts/signup/ 200 overflow 0
+PASS phone 320px /refund-policy/ 200 overflow 0
+PASS phone 320px /privacy-policy/ 200 overflow 0
+PASS 320px hero not clipped: top 0, bottom 0, heading lines 3
+PASS phone 375px / 200 overflow 0
+PASS phone 375px /courses/ 200 overflow 0
+PASS phone 375px /courses/aai-junior-executive/model-question-sets/ 200 overflow 0
+PASS phone 375px /library/ 200 overflow 0
+PASS phone 375px /mock-tests/ 200 overflow 0
+PASS phone 375px /blog/ 200 overflow 0
+PASS phone 375px /accounts/login/ 200 overflow 0
+PASS phone 375px /accounts/signup/ 200 overflow 0
+PASS phone 375px /refund-policy/ 200 overflow 0
+PASS phone 375px /privacy-policy/ 200 overflow 0
+PASS 375px hero not clipped: top 0, bottom 0, heading lines 2
+PASS tablet 768px / 200 overflow 0
+PASS tablet 768px /courses/ 200 overflow 0
+PASS tablet 768px /courses/aai-junior-executive/model-question-sets/ 200 overflow 0
+PASS tablet 768px /library/ 200 overflow 0
+PASS tablet 768px /mock-tests/ 200 overflow 0
+PASS tablet 768px /blog/ 200 overflow 0
+PASS tablet 768px /accounts/login/ 200 overflow 0
+PASS tablet 768px /accounts/signup/ 200 overflow 0
+PASS tablet 768px /refund-policy/ 200 overflow 0
+PASS tablet 768px /privacy-policy/ 200 overflow 0
+PASS 768px hero not clipped: top 0, bottom 0, heading lines 2
+PASS tablet 1024px / 200 overflow 0
+PASS tablet 1024px /courses/ 200 overflow 0
+PASS tablet 1024px /courses/aai-junior-executive/model-question-sets/ 200 overflow 0
+PASS tablet 1024px /library/ 200 overflow 0
+PASS tablet 1024px /mock-tests/ 200 overflow 0
+PASS tablet 1024px /blog/ 200 overflow 0
+PASS tablet 1024px /accounts/login/ 200 overflow 0
+PASS tablet 1024px /accounts/signup/ 200 overflow 0
+PASS tablet 1024px /refund-policy/ 200 overflow 0
+PASS tablet 1024px /privacy-policy/ 200 overflow 0
+PASS 1024px hero not clipped: top 0, bottom 0, heading lines 2
+PASS desktop 1200px / 200 overflow 0
+PASS desktop 1200px /courses/ 200 overflow 0
+PASS desktop 1200px /courses/aai-junior-executive/model-question-sets/ 200 overflow 0
+PASS desktop 1200px /library/ 200 overflow 0
+PASS desktop 1200px /mock-tests/ 200 overflow 0
+PASS desktop 1200px /blog/ 200 overflow 0
+PASS desktop 1200px /accounts/login/ 200 overflow 0
+PASS desktop 1200px /accounts/signup/ 200 overflow 0
+PASS desktop 1200px /refund-policy/ 200 overflow 0
+PASS desktop 1200px /privacy-policy/ 200 overflow 0
+PASS 1200px hero not clipped: top -53, bottom -61, heading lines 2
+PASS desktop 1366px / 200 overflow 0
+PASS desktop 1366px /courses/ 200 overflow 0
+PASS desktop 1366px /courses/aai-junior-executive/model-question-sets/ 200 overflow 0
+PASS desktop 1366px /library/ 200 overflow 0
+PASS desktop 1366px /mock-tests/ 200 overflow 0
+PASS desktop 1366px /blog/ 200 overflow 0
+PASS desktop 1366px /accounts/login/ 200 overflow 0
+PASS desktop 1366px /accounts/signup/ 200 overflow 0
+PASS desktop 1366px /refund-policy/ 200 overflow 0
+PASS desktop 1366px /privacy-policy/ 200 overflow 0
+PASS 1366px hero not clipped: top -61, bottom -69, heading lines 2
+PASS wide 1920px / 200 overflow 0
+PASS wide 1920px /courses/ 200 overflow 0
+PASS wide 1920px /courses/aai-junior-executive/model-question-sets/ 200 overflow 0
+PASS wide 1920px /library/ 200 overflow 0
+PASS wide 1920px /mock-tests/ 200 overflow 0
+PASS wide 1920px /blog/ 200 overflow 0
+PASS wide 1920px /accounts/login/ 200 overflow 0
+PASS wide 1920px /accounts/signup/ 200 overflow 0
+PASS wide 1920px /refund-policy/ 200 overflow 0
+PASS wide 1920px /privacy-policy/ 200 overflow 0
+PASS 1920px hero not clipped: top -116, bottom -124, heading lines 2
+PASS wide 2560px / 200 overflow 0
+PASS wide 2560px /courses/ 200 overflow 0
+PASS wide 2560px /courses/aai-junior-executive/model-question-sets/ 200 overflow 0
+PASS wide 2560px /library/ 200 overflow 0
+PASS wide 2560px /mock-tests/ 200 overflow 0
+PASS wide 2560px /blog/ 200 overflow 0
+PASS wide 2560px /accounts/login/ 200 overflow 0
+PASS wide 2560px /accounts/signup/ 200 overflow 0
+PASS wide 2560px /refund-policy/ 200 overflow 0
+PASS wide 2560px /privacy-policy/ 200 overflow 0
+PASS 2560px hero not clipped: top -103, bottom -111, heading lines 2
+PASS hero wording is real page text in the delivered HTML
+INFO hero text on production: {"line1":"Your Guide to","line2":"PSU Finance Careers","tag1":"Study Material","tag2":"Practice Questions","tag3":"Expert Guidance","feature1":"Comprehensive Study Material","feature2":"Practice Questions","feature3":"Exam-Focused Content","feature4":"Support for Your Journey"}
+PASS all 9 hero text fields are filled (9)
+PASS hero artwork loads with alt text {"ok":true,"w":642,"alt":"A stack of finance textbooks on a desk: Accounting, Taxation, Cost Accounting and Law."}
+PASS homepage has one h1
+PASS premium look /: heading Poppins, button Poppins, font loaded true, logo true, footer true, dark toggle hidden true, no test data true
+PASS premium look /courses/: heading Poppins, button Poppins, font loaded true, logo true, footer true, dark toggle hidden true, no test data true
+PASS premium look /courses/aai-junior-executive/model-question-sets/: heading Poppins, button Poppins, font loaded true, logo true, footer true, dark toggle hidden true, no test data true
+PASS premium look /library/: heading Poppins, button Poppins, font loaded true, logo true, footer true, dark toggle hidden true, no test data true
+PASS premium look /mock-tests/: heading Poppins, button Poppins, font loaded true, logo true, footer true, dark toggle hidden true, no test data true
+PASS premium look /blog/: heading Poppins, button Poppins, font loaded true, logo true, footer true, dark toggle hidden true, no test data true
+PASS premium look /accounts/login/: heading Poppins, button Poppins, font loaded true, logo true, footer true, dark toggle hidden true, no test data true
+PASS premium look /accounts/signup/: heading Poppins, button Poppins, font loaded true, logo true, footer true, dark toggle hidden true, no test data true
+PASS premium look /refund-policy/: heading Poppins, button Poppins, font loaded true, logo true, footer true, dark toggle hidden true, no test data true
+PASS premium look /privacy-policy/: heading Poppins, button Poppins, font loaded true, logo true, footer true, dark toggle hidden true, no test data true
+PASS axe 1366px / 0
+PASS axe 1366px /courses/ 0
+PASS axe 1366px /courses/aai-junior-executive/model-question-sets/ 0
+PASS axe 1366px /library/ 0
+PASS axe 1366px /mock-tests/ 0
+PASS axe 1366px /blog/ 0
+PASS axe 1366px /accounts/login/ 0
+PASS axe 1366px /accounts/signup/ 0
+PASS axe 1366px /refund-policy/ 0
+PASS axe 1366px /privacy-policy/ 0
+PASS axe 375px / 0
+PASS axe 375px /accounts/login/ 0
+PASS axe 375px /library/ 0
+PASS anonymous /dashboard/ goes to login (at /accounts/login/)
+PASS anonymous /admin/ goes to login (at /accounts/login/)
+PASS a wrong password is refused and no session is stored
+PASS rollback 9e1150e1 answers 200 and is D50 (picture banner, no hero text fields)
+## browser errors and failed requests, every page and size (one 401 on sign-in is the deliberate wrong password above)
+INFO 116x console: Loading the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' violates the following Content
+INFO 116x failed: https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d873017920 csp
+INFO 1x http 401: /api/auth/sign-in/email
+INFO 1x console: Failed to load resource: the server responded with a status of 401 ()
+PASS no script errors, CSP violations or failed requests apart from the known Cloudflare beacon (0) 
+FAIL Cloudflare Web Analytics beacon raises no console error (I1) STILL PRESENT
+summary: 1 FAIL

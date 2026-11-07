@@ -1,0 +1,16 @@
+# Owner browser check 2026-10-31T09:50:52.100Z https://financepsuguide.com
+PASS owner reaches Content Manager (Courses, Study resources, Previous papers, Practice MCQs, Mock tests, Blog, Announcements, Homepage, Students, Analytics)
+PASS Homepage tab present on D48
+PASS Homepage tab lists 5 slots (5 found)
+PASS Homepage slots show edit controls (18 found)
+PASS owner dashboard opens
+INFO catalog lists 26 documents
+PASS owner opens every published PDF: 26/26
+PASS no Download or Print control in the reader (0 found)
+PASS PDF responses are private or no-store (0 not)
+PASS reader has zoom
+PASS reader has fullscreen
+PASS reader has page navigation
+PASS after logout the Content Manager redirects to login (200 /accounts/login/)
+PASS after logout the reader shows no PDF (served 0, rendered false, at /accounts/login/)
+summary: 0 FAIL, 0 UNKNOWN

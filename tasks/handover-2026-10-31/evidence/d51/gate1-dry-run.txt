@@ -1,0 +1,16 @@
+[15:46:44] 0 remote CI on 65778156f1c91007cade48f8debe8a8dbc3574d5
+   OK: serverless-ci success, run 41295276026
+[15:46:45] 1 clean worktree at 65778156f1c91007cade48f8debe8a8dbc3574d5, built on production D50
+[15:46:45] 2 the migration is exactly the reviewed file
+   OK: 0022 98272025fdb4, rollback 41c490c7cdac
+[15:46:45] 3 production target and ledger (READ ONLY)
+   OK: applied 20, pending only 0022
+[15:46:47] 4 production app is D50; LIVE off; no plans
+   OK: production is D50 e40859c
+   OK: RAZORPAY_ALLOW_LIVE false
+   OK: 0 price plans
+[15:46:52] 5 backup: this target, under 6 hours old, digest matches, restore verified, key in the Keychain and it decrypts
+   OK: manifest accepted, rehearsal PASS, Keychain key decrypts (505 archive entries)
+apply command: (cd scripts && python neon_prod.py --production migrate --backup-manifest <manifest>)
+rollback: psql with db/rollback/0022_homepage_hero_text.down.sql (ledger row removed; any saved hero text is discarded)
+dry run: nothing applied

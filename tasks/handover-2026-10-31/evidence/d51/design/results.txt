@@ -1,0 +1,10 @@
+--psu-navy #0b1f3a: nearest banner colour rgb(8,32,56) distance 4, 0.05% of pixels
+--psu-navy-2 #14305a: nearest banner colour rgb(16,48,88) distance 4, 0.02% of pixels
+--psu-blue #1a3f86: nearest banner colour rgb(24,72,128) distance 11, 0.05% of pixels
+--psu-gold #f2b01e: nearest banner colour rgb(192,136,40) distance 65, 0.02% of pixels
+--psu-gold-ink #8a5a00: nearest banner colour rgb(112,72,40) distance 51, 0.02% of pixels
+--psu-surface #faf8f3: nearest banner colour rgb(248,248,240) distance 4, 2.31% of pixels
+INFO distance is on 0-255 RGB channels; under 30 reads as the same colour family.
+desktop: {"h1":"Finance PSU Guide: Your Guide to PSU Finance Careers","font":"Poppins, system-ui, -apple-sys","over":0,"h1count":1,"img":"hero-art-800.webp","alt":"A stack of finance textbooks on a desk: Accounting, Taxation, Cost Accounting and Law."}
+tablet: {"h1":"Finance PSU Guide: Your Guide to PSU Finance Careers","font":"Poppins, system-ui, -apple-sys","over":0,"h1count":1,"img":"hero-art-800.webp","alt":"A stack of finance textbooks on a desk: Accounting, Taxation, Cost Accounting and Law."}
+mobile: {"h1":"Finance PSU Guide: Your Guide to PSU Finance Careers","font":"Poppins, system-ui, -apple-sys","over":0,"h1count":1,"img":"hero-art-480.webp","alt":"A stack of finance textbooks on a desk: Accounting, Taxation, Cost Accounting and Law."}

@@ -1,0 +1,9 @@
+PASS webhook with a forged signature: 400 b'{"error":"invalid_signature"}'
+PASS webhook with no signature: 400
+PASS webhook with an all-zero signature and an altered body: 400
+PASS no entitlement or verified order was created by those requests (12, 4) -> (12, 4)
+PASS browser callback with an invented signature is not accepted: 200 b'{"signatureValid":false}'
+PASS the browser callback granted nothing
+PASS an unentitled student is refused the paid course's PDF: 404
+PASS anonymous is refused the PDF: 401
+summary: 0 FAIL

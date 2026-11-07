@@ -1,0 +1,62 @@
+== 1 Cloudflare production binding
+production variables: ALLOWED_ORIGINS(plain_text), ANALYTICS_COLLECTION(plain_text), CMS_R2_PREFIX(plain_text), D32_DEVICE_SECRET(secret_text), D32_KEY_SECRET(secret_text), NEON_AUTH_BASE_URL(secret_text), NEON_WORKER_DATABASE_URL(secret_text), RAZORPAY_ALLOW_LIVE(plain_text), RAZORPAY_KEY_ID(secret_text), RAZORPAY_KEY_SECRET(secret_text), RAZORPAY_WEBHOOK_SECRET(secret_text)
+current production deployment: 9e1150e1 commit e40859c
+RAZORPAY_ALLOW_LIVE = "false"
+OK: LIVE keys refused in production
+PASS deployment is e40859c and binds RAZORPAY_ALLOW_LIVE="false"
+== 2 payment disable (anonymous, non-mutating)
+PASS create-order 503 PAYMENT_UNAVAILABLE -> bound key refused (LIVE key with flag false, or no key)
+PASS verify-payment 503 PAYMENT_UNAVAILABLE -> bound key refused (LIVE key with flag false, or no key)
+== 3 SEO
+PASS /sitemap.xml 200
+PASS /robots.txt 200
+PASS /favicon.ico 200
+PASS /favicon.svg 200
+PASS / canonical=1 description
+PASS /library/ canonical=1 description
+PASS /privacy-policy/ canonical=1 description
+PASS /refund-policy/ canonical=1 description
+PASS pages.dev x-robots-tag: noindex
+== 4 security headers
+PASS CSP present, no unsafe-inline/eval/beacon
+PASS X-Frame-Options DENY
+PASS nosniff
+INFO strict-transport-security: max-age=2592000
+== 5 auth and protected content (anonymous)
+PASS /accounts/login/ 200
+PASS /accounts/signup/ 200
+PASS catalog lists published documents
+PASS anonymous PDF 401 (real document)
+PASS forged bearer PDF 401
+PASS /api/admin/catalog 401
+PASS /api/admin/students 401
+== 6 D48 content and scope
+PASS /api/home 200
+PASS /api/home homepage is {} (no owner overrides)
+PASS homepage loads home-content.js
+PASS homepage keeps the approved image banner
+PASS PR #15 hero markup absent
+PASS login has the Show password control (C51)
+PASS /admin/ui/homepage.js matches the guarded build
+PASS /static/js/home-content.js matches the guarded build
+PASS /static/js/config.js matches the guarded build
+PASS /api/admin/homepage 401
+== 7 every published document, anonymous
+PASS catalog lists 26 documents
+PASS all 26 documents answer 401 anonymously
+== 8 Cloudflare identity and rollback readiness
+INFO current production deployment: 9e1150e1-b07b-4614-85f1-a498698ecf9a source e40859c
+PASS production source is e40859c
+PASS a new deployment is current
+PASS rollback 08d33704 still listed
+PASS rollback URL 200
+== 9 production database unchanged (READ ONLY)
+PASS ledger applied 20, pending 0 (0022 not applied)
+PASS 0 price plans
+== D50 UX shell
+PASS ux.js live, recently viewed off
+PASS / loads ux.js
+PASS /library/ loads ux.js
+PASS /refund-policy/ loads ux.js
+PASS /admin/ loads ux.js
+summary: 45 PASS, 0 FAIL (owner steps run separately in owner-d48.mjs)

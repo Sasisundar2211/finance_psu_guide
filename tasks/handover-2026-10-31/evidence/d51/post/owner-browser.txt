@@ -1,0 +1,65 @@
+# D51 owner check 2026-11-01T12:15:19.946Z https://financepsuguide.com
+PASS owner dashboard opens; Admin link shown
+PASS all 10 Content Manager tabs (10)
+PASS tab courses loads, axe 0
+PASS tab resources loads, axe 0
+PASS tab papers loads, axe 0
+PASS tab practice loads, axe 0
+PASS tab mocks loads, axe 0
+PASS tab blog loads, axe 0
+PASS tab announcements loads, axe 0
+PASS tab homepage loads, axe 0
+PASS tab students loads, axe 0
+PASS tab analytics loads, axe 0
+PASS notification live region ready
+PASS Ctrl K opens the command menu
+PASS command menu starts a new post (nothing saved)
+PASS draft held in this tab only, nothing submitted
+PASS Content Manager at 375 px, overflow 0
+PASS anonymous hero save refused (401)
+PASS Homepage lists 5 slots (5)
+INFO save message: 
+PASS owner save reaches the server
+PASS edit appears on the public homepage after 2 s
+PASS clearing the box removes the saved text on the server
+PASS the other 4 homepage slots did not change
+PASS hero image, title and availability did not change
+INFO hero slot version 1 -> 3
+PASS shipped wording back on the public homepage after 55 s
+PASS public homepage data identical to before the test
+PASS signed in 375px /dashboard/ overflow 0, heading Poppins, button Poppins
+PASS signed in 375px /library/ overflow 0, heading Poppins, button Poppins
+PASS signed in 375px /admin/ overflow 0, heading Poppins, button Poppins
+PASS signed in 768px /dashboard/ overflow 0, heading Poppins, button Poppins
+PASS signed in 768px /library/ overflow 0, heading Poppins, button Poppins
+PASS signed in 768px /admin/ overflow 0, heading Poppins, button Poppins
+PASS signed in 1366px /dashboard/ overflow 0, heading Poppins, button Poppins
+PASS signed in 1366px /library/ overflow 0, heading Poppins, button Poppins
+PASS signed in 1366px /admin/ overflow 0, heading Poppins, button Poppins
+PASS signed in 1920px /dashboard/ overflow 0, heading Poppins, button Poppins
+PASS signed in 1920px /library/ overflow 0, heading Poppins, button Poppins
+PASS signed in 1920px /admin/ overflow 0, heading Poppins, button Poppins
+PASS signed in 2560px /dashboard/ overflow 0, heading Poppins, button Poppins
+PASS signed in 2560px /library/ overflow 0, heading Poppins, button Poppins
+PASS signed in 2560px /admin/ overflow 0, heading Poppins, button Poppins
+PASS signed-in Study Materials shows "Read on Website" for every document (26 links, 26 documents)
+PASS signed-in list has no Download or Print control
+PASS owner opens every document through its label: 26/26
+PASS reader has no Download or Print control (0 found)
+PASS PDF responses are private or no-store (0 not)
+PASS PDF comes only from the authorized same-origin endpoint (0 elsewhere)
+PASS Ctrl+P and Ctrl+S are refused (true,true)
+PASS canvas context menu ("Save image as") is refused
+PASS print stylesheet hides the rendered page
+PASS no PDF in Cache Storage, service worker, localStorage or IndexedDB ({"caches":0,"sw":0,"idb":[],"large":0})
+PASS reader has no axe violations at 1366px (0)
+PASS reader at 375px: no page overflow, no axe violations (overflow 0, axe 0)
+PASS signed-in Study Materials has no axe violations (0)
+PASS signed in: light theme, toggle hidden
+PASS signed in: recently viewed stored nothing
+PASS logout clears the session marker and drafts
+PASS after logout the Content Manager returns to login
+PASS after logout the same reader link shows nothing (served 0, at /accounts/login/)
+INFO signed-in errors other than the Cloudflare beacon: none
+PASS no script or console errors while signed in, apart from the known Cloudflare beacon
+summary: 0 FAIL

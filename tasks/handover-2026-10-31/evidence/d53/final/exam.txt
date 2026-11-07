@@ -1,0 +1,10 @@
+PASS owner signs in
+INFO 29 practice links; none has questions
+INFO mock detail buttons: Start test
+INFO 3 mocks; attempt running
+PASS dark 1366px mock-attempt axe 0 overflow 0
+PASS dark 375px mock-attempt axe 0 overflow 0
+PASS light 1366px mock-attempt axe 0 overflow 0
+PASS light 375px mock-attempt axe 0 overflow 0
+PASS no script errors 
+summary: 0 FAIL

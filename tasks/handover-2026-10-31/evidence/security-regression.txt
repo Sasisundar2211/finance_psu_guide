@@ -1,0 +1,18 @@
+--- DNS
+MX: 0 mx2.efwd.spaceship.net.;0 mx1.efwd.spaceship.net.;
+TXT: "v=spf1 include:spf.efwd.spaceship.net ~all";
+DMARC: "v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com"
+--- npm audit
+found 0 vulnerabilities
+found 0 vulnerabilities
+--- gitleaks all history
+32mINF[0m [1mscanned ~9941114 bytes (9.94 MB) in 667ms[0m
+32mINF[0m [1mno leaks found[0m
+--- anon protected
+/api/assets/11111111-1111-4111-8111-111111111111/pdf 404
+/api/admin/homepage/hero 404
+/api/admin/students 401
+cross-origin admin POST (no auth): 403
+CodeRabbit	pass	0		Review skipped
+{"message":"Branch not protected","documentation_url":"https://docs.github.com/rest/branches/branch-protection#get-branch-protection","statu
+       0

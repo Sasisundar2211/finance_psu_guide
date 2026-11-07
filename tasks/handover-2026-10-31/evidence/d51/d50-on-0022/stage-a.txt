@@ -1,0 +1,13 @@
+# D50 code on 0022 (no hero text) 2026-10-31T18:06:57.510Z
+PASS cms-dev is serving D50 code: image banner, no HTML hero
+PASS public homepage shows the approved image banner
+PASS owner homepage API answers, with the new field present and ignored
+PASS Homepage tab lists 5 slots
+PASS D50 owner save of the study-material card works on 0022
+PASS card restored
+INFO hero row has text: no
+PASS public /api/home answers
+PASS Homepage tab axe 0
+PASS student refused (403)
+PASS no script errors 
+summary: 0 FAIL

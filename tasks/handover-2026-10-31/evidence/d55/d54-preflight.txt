@@ -1,0 +1,20 @@
+[22:00:34] 0 remote CI on ecf935f7b95df1e16615c7d107768b4e0d088005
+   OK: serverless-ci success, run 41495727007
+[22:00:35] 1 clean worktree at ecf935f7b95df1e16615c7d107768b4e0d088005, one step after 69b49f7
+[22:00:35] 1b scope
+   OK: only this release's reviewed paths (session server change); no payment, auth proxy, SMS or config change
+[22:00:35] 1c production ledger (READ ONLY)
+   OK: applied: 21; pending: 0
+[22:00:39] 1d release order
+   OK: production source is 69b49f7
+   rollback target deployment: 54da502e-b736-48ef-8181-f66215fe1110
+[22:00:43] 2 LIVE stays off; secrets by name; plans
+   OK: production RAZORPAY_ALLOW_LIVE = "false" (LIVE keys refused, checkout 503)
+   OK: 4 core secrets; Razorpay KEY_ID + KEY_SECRET + WEBHOOK_SECRET present together; no SMS; no overrides
+   OK: 0 production price plans — the loaded Razorpay secrets cannot take a payment
+[22:00:48] 3 install, test, build for production, collection off
+      Tests  1098 passed (1098)
+   OK: built for production
+deploy command: npx wrangler pages deploy public --project-name finance-psu-guide --branch main --commit-hash ecf935f7b95df1e16615c7d107768b4e0d088005 --commit-message release-D54-20261103 --commit-dirty=true
+rollback: promote deployment 54da502e-b736-48ef-8181-f66215fe1110 in Cloudflare Pages
+dry run: nothing deployed

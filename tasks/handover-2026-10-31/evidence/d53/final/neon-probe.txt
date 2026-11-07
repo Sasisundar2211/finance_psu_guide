@@ -1,0 +1,9 @@
+sign-in 200
+cookie names ['__Host-psu-tdh', '__Secure-neon-auth.session_token']
+rate 1/s: 75 calls over 74s, all 200
+rate 4/s: first non-200 at call 197, after 67s, status 429, retry hint 60
+cool-down 65s
+rate 4/s: first non-200 at call 78, after 26s, status 429, retry hint 60
+cool-down 65s
+rate 4/s: first non-200 at call 37, after 13s, status 429, retry hint 59
+cool-down 64s

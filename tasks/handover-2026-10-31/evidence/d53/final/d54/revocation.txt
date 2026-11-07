@@ -1,0 +1,11 @@
+PASS sign-out test: 12 warm reads return 200
+INFO sign-out 200
+INFO session rows for the user after sign-out 0
+PASS after sign-out the old cookie and nonce are refused every time [401]
+PASS a newer login displaces the old session every time [409]
+PASS the newest login keeps working
+PASS same cookie with a wrong nonce is refused [409]
+INFO expired rows 2
+PASS an expired session is refused at once [401]
+PASS a forged cookie with a valid nonce is refused [401]
+summary: 0 FAIL

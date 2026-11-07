@@ -1,0 +1,24 @@
+PASS desktop shipped home: 4 modules, 3 Coming Soon, MQS link
+PASS desktop home no overflow
+PASS desktop Homepage tab lists 5 slots
+PASS desktop Homepage tab no overflow
+PASS desktop card save sent
+PASS desktop card edit + availability on home
+PASS desktop login has Show password (C51)
+PASS desktop student sees no Homepage editor
+PASS tablet shipped home: 4 modules, 3 Coming Soon, MQS link
+PASS tablet home no overflow
+PASS tablet Homepage tab lists 5 slots
+PASS tablet Homepage tab no overflow
+PASS tablet card save sent
+PASS tablet card edit + availability on home
+PASS tablet login has Show password (C51)
+PASS tablet student sees no Homepage editor
+PASS mobile shipped home: 4 modules, 3 Coming Soon, MQS link
+PASS mobile home no overflow
+PASS mobile Homepage tab lists 5 slots
+FAIL mobile Homepage tab no overflow (got 142)
+PASS mobile card save sent
+PASS mobile card edit + availability on home
+PASS mobile login has Show password (C51)
+PASS mobile student sees no Homepage editor

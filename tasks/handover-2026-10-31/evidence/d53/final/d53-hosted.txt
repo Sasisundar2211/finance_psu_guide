@@ -1,0 +1,42 @@
+# D53 hosted 2026-11-02T14:18:04.749Z https://cms-dev.finance-psu-guide.pages.dev
+PASS first visit is light and the toggle is on offer
+PASS toggle switches to dark (label was "Switch to dark mode")
+PASS choice persists across pages
+PASS theme is set before <body> begins, so no light flash
+PASS storage blocked: page starts light
+PASS storage blocked: toggle still works for this page
+PASS storage blocked: hero text present
+PASS storage blocked: next page returns to light, nothing broken
+INFO storage-blocked script errors: none
+PASS storage blocked: no uncaught script error
+PASS reduced motion: nothing animates on arrival (none)
+PASS reduced motion: switching theme animates nothing (none)
+PASS reduced motion: dark still applies
+PASS owner signs in
+INFO documents on dev: 37
+INFO owner reader: HTTP 200, 18 characters of page text
+PASS owner: the page words are in the reader region
+PASS accessibility tree exposes the region and its words ("P1 hosted notes")
+PASS canvas is announced as "Page 1 of N"
+PASS reader axe 0
+PASS hidden text is not selectable by a visitor
+PASS hidden text is left out of print
+PASS no download or print control
+PASS page text and bytes are in no browser store {"caches":0,"sw":0,"big":0,"words":false}
+INFO signed-in cache headers {"/api/assets/ID/pdf":{"status":200,"cc":"private, no-store, max-age=0","cf":null},"/api/assets/readable":{"status":200,"cc":"private, no-store, max-age=0","cf":null},"/api/auth/get-session":{"status":200,"cc":"private, no-store","cf":null},"/api/auth/token":{"status":200,"cc":"private, no-store","cf":null},"/api/admin/homepage":{"status":200,"cc":"private, no-store, max-age=0","cf":null},"/api/admin/students":{"status":422,"cc":"private, no-store, max-age=0","cf":null}}
+PASS every signed-in response is no-store and never served from the edge cache
+PASS turning the page replaces the text and updates the live page label
+PASS fast page turns end on the right page text
+PASS student without access signs in
+PASS student without access: refused (HTTP 404), no page text
+INFO unentitled probes {"/api/assets/ID/pdf":{"status":404,"pdf":false,"cc":"private, no-store, max-age=0"},"/api/assets/ID/text":{"status":404,"pdf":false,"cc":"private, no-store, max-age=0"},"/api/assets/ID":{"status":404,"pdf":false,"cc":"private, no-store, max-age=0"},"/api/admin/assets/ID/preview":{"status":403,"pdf":false,"cc":"private, no-store, max-age=0"},"/api/admin/assets/ID/pdf":{"status":404,"pdf":false,"cc":"private, no-store, max-age=0"},"range":{"status":404,"pdf":false}}
+PASS student without access: every document, preview and text endpoint refuses, no bytes
+PASS refusal is no-store
+PASS anonymous: refused (HTTP 0, at /accounts/login/), no page text
+PASS anonymous PDF API 401
+PASS entitled student signs in
+PASS entitled student: a document in the course opens with page text
+PASS after logout the same link gives no page text (HTTP 0, at /accounts/login/)
+PASS no script errors 
+PASS no CSP violation 
+summary: 0 FAIL

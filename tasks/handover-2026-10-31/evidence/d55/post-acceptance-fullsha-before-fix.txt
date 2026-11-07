@@ -1,0 +1,8 @@
+summary: 50 PASS, 0 FAIL (owner steps run separately)
+PASS D53 base verifier
+PASS client palette is live
+PASS hero animation with a reduced-motion rule
+PASS no free claim yet
+INFO profiles 5 plans 0 orders 0
+OWNER STEPS, on a real phone or browser: 1 sign in as a normal student and as the owner; 2 My Courses shows the AAI bundle; 3 one PDF opens; 4 log in on a second device, the first is displaced; 5 a brand-new signup, after email verification, gets the same access.
+summary: 0 FAIL

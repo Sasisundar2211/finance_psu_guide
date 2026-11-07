@@ -1,0 +1,68 @@
+{
+ "http_req_duration{stage:api10}": {
+  "p(95)": 136.306,
+  "p(99)": 209.09616999999992,
+  "max": 278.421,
+  "avg": 57.92984090909094,
+  "p(50)": 44.1095
+ },
+ "http_reqs": {
+  "rate": 5.515095073027279,
+  "count": 1583
+ },
+ "http_reqs{stage:api5}": {
+  "rate": 0.7664693089488323,
+  "count": 220
+ },
+ "http_req_failed{stage:api10}": {
+  "rate": 0,
+  "passes": 0,
+  "fails": 440
+ },
+ "vus_max": {
+  "value": 20,
+  "min": 20,
+  "max": 20
+ },
+ "http_req_failed{stage:api20}": {
+  "rate": 0,
+  "passes": 0,
+  "fails": 863
+ },
+ "http_req_failed": {
+  "rate": 0,
+  "passes": 0,
+  "fails": 1583
+ },
+ "http_reqs{stage:api20}": {
+  "count": 863,
+  "rate": 3.0066500619220102
+ },
+ "http_req_duration{stage:api20}": {
+  "avg": 90.42883314020857,
+  "p(50)": 48.403,
+  "p(95)": 186.9637,
+  "p(99)": 1342.0554599999996,
+  "max": 1584.6
+ },
+ "http_req_duration{stage:api5}": {
+  "avg": 59.57203181818185,
+  "p(50)": 42.084,
+  "p(95)": 159.9809999999999,
+  "p(99)": 195.50187999999997,
+  "max": 334.191
+ },
+ "http_reqs{stage:api10}": {
+  "count": 440,
+  "rate": 1.5329386178976645
+ },
+ "worker_requests": {
+  "count": 1583,
+  "rate": 5.515095073027279
+ },
+ "http_req_failed{stage:api5}": {
+  "rate": 0,
+  "passes": 0,
+  "fails": 220
+ }
+}

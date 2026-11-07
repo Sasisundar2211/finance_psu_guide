@@ -1,0 +1,16 @@
+# D49 owner check 2026-10-31T15:33:36.140Z https://financepsuguide.com
+PASS signed-in Study Materials shows "Read on Website" for every document (26 links, 26 documents)
+PASS signed-in list has no Download or Print control
+PASS owner opens every document through its label: 26/26
+PASS reader has no Download or Print control (0 found)
+PASS PDF responses are private or no-store (0 not)
+PASS PDF comes only from the authorized same-origin endpoint (0 elsewhere)
+PASS Ctrl+P and Ctrl+S are refused (true,true)
+PASS canvas context menu ("Save image as") is refused
+PASS print stylesheet hides the rendered page
+PASS no PDF in Cache Storage, service worker, localStorage or IndexedDB ({"caches":0,"sw":0,"idb":[],"large":0})
+PASS reader has no axe violations at 1366px (0)
+PASS reader at 375px: no page overflow, no axe violations (overflow 0, axe 0)
+PASS signed-in Study Materials has no axe violations (0)
+PASS after logout the same reader link shows nothing (served 0, at /accounts/login/)
+summary: 0 FAIL

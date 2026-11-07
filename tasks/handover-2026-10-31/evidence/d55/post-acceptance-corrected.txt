@@ -1,0 +1,29 @@
+PASS SHA is the approved D55 commit
+PASS worktree is at 69b49f7f8d4410966628282b5cab3620522419cb
+== 1 D53 base verifier, rollback 7ff2ac44, expected deployment 54da502e
+current production deployment: 54da502e-b736-48ef-8181-f66215fe1110 commit 69b49f7f8d4410966628282b5cab3620522419cb
+INFO current production deployment: 54da502e-b736-48ef-8181-f66215fe1110 source 69b49f7
+summary: 51 PASS, 0 FAIL (owner steps run separately)
+PASS base verifier: 51 PASS, 0 FAIL (owne
+== 2 provenance: served bytes against git at 69b49f7f8d4410966628282b5cab3620522419cb
+PASS static/css/site.css byte-identical (8ad8f6e0100a)
+PASS static/js/ux.js byte-identical (90afccead331)
+PASS static/js/reader.js byte-identical (21bdc506838c)
+PASS static/js/learn.js byte-identical (a208134e1966)
+PASS static/js/home-content.js byte-identical (5efa46a5133f)
+PASS favicon.svg byte-identical (a6146d1bfb7d)
+PASS favicon.ico byte-identical (9d65ef5a692d)
+INFO index.html: cloudflare email obfuscation reversed: 1 link(s), 1 script tag(s)
+PASS index.html byte-identical (30e4ce31856c)
+INFO courses/index.html: cloudflare email obfuscation reversed: 1 link(s), 1 script tag(s)
+PASS courses/index.html byte-identical (f3a74253189d)
+== 3 D55 checks
+PASS client palette is live
+PASS old navy and gold tokens are gone
+PASS hero animation is served
+PASS reduced-motion rule switches the hero glows off
+PASS ledger applied: 21; pending: 0
+PASS no free call to action (D56 not released)
+PASS the catalogue has no free-access field (D56 not released)
+OWNER STEPS (not automated): sign in as a student and as the owner on a real phone and a desktop; check both themes.
+summary: 0 FAIL

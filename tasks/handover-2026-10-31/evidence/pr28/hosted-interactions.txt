@@ -1,0 +1,98 @@
+PASS light 320px owner-edited feature text appears inside the four buttons
+PASS light 320px click opens only study, expanded, focus in its named panel, no overflow (0)
+PASS light 320px axe on the hero with the study preview open: 0
+PASS light 320px click opens only practice, expanded, focus in its named panel, no overflow (0)
+PASS light 320px axe on the hero with the practice preview open: 0
+PASS light 320px click opens only exam, expanded, focus in its named panel, no overflow (0)
+PASS light 320px axe on the hero with the exam preview open: 0
+PASS light 320px click opens only support, expanded, focus in its named panel, no overflow (0)
+PASS light 320px axe on the hero with the support preview open: 0
+PASS light 320px clicking the open tile again closes it
+PASS light 320px no script or CSP errors 
+PASS light 390px owner-edited feature text appears inside the four buttons
+PASS light 390px click opens only study, expanded, focus in its named panel, no overflow (0)
+PASS light 390px axe on the hero with the study preview open: 0
+PASS light 390px click opens only practice, expanded, focus in its named panel, no overflow (0)
+PASS light 390px axe on the hero with the practice preview open: 0
+PASS light 390px click opens only exam, expanded, focus in its named panel, no overflow (0)
+PASS light 390px axe on the hero with the exam preview open: 0
+PASS light 390px click opens only support, expanded, focus in its named panel, no overflow (0)
+PASS light 390px axe on the hero with the support preview open: 0
+PASS light 390px clicking the open tile again closes it
+PASS light 390px no script or CSP errors 
+PASS light 820px owner-edited feature text appears inside the four buttons
+PASS light 820px click opens only study, expanded, focus in its named panel, no overflow (0)
+PASS light 820px axe on the hero with the study preview open: 0
+PASS light 820px click opens only practice, expanded, focus in its named panel, no overflow (0)
+PASS light 820px axe on the hero with the practice preview open: 0
+PASS light 820px click opens only exam, expanded, focus in its named panel, no overflow (0)
+PASS light 820px axe on the hero with the exam preview open: 0
+PASS light 820px click opens only support, expanded, focus in its named panel, no overflow (0)
+PASS light 820px axe on the hero with the support preview open: 0
+PASS light 820px clicking the open tile again closes it
+PASS light 820px no script or CSP errors 
+PASS light 1440px owner-edited feature text appears inside the four buttons
+PASS light 1440px click opens only study, expanded, focus in its named panel, no overflow (0)
+PASS light 1440px axe on the hero with the study preview open: 0
+PASS light 1440px click opens only practice, expanded, focus in its named panel, no overflow (0)
+PASS light 1440px axe on the hero with the practice preview open: 0
+PASS light 1440px click opens only exam, expanded, focus in its named panel, no overflow (0)
+PASS light 1440px axe on the hero with the exam preview open: 0
+PASS light 1440px click opens only support, expanded, focus in its named panel, no overflow (0)
+PASS light 1440px axe on the hero with the support preview open: 0
+PASS light 1440px clicking the open tile again closes it
+PASS light 1440px no script or CSP errors 
+PASS dark 320px owner-edited feature text appears inside the four buttons
+PASS dark 320px click opens only study, expanded, focus in its named panel, no overflow (0)
+PASS dark 320px axe on the hero with the study preview open: 0
+PASS dark 320px click opens only practice, expanded, focus in its named panel, no overflow (0)
+PASS dark 320px axe on the hero with the practice preview open: 0
+PASS dark 320px click opens only exam, expanded, focus in its named panel, no overflow (0)
+PASS dark 320px axe on the hero with the exam preview open: 0
+PASS dark 320px click opens only support, expanded, focus in its named panel, no overflow (0)
+PASS dark 320px axe on the hero with the support preview open: 0
+PASS dark 320px clicking the open tile again closes it
+PASS dark 320px no script or CSP errors 
+PASS dark 390px owner-edited feature text appears inside the four buttons
+PASS dark 390px click opens only study, expanded, focus in its named panel, no overflow (0)
+PASS dark 390px axe on the hero with the study preview open: 0
+PASS dark 390px click opens only practice, expanded, focus in its named panel, no overflow (0)
+PASS dark 390px axe on the hero with the practice preview open: 0
+PASS dark 390px click opens only exam, expanded, focus in its named panel, no overflow (0)
+PASS dark 390px axe on the hero with the exam preview open: 0
+PASS dark 390px click opens only support, expanded, focus in its named panel, no overflow (0)
+PASS dark 390px axe on the hero with the support preview open: 0
+PASS dark 390px clicking the open tile again closes it
+PASS dark 390px no script or CSP errors 
+PASS dark 820px owner-edited feature text appears inside the four buttons
+PASS dark 820px click opens only study, expanded, focus in its named panel, no overflow (0)
+PASS dark 820px axe on the hero with the study preview open: 0
+PASS dark 820px click opens only practice, expanded, focus in its named panel, no overflow (0)
+PASS dark 820px axe on the hero with the practice preview open: 0
+PASS dark 820px click opens only exam, expanded, focus in its named panel, no overflow (0)
+PASS dark 820px axe on the hero with the exam preview open: 0
+PASS dark 820px click opens only support, expanded, focus in its named panel, no overflow (0)
+PASS dark 820px axe on the hero with the support preview open: 0
+PASS dark 820px clicking the open tile again closes it
+PASS dark 820px no script or CSP errors 
+PASS dark 1440px owner-edited feature text appears inside the four buttons
+PASS dark 1440px click opens only study, expanded, focus in its named panel, no overflow (0)
+PASS dark 1440px axe on the hero with the study preview open: 0
+PASS dark 1440px click opens only practice, expanded, focus in its named panel, no overflow (0)
+PASS dark 1440px axe on the hero with the practice preview open: 0
+PASS dark 1440px click opens only exam, expanded, focus in its named panel, no overflow (0)
+PASS dark 1440px axe on the hero with the exam preview open: 0
+PASS dark 1440px click opens only support, expanded, focus in its named panel, no overflow (0)
+PASS dark 1440px axe on the hero with the support preview open: 0
+PASS dark 1440px clicking the open tile again closes it
+PASS dark 1440px no script or CSP errors 
+PASS Tab reaches the practice tile
+PASS the keyboard-focused tile shows an outline (solid 3px)
+PASS Enter opens the preview and moves focus to its named panel
+PASS Escape closes it and returns focus to the tile
+PASS practice shows no invented question and links to the published AAI sets (D34-1)
+PASS the close button closes it and restores focus
+PASS reduced motion: no animation or transition on the preview parts []
+PASS every preview link is a site route, WhatsApp or mail: /library/ /courses/ /courses/aai-junior-executive/model-question-sets/ /model-question-sets/ /courses/ /model-question-sets/ /mock-tests/ https://wa.me/919010397696 mailto:financepsuguide@gmail.com
+PASS CSP enforced: opening all four previews raises no violation 
+summary: 0 FAIL

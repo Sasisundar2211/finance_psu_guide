@@ -1,0 +1,22 @@
+PASS backup checksum production-20261101T164613.dump.enc
+PASS backup decrypts with the Keychain key
+PASS restored and 0022 applied on the copy
+tables: copy       47, live       47
+DIFF app_private.auth_throttle rows copy 2 live 3
+DIFF app_private.auth_throttle_shard rows copy 16 live 16
+DIFF app_private.superseded_nonces rows copy 79 live 80
+DIFF cms.audit rows copy 165 live 167
+DIFF cms.homepage_slots rows copy 5 live 5
+DIFF neon_auth.session rows copy 7 live 6
+DIFF psu_meta.applied_migrations rows copy 20 live 21
+DIFF public.profiles rows copy 5 live 5
+identical tables: 39
+COLUMN DIFF public.profiles.active_session_id
+COLUMN DIFF public.profiles.active_session_created_at
+COLUMN DIFF public.profiles.active_session_nonce
+COLUMN DIFF public.profiles.updated_at
+COLUMN DIFF cms.homepage_slots.version
+COLUMN DIFF cms.homepage_slots.updated_by
+COLUMN DIFF cms.homepage_slots.updated_at
+hero_text rows 0
+price plans 0

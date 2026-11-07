@@ -1,0 +1,23 @@
+== 1 TEST evidence: a real Razorpay TEST purchase verified end to end (not a simulated grant)
+MISSING a passing /Users/taylor/Desktop/finance-psu-handover/tools/logs-d59/live-evidence/test-purchase.txt from a real TEST payment
+MISSING /Users/taylor/Desktop/finance-psu-handover/tools/logs-d59/live-evidence/callback-before-webhook.txt with summary: 0 FAIL
+MISSING /Users/taylor/Desktop/finance-psu-handover/tools/logs-d59/live-evidence/delayed-webhook.txt with summary: 0 FAIL
+MISSING /Users/taylor/Desktop/finance-psu-handover/tools/logs-d59/live-evidence/repeated-webhook.txt with summary: 0 FAIL
+MISSING /Users/taylor/Desktop/finance-psu-handover/tools/logs-d59/live-evidence/reconcile.txt with summary: 0 FAIL
+== 2 production state
+INFO production source 69b49f7
+MISSING production must include D59 (reconciliation) before LIVE
+OK      production secret RAZORPAY_KEY_ID present (value not read)
+OK      production secret RAZORPAY_KEY_SECRET present (value not read)
+OK      production secret RAZORPAY_WEBHOOK_SECRET present (value not read)
+MISSING production secret RECONCILE_TOKEN
+OK      production webhook refuses a forged signature
+MISSING production sweep answered 405 (503 = RECONCILE_TOKEN not set)
+MISSING GitHub variable RECONCILE_URL
+== 3 owner attestations (typed, recorded with the date)
+MISSING attestation: Razorpay merchant KYC is approved and the account is activated for LIVE
+MISSING attestation: the LIVE webhook https://financepsuguide.com/api/razorpay/webhook is set for payment.captured with the production secret
+MISSING attestation: prices, refund policy, terms and contact pages are approved
+MISSING attestation: a first low-value LIVE purchase will be made and refunded by the owner and watched end to end
+== result
+NO-GO: 13 precondition(s) missing. Nothing was changed.

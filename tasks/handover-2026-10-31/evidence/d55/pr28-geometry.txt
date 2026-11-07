@@ -1,0 +1,40 @@
+PASS shipped 320px overflow 0 clipTop 0 clipBottom 0 heading lines 3
+PASS shipped 375px overflow 0 clipTop 0 clipBottom 0 heading lines 2
+PASS shipped 768px overflow 0 clipTop 0 clipBottom 0 heading lines 2
+PASS shipped 992px overflow 0 clipTop 0 clipBottom 0 heading lines 2
+PASS shipped 1199px overflow 0 clipTop 0 clipBottom 0 heading lines 2
+PASS shipped 1200px overflow 0 clipTop -24 clipBottom -66 heading lines 2
+FAIL shipped 1366px overflow 0 clipTop -23 clipBottom -64 heading lines 2 BROKEN WORDS Comprehensive,Exam-Focused
+PASS shipped 1440px overflow 0 clipTop -37 clipBottom -78 heading lines 2
+FAIL shipped 1600px overflow 0 clipTop -34 clipBottom -75 heading lines 2 BROKEN WORDS Comprehensive
+FAIL shipped 1680px overflow 0 clipTop -43 clipBottom -85 heading lines 2 BROKEN WORDS Comprehensive
+FAIL shipped 1920px overflow 0 clipTop -76 clipBottom -117 heading lines 2 BROKEN WORDS Comprehensive
+FAIL shipped 2560px overflow 0 clipTop -63 clipBottom -104 heading lines 2 BROKEN WORDS Comprehensive
+FAIL shipped 3840px overflow 0 clipTop -38 clipBottom -79 heading lines 2 BROKEN WORDS Comprehensive
+PASS long text 320px overflow 0 clipTop 0 clipBottom 0 heading lines 6
+PASS long text 375px overflow 0 clipTop 0 clipBottom 0 heading lines 4
+PASS long text 768px overflow 0 clipTop 0 clipBottom 0 heading lines 4
+PASS long text 992px overflow 0 clipTop 0 clipBottom 0 heading lines 4
+PASS long text 1199px overflow 0 clipTop 0 clipBottom 0 heading lines 4
+PASS long text 1200px overflow 0 clipTop -20 clipBottom -61 heading lines 4
+PASS long text 1366px overflow 0 clipTop -20 clipBottom -61 heading lines 4
+PASS long text 1440px overflow 0 clipTop -20 clipBottom -61 heading lines 4
+PASS long text 1600px overflow 0 clipTop -20 clipBottom -61 heading lines 4
+PASS long text 1680px overflow 0 clipTop -20 clipBottom -61 heading lines 4
+PASS long text 1920px overflow 0 clipTop -20 clipBottom -61 heading lines 4
+PASS long text 2560px overflow 0 clipTop -20 clipBottom -61 heading lines 4
+PASS long text 3840px overflow 0 clipTop -20 clipBottom -61 heading lines 4
+PASS unbroken word 320px overflow 0 clipTop 0 clipBottom 0 heading lines 5
+PASS unbroken word 375px overflow 0 clipTop 0 clipBottom 0 heading lines 4
+PASS unbroken word 768px overflow 0 clipTop 0 clipBottom 0 heading lines 3
+PASS unbroken word 992px overflow 0 clipTop 0 clipBottom 0 heading lines 3
+PASS unbroken word 1199px overflow 0 clipTop 0 clipBottom 0 heading lines 3
+PASS unbroken word 1200px overflow 0 clipTop -20 clipBottom -61 heading lines 3
+PASS unbroken word 1366px overflow 0 clipTop -20 clipBottom -61 heading lines 4
+PASS unbroken word 1440px overflow 0 clipTop -20 clipBottom -61 heading lines 3
+PASS unbroken word 1600px overflow 0 clipTop -20 clipBottom -61 heading lines 4
+PASS unbroken word 1680px overflow 0 clipTop -20 clipBottom -61 heading lines 4
+PASS unbroken word 1920px overflow 0 clipTop -20 clipBottom -61 heading lines 4
+PASS unbroken word 2560px overflow 0 clipTop -20 clipBottom -61 heading lines 4
+PASS unbroken word 3840px overflow 0 clipTop -20 clipBottom -61 heading lines 4
+summary: 6 FAIL

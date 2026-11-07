@@ -1,0 +1,55 @@
+PASS light 375px: 17 pages, overflow 0, axe 0, no skeleton left on screen
+PASS light 375px no script errors 
+PASS light 375px touch targets ≥ 44 px 
+PASS light 768px: 17 pages, overflow 0, axe 0, no skeleton left on screen
+PASS light 768px no script errors 
+PASS light 768px touch targets ≥ 44 px 
+PASS light 1200px: 17 pages, overflow 0, axe 0, no skeleton left on screen
+PASS light 1200px no script errors 
+PASS light 1366px: 17 pages, overflow 0, axe 0, no skeleton left on screen
+PASS light 1366px no script errors 
+PASS a stored dark choice is ignored
+PASS a dark system setting does not switch the theme
+PASS theme toggle is hidden
+PASS back to top hidden at page top
+PASS table of contents lists all 14 sections
+PASS TOC link lands below the sticky nav (top 96)
+PASS reading progress moves (scaleX(0.368881))
+PASS back to top appears after scrolling
+PASS back to top returns to top and moves focus to main (0,main,MAIN)
+PASS text size grows and persists (16 → 19)
+PASS article shows reading time (13 min read)
+PASS library search matches topic titles: 12 → 6 (Showing 22 of 44)
+PASS no-match search hides empty groups
+PASS search finds a subject heading and hides the others (4 rows, Accountancy)
+PASS courses sort by title
+PASS cards in a row share one height {"359":[304,304,304],"679":[256]}
+PASS saved copy paints first (44 rows), server answer replaces it (3)
+PASS list stays on screen during a redraw's server reads (18 rows)
+PASS redraw completes with the new list
+PASS only public lists are stored: psu.swr:/api/courses,psu.swr:/api/catalog
+PASS server error shows the message and removes the skeleton
+PASS skeleton shows while loading and leaves with the content
+PASS recently viewed stores nothing while off
+PASS Ctrl K opens the command menu with focus in the field
+PASS command menu axe 0
+PASS keyboard: "blog", arrow, Enter starts a new post with focus in Title
+PASS Esc closes the command menu
+PASS draft is in sessionStorage only
+PASS after reload the draft is offered, not applied silently
+PASS Restore brings the draft back
+PASS saving clears the draft
+PASS publish confirms with a status notification
+PASS row shows Published
+PASS toast live region is present
+PASS Undo puts it back through the server
+PASS keyboard focus survives the toast closing
+PASS undo of a first publish says it can no longer be deleted
+PASS a refused publish rolls the badge back
+PASS announcement publish then Undo (Showing now → Unpublished)
+PASS a refused announcement publish rolls the badge back
+PASS course archive then Undo returns it to unpublished
+PASS a slow tab does not draw over the tab chosen after it
+PASS owner page no script errors 
+PASS no CSP violation in any run under the production policy 
+summary: 0 FAIL

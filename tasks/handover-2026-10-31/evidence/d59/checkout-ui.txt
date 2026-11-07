@@ -1,0 +1,10 @@
+PASS the browser sends the plan only: {"targetType":"course","planId":"5dfb19c5-74e7-4707-b77c-2e9dabf03eaa"}
+PASS checkout opens with the server's order: 49900 INR
+PASS a valid callback signature alone grants nothing
+PASS the page asks the server to reconcile once in the first 18 s, at about 15 s (15033 ms)
+PASS the reconcile request carries the order id only: {"orderId":"0a9b8be7-0cc2-473a-8974-e9053e39244b"}
+PASS the page is still confirming, not claiming success
+PASS once the server verifies the payment, the page confirms it
+PASS the purchased course appears in My Courses
+PASS no script errors 
+summary: 0 FAIL

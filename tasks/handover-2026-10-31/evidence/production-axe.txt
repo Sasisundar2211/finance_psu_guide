@@ -1,0 +1,10 @@
+/                          200 {"v":[],"popular":false,"modal":0,"subj":"","ann":false,"price":[],"google":false}
+/courses/                  200 {"v":[],"popular":false,"modal":0,"subj":"","ann":false,"price":[],"google":false}
+/library/                  200 {"v":[],"popular":false,"modal":0,"subj":"Subject-wise MCQs, summaries and mind maps, previous","ann":false,"price":[],"google":false}
+/model-question-sets/      200 {"v":[],"popular":false,"modal":0,"subj":"","ann":false,"price":[],"google":false}
+/mock-tests/               200 {"v":[],"popular":false,"modal":0,"subj":"subject-wise tests, scored when you submit","ann":false,"price":[],"google":false}
+/blog/                     200 {"v":[],"popular":false,"modal":0,"subj":"","ann":false,"price":[],"google":false}
+/accounts/login/           200 {"v":[],"popular":false,"modal":0,"subj":"","ann":false,"price":[],"google":true}
+/accounts/signup/          200 {"v":[],"popular":false,"modal":0,"subj":"","ann":false,"price":[],"google":true}
+/accounts/password/reset/  200 {"v":[],"popular":false,"modal":0,"subj":"","ann":false,"price":[],"google":false}
+/refund-policy/            200 {"v":[],"popular":false,"modal":0,"subj":"","ann":false,"price":[],"google":false}

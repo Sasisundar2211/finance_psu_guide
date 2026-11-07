@@ -1,0 +1,3 @@
+> PY=<scratch>/venv/
+> [ "$(ls db/migrations/*.sql | wc -l | tr -d " ")" = 20 ] || die "release does not carry exactly the 20 applied migrati
+> 3:sys.path.insert(0, '<handover>/d48/serverless/scripts')

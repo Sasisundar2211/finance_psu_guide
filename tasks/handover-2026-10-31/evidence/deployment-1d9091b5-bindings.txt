@@ -1,0 +1,6 @@
+deployment 1d9091b5 env production commit 2d9c6c9 created 2026-10-26T18:00:54.095742Z
+aliases ['https://financepsuguide.com', 'https://www.financepsuguide.com']
+names {'ALLOWED_ORIGINS': 'plain_text', 'ANALYTICS_COLLECTION': 'plain_text', 'CMS_R2_PREFIX': 'plain_text', 'D32_DEVICE_SECRET': 'secret_text', 'D32_KEY_SECRET': 'secret_text', 'NEON_AUTH_BASE_URL': 'secret_text', 'NEON_WORKER_DATABASE_URL': 'secret_text', 'RAZORPAY_ALLOW_LIVE': 'plain_text', 'RAZO
+RAZORPAY_ALLOW_LIVE = "false"
+ANALYTICS_COLLECTION = "off"
+R2_PREFIX = null
