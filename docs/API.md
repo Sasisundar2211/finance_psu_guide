@@ -298,4 +298,3 @@ Django's built-in admin site (`django.contrib.admin`) is the confirmed, final in
 - `POST /api/checkout/reconcile` `{orderId}` (signed-in student, same origin) → `200 {status: "verified" | "pending" | "nothing_to_check"}`. Checks only that student's own order awaiting payment, at least 15 s old, with Razorpay. 403 cross-site, 401/409 session, 422 bad id, 503 payments off.
 - `POST /api/razorpay/reconcile` (`Authorization: Bearer <RECONCILE_TOKEN>`) → `200 {checked, outcomes}`. 401 wrong token; 503 when no token of 32+ characters is configured.
 - Both grant only through `cms_payment_captured`. Nothing the browser sends reaches the grant.
-
