@@ -384,6 +384,9 @@ a { text-underline-offset: .18em; }
 .package-list { list-style: none; padding: 0; margin: 1rem 0; }
 .package-list li { padding: .4rem 0 .4rem 1.75rem; position: relative; font-weight: 550; color: var(--psu-navy); }
 .package-list li::before { content: ""; position: absolute; left: .15rem; top: .8rem; width: .65rem; height: .38rem; border-left: 2px solid var(--psu-gold-ink); border-bottom: 2px solid var(--psu-gold-ink); transform: rotate(-45deg); }
+/* Upcoming items: an open circle, not the "included" tick, and normal weight. */
+.package-list-soon li { font-weight: 400; color: var(--bs-secondary-color); }
+.package-list-soon li::before { width: .6rem; height: .6rem; top: .78rem; border: 2px solid currentColor; border-radius: 50%; transform: none; }
 
 .home-cta { background: linear-gradient(135deg, var(--psu-navy) 0%, var(--psu-navy-2) 100%); color: #dbe4f2; text-align: center; padding-block: 3.5rem; }
 .home-cta h2 { color: #fff; font-size: clamp(1.45rem, 1.15rem + 1vw, 1.95rem); }

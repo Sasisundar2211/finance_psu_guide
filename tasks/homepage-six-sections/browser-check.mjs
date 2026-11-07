@@ -25,7 +25,7 @@ for (const width of [320, 375, 768, 1440, 1920]) {
     await page.reload();
     await page.evaluate(() => document.fonts.ready);
     check(`${width}/${theme} theme persists`, await page.locator('html').getAttribute('data-bs-theme') === theme);
-    check(`${width}/${theme} exact H1`, (await page.locator('h1').innerText()).replace(/\s+/g, ' ').trim() === 'Your Complete Preparation System for PSU Finance Exams.');
+    check(`${width}/${theme} exact H1`, (await page.locator('h1').innerText()).replace(/\s+/g, ' ').trim() === 'Pass Your PSU Finance Exam Faster.');
     check(`${width}/${theme} no horizontal overflow`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     check(`${width}/${theme} hero image loaded`, await page.locator('.home-hero-img').evaluate(e => e.complete && e.naturalWidth > 0));
     check(`${width}/${theme} reduced motion`, await page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length === 0));
@@ -82,12 +82,17 @@ for (const width of [320, 375, 768, 1440, 1920]) {
     await page.goto(base);
     const links = await page.locator('a[href^="/"]').evaluateAll(es => [...new Set(es.map(e => e.getAttribute('href')))]);
     for (const href of links) { const r = await page.request.get(base + href); check(`local link ${href}`, r.status() === 200); }
-    const primary = page.getByRole('link', { name: 'Explore Free AAI Model Question Sets', exact: true });
+    const primary = page.getByRole('link', { name: 'Try Free AAI Question Sets', exact: true });
     check('one hero free-AAI CTA', await primary.count() === 1);
-    check('bottom signup CTA destination', await page.getByRole('link', { name: 'Create a Free Account', exact: true }).getAttribute('href') === '/accounts/signup/');
+    check('bottom signup CTA destination', await page.getByRole('link', { name: 'Create Your Free Account', exact: true }).getAttribute('href') === '/accounts/signup/');
     check('bottom courses CTA destination', await page.getByRole('link', { name: 'Explore Courses', exact: true }).getAttribute('href') === '/courses/');
-    check('paid courses not promoted', (await page.locator('main').innerText()).includes('No paid course plans are currently available'));
-    check('proposed aptitude coverage qualified', (await page.locator('main').innerText()).includes('not currently included in the published AAI PDF catalogue'));
+    const mainText = await page.locator('main').innerText();
+    check('paid courses not promoted', mainText.includes('No paid courses or prices are available yet.') && !mainText.includes('View Courses and Prices'));
+    check('proposed aptitude coverage qualified', mainText.includes('Planned — not yet included in the e-book:') && mainText.includes('Corporate Accounting — planned; not in the e-book yet'));
+    check('upcoming scoring qualified', mainText.includes('they are not an interactive or scored test'));
+    check('hero secondary CTA destination', await page.getByRole('link', { name: 'See All Courses', exact: true }).getAttribute('href') === '/courses/');
+    check('mock tests labelled Coming Soon', await page.getByRole('link', { name: 'Mock Tests (Coming Soon)', exact: true }).getAttribute('href') === '/mock-tests/');
+    check('hero login link', await page.locator('.home-hero-note a').getAttribute('href') === '/accounts/login/');
     await primary.first().click();
     check('AAI CTA navigates to real catalogue', new URL(page.url()).pathname === '/courses/aai-junior-executive/model-question-sets/');
     check('AAI catalogue communicates free access', /free/i.test(await page.locator('main').innerText()));
@@ -98,7 +103,7 @@ for (const width of [320, 375, 768, 1440, 1920]) {
     check('CMS text editing', await page.locator('[data-hero-text=line1]').innerText() === 'Owner edited heading');
     check('CMS unavailable state has no link', await page.locator('[data-module=mock-tests]').evaluate(e => e.tagName === 'DIV' && !e.hasAttribute('href') && e.textContent.includes('Coming Soon')));
     await page.evaluate(() => window.PSUHomeContent.apply(document, { hero: { heroText: null } }));
-    check('CMS clearing restores revised copy', await page.locator('[data-hero-text=line1]').innerText() === 'Your Complete Preparation System');
+    check('CMS clearing restores revised copy', await page.locator('[data-hero-text=line1]').innerText() === 'Pass Your PSU Finance');
     await page.evaluate(() => window.PSUHomeContent.apply(document, { hero: { heroText: Object.fromEntries(['line1','line2','tag1','tag2','tag3','feature1','feature2','feature3','feature4'].map(k => [k, 'x'.repeat(40)])) } }));
     check('long CMS content does not overflow', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
@@ -116,8 +121,8 @@ for (const width of [375, 1440]) {
   check(`${width} default motion settles`, await page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').length === 0));
   const session = await context.newCDPSession(page);
   const tree = await session.send('Accessibility.getFullAXTree');
-  check(`${width} accessibility tree exposes exact H1`, tree.nodes.some(n => n.role?.value === 'heading' && n.name?.value === 'Your Complete Preparation System for PSU Finance Exams.' && !n.ignored));
-  check(`${width} accessibility tree exposes primary CTA`, tree.nodes.some(n => n.role?.value === 'link' && n.name?.value === 'Explore Free AAI Model Question Sets' && !n.ignored));
+  check(`${width} accessibility tree exposes exact H1`, tree.nodes.some(n => n.role?.value === 'heading' && n.name?.value === 'Pass Your PSU Finance Exam Faster.' && !n.ignored));
+  check(`${width} accessibility tree exposes primary CTA`, tree.nodes.some(n => n.role?.value === 'link' && n.name?.value === 'Try Free AAI Question Sets' && !n.ignored));
   await context.close();
 }
 check('no browser JavaScript exceptions', errors.length === 0, JSON.stringify(errors));

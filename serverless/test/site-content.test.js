@@ -105,9 +105,11 @@ describe("homepage: client artwork", () => {
 
   it("distinguishes selected published finance topics from proposed aptitude syllabus areas", () => {
     const section = home.slice(home.indexOf('id="subjects-heading"'), home.indexOf('id="package-heading"'));
-    for (const topic of ["Professional Knowledge &amp; General Aptitude", "Financial Accounting", "Cost Accounting", "Corporate Accounting", "Financial Management", "Taxation", "Auditing", "Business Laws", "English Language", "Reasoning", "Quantitative Aptitude", "GK / GS", "Current Affairs"]) expect(section).toContain(topic);
-    expect(section).toContain("not currently included in the published AAI PDF catalogue");
-    expect(section).toContain("dedicated coverage is not verified");
+    for (const topic of ["Subjects in Our Chapter-Wise MCQ E-Book", "Professional Knowledge", "General Aptitude", "Financial Accounting", "Cost Accounting", "Corporate Accounting", "Financial Management", "Taxation", "Auditing", "Business Laws", "English Language", "Reasoning", "Quantitative Aptitude", "GK / GS", "Current Affairs"]) expect(section).toContain(topic);
+    expect(section).toContain("Planned — not yet included in the e-book:");
+    expect(section).toContain("Corporate Accounting — planned; not in the e-book yet");
+    expect(section).toContain("are on the syllabus but are not in the e-book yet");
+    expect(section).not.toMatch(/Every Subject Covered/);
     expect(section).toContain("other tax coverage is not verified");
     expect(section).not.toContain("etc.");
   });
@@ -238,15 +240,15 @@ describe("homepage modules (D43)", () => {
 
   it("keeps the hero banner and its calls to action", () => {
     expect(home).toContain('<section class="home-hero" aria-labelledby="hero-heading">');
-    for (const a of ['href="/courses/aai-junior-executive/model-question-sets/">Explore Free AAI Model Question Sets', 'href="/courses/">Browse All Courses']) expect(home).toContain(a);
+    for (const a of ['href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets', 'href="/courses/">See All Courses', 'href="/accounts/login/">Log in']) expect(home).toContain(a);
   });
 
   it("D51: the hero's words are real text in fixed editable places, in the approved banner's order", () => {
     const hero = home.slice(home.indexOf('<section class="home-hero"'), home.indexOf("</section>"));
     expect(hero.match(/<h1\b/g)).toHaveLength(1);
-    expect(hero).toMatch(/<h1 id="hero-heading"[^>]*>.*Your Complete Preparation System.*for PSU Finance Exams\..*<\/h1>/);
+    expect(hero).toMatch(/<h1 id="hero-heading"[^>]*>.*Pass Your PSU Finance.*Exam Faster\..*<\/h1>/);
     const places = [...hero.matchAll(/data-hero-text="(\w+)">([^<]+)</g)].map((m) => [m[1], m[2]]);
-    expect(places).toEqual([["line1", "Your Complete Preparation System"], ["line2", "for PSU Finance Exams."], ["tag1", "Prepare for PSU Finance and Accounts"], ["tag2", "recruitment with focused AAI resources"], ["tag3", "organised around finance topics."], ["feature1", "Organised learning resources"], ["feature2", "AAI practice question-set PDFs"], ["feature3", "Focused finance revision"], ["feature4", "WhatsApp support"]]);
+    expect(places).toEqual([["line1", "Pass Your PSU Finance"], ["line2", "Exam Faster."], ["tag1", "Structured, topic-wise question sets"], ["tag2", "for exam-focused PSU finance"], ["tag3", "preparation, with WhatsApp help."], ["feature1", "Structured study resources"], ["feature2", "Chapter-wise practice question PDFs"], ["feature3", "Exam-focused preparation"], ["feature4", "WhatsApp assistance"]]);
     expect(places.every(([, value]) => value.length <= 40)).toBe(true);
     expect(hero).not.toMatch(/\bstyle=|homepage-banner|<script/);
   });
@@ -259,8 +261,8 @@ describe("homepage modules (D43)", () => {
   });
 
   it("exactly four modules in the client's order, each with its supplied artwork", () => {
-    expect(home.match(/Everything You Need for PSU Finance Exams/g)).toHaveLength(1);
-    expect(titles).toEqual(["Model Question Sets", "Previous Year Papers", "Study Material &amp; Knowledge Bundle", "Timed Mock Tests"]);
+    expect(home.match(/Four Tools Built for PSU Finance Papers/g)).toHaveLength(1);
+    expect(titles).toEqual(["Model Question Sets", "Previous Papers", "Study Material", "Mock Tests"]);
     expect(modules.match(/<li class="promo-card">/g)).toHaveLength(4);
     for (const [name, slug] of [["previous-papers", "previous-papers"], ["study-material", "study-bundle"],
       ["model-question-sets", "model-question-sets"], ["mock-tests", "mock-tests"]]) {
@@ -301,9 +303,9 @@ describe("no print or download controls anywhere students read (D43)", () => {
 // Latest owner editorial brief supersedes Option B; availability remains evidence-based.
 describe("six-section homepage revision", () => {
   it("keeps the six requested headings in order and one exact headline", () => {
-    const headings = ['Your Complete Preparation System', 'Everything You Need for PSU Finance Exams',
-      'Structured Study, Practice Questions, and Focused Preparation', 'Professional Knowledge &amp; General Aptitude',
-      'Explore Finance PSU Preparation Resources', 'Start Your PSU Finance Exam Preparation Today'];
+    const headings = ['Pass Your PSU Finance', 'Four Tools Built for PSU Finance Papers',
+      'Study Chapter by Chapter. Score Tracking Is Coming Soon.', 'Subjects in Our Chapter-Wise MCQ E-Book',
+      'What You Get in the Finance PSU Guide Package', 'Start Practicing With a Free Account Today'];
     const positions = headings.map(h => home.indexOf(h));
     expect(positions.every(p => p >= 0)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
@@ -312,13 +314,20 @@ describe("six-section homepage revision", () => {
   });
   it("uses the approved free/signup/course/support destinations and qualifies incomplete coverage", () => {
     for (const link of [
-      'href="/courses/aai-junior-executive/model-question-sets/">Explore Free AAI Model Question Sets',
-      'href="/courses/">Browse All Courses', 'href="/courses/">View Available Courses',
-      'href="/accounts/signup/">Create a Free Account', 'href="/courses/">Explore Courses']) expect(home).toContain(link);
+      'href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets',
+      'href="/courses/">See All Courses', 'href="/courses/">View Available Courses',
+      'href="/accounts/signup/">Create Your Free Account', 'href="/courses/">Explore Courses',
+      'href="/mock-tests/">Mock Tests (Coming Soon)']) expect(home).toContain(link);
     expect(home).toContain('https://wa.me/919010397696');
     expect(home).toContain('Free AAI question sets for registered students. No payment required.');
-    expect(home).toContain('No paid course plans are currently available.');
-    expect(home).toContain('not currently included in the published AAI PDF catalogue');
+    expect(home).toContain('No paid courses or prices are available yet.');
+    expect(home).not.toContain('View Courses and Prices'); // no prices are configured
+    expect(home).toContain('Planned — not yet included in the e-book:');
+    expect(home).toContain('Coming soon: summary notes, instant answer explanations and timed tests with automatic scoring.');
+    expect(home).toContain('they are not an interactive or scored test');
+    expect(home).not.toMatch(/30 seconds|Track Your Score</);
+    const soon = home.slice(home.indexOf('<h3 class="h6 mt-3">Coming soon</h3>'), home.indexOf('No paid courses'));
+    for (const item of ['Summary notes', 'Mind maps', 'Previous-year papers', 'Timed tests with automatic scoring']) expect(soon).toContain(item);
     expect(home).not.toMatch(/130\+|guaranteed|first-attempt|instant answers/);
     expect(home.match(/<picture hidden>/g)).toHaveLength(4);
   });

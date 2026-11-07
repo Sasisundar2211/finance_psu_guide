@@ -90,3 +90,16 @@ D61. All 11 files that D57 and D61 added since D60 are byte-identical; D59 and m
 covers every D57 **and** D61 addition. Its other gates are unchanged.
 Re-run on the D61-based production build: unit suite 1112 PASS / 0 FAIL; `browser-check.mjs` 130 PASS / 0 FAIL;
 `cms-browser-check.mjs` 16 PASS / 0 FAIL (local, APIs stubbed). Rollback: promote `b55a584f-856c-4353-89bc-dec59160815f`.
+
+## Client copy revision (2026-11-07)
+
+H1 "Pass Your PSU Finance Exam Faster."; CTAs "Try Free AAI Question Sets" / "See All Courses"; section headings as briefed,
+with these factual adjustments (checked against production `/api/courses`, `/api/catalog`, `/api/mock-tests` the same day:
+26 MCQ PDFs only; 0 notes, papers, practice questions, mocks; no price plans):
+- Section 3 heading "Study Chapter by Chapter. Score Tracking Is Coming Soon." (score tracking does not exist yet).
+- Section 4 heading "Subjects in Our Chapter-Wise MCQ E-Book" ("Every Subject Covered" is not true: no dedicated
+  Corporate Accounting, no General Aptitude); both marked planned.
+- Section 5 splits "Available now" from "Coming soon" (notes, mind maps, previous-year papers, timed scoring; open-circle
+  markers, not ticks); CTA "View Available Courses" because no prices are configured.
+- Section 6: no "30 seconds" claim; Mock Tests link labelled "(Coming Soon)" (the page exists, no mocks are published).
+Re-run: unit 1113 PASS / 0 FAIL; browser 134 PASS / 0 FAIL (4 new CTA/qualifier checks); CMS 16 PASS / 0 FAIL.

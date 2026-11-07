@@ -138,8 +138,8 @@ def main():
     html = (public / 'index.html').read_text()
     heading = re.search(r'<h1\b[^>]*>(.*?)</h1>', html, re.S)
     heading_text = ' '.join(re.sub(r'<[^>]+>', ' ', heading.group(1)).split()) if heading else ''
-    require(heading_text == 'Your Complete Preparation System for PSU Finance Exams.' and
-            'Explore Free AAI Model Question Sets' in html and 'hero-art-800.jpg' in html and html.count('data-hero-text=') == 9,
+    require(heading_text == 'Pass Your PSU Finance Exam Faster.' and
+            'Try Free AAI Question Sets' in html and 'hero-art-800.jpg' in html and html.count('data-hero-text=') == 9,
             'six-section headline, free AAI CTA, approved image and nine CMS slots')
     require('--psu-blue: #1a3f86' in (public / 'static/css/site.css').read_text() and not re.search('ff6e42|psu-accent', (public / 'static/css/site.css').read_text()), 'D60 blue palette retained; rejected orange absent')
     require(not re.search(r'^\s*SMS_PROVIDER\s*=', bindings, re.M), 'SMS provider remains unset')

@@ -110,7 +110,7 @@ describe("homepage owner changes (D48)", () => {
     expect([c.tagName, c.getAttribute("href"), c.className]).toEqual(["A", "/library/#previous-papers", "promo-link"]);
     expect(c.querySelector(".promo-badge").className).toBe("badge promo-badge promo-badge-live");
     expect(c.querySelector(".promo-badge").textContent).toBe("Available Now");
-    expect(c.querySelector(".promo-cta").textContent).toBe("Explore Previous Year Papers →");
+    expect(c.querySelector(".promo-cta").textContent).toBe("Explore Previous Papers →");
     expect(c.querySelector(".promo-cta span").getAttribute("aria-hidden")).toBe("true");
     expect(c.querySelector("picture img").getAttribute("src")).toBe("/static/img/site/previous-papers-960.jpg");
     expect(doc.querySelectorAll(".promo-card").length).toBe(4);
@@ -143,7 +143,7 @@ describe("homepage owner changes (D48)", () => {
 
   it("over-long or blank text is ignored (the shipped wording stays)", () => {
     const c = card(run({ "study-material": { title: "x".repeat(61), subtitle: "  " } }), "study-material");
-    expect(c.querySelector(".promo-title").textContent).toBe("Study Material & Knowledge Bundle");
+    expect(c.querySelector(".promo-title").textContent).toBe("Study Material");
     expect(c.querySelector(".promo-sub").textContent).toMatch(/^Upcoming notes/);
   });
 
@@ -175,8 +175,8 @@ describe("homepage owner changes (D48)", () => {
     expect(place(doc, "line1")).toBe("Your Path to");
     expect(place(doc, "feature4")).toBe("<img src=x onerror=alert(1)>");   // text, not markup
     expect(doc.querySelectorAll(".home-hero-features img")).toHaveLength(0);
-    expect(place(doc, "line2")).toBe("for PSU Finance Exams.");
-    expect(place(doc, "tag1")).toBe("Prepare for PSU Finance and Accounts");
+    expect(place(doc, "line2")).toBe("Exam Faster.");
+    expect(place(doc, "tag1")).toBe("Structured, topic-wise question sets");
     for (const bad of [null, "x", [], 3]) expect(snapshot(run({ hero: { heroText: bad } }))).toBe(snapshot(homepage()));
   });
 
@@ -238,7 +238,7 @@ describe("returning visitors paint the last owner hero text first (D51 review, f
     const doc = homepage();
     const window = { localStorage: { getItem: (key) => key === "psu.heroText" ? JSON.stringify({ line1: "Your Guide to" }) : null } };
     vm.runInNewContext(src, { window, document: doc, Object, Array, String, JSON });
-    expect(line1(doc)).toBe("Your Complete Preparation System");
+    expect(line1(doc)).toBe("Pass Your PSU Finance");
   });
 
   it("keeps session, price and PDF data out of the saved copy: hero words only", () => {
