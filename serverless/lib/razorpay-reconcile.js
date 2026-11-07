@@ -116,5 +116,5 @@ export async function handleReconcileSweep(request, env, deps = {}) {
       settle(cfg, rid, processCaptured, deps.fetch, "sweep").catch(() => "unavailable")));
     for (const o of outs) counts[o] = (counts[o] || 0) + 1;
   }
-  return reply(200, { checked: ids.length, outcomes: counts });
+  return reply(counts.razorpay_unavailable || counts.unavailable || counts.unexpected ? 503 : 200, { checked: ids.length, outcomes: counts });
 }

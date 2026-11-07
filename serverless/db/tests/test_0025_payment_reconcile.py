@@ -5,6 +5,7 @@ student, a settled, failed or unattached order, and a stale session get nothing;
 minutes to 7 days, least recently checked first, capped at 50, so old abandoned orders cannot starve a newer one; neither lookup grants; a reconciled grant goes through the unchanged cms_payment_captured exactly once; only the
 Worker role can call them; rollback.
 """
+import threading
 import unittest
 from pathlib import Path
 
@@ -87,6 +88,44 @@ class Reconcile(PayCase):
         self.assertEqual(self.sweep(2), ids[2:])                          # the next run reaches the newer ones
         self.assertEqual(self.sweep(2), ids[:2])                          # then rotates back
 
+    def test_concurrent_student_checks_claim_the_order_only_once(self):
+        s = self.login()
+        _, plan = self.priced_course()
+        o = self.order(s, "course", plan)
+        self.age(o["orderId"], "1 minute")
+        results, errors = [], []
+
+        def check():
+            try:
+                results.append(self.own(s, o["orderId"]))
+            except Exception as err:
+                errors.append(err)
+
+        with self.connect() as a:
+            a.autocommit = False
+            a.execute("SET LOCAL ROLE psu_worker")
+            first = a.execute("SELECT app_private.cms_own_order_for_reconcile(%s, %s, %s, %s)",
+                              (*s, o["orderId"])).fetchone()[0]
+            a.execute("RESET ROLE")
+            t = threading.Thread(target=check)
+            t.start()
+            try:
+                for _ in range(100):
+                    a.execute("SELECT pg_stat_clear_snapshot()")
+                    waiting = a.execute("SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' "
+                                        "AND query LIKE %s", ("%cms_own_order_for_reconcile%",)).fetchone()[0]
+                    if waiting:
+                        break
+                    threading.Event().wait(0.05)
+            finally:
+                a.commit()
+                t.join(timeout=10)
+        self.assertFalse(t.is_alive(), "the second check must finish after the first commits")
+        self.assertEqual(errors, [])
+        self.assertEqual(waiting, 1, "the second connection must contend for the same claim")
+        self.assertEqual(first, self.rzp_of(o["orderId"]))
+        self.assertEqual(results, [None])
+
     def test_settled_failed_and_unattached_orders_answer_nothing(self):
         s = self.login()
         _, plan = self.priced_course()
@@ -122,7 +161,19 @@ class Reconcile(PayCase):
             ids[name] = self.rzp_of(o["orderId"])
         self.assertEqual(self.sweep(), [ids["a"], ids["b"]])
         self.assertEqual(self.sweep(1), [ids["a"]])                       # both just checked: the older one again
-        self.assertEqual(len(self.sweep(10_000)), 2)                      # capped at 50, never more
+
+    def test_the_sweep_caps_more_than_50_eligible_orders(self):
+        s = self.login()
+        ids = set()
+        for _ in range(51):
+            _, plan = self.priced_course()
+            o = self.order(s, "course", plan)
+            self.age(o["orderId"], "1 hour")
+            ids.add(self.rzp_of(o["orderId"]))
+        picked = self.sweep(10_000)
+        self.assertEqual(len(picked), 50)
+        self.assertEqual(len(set(picked)), 50)
+        self.assertTrue(set(picked) < ids)
 
     def test_lookups_grant_nothing_and_the_reconciled_grant_is_exactly_once(self):
         s = self.login()

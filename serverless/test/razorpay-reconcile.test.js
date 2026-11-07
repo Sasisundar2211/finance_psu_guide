@@ -11,7 +11,7 @@ const CFG = { keyId: "rzp_test_ABC123", keySecret: "test-only-secret" };
 const CAP = { id: "pay_ABC123", order_id: RZP, status: "captured", amount: 49900, currency: "INR" };
 const payments = (items, status = 200) => vi.fn(async () => new Response(JSON.stringify({ items }), { status }));
 
-function own({ results = {}, razorpay = payments([CAP]), processCaptured = vi.fn(async () => "granted") } = {}) {
+function own({ results = {}, razorpay = payments([CAP]), processCaptured = vi.fn(async () => "granted"), signedOut = false } = {}) {
   const calls = [];
   const sql = vi.fn(async (text, params) => {
     const fn = /app_private\.(\w+)\(/.exec(text)[1]; calls.push(fn);
@@ -19,7 +19,7 @@ function own({ results = {}, razorpay = payments([CAP]), processCaptured = vi.fn
     if (r instanceof Error) throw r;
     return [{ r }];
   });
-  const fetchSession = vi.fn(async () => ({ user: { id: U }, session: { id: S, userId: U } }));
+  const fetchSession = vi.fn(async () => signedOut ? null : ({ user: { id: U }, session: { id: S, userId: U } }));
   const send = (body, { env = ENV, origin = ORIGIN } = {}) => handleReconcileOwn(new Request(`${ORIGIN}/api/checkout/reconcile`, {
     method: "POST", headers: { origin, "content-type": "application/json", "x-psu-session": N, cookie: "__Secure-neon-auth.session_token=tok.sig" },
     body: JSON.stringify(body) }), env, { sql, fetchSession, fetch: razorpay, processCaptured });
@@ -76,6 +76,7 @@ describe("POST /api/checkout/reconcile (the student's own order)", () => {
   });
   it("cross-site, signed out, a stale session and LIVE keys without the flag are refused", async () => {
     expect((await own().send({ orderId: ORDER }, { origin: "https://evil.example" })).status).toBe(403);
+    expect((await own({ signedOut: true }).send({ orderId: ORDER })).status).toBe(401);
     const stale = own({ results: { cms_actor: Object.assign(new Error("x"), { code: "PSU01" }) } });
     expect((await stale.send({ orderId: ORDER })).status).toBe(409); expect(stale.razorpay).not.toHaveBeenCalled();
     expect((await own().send({ orderId: ORDER }, { env: { ...ENV, RAZORPAY_KEY_ID: "rzp_live_ABC" } })).status).toBe(503);
@@ -100,7 +101,13 @@ describe("POST /api/razorpay/reconcile (scheduled sweep)", () => {
   });
   it("one failing order does not stop the others", async () => {
     let n = 0; const t = sweep({ razorpay: vi.fn(async () => (n++ === 0 ? new Response("{}", { status: 500 }) : new Response(JSON.stringify({ items: [{ ...CAP, id: "pay_DEF456", order_id: "order_RZP456" }] }), { status: 200 }))) });
-    expect(await (await t.run()).json()).toEqual({ checked: 2, outcomes: { razorpay_unavailable: 1, granted: 1 } });
+    const r = await t.run();
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ checked: 2, outcomes: { razorpay_unavailable: 1, granted: 1 } });
+  });
+  it("provider and settlement failures fail the scheduled job", async () => {
+    expect((await sweep({ razorpay: payments([], 401) }).run()).status).toBe(503);
+    expect((await sweep({ processCaptured: vi.fn(async () => { throw new Error("db unavailable"); }) }).run()).status).toBe(503);
   });
   it("logs outcome words and statuses only", async () => {
     const lines = []; const orig = console.log; console.log = (m) => lines.push(String(m));

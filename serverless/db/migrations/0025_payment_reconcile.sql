@@ -45,7 +45,9 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM cms.order_reconcile_checks k WHERE k.order_id = o.id AND k.checked_at > now() - interval '30 seconds');
     IF rid IS NOT NULL THEN
         INSERT INTO cms.order_reconcile_checks AS k (order_id, checked_at) VALUES (p_order, now())
-        ON CONFLICT (order_id) DO UPDATE SET checked_at = now();
+        ON CONFLICT (order_id) DO UPDATE SET checked_at = now()
+        WHERE k.checked_at <= now() - interval '30 seconds';
+        IF NOT FOUND THEN RETURN NULL; END IF;
     END IF;
     RETURN rid;
 END;
