@@ -13,7 +13,7 @@ case "$RELEASE" in   # the deployment this release replaced, which is its rollba
   D54) ROLLBACK=${ROLLBACK:?the D55 deployment id}; APPROVED=ecf935f7b95df1e16615c7d107768b4e0d088005; LEDGER="applied: 21; pending: 0";;
   D56) ROLLBACK=${ROLLBACK:?the D54 deployment id}; APPROVED=c89aa40f92a2869df42e4c9b65d1aa4b6db6854e; LEDGER="applied: 22; pending: 0";;
   D57) ROLLBACK=${ROLLBACK:-f9a10b0a-0d44-46cd-917a-4b6098ec055b}; APPROVED=c7f57661482866517ab88d1f7bb5b93f5da1c48c; LEDGER="applied: 23; pending: 0";;
-  HOME) ROLLBACK=${ROLLBACK:-b55a584f-856c-4353-89bc-dec59160815f}; APPROVED=5d9eba30edb1c3876e5815f30b3e8ecfcd9597ec; LEDGER="applied: 23; pending: 0";;  # six-section homepage on D61
+  HOME) ROLLBACK=${ROLLBACK:-b55a584f-856c-4353-89bc-dec59160815f}; APPROVED=93ba5a24a0e9d8c83fdcb3b1ba876e3b4de3b830; LEDGER="applied: 23; pending: 0";;  # six-section homepage (client copy) on D61
   D61) ROLLBACK=${ROLLBACK:-6b050677-912a-4ad0-9ae0-ace91101f65f}; APPROVED=a1226ce0f67a3296d16d9c6737742e0bf4051e9b; LEDGER="applied: 23; pending: 0";;
   D60) ROLLBACK=${ROLLBACK:-cd434f0a-572b-4877-a682-c78a18e7a817}; APPROVED=1b669c1c9addb08e18cf2efb8acd4f0a8c0ed40b; LEDGER="applied: 22; pending: 0";;
   *) echo "unknown release"; exit 2;;
@@ -58,7 +58,8 @@ if [[ "$RELEASE" =~ ^D5[45]$ ]]; then
 else
   free=$("$PY" -c 'import json,sys; d=json.loads(sys.argv[1]); d=d.get("courses",d); print([c["title"] for c in d if c.get("freeForRegistered")])' "$cat")
   [ "$free" = "['AAI Finance Course Bundle']" ] && ok "only the AAI course is free" || no "free list $free"
-  grep -q 'Explore Free AAI' <<<"$h" && ok "Explore Free AAI is on the homepage" || no "call to action"
+  cta='Explore Free AAI'; [ "$RELEASE" = HOME ] && cta='Try Free AAI Question Sets'   # each release's own free call to action
+  grep -q "$cta" <<<"$h" && ok "$cta is on the homepage" || no "call to action '$cta'"
 fi
 if [[ "$RELEASE" =~ ^(D61|HOME)$ ]]; then  # HOME: D61 phone-directory regression
   echo "== 4 D61 checks"
@@ -83,12 +84,14 @@ if [ "$RELEASE" = HOME ]; then
   echo "== 5 six-section homepage"
   hf=$(mktemp); curl -fsS -m 20 "$S/" -o "$hf" || no "homepage fetch failed"
   h1=$("$PY" -c 'import re,sys; t=open(sys.argv[1],encoding="utf-8").read(); m=re.search(r"<h1\b[^>]*>(.*?)</h1>",t,re.S); print(" ".join(re.sub(r"<[^>]+>"," ",m.group(1)).split()) if m else "")' "$hf")
-  [ "$h1" = "Your Complete Preparation System for PSU Finance Exams." ] && ok "exact approved headline" || no "headline is '$h1'"
-  for l in 'href="/courses/aai-junior-executive/model-question-sets/"' 'href="/courses/"' 'href="/accounts/signup/"' 'href="https://wa.me/919010397696"'; do
+  [ "$h1" = "Pass Your PSU Finance Exam Faster." ] && ok "exact approved headline" || no "headline is '$h1'"
+  for l in 'href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets' 'href="/courses/">See All Courses' 'href="/accounts/login/">Log in' 'href="/accounts/signup/">Create Your Free Account' 'href="/mock-tests/">Mock Tests (Coming Soon)' 'href="https://wa.me/919010397696"'; do
     grep -qF "$l" "$hf" && ok "homepage links $l" || no "homepage lacks $l"
   done
   [ "$(grep -oE 'wa\.me/[0-9]+' "$hf" | sort -u)" = "wa.me/919010397696" ] && ok "only the approved WhatsApp number" || no "unexpected WhatsApp number"
   [ "$(grep -oE 'data-hero-text="[a-z0-9]+"' "$hf" | wc -l | tr -d ' ')" = 9 ] && ok "nine CMS text slots" || no "CMS slots"
+  grep -q 'No paid courses or prices are available yet.' "$hf" && ! grep -q 'View Courses and Prices' "$hf" && ok "no prices promoted" || no "price wording"
+  grep -qE '130\+|guaranteed|first-attempt|instant answers|30 seconds' "$hf" && no "unsupported claim served" || ok "no unsupported claims (130+, guaranteed, first-attempt, instant answers, 30 seconds)"
   rm -f "$hf"
   c=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "$S/courses/aai-junior-executive/model-question-sets/"); [ "$c" = 200 ] && ok "free AAI model question sets page 200" || no "free AAI page $c"
 fi
