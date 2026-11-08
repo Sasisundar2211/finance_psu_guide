@@ -1,0 +1,5 @@
+{
+  "api_success": false,
+  "status": 403,
+  "limitation": "Existing Wrangler credential cannot read account Web Analytics site configuration; no credential changes attempted."
+}

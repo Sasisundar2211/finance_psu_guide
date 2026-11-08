@@ -1,0 +1,7 @@
+{
+  "positive_controls": 1,
+  "negative_controls": 4,
+  "failed": 0,
+  "script_sha256": "ebd8cd447883228170c37dec701dc0e94580bbc61e9de0e94bf73c29dadac144",
+  "scope": "Offline identity/environment/source/success controls only; no network or production mutation."
+}

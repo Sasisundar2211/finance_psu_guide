@@ -1,0 +1,14 @@
+{
+  "zone_read_success": true,
+  "zone_status": null,
+  "workers_routes": {
+    "success": true,
+    "status": null,
+    "routes": []
+  },
+  "configuration_rules": {
+    "success": false,
+    "status": 403,
+    "rules": []
+  }
+}

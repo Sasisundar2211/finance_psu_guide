@@ -147,10 +147,11 @@ describe("homepage owner changes (D48)", () => {
     expect(c.querySelector(".promo-sub").textContent).toMatch(/^Upcoming notes/);
   });
 
-  it("unsupported shipped artwork stays hidden until an owner supplies its replacement", () => {
+  it("required original artwork stays visible across availability changes; owner image fields still work", () => {
     for (const slot of ["model-question-sets", "previous-papers", "study-material", "mock-tests"]) {
-      expect(card(homepage(), slot).querySelector("picture").hasAttribute("hidden")).toBe(true);
-      expect(card(run({ [slot]: { availability: "available" } }), slot).querySelector("picture").hasAttribute("hidden")).toBe(true);
+      expect(card(homepage(), slot).querySelector("picture").hasAttribute("hidden")).toBe(false);
+      expect(card(run({ [slot]: { availability: "available" } }), slot).querySelector("picture").hasAttribute("hidden")).toBe(false);
+      expect(card(run({ [slot]: { availability: "coming-soon" } }), slot).querySelector("picture").hasAttribute("hidden")).toBe(false);
       expect(card(run({ [slot]: { imageId: ID, imageAlt: "Approved replacement" } }), slot).querySelector("picture").hasAttribute("hidden")).toBe(false);
     }
   });
@@ -185,14 +186,14 @@ describe("homepage owner changes (D48)", () => {
     class Image { constructor() { probes.push(this); } }
     const doc = run({ hero: { imageId: ID, imageAlt: "New banner" } }, { image: Image });
     const img = doc.querySelector(".home-hero picture img");
-    expect(img.getAttribute("src")).toBe("/static/img/site/hero-art-800.jpg");   // not yet loaded
+    expect(img.getAttribute("src")).toBe("/static/img/site/hero-art-full-800.jpg");   // not yet loaded
     expect(probes[0].src).toBe(`/api/thumbs/${ID}`);
     probes[0].onload();
     expect([img.getAttribute("src"), img.getAttribute("alt")]).toEqual([`/api/thumbs/${ID}`, "New banner"]);
     expect(doc.querySelectorAll(".home-hero source")).toHaveLength(0);
     // a banner that never loads: nothing changes
     const kept = run({ hero: { imageId: ID, imageAlt: "x" } }, { image: class { } });
-    expect(kept.querySelector(".home-hero picture img").getAttribute("src")).toBe("/static/img/site/hero-art-800.jpg");
+    expect(kept.querySelector(".home-hero picture img").getAttribute("src")).toBe("/static/img/site/hero-art-full-800.jpg");
   });
 });
 

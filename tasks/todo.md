@@ -422,3 +422,19 @@ Baseline: 93ba5a24a0e9d8c83fdcb3b1ba876e3b4de3b830. Rollback: 59b06198-ec10-4f55
 Plan review: no production writes or migration; public HTTP and production metadata/ledger checks are read-only. Browser fixtures use local disposable UI state. Existing auth/payment code and production secrets remain unchanged.
 
 Release preparation review: 463 local browser assertions pass; 1113 JavaScript regressions pass; 8 separate and 8 legacy guard controls pass. Generic audit remains 34 FAIL / 10 WARN with explicit per-group dispositions and owner-visible requirement conflicts. Final candidate/CI/preflight evidence is kept outside the commit, preserving exact-SHA identity; pending release steps are tracked there.
+
+## Mobile imagery and integrity remediation — 2026-11-08
+
+REQ-WEB-01/03/06, NFR-02; latest owner directive requires exact original client imagery on all four cards, including Coming Soon. No production mutation without separate authorization; no D59/D62/DB/auth/payment changes.
+
+- [x] Preserve incident evidence and compare Git/build/immutable/custom-domain HTML.
+- [ ] Prepare verified rollback; obtain owner confirmation before execution.
+- [x] Diagnose exact transformation; regression-test narrow normalization with negative controls.
+- [x] Locate original client assets and prove hashes/section associations; stop for any missing asset.
+- [x] Restore original imagery and retain approved copy, labels, links and nine CMS fields.
+- [x] Capture before/after375/768/1440 and verify all required widths/themes/200% text, accessibility, image integrity/loading/performance.
+- [x] Refresh generic design audit honestly; retain explicit unresolved findings.
+- [ ] Commit/push new candidate and pass exact-SHA CI, source-integrity and release negative controls.
+- [ ] Run guarded check-only preflight after production-safety prerequisites; report GO/NO-GO.
+
+Plan review: work occurs on a new branch from the failed candidate, preserving its immutable evidence. Production rollback and any replacement deployment each require explicit owner confirmation. Original image bytes/associations prevail over generic design-kit rules and outdated image-hiding tests.

@@ -1,0 +1,462 @@
+{
+  "requirement": "Exact client-provided homepage imagery compulsory; no substitutes or hiding due to Coming Soon.",
+  "missing_original_assets": [],
+  "new_original_assets_created": false,
+  "all_source_bytes_unchanged": true,
+  "images": [
+    {
+      "slug": "hero-art",
+      "section": "Homepage hero",
+      "restoration": "Full original banner below primary free-AAI action; no crop, mask or brightness alteration",
+      "source": "serverless/design/client-assets/images/Finance PSU Guide_ Homepage Banner.png",
+      "source_filename": "Finance PSU Guide_ Homepage Banner.png",
+      "source_sha256": "060adb8531b53c079fe2f6d4a997211a34ff463f708426bd6d20d57c825e4004",
+      "source_dimensions": [
+        2048,
+        768
+      ],
+      "source_first_git_commit": "071f1a85ecaa76cfc6d1a21f1b9e2f15c6cb12c9",
+      "source_unchanged": true,
+      "before": {
+        "visible": true,
+        "delivered_dimensions": [
+          962,
+          768
+        ],
+        "note": "Source-right crop only"
+      },
+      "after": {
+        "visible": true,
+        "cropped": false,
+        "delivery": [
+          {
+            "path": "serverless/public/static/img/site/hero-art-full-480.webp",
+            "format": "webp",
+            "dimensions": [
+              480,
+              180
+            ],
+            "bytes": 17186,
+            "sha256": "77d30644619bc67a7165d92b27f1331525e65d1c92467b2e447e7409e71fff20"
+          },
+          {
+            "path": "serverless/public/static/img/site/hero-art-full-800.webp",
+            "format": "webp",
+            "dimensions": [
+              800,
+              300
+            ],
+            "bytes": 34244,
+            "sha256": "95870806e79b9534f9ee8ea24bfef4ba82f447ef027de2446e5a308d57adeb37"
+          },
+          {
+            "path": "serverless/public/static/img/site/hero-art-full-962.webp",
+            "format": "webp",
+            "dimensions": [
+              962,
+              361
+            ],
+            "bytes": 43590,
+            "sha256": "519478dcf14f678ce0b9d4025fb4376a14116ab5839136e593853f59dc5a640e"
+          },
+          {
+            "path": "serverless/public/static/img/site/hero-art-full-1440.webp",
+            "format": "webp",
+            "dimensions": [
+              1440,
+              540
+            ],
+            "bytes": 72778,
+            "sha256": "6f7b472b5029846bda0578b32aa00fe75c4509b753dd443a41cfb0debbf21427"
+          },
+          {
+            "path": "serverless/public/static/img/site/hero-art-full-2048.webp",
+            "format": "webp",
+            "dimensions": [
+              2048,
+              768
+            ],
+            "bytes": 109716,
+            "sha256": "8ef38c3372ebb80ce7829f786aa5caa6821102c7bbe65b04d1d772f726d42d2f"
+          },
+          {
+            "path": "serverless/public/static/img/site/hero-art-full-800.jpg",
+            "format": "jpeg",
+            "dimensions": [
+              800,
+              300
+            ],
+            "bytes": 50143,
+            "sha256": "91355ed413cc3e24f5e3b529f4cd3832491a12a24932c39999fb6c383332d0be"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "model-question-sets",
+      "section": "Four Tools / Model Question Sets",
+      "restoration": "Visible original artwork; Available Now before image; original route retained",
+      "source": "serverless/design/client-assets/images/3_PSU Finance Model Question Sets.png",
+      "source_filename": "3_PSU Finance Model Question Sets.png",
+      "source_sha256": "2b92d79af611ff2b47df6a12e349c5d6ca1b6f8936b623ba267a05b980d2f6d8",
+      "source_dimensions": [
+        1672,
+        941
+      ],
+      "source_first_git_commit": "071f1a85ecaa76cfc6d1a21f1b9e2f15c6cb12c9",
+      "source_unchanged": true,
+      "before": {
+        "visible": false,
+        "delivered_dimensions": [
+          1672,
+          941
+        ],
+        "note": "Hidden picture"
+      },
+      "after": {
+        "visible": true,
+        "cropped": false,
+        "delivery": [
+          {
+            "path": "serverless/public/static/img/site/model-question-sets-480.webp",
+            "format": "webp",
+            "dimensions": [
+              480,
+              270
+            ],
+            "bytes": 45076,
+            "sha256": "d3f44ca2848c5d8c578818c59214d6f5f2ece34d3fa6f790f72f709cd2d355cd"
+          },
+          {
+            "path": "serverless/public/static/img/site/model-question-sets-960.webp",
+            "format": "webp",
+            "dimensions": [
+              960,
+              540
+            ],
+            "bytes": 127400,
+            "sha256": "beb9e87e9e8fa2cd3a51c23a0327e9ae07f6c29efacb8ff6a6728059a3984e4e"
+          },
+          {
+            "path": "serverless/public/static/img/site/model-question-sets-1440.webp",
+            "format": "webp",
+            "dimensions": [
+              1440,
+              810
+            ],
+            "bytes": 219120,
+            "sha256": "9e505b4e39b64a47a76766cfac2d0a13ba5fb3081c5967e123336d4cea441324"
+          },
+          {
+            "path": "serverless/public/static/img/site/model-question-sets-960.jpg",
+            "format": "jpeg",
+            "dimensions": [
+              960,
+              540
+            ],
+            "bytes": 165045,
+            "sha256": "a987500654cf6dad59f68eaada0a515cc70aac2ac753b7919a44e727e5c8df7e"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "previous-papers",
+      "section": "Four Tools / Previous Papers",
+      "restoration": "Visible original artwork; Coming Soon before image; non-link; illustrated130+ is not published inventory",
+      "source": "serverless/design/client-assets/images/1_130+ PSU Finance Previous Papers.png",
+      "source_filename": "1_130+ PSU Finance Previous Papers.png",
+      "source_sha256": "6b5b750e0b648c428de1f231ad688346b9149130b00050808749d131914a158c",
+      "source_dimensions": [
+        1672,
+        941
+      ],
+      "source_first_git_commit": "071f1a85ecaa76cfc6d1a21f1b9e2f15c6cb12c9",
+      "source_unchanged": true,
+      "before": {
+        "visible": false,
+        "delivered_dimensions": [
+          1672,
+          941
+        ],
+        "note": "Hidden picture"
+      },
+      "after": {
+        "visible": true,
+        "cropped": false,
+        "delivery": [
+          {
+            "path": "serverless/public/static/img/site/previous-papers-480.webp",
+            "format": "webp",
+            "dimensions": [
+              480,
+              270
+            ],
+            "bytes": 38742,
+            "sha256": "8cba6d83c3f22e5ec93055537a026e72f20bf9efeb08241a1269f5a9603498f0"
+          },
+          {
+            "path": "serverless/public/static/img/site/previous-papers-960.webp",
+            "format": "webp",
+            "dimensions": [
+              960,
+              540
+            ],
+            "bytes": 109992,
+            "sha256": "6b15242b9c8db8b0992ee8bc531f432a299eb9e75600a3e2e205b4d859a007e0"
+          },
+          {
+            "path": "serverless/public/static/img/site/previous-papers-1440.webp",
+            "format": "webp",
+            "dimensions": [
+              1440,
+              810
+            ],
+            "bytes": 190938,
+            "sha256": "40604b28f2c064e59d80bce8e5d743581cb91faf43ddcf4a95706a13e282a2ff"
+          },
+          {
+            "path": "serverless/public/static/img/site/previous-papers-960.jpg",
+            "format": "jpeg",
+            "dimensions": [
+              960,
+              540
+            ],
+            "bytes": 149026,
+            "sha256": "ab941408a979a9b311d194351cca06d38b1bfcf260d140b90dbc100fc96e7abb"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "study-bundle",
+      "section": "Four Tools / Study Material",
+      "restoration": "Visible original artwork; Coming Soon before image; non-link",
+      "source": "serverless/design/client-assets/images/2_Finance PSU Guide_ Complete Study Bundle.png",
+      "source_filename": "2_Finance PSU Guide_ Complete Study Bundle.png",
+      "source_sha256": "062e92f2111d42db1d690a07125228fbe03e29d096de37255becad71d49af6ec",
+      "source_dimensions": [
+        1672,
+        941
+      ],
+      "source_first_git_commit": "071f1a85ecaa76cfc6d1a21f1b9e2f15c6cb12c9",
+      "source_unchanged": true,
+      "before": {
+        "visible": false,
+        "delivered_dimensions": [
+          1672,
+          941
+        ],
+        "note": "Hidden picture"
+      },
+      "after": {
+        "visible": true,
+        "cropped": false,
+        "delivery": [
+          {
+            "path": "serverless/public/static/img/site/study-bundle-480.webp",
+            "format": "webp",
+            "dimensions": [
+              480,
+              270
+            ],
+            "bytes": 36004,
+            "sha256": "204534c0f89ebbe0d2c6883ca2f8fab826f3a556b08968e5eb82c6d139c2979f"
+          },
+          {
+            "path": "serverless/public/static/img/site/study-bundle-960.webp",
+            "format": "webp",
+            "dimensions": [
+              960,
+              540
+            ],
+            "bytes": 91978,
+            "sha256": "060bc90b8c96256d581b8efda91072dac3f53b4ac406d7b2f86524d2efa1721c"
+          },
+          {
+            "path": "serverless/public/static/img/site/study-bundle-1440.webp",
+            "format": "webp",
+            "dimensions": [
+              1440,
+              810
+            ],
+            "bytes": 153290,
+            "sha256": "6bb72f6e6fd463cc7e37e71cb20efaf60d92af2290b0c44a526ca89c5d80e836"
+          },
+          {
+            "path": "serverless/public/static/img/site/study-bundle-960.jpg",
+            "format": "jpeg",
+            "dimensions": [
+              960,
+              540
+            ],
+            "bytes": 132963,
+            "sha256": "cbae51bc10bea350ae528b1668777d76c691c77495756129aa82694f953241b7"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "mock-tests",
+      "section": "Four Tools / Mock Tests",
+      "restoration": "Visible original artwork; Coming Soon before image; non-link; pictured interface illustrative",
+      "source": "serverless/design/client-assets/images/4_PSU Exam Mock Test Mastery.png",
+      "source_filename": "4_PSU Exam Mock Test Mastery.png",
+      "source_sha256": "c18cb9934a6cecc391b4597f9c440aec51e4cb1ddb520e0dba36b1bcf9461801",
+      "source_dimensions": [
+        1672,
+        941
+      ],
+      "source_first_git_commit": "071f1a85ecaa76cfc6d1a21f1b9e2f15c6cb12c9",
+      "source_unchanged": true,
+      "before": {
+        "visible": false,
+        "delivered_dimensions": [
+          1672,
+          941
+        ],
+        "note": "Hidden picture"
+      },
+      "after": {
+        "visible": true,
+        "cropped": false,
+        "delivery": [
+          {
+            "path": "serverless/public/static/img/site/mock-tests-480.webp",
+            "format": "webp",
+            "dimensions": [
+              480,
+              270
+            ],
+            "bytes": 45354,
+            "sha256": "fd8e23b3945971045883a482eeefee4883cd44f393346ddb45b6dcf6fb1ccce0"
+          },
+          {
+            "path": "serverless/public/static/img/site/mock-tests-960.webp",
+            "format": "webp",
+            "dimensions": [
+              960,
+              540
+            ],
+            "bytes": 127270,
+            "sha256": "92c7c3859bfb7911495b4290a76f3d82619f8fcc12be9541f5b24a45612cccf5"
+          },
+          {
+            "path": "serverless/public/static/img/site/mock-tests-1440.webp",
+            "format": "webp",
+            "dimensions": [
+              1440,
+              810
+            ],
+            "bytes": 218002,
+            "sha256": "001edee7f77f8e44a275c52cf7831f41b0a4a450ee56ef6347503af15fa6cbc6"
+          },
+          {
+            "path": "serverless/public/static/img/site/mock-tests-960.jpg",
+            "format": "jpeg",
+            "dimensions": [
+              960,
+              540
+            ],
+            "bytes": 163961,
+            "sha256": "284de16f40cb89b8fc21dc6b7c16b8e639268db4a284f8ef2e5f0fb93c3f1242"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "prepare-for-success",
+      "section": "Study Chapter by Chapter / Your Complete Guide",
+      "restoration": "Visible full original in figure, replacing3.5%-opacity background; caption qualifies planned resources and historic contact",
+      "source": "serverless/design/client-assets/images/Finance PSU Guide_ Prepare for Success.png",
+      "source_filename": "Finance PSU Guide_ Prepare for Success.png",
+      "source_sha256": "4d8866732137940a2690c2997236b1f205601a86c54ea945c016a9220ee5aa01",
+      "source_dimensions": [
+        1774,
+        887
+      ],
+      "source_first_git_commit": "071f1a85ecaa76cfc6d1a21f1b9e2f15c6cb12c9",
+      "source_unchanged": true,
+      "before": {
+        "visible": false,
+        "delivered_dimensions": [
+          1774,
+          887
+        ],
+        "note": "Decorative3.5% opacity background"
+      },
+      "after": {
+        "visible": true,
+        "cropped": false,
+        "delivery": [
+          {
+            "path": "serverless/public/static/img/site/prepare-for-success-640.webp",
+            "format": "webp",
+            "dimensions": [
+              640,
+              320
+            ],
+            "bytes": 40678,
+            "sha256": "0db5407861b4fe6086848e913d373dbf85a5702c5980d81e4d1f91d52cebf187"
+          },
+          {
+            "path": "serverless/public/static/img/site/prepare-for-success-1200.webp",
+            "format": "webp",
+            "dimensions": [
+              1200,
+              600
+            ],
+            "bytes": 95996,
+            "sha256": "ea535a61cd616bb7dc843c2c7f38456634632ddfd98603d91f006c379662bfee"
+          },
+          {
+            "path": "serverless/public/static/img/site/prepare-for-success-1774.webp",
+            "format": "webp",
+            "dimensions": [
+              1774,
+              887
+            ],
+            "bytes": 155210,
+            "sha256": "eeba10e112573a912b51411cfdf01975c35a74f74021543b7a342dffcd8ddde4"
+          },
+          {
+            "path": "serverless/public/static/img/site/prepare-for-success-1200.jpg",
+            "format": "jpeg",
+            "dimensions": [
+              1200,
+              600
+            ],
+            "bytes": 146599,
+            "sha256": "5055501dc50ce7aa30706f4bef002470d4d9947fec639204374e358f467ffd95"
+          }
+        ]
+      }
+    }
+  ],
+  "cache_safe_delivery": {
+    "new_full_banner_prefix": "hero-art-full",
+    "reason": "Existing static URLs may be cached for604800seconds; new filenames prevent returning visitors receiving old cropped bytes under full-banner layout",
+    "retained_legacy_assets": [
+      {
+        "path": "serverless/public/static/img/site/hero-art-480.webp",
+        "sha256": "0c004203e1a4bb024a11b7626b219a0c6d992b979610f8a75333480fc38f775d",
+        "role": "Historical cropped URL remains byte-identical; new HTML does not reference it"
+      },
+      {
+        "path": "serverless/public/static/img/site/hero-art-800.webp",
+        "sha256": "8cea2995b6984029cfbb11cc4c9bce07026658afeadfec893ef8667f932919a3",
+        "role": "Historical cropped URL remains byte-identical; new HTML does not reference it"
+      },
+      {
+        "path": "serverless/public/static/img/site/hero-art-800.jpg",
+        "sha256": "eb850661e88057c44adafc83bf88591436a3253491f8670b4f4ff86bf2be0c05",
+        "role": "Historical cropped URL remains byte-identical; new HTML does not reference it"
+      },
+      {
+        "path": "serverless/public/static/img/site/hero-art-962.webp",
+        "sha256": "fd0c3ab3a034c74c078ec72419f5af3b136232b52af04df166383ce8ba352b41",
+        "role": "Historical cropped URL remains byte-identical; new HTML does not reference it"
+      }
+    ]
+  }
+}

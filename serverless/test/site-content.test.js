@@ -22,20 +22,23 @@ describe("homepage: client artwork", () => {
   it("the designated Homepage Banner's picture is the first image, eager and high priority, and preloaded", () => {
     expect(manifest["hero-art"].source).toBe("Finance PSU Guide_ Homepage Banner.png");
     const first = imgs[0];
-    expect(attr(first, "src")).toMatch(/^\/static\/img\/site\/hero-art-\d+\.jpg$/);
+    expect(attr(first, "src")).toMatch(/^\/static\/img\/site\/hero-art-full-\d+\.jpg$/);
     expect(attr(first, "loading")).toBe("eager");
+    expect([manifest["hero-art"].width, manifest["hero-art"].height]).toEqual([2048, 768]);
+    expect(Object.values(manifest["hero-art"].webp).every(file => file.startsWith("hero-art-full-"))).toBe(true); // cached legacy crops must not be reused
     expect(attr(first, "fetchpriority")).toBe("high");
-    expect(home).toMatch(/<link rel="preload" as="image" type="image\/webp" imagesrcset="[^"]*hero-art-962\.webp 962w/);
+    expect(home).toMatch(/<link rel="preload" as="image" type="image\/webp" imagesrcset="[^"]*hero-art-full-2048\.webp 2048w/);
     expect(home.indexOf("hero-art")).toBeLessThan(home.indexOf("study-bundle"));
   });
 
-  it("unavailable artwork is hidden and no previous-paper count is advertised", () => {
+  it("client previous-paper artwork remains visible while upcoming access stays disabled", () => {
     expect(manifest["previous-papers"].source).toBe("1_130+ PSU Finance Previous Papers.png");
     const card = home.slice(home.indexOf('data-module="previous-papers"'));
     const cardHtml = card.slice(0, card.indexOf("</li>"));
     expect(cardHtml).toContain("Coming Soon");
-    expect(cardHtml).toContain("<picture hidden>");
-    expect(home).not.toMatch(/130\+/);
+    expect(cardHtml).toContain("<picture>");
+    expect(cardHtml).not.toMatch(/<picture[^>]*\bhidden|<img[^>]*\bhidden/);
+    expect(home).not.toMatch(/130\+/); // promotional count stays inside original pixels, never a live inventory claim
     expect(cardHtml).not.toMatch(/<a\b|href=/);   // never links to an unavailable collection
     const outside = home.replace(cardHtml, "");
     expect(outside).not.toMatch(/130\+|previous-papers-/);   // the number appears nowhere else on the page
@@ -46,13 +49,11 @@ describe("homepage: client artwork", () => {
     const at = order.map((slug) => home.indexOf(`/static/img/site/${slug}-`));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    const css = read("static/css/site.css");
     for (const slug of Object.keys(manifest)) {
       const inPage = imgs.filter((a) => attr(a, "src").includes(`/${slug}-`)).length;
-      const inCss = css.includes(`/static/img/site/${slug}-`);
-      expect(inPage + (inCss ? 1 : 0), slug).toBe(1);   // used exactly once: as content or as decoration
+      expect(inPage, slug).toBe(1);   // every required original has one visible content image
     }
-    expect(css).toContain("/static/img/site/prepare-for-success-");   // decorative background, not a content card
+    expect(read("static/css/home-mobile.css")).toMatch(/\.home-why::before\s*\{[^}]*display:\s*none/); // original is now visible content, not a faded duplicate
     expect(imgs.length).toBeLessThanOrEqual(6);
   });
 
@@ -71,8 +72,7 @@ describe("homepage: client artwork", () => {
 
   it("every image: exact intrinsic size, alt text, lazy below the fold, WebP srcset whose files exist", () => {
     imgs.forEach((a, i) => {
-      const slug = attr(a, "src").match(/site\/([a-z-]+)-\d+\.jpg$/)[1];
-      const m = manifest[slug];
+      const [slug, m] = Object.entries(manifest).find(([, item]) => Object.values(item.jpeg).some(file => attr(a, "src").endsWith("/" + file)));
       expect([Number(attr(a, "width")), Number(attr(a, "height"))], slug).toEqual([m.width, m.height]);
       expect((attr(a, "alt") || "").length, slug).toBeGreaterThan(20);
       if (i > 0) expect(attr(a, "loading"), slug).toBe("lazy");
@@ -329,6 +329,9 @@ describe("six-section homepage revision", () => {
     const soon = home.slice(home.indexOf('<h3 class="h6 mt-3">Coming soon</h3>'), home.indexOf('No paid courses'));
     for (const item of ['Summary notes', 'Mind maps', 'Previous-year papers', 'Timed tests with automatic scoring']) expect(soon).toContain(item);
     expect(home).not.toMatch(/130\+|guaranteed|first-attempt|instant answers/);
-    expect(home.match(/<picture hidden>/g)).toHaveLength(4);
+    expect(home).not.toMatch(/<picture[^>]*\bhidden/);
+    for (const slug of ["model-question-sets", "previous-papers", "study-bundle", "mock-tests"]) {
+      expect(home).toContain(`/static/img/site/${slug}-960.jpg`);
+    }
   });
 });

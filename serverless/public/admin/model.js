@@ -346,8 +346,8 @@ export function announcementPayload(v) {
 // Homepage hero text + image (D48, D51, migrations 0021-0022) and module cards. These are the SHIPPED values in public/index.html
 // (test/admin-model.test.js keeps them in step); an empty field restores them. Links are fixed per card.
 export const HOMEPAGE_SLOTS = Object.freeze([
-  { slot: 'hero', label: 'Banner (top of the homepage)', image: '/static/img/site/hero-art-800.jpg',
-    size: '962 × 768 pixels (the picture beside the banner text)',
+  { slot: 'hero', label: 'Banner (top of the homepage)', image: '/static/img/site/hero-art-full-800.jpg',
+    size: '2048 × 768 pixels (the full original banner)',
     text: Object.freeze({'line1': 'Pass Your PSU Finance', 'line2': 'Exam Faster.', 'tag1': 'Structured, topic-wise question sets', 'tag2': 'for exam-focused PSU finance', 'tag3': 'preparation, with WhatsApp help.', 'feature1': 'Structured study resources', 'feature2': 'Chapter-wise practice question PDFs', 'feature3': 'Exam-focused preparation', 'feature4': 'WhatsApp assistance'}) },
   { slot: 'model-question-sets', label: 'Model Question Sets card', title: 'Model Question Sets',
     subtitle: 'Published AAI Finance question-set PDFs. Free for registered students.', availability: 'available',

@@ -4,7 +4,7 @@
     python serverless/scripts/optimize_client_images.py --check    # fails if a copy is missing or stale
 
 Originals live UNCHANGED in serverless/design/client-assets/images/ (not deployed). Each is resized only
-(never recoloured or edited, and never cropped except the text-free part listed in CROPS) to a few widths at its own
+(never recoloured, edited or cropped) to a few widths at its own
 aspect ratio: WebP for every width plus one JPEG fallback. No upscaling beyond the original width. A manifest records each original's SHA-256,
 pixel size and the delivered files, so the page markup can carry exact width/height (no layout shift).
 Needs Pillow (a local dev tool only; nothing at runtime).
@@ -22,8 +22,8 @@ OUT = ROOT / "public" / "static" / "img" / "site"
 # slug: (original file name, delivery widths, fallback JPEG width). Only artwork a page actually
 # uses is delivered (client feedback 2026-10-05: no image gallery); every original stays in design/.
 IMAGES = {
-    # D51: the hero's words are HTML now; only the banner's text-free right side is delivered, as its picture.
-    "hero-art": ("Finance PSU Guide_ Homepage Banner.png", [480, 800, 962], 800),
+    # Owner imagery remediation: preserve the full original banner, including its original aspect ratio.
+    "hero-art": ("Finance PSU Guide_ Homepage Banner.png", [480, 800, 962, 1440, 2048], 800),
     # "previous-papers" was withdrawn in RC6.2 (its "130+" was read as a published count). D43: the client uses it as
     # the label of an UPCOMING collection, so it returns on a "Coming Soon" homepage module card only.
     "previous-papers": ("1_130+ PSU Finance Previous Papers.png", [480, 960, 1440], 960),
@@ -35,7 +35,6 @@ IMAGES = {
     "model-question-sets": ("3_PSU Finance Model Question Sets.png", [480, 960, 1440], 960),
     "prepare-for-success": ("Finance PSU Guide_ Prepare for Success.png", [640, 1200, 1774], 1200),
 }
-CROPS = {"hero-art": (1086, 0, 2048, 768)}   # left, top, right, bottom in the original's pixels
 WEBP_QUALITY = 82
 JPEG_QUALITY = 84
 
@@ -50,14 +49,12 @@ def plan():
         src = SRC / name
         with Image.open(src) as im:
             w, h = im.size
-        if slug in CROPS:
-            left, top, right, bottom = CROPS[slug]
-            w, h = right - left, bottom - top
         ws = sorted({min(x, w) for x in widths})
+        delivery_slug = "hero-art-full" if slug == "hero-art" else slug
         manifest[slug] = {
             "source": name, "sha256": sha256(src), "width": w, "height": h,
-            "webp": {x: f"{slug}-{x}.webp" for x in ws},
-            "jpeg": {min(fallback, w): f"{slug}-{min(fallback, w)}.jpg"},
+            "webp": {x: f"{delivery_slug}-{x}.webp" for x in ws},
+            "jpeg": {min(fallback, w): f"{delivery_slug}-{min(fallback, w)}.jpg"},
         }
     return manifest
 
@@ -67,8 +64,6 @@ def render(manifest):
     for slug, m in manifest.items():
         with Image.open(SRC / m["source"]) as im:
             im = im.convert("RGB")
-            if slug in CROPS:
-                im = im.crop(CROPS[slug])
             for fmt, files in (("webp", m["webp"]), ("jpeg", m["jpeg"])):
                 for width, fname in files.items():
                     height = round(m["height"] * width / m["width"])

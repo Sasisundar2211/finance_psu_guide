@@ -1,0 +1,27 @@
+{
+  "protected_paths_byte_identical": [
+    "serverless/functions",
+    "serverless/lib",
+    "serverless/db",
+    "serverless/public/admin/ui",
+    "serverless/public/accounts",
+    "serverless/public/static/js",
+    "serverless/wrangler.toml",
+    "serverless/package.json",
+    "serverless/package-lock.json",
+    ".github/workflows",
+    "serverless/design/client-assets",
+    "tasks/mobile-first-20261108",
+    "tasks/mobile-first-release-20261108"
+  ],
+  "cms_model_exception": "Only full-banner preview URL and dimensions; strict full-file comparison negative control enforces all other bytes.",
+  "six_original_pngs_unchanged": true,
+  "four_legacy_crop_files_byte_identical": [
+    "hero-art-480.webp",
+    "hero-art-800.webp",
+    "hero-art-962.webp",
+    "hero-art-800.jpg"
+  ],
+  "D59_D62_DB_auth_Razorpay_settings_changed": false,
+  "historic_audit_results_and_pins_unchanged": true
+}

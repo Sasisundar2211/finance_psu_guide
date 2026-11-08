@@ -1,0 +1,12 @@
+{
+  "project": "finance-psu-guide",
+  "current_id": "3b933555-2425-45ac-9b98-10d0dfcc016e",
+  "current_sha": "54542d46dc6425f47a68e80e5110544450d0c768",
+  "rollback_id": "59b06198-ec10-4f55-9614-2d7cce1516a1",
+  "rollback_sha": "93ba5a24a0e9d8c83fdcb3b1ba876e3b4de3b830",
+  "rollback_url": "https://59b06198.finance-psu-guide.pages.dev",
+  "rollback_html_sha256": "8bac763f3e9868153825adc52936b83c96ceb214d17a1671da228ff2611459a9",
+  "live_enabled": false,
+  "project_web_analytics_configured": false,
+  "production_web_analytics_configured": false
+}

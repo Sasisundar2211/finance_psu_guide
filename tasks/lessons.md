@@ -63,3 +63,9 @@
 ## 2026-11-06 — Editorial revision and structured release verification
 - The client's latest six-section brief supersedes Option B. Reverify availability, qualify incomplete syllabus areas, and keep the exact newly approved headline without carrying earlier editorial assertions into tests.
 - Release guards must use test process exit status plus structured failure/unhandled-error results, never an exact passed-test count. A production-config build can change dynamically enumerated test counts; any guard failure stops release until reviewed.
+
+## 2026-11-08 — Client imagery is a required acceptance contract
+
+- Inventory original client assets and their intended section associations before redesigning. Do not infer permission to hide them from Coming Soon labels, generic audit heuristics or stale implementation tests.
+- Preserve required images on desktop and mobile; qualify availability in visible copy instead of removing art. Restore original source bytes and full meaningful content, with responsive dimensions and image-by-image evidence.
+- An integrity verifier must retain the failing raw response, its hashes and a minimal diff at the first mismatch. Diagnose established deterministic transforms with narrow regression-tested reversals; never assume provenance metadata proves exact served bytes.
