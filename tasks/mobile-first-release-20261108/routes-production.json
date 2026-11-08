@@ -1,0 +1,177 @@
+{
+  "observed_at_utc": "2026-11-08T15:53:45.215601+00:00",
+  "baseline_sha": "93ba5a24a0e9d8c83fdcb3b1ba876e3b4de3b830",
+  "no_production_mutations": true,
+  "no_production_signup_or_account_creation": true,
+  "operations": "Only public/anonymous GET requests, Cloudflare metadata GET and local source reads. No browser, user login, signup, OTP send, PDF body download, database access or protected account records.",
+  "homepage_destination_set_unchanged": true,
+  "protected_source_paths_unchanged": true,
+  "protected_source_scope": [
+    "serverless/functions",
+    "serverless/lib",
+    "serverless/db",
+    "serverless/public/admin",
+    "serverless/public/accounts",
+    "serverless/public/static/js",
+    "serverless/wrangler.toml",
+    "serverless/package.json",
+    "serverless/package-lock.json",
+    ".github/workflows"
+  ],
+  "migration_0025_absent": true,
+  "homepage_links": [
+    {
+      "path": "/",
+      "status": 200,
+      "location": null,
+      "cache_control": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/accounts/login/",
+      "status": 200,
+      "location": null,
+      "cache_control": "no-store"
+    },
+    {
+      "path": "/accounts/signup/",
+      "status": 200,
+      "location": null,
+      "cache_control": "no-store"
+    },
+    {
+      "path": "/admin/",
+      "status": 200,
+      "location": null,
+      "cache_control": "private, no-store"
+    },
+    {
+      "path": "/blog/",
+      "status": 200,
+      "location": null,
+      "cache_control": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/courses/",
+      "status": 200,
+      "location": null,
+      "cache_control": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/courses/aai-junior-executive/model-question-sets/",
+      "status": 200,
+      "location": null,
+      "cache_control": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/dashboard/",
+      "status": 200,
+      "location": null,
+      "cache_control": "private, no-store"
+    },
+    {
+      "path": "/library/",
+      "status": 200,
+      "location": null,
+      "cache_control": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/mock-tests/",
+      "status": 200,
+      "location": null,
+      "cache_control": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/model-question-sets/",
+      "status": 200,
+      "location": null,
+      "cache_control": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/my/courses/",
+      "status": 200,
+      "location": null,
+      "cache_control": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/my/mock-tests/",
+      "status": 200,
+      "location": null,
+      "cache_control": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/privacy-policy/",
+      "status": 200,
+      "location": null,
+      "cache_control": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/refund-policy/",
+      "status": 200,
+      "location": null,
+      "cache_control": "public, max-age=0, must-revalidate"
+    },
+    {
+      "path": "/terms-and-conditions/",
+      "status": 200,
+      "location": null,
+      "cache_control": "public, max-age=0, must-revalidate"
+    }
+  ],
+  "homepage_links_all_200": true,
+  "catalog": {
+    "status": 200,
+    "published_aai_mcq_sets": 26,
+    "public_metadata_only": true
+  },
+  "anonymous_protected_routes": [
+    {
+      "path": "/api/admin/student-directory",
+      "status": 401,
+      "location": null,
+      "cache_control": "private, no-store, max-age=0"
+    },
+    {
+      "path": "/api/admin/student-directory?filter=phone-verified",
+      "status": 401,
+      "location": null,
+      "cache_control": "private, no-store, max-age=0"
+    },
+    {
+      "path": "/api/assets/readable",
+      "status": 401,
+      "location": null,
+      "cache_control": "private, no-store, max-age=0"
+    },
+    {
+      "path": "/api/assets/fdcf8ab8-c429-4323-bbd6-ca5bf42b8bbc/pdf",
+      "status": 401,
+      "location": null,
+      "cache_control": "private, no-store, max-age=0"
+    }
+  ],
+  "protected_routes_all_denied": true,
+  "cloudflare": {
+    "project": "finance-psu-guide",
+    "production_branch": "main",
+    "source_type": null,
+    "git_source_integration_present": false,
+    "canonical_deployment_id": "59b06198-ec10-4f55-9614-2d7cce1516a1",
+    "environment": "production",
+    "commit_sha": "93ba5a24a0e9d8c83fdcb3b1ba876e3b4de3b830"
+  },
+  "push_deployment_assessment": {
+    "branch": "design/mobile-first-20261108",
+    "serverless_ci": "test-only on changed serverless push",
+    "serverless_preview_push_pattern": "build/phase-9b-**",
+    "no_configured_deployment_path_for_design_branch": true
+  },
+  "discarded_probe": {
+    "path": "/api/my/courses",
+    "status": 404,
+    "reason": "No such route in approved app; not an authorization or regression result. Course access uses Data API my_courses RPC and protected /api/assets routes."
+  },
+  "remaining_limits": [
+    "No genuine authenticated signup/Google or student-reader exercise; parent runs local fixtures/full tests.",
+    "Owner phone directory observed anonymously only; actual owner content was not accessed."
+  ]
+}

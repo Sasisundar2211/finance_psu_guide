@@ -1,0 +1,33 @@
+{
+  "baseline": "93ba5a24a0e9d8c83fdcb3b1ba876e3b4de3b830",
+  "approved_main_text_segments_preserved": true,
+  "segment_count": 81,
+  "method": "Counter of normalized main text segments; decorative arrows excluded. Feature list moved within hero; all approved wording retained.",
+  "protected_paths_byte_identical": [
+    "serverless/functions",
+    "serverless/lib",
+    "serverless/db",
+    "serverless/public/admin",
+    "serverless/public/accounts",
+    "serverless/public/static/js",
+    "serverless/public/static/css/site.css",
+    "serverless/wrangler.toml",
+    "serverless/package.json",
+    "serverless/package-lock.json",
+    ".github/workflows",
+    "tasks/homepage-six-sections/release.py",
+    "tasks/homepage-six-sections/test_release.py"
+  ],
+  "runtime_paths": [
+    "serverless/public/index.html",
+    "serverless/public/static/css/home-mobile.css",
+    "serverless/scripts/build-pages.mjs"
+  ],
+  "source_sha256": {
+    "serverless/public/index.html": "29ee4deada22192db1cb9ffbed8931ad575470b79274823d7fa4849c659a1773",
+    "serverless/public/static/css/home-mobile.css": "b5d4ca5ed834cdefdc6dea0b7a79d1d0be80ca40fc2e9acc832f023e7662bcfc",
+    "serverless/scripts/build-pages.mjs": "1a56a0eb034c73786f4e5c21b9ddae84bbfb5152c8f2bdc163365c7e117b8aa3"
+  },
+  "D59_migration_0025_absent": true,
+  "D62_auth_changes_excluded": true
+}

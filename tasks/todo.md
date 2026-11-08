@@ -398,3 +398,27 @@ REQ-ACC-01..04, DECISIONS.md D32 (+C1). Spec `tasks/reviews/D32-security-spec-re
 - [ ] Apply 0012 to `phase9-development` + `verify_0012_dev.py`
 - [ ] Owner creates Preview secrets `D32_KEY_SECRET`, `D32_DEVICE_SECRET` (D30); guarded cms-dev deploy refuses without them
 - [ ] Hosted auth smoke (T-12, small and spaced) + E1–E9
+
+## Mobile-first homepage — 2026-11-08
+
+- [x] Preserve approved content, CMS and routes on an isolated design branch.
+- [x] Implement single-column phone layout, readable type, larger controls and one primary CTA.
+- [x] Verify 375px and responsive/large-text cases, generated shell and focused regressions.
+- [x] Record evidence and audit limitations in [review report](mobile-first-20261108/README.md).
+
+Review: local implementation complete. Production, D59, database, payments and authentication unchanged.
+
+## Separate mobile-first production release preparation — 2026-11-08
+
+Baseline: 93ba5a24a0e9d8c83fdcb3b1ba876e3b4de3b830. Rollback: 59b06198-ec10-4f55-9614-2d7cce1516a1. REQ-WEB-01/03/06, NFR-02; preserve D60/D61 and approved copy.
+
+- [x] Compare exact source scope; preserve D60/D61 and exclude D59/D62.
+- [x] Resolve material audit defects and explicitly classify every remaining kit finding.
+- [x] Verify 320/375/768/1440/1920, themes, 200% text, keyboard, touch, WCAG2.2AA, links and signup/course contracts.
+- [x] Review separate release guard and negative controls without altering legacy pins.
+- [ ] Commit reviewed source/evidence, push design branch and obtain successful exact-SHA CI.
+- [ ] Run guarded check-only preflight; report exact deployment command and owner confirmation gate.
+
+Plan review: no production writes or migration; public HTTP and production metadata/ledger checks are read-only. Browser fixtures use local disposable UI state. Existing auth/payment code and production secrets remain unchanged.
+
+Release preparation review: 463 local browser assertions pass; 1113 JavaScript regressions pass; 8 separate and 8 legacy guard controls pass. Generic audit remains 34 FAIL / 10 WARN with explicit per-group dispositions and owner-visible requirement conflicts. Final candidate/CI/preflight evidence is kept outside the commit, preserving exact-SHA identity; pending release steps are tracked there.

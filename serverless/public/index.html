@@ -1,8 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-type="service">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="page-type" content="service">
+    <meta name="site-kind" content="other">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <title>Finance PSU Guide — PSU finance and accounting exam preparation</title>
@@ -14,9 +16,11 @@
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH">
     <link rel="preload" as="font" type="font/woff2" href="/static/fonts/poppins-latin-600-normal.woff2" crossorigin>
     <link rel="stylesheet" href="/static/css/site.css">
+    <link rel="stylesheet" href="/static/css/home-mobile.css">
     <script src="/static/js/ux.js"></script>
 </head>
 <body class="d-flex flex-column min-vh-100" data-page="home">
+    <!-- Mobile-first adaptation: retained client navy/gold, Poppins and supplied artwork; one primary free-AAI CTA. -->
     <!-- D36-1 exam-update strip: filled from /api/announcements by learn.js; stays hidden when there is none. -->
     <aside id="announce-strip" class="announce-strip" aria-label="Latest exam updates" aria-live="polite" hidden>
         <div class="container"><p class="mb-0" data-slot></p></div>
@@ -55,7 +59,7 @@
                             <a class="nav-link" href="/accounts/login/">Log in</a>
                         </li>
                         <li class="nav-item" data-auth="out">
-                            <a class="btn btn-gold btn-sm ms-xl-1" href="/accounts/signup/">Create account</a>
+                            <a class="nav-link" href="/accounts/signup/">Create account</a>
                         </li>
                     </ul>
                 </div>
@@ -78,12 +82,6 @@
                 <p class="home-kicker home-audience">FOR PSU AND GOVERNMENT FINANCE EXAMS</p>
                 <h1 id="hero-heading" class="home-hero-title"><span class="home-hero-line1" data-hero-text="line1">Pass Your PSU Finance</span> <span class="home-hero-line2" data-hero-text="line2">Exam Faster.</span></h1>
                 <p class="home-hero-summary"><span data-hero-text="tag1">Structured, topic-wise question sets</span> <span data-hero-text="tag2">for exam-focused PSU finance</span> <span data-hero-text="tag3">preparation, with WhatsApp help.</span></p>
-                <ul class="home-hero-features">
-                    <li><span data-hero-text="feature1">Structured study resources</span></li>
-                    <li><span data-hero-text="feature2">Chapter-wise practice question PDFs</span></li>
-                    <li><span data-hero-text="feature3">Exam-focused preparation</span></li>
-                    <li><span data-hero-text="feature4">WhatsApp assistance</span></li>
-                </ul>
             </div>
             </div>
             <div class="home-hero-bar">
@@ -91,10 +89,18 @@
                     <div id="message" class="alert" role="status" hidden></div>
                     <div class="d-flex flex-wrap align-items-center gap-3 home-actions">
                         <a class="btn btn-gold btn-lg" href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets</a>
-                        <a class="home-secondary" href="/courses/">See All Courses <span aria-hidden="true">&rarr;</span></a>
                     </div>
                     <p class="home-hero-note mt-2 mb-0">Free AAI question sets for registered students. No payment required. Already registered? <a href="/accounts/login/">Log in</a>.</p>
                 </div>
+            </div>
+            <div class="container home-hero-capabilities">
+                <ul class="home-hero-features">
+                    <li><span data-hero-text="feature1">Structured study resources</span></li>
+                    <li><span data-hero-text="feature2">Chapter-wise practice question PDFs</span></li>
+                    <li><span data-hero-text="feature3">Exam-focused preparation</span></li>
+                    <li><span data-hero-text="feature4">WhatsApp assistance</span></li>
+                </ul>
+                <a class="home-secondary" href="/courses/">See All Courses <span aria-hidden="true">&rarr;</span></a>
             </div>
         </section>
 
@@ -280,7 +286,7 @@
                 <h2 id="cta-heading">Start Practicing With a Free Account Today</h2>
                 <p>Sign up with your email or Google account to open the free AAI Junior Executive (Finance) model question sets: chapter-wise multiple-choice PDFs you can read in the website reader.</p>
                 <div class="d-flex flex-wrap justify-content-center gap-3 home-actions">
-                    <a class="btn btn-gold btn-lg" href="/accounts/signup/">Create Your Free Account</a>
+                    <a class="home-secondary link-light" href="/accounts/signup/">Create Your Free Account <span aria-hidden="true">&rarr;</span></a>
                     <a class="home-secondary link-light" href="/courses/">Explore Courses <span aria-hidden="true">&rarr;</span></a>
                     <a class="home-secondary link-light" href="/mock-tests/">Mock Tests (Coming Soon) <span aria-hidden="true">&rarr;</span></a>
                 </div>
