@@ -2,6 +2,7 @@
 // every image is delivered responsively without layout shift, every link resolves, and the three policy
 // pages carry exactly the words of the supplied PDFs (design/client-assets/legal/*.txt = pypdf extraction).
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -18,6 +19,12 @@ const text = (htmlFragment) => htmlFragment.replace(/<\/?(?:a|span)(?=[\s>])[^>]
 describe("homepage: client artwork", () => {
   const imgs = [...home.matchAll(/<img\b([^>]*)>/g)].map((m) => m[1]);
   const attr = (a, name) => (a.match(new RegExp(`\\b${name}="([^"]*)"`)) || [])[1];
+
+  it("the image-led stylesheet uses a content version so cached old cropping cannot reappear", () => {
+    const version = createHash("sha256").update(read("static/css/home-mobile.css")).digest("hex").slice(0, 12);
+    expect(home).toContain(`href="/static/css/home-mobile.css?v=${version}"`);
+    expect(home).not.toContain('href="/static/css/home-mobile.css"');
+  });
 
   it("the designated Homepage Banner's picture is the first image, eager and high priority, and preloaded", () => {
     expect(manifest["hero-art"].source).toBe("Finance PSU Guide_ Homepage Banner.png");

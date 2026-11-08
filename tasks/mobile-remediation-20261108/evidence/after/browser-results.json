@@ -1,6 +1,6 @@
 {
   "source_sha256": {
-    "serverless/public/index.html": "35a9faa187a6756f4393ca8ff9195b15b5bd9891b1a6913155c5e1dc9a53e036",
+    "serverless/public/index.html": "21f9807c72d199f89c2a37f4bb2f32e9e87033f1a33b6098ad0acdb4b50a738b",
     "serverless/public/static/css/home-mobile.css": "2e60ca6470a77bd18a48cfe508a956a86456a435821090766a2a1b9f19a51014",
     "serverless/scripts/build-pages.mjs": "1a56a0eb034c73786f4e5c21b9ddae84bbfb5152c8f2bdc163365c7e117b8aa3"
   },

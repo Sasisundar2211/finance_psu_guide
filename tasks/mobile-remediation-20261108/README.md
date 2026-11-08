@@ -16,7 +16,7 @@ All six original client PNGs were located, verified against Git/manifest hashes 
 
 [Image-by-image source and delivery inventory](images.md) · [Machine-readable dimensions, provenance and hashes](images.json).
 
-Full hero delivery uses new `hero-art-full-*` URLs. Four legacy cropped URLs retain byte-identical old files, so returning visitors cannot select a cached crop through the revised markup. This also requires updating only the CMS banner preview URL and dimension description in `admin/model.js`; all its other bytes, including directory/auth-related code, are protected by a dedicated negative control.
+Full hero delivery uses new `hero-art-full-*` URLs. The homepage stylesheet also uses a content-hash query version, so a cached prior layout cannot crop the restored full banner. A regression test requires the query version to match the actual stylesheet bytes. Four legacy cropped URLs retain byte-identical old files, so returning visitors cannot select a cached crop through the revised markup. This also requires updating only the CMS banner preview URL and dimension description in `admin/model.js`; all its other bytes, including directory/auth-related code, are protected by a dedicated negative control.
 
 Original artwork includes promotional counts, illustrative interfaces, planned resources and historic contact details. It is not altered or represented as working functionality. Visible availability labels and a study-art caption distinguish current resources and direct users to the current support link. The three Coming Soon cards remain non-links. Approved six-section wording, nine hero CMS fields, typography, navy/blue/white/gold branding and the free-AAI CTA remain.
 
@@ -32,7 +32,7 @@ The before capture is the failed candidate's local public markup; after is this 
 
 ## Verification
 
-- Full JS suite: **1,113 PASS / 0 FAIL** locally. Clean CI normally has one fewer dynamic D43 test because ignored generated config.js is absent until build.
+- Full JS suite: **1,114 PASS / 0 FAIL** locally. Clean CI normally has one fewer dynamic D43 test because ignored generated config.js is absent until build.
 - Browser regression: **523 PASS / 0 FAIL**, at320/375/768/1440/1920, both themes, normal and200% text. Includes all six loaded/visible originals, full aspect ratios, contain/no masks/no filters, four truthful labelled cards, one prominent CTA, reflow/clipping, WCAG text spacing, maximum CMS text, actual keyboard Tab/Enter, focus visibility/contrast, touch targets and synthetic owner-navigation fixtures.
 - Axe WCAG2.2AA rules: no violations; contrast-incomplete cases receive explicit worst-gradient/photo-extrema review. This is targeted automated acceptance, not full-site accessibility certification.
 - Original delivery check: **26 files match six originals**. Two CI integration tests run source PNG hash/dimension checks plus the15 offline release/integrity controls using the existing workflow; no new dependency.
@@ -45,7 +45,7 @@ The previous hiding assertions were explicitly replaced by stronger original-ima
 
 Fresh scan: **32 FAIL /11 WARN**, versus34/10 for the previous final scan. The Four Tools cards no longer have missing-image findings. Remaining image flags concern text-only subject/package sections, the study-step text list and image-area percentages under full original aspect ratios. The checker also objects to the necessary historic-art caption, natural section heights, approved wording, one primary CTA and semantic grid/footer conventions. These are disclosed in [raw output](evidence/design-audit.json) and [per-group dispositions](evidence/audit-dispositions.json); they are not passing checks or inherited owner approval for this new candidate. No stock imagery, cropping, duplicate section art or misleading copy was added to satisfy a heuristic.
 
-The scan preceded only the cache-version filename correction; image pixels/layout are identical. The final browser/performance runs validate the new URLs. Intermediate crops/logs are retained in the operator folder `~/Desktop/finance-psu-handover/tools/mobile-remediation-20261108/`.
+The scan preceded only cache-version URL corrections; image pixels/layout are identical. Final browser checks validate the final image and stylesheet URLs. Performance uses the same final image/style bytes; the stylesheet query tag was added afterward and changes no asset payload. Intermediate crops/logs are retained in the operator folder `~/Desktop/finance-psu-handover/tools/mobile-remediation-20261108/`.
 
 ## Release controls and outstanding production actions
 
