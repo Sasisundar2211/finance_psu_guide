@@ -1,0 +1,892 @@
+[
+ {
+  "vw": 375,
+  "vh": 812,
+  "L": 24,
+  "R": 351,
+  "nav": 0,
+  "screen": 812,
+  "hero": {
+   "height": 926,
+   "h1": {
+    "size": 32,
+    "leading": 1.15,
+    "lines": 3,
+    "x": 24,
+    "y": 145,
+    "w": 327,
+    "h": 110
+   },
+   "lead": null,
+   "buttons": {
+    "n": 1,
+    "h": 56,
+    "first": {
+     "x": 24,
+     "y": 372,
+     "w": 327,
+     "h": 56
+    }
+   },
+   "visual": null
+  },
+  "sections": [
+   {
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "top": 65,
+    "height": 926,
+    "content": 878,
+    "frame": 0
+   },
+   {
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "top": 990,
+    "height": 985,
+    "content": 885,
+    "frame": 990
+   },
+   {
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "top": 1975,
+    "height": 800,
+    "content": 698,
+    "frame": 1975
+   },
+   {
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "top": 2776,
+    "height": 1459,
+    "content": 1347,
+    "frame": 2776
+   },
+   {
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "top": 4235,
+    "height": 830,
+    "content": 732,
+    "frame": 4235
+   },
+   {
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "top": 5064,
+    "height": 620,
+    "content": 524,
+    "frame": 5064
+   }
+  ],
+  "findings": [
+   {
+    "rule": "spill",
+    "where": "footer.site-footer div.row.g-4 \"Finance PSU Guide Learn · Prepar\"",
+    "detail": "x 12 to 363, the page runs 24 to 351"
+   },
+   {
+    "rule": "screen-height",
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "detail": "985px, 1.21 screens; a section is exactly one or two (--h)"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "detail": "800px tall; one screen under the nav is 812px"
+   },
+   {
+    "rule": "screen-height",
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "detail": "800px, 0.99 screens; a section is exactly one or two (--h)"
+   },
+   {
+    "rule": "screen-height",
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "detail": "1459px, 1.80 screens; a section is exactly one or two (--h)"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "detail": "framed, 84px of section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\" shows"
+   },
+   {
+    "rule": "screen-height",
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "detail": "830px, 1.02 screens; a section is exactly one or two (--h)"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "detail": "620px tall; one screen under the nav is 812px"
+   },
+   {
+    "rule": "screen-height",
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "detail": "620px, 0.76 screens; a section is exactly one or two (--h)"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "detail": "framed, 193px of the footer shows"
+   },
+   {
+    "rule": "hero-fold",
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "detail": "starts at y 65, not under the nav"
+   },
+   {
+    "rule": "hero-fold",
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "detail": "ends at y 990, past the fold (812): 1.14 screens tall"
+   }
+  ],
+  "size": "375x812",
+  "overflowX": false
+ },
+ {
+  "vw": 390,
+  "vh": 844,
+  "L": 24,
+  "R": 366,
+  "nav": 0,
+  "screen": 844,
+  "hero": {
+   "height": 926,
+   "h1": {
+    "size": 32,
+    "leading": 1.15,
+    "lines": 3,
+    "x": 24,
+    "y": 145,
+    "w": 342,
+    "h": 110
+   },
+   "lead": null,
+   "buttons": {
+    "n": 1,
+    "h": 56,
+    "first": {
+     "x": 24,
+     "y": 372,
+     "w": 342,
+     "h": 56
+    }
+   },
+   "visual": null
+  },
+  "sections": [
+   {
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "top": 65,
+    "height": 926,
+    "content": 878,
+    "frame": 0
+   },
+   {
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "top": 990,
+    "height": 985,
+    "content": 885,
+    "frame": 990
+   },
+   {
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "top": 1975,
+    "height": 800,
+    "content": 698,
+    "frame": 1975
+   },
+   {
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "top": 2776,
+    "height": 1406,
+    "content": 1294,
+    "frame": 2776
+   },
+   {
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "top": 4182,
+    "height": 830,
+    "content": 732,
+    "frame": 4182
+   },
+   {
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "top": 5012,
+    "height": 620,
+    "content": 524,
+    "frame": 5012
+   }
+  ],
+  "findings": [
+   {
+    "rule": "spill",
+    "where": "footer.site-footer div.row.g-4 \"Finance PSU Guide Learn · Prepar\"",
+    "detail": "x 12 to 378, the page runs 24 to 366"
+   },
+   {
+    "rule": "screen-height",
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "detail": "985px, 1.17 screens; a section is exactly one or two (--h)"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "detail": "800px tall; one screen under the nav is 844px"
+   },
+   {
+    "rule": "screen-height",
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "detail": "800px, 0.95 screens; a section is exactly one or two (--h)"
+   },
+   {
+    "rule": "screen-height",
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "detail": "1406px, 1.67 screens; a section is exactly one or two (--h)"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "detail": "framed, 101px of section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\" shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "detail": "830px tall; one screen under the nav is 844px"
+   },
+   {
+    "rule": "screen-height",
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "detail": "830px, 0.98 screens; a section is exactly one or two (--h)"
+   },
+   {
+    "rule": "neighbour-ground",
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "detail": "framed, 14px of section.home-cta section.home-cta \"Start Practicing With a Free Acc\"'s ground shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "detail": "620px tall; one screen under the nav is 844px"
+   },
+   {
+    "rule": "screen-height",
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "detail": "620px, 0.73 screens; a section is exactly one or two (--h)"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "detail": "framed, 225px of the footer shows"
+   },
+   {
+    "rule": "hero-fold",
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "detail": "starts at y 65, not under the nav"
+   },
+   {
+    "rule": "hero-fold",
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "detail": "ends at y 990, past the fold (844): 1.10 screens tall"
+   }
+  ],
+  "size": "390x844",
+  "overflowX": false
+ },
+ {
+  "vw": 768,
+  "vh": 1024,
+  "L": 24,
+  "R": 744,
+  "nav": 0,
+  "screen": 1024,
+  "hero": {
+   "height": 960,
+   "h1": {
+    "size": 38.4,
+    "leading": 1.15,
+    "lines": 2,
+    "x": 24,
+    "y": 145,
+    "w": 720,
+    "h": 88
+   },
+   "lead": null,
+   "buttons": {
+    "n": 1,
+    "h": 56,
+    "first": {
+     "x": 24,
+     "y": 324,
+     "w": 260,
+     "h": 56
+    }
+   },
+   "visual": null
+  },
+  "sections": [
+   {
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "top": 65,
+    "height": 960,
+    "content": 854,
+    "frame": 0
+   },
+   {
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "top": 1025,
+    "height": 616,
+    "content": 484,
+    "frame": 1025
+   },
+   {
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "top": 1640,
+    "height": 640,
+    "content": 506,
+    "frame": 1640
+   },
+   {
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "top": 2281,
+    "height": 901,
+    "content": 769,
+    "frame": 2281
+   },
+   {
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "top": 3181,
+    "height": 741,
+    "content": 611,
+    "frame": 3181
+   },
+   {
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "top": 3923,
+    "height": 480,
+    "content": 384,
+    "frame": 3923
+   }
+  ],
+  "findings": [
+   {
+    "rule": "spill",
+    "where": "footer.site-footer div.row.g-4 \"Finance PSU Guide Learn · Prepar\"",
+    "detail": "x 12 to 756, the page runs 24 to 744"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "detail": "960px tall; one screen under the nav is 1024px"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "detail": "616px tall; one screen under the nav is 1024px"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "detail": "framed, 76px of section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\" shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "detail": "640px tall; one screen under the nav is 1024px"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "detail": "framed, 86px of section.section section.section \"SUBJECTS COVERED Subjects in Our\" shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "detail": "901px tall; one screen under the nav is 1024px"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "detail": "framed, 26px of section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\" shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "detail": "741px tall; one screen under the nav is 1024px"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "detail": "framed, 53px of section.home-cta section.home-cta \"Start Practicing With a Free Acc\" shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "detail": "480px tall; one screen under the nav is 1024px"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "detail": "framed, 480px of the footer shows"
+   },
+   {
+    "rule": "hero-fold",
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "detail": "starts at y 65, not under the nav"
+   }
+  ],
+  "size": "768x1024",
+  "overflowX": false
+ },
+ {
+  "vw": 820,
+  "vh": 1180,
+  "L": 24,
+  "R": 796,
+  "nav": 0,
+  "screen": 1180,
+  "hero": {
+   "height": 1116,
+   "h1": {
+    "size": 41,
+    "leading": 1.15,
+    "lines": 2,
+    "x": 24,
+    "y": 145,
+    "w": 772,
+    "h": 94
+   },
+   "lead": null,
+   "buttons": {
+    "n": 1,
+    "h": 56,
+    "first": {
+     "x": 24,
+     "y": 330,
+     "w": 260,
+     "h": 56
+    }
+   },
+   "visual": null
+  },
+  "sections": [
+   {
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "top": 65,
+    "height": 1116,
+    "content": 860,
+    "frame": 0
+   },
+   {
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "top": 1181,
+    "height": 616,
+    "content": 484,
+    "frame": 1181
+   },
+   {
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "top": 1796,
+    "height": 554,
+    "content": 420,
+    "frame": 1796
+   },
+   {
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "top": 2350,
+    "height": 901,
+    "content": 769,
+    "frame": 2350
+   },
+   {
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "top": 3251,
+    "height": 741,
+    "content": 611,
+    "frame": 3251
+   },
+   {
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "top": 3992,
+    "height": 480,
+    "content": 384,
+    "frame": 3992
+   }
+  ],
+  "findings": [
+   {
+    "rule": "spill",
+    "where": "footer.site-footer div.row.g-4 \"Finance PSU Guide Learn · Prepar\"",
+    "detail": "x 12 to 808, the page runs 24 to 796"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "detail": "1116px tall; one screen under the nav is 1180px"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "detail": "616px tall; one screen under the nav is 1180px"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "detail": "framed, 76px of section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\" shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "detail": "554px tall; one screen under the nav is 1180px"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "detail": "framed, 112px of section.section section.section \"SUBJECTS COVERED Subjects in Our\" shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "detail": "901px tall; one screen under the nav is 1180px"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "detail": "framed, 39px of section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\" shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "detail": "741px tall; one screen under the nav is 1180px"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "detail": "framed, 74px of section.home-cta section.home-cta \"Start Practicing With a Free Acc\" shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "detail": "480px tall; one screen under the nav is 1180px"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "detail": "framed, 467px of the footer shows"
+   },
+   {
+    "rule": "hero-fold",
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "detail": "starts at y 65, not under the nav"
+   }
+  ],
+  "size": "820x1180",
+  "overflowX": false
+ },
+ {
+  "vw": 1024,
+  "vh": 768,
+  "L": 24,
+  "R": 1000,
+  "nav": 0,
+  "screen": 768,
+  "hero": {
+   "height": 955,
+   "h1": {
+    "size": 51.2,
+    "leading": 1.15,
+    "lines": 2,
+    "x": 24,
+    "y": 145,
+    "w": 976,
+    "h": 118
+   },
+   "lead": null,
+   "buttons": {
+    "n": 1,
+    "h": 56,
+    "first": {
+     "x": 24,
+     "y": 354,
+     "w": 260,
+     "h": 56
+    }
+   },
+   "visual": null
+  },
+  "sections": [
+   {
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "top": 65,
+    "height": 955,
+    "content": 883,
+    "frame": 0
+   },
+   {
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "top": 1020,
+    "height": 622,
+    "content": 490,
+    "frame": 1020
+   },
+   {
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "top": 1642,
+    "height": 560,
+    "content": 426,
+    "frame": 1642
+   },
+   {
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "top": 2202,
+    "height": 840,
+    "content": 708,
+    "frame": 2202
+   },
+   {
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "top": 3041,
+    "height": 747,
+    "content": 617,
+    "frame": 3041
+   },
+   {
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "top": 3789,
+    "height": 486,
+    "content": 390,
+    "frame": 3789
+   }
+  ],
+  "findings": [
+   {
+    "rule": "spill",
+    "where": "footer.site-footer div.row.g-4 \"Finance PSU Guide Learn · Prepar\"",
+    "detail": "x 12 to 1012, the page runs 24 to 1000"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "detail": "622px tall; one screen under the nav is 768px"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "detail": "framed, 40px of section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\" shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "detail": "560px tall; one screen under the nav is 768px"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "detail": "framed, 44px of section.section section.section \"SUBJECTS COVERED Subjects in Our\" shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "detail": "747px tall; one screen under the nav is 768px"
+   },
+   {
+    "rule": "neighbour-ground",
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "detail": "framed, 21px of section.home-cta section.home-cta \"Start Practicing With a Free Acc\"'s ground shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "detail": "486px tall; one screen under the nav is 768px"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "detail": "framed, 282px of the footer shows"
+   },
+   {
+    "rule": "hero-fold",
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "detail": "starts at y 65, not under the nav"
+   },
+   {
+    "rule": "hero-fold",
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "detail": "ends at y 1020, past the fold (768): 1.24 screens tall"
+   }
+  ],
+  "size": "1024x768",
+  "overflowX": false
+ },
+ {
+  "vw": 1440,
+  "vh": 900,
+  "L": 136,
+  "R": 1304,
+  "nav": 0,
+  "screen": 900,
+  "hero": {
+   "height": 886,
+   "h1": {
+    "size": 56,
+    "leading": 1.15,
+    "lines": 2,
+    "x": 136,
+    "y": 254,
+    "w": 631,
+    "h": 129
+   },
+   "lead": null,
+   "buttons": {
+    "n": 1,
+    "h": 56,
+    "first": {
+     "x": 136,
+     "y": 630,
+     "w": 260,
+     "h": 56
+    }
+   },
+   "visual": null
+  },
+  "sections": [
+   {
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "top": 66,
+    "height": 886,
+    "content": 862,
+    "frame": 0
+   },
+   {
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "top": 953,
+    "height": 602,
+    "content": 470,
+    "frame": 953
+   },
+   {
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "top": 1555,
+    "height": 567,
+    "content": 433,
+    "frame": 1555
+   },
+   {
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "top": 2122,
+    "height": 835,
+    "content": 703,
+    "frame": 2122
+   },
+   {
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "top": 2956,
+    "height": 801,
+    "content": 671,
+    "frame": 2956
+   },
+   {
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "top": 3757,
+    "height": 493,
+    "content": 397,
+    "frame": 3757
+   }
+  ],
+  "findings": [
+   {
+    "rule": "spill",
+    "where": "footer.site-footer div.row.g-4 \"Finance PSU Guide Learn · Prepar\"",
+    "detail": "x 124 to 1316, the page runs 136 to 1304"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "detail": "886px tall; one screen under the nav is 900px"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "detail": "602px tall; one screen under the nav is 900px"
+   },
+   {
+    "rule": "screen-height",
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "detail": "602px, 0.67 screens; a section is exactly one or two (--h)"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.section section.section \"Learn · Prepare · Grow Four Tool\"",
+    "detail": "framed, 76px of section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\" shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "detail": "567px tall; one screen under the nav is 900px"
+   },
+   {
+    "rule": "screen-height",
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "detail": "567px, 0.63 screens; a section is exactly one or two (--h)"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.section.home-why section.section.home-why \"YOUR COMPLETE GUIDE Study Chapte\"",
+    "detail": "framed, 53px of section.section section.section \"SUBJECTS COVERED Subjects in Our\" shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "detail": "835px tall; one screen under the nav is 900px"
+   },
+   {
+    "rule": "screen-height",
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "detail": "835px, 0.93 screens; a section is exactly one or two (--h)"
+   },
+   {
+    "rule": "neighbour-ground",
+    "where": "section.section section.section \"SUBJECTS COVERED Subjects in Our\"",
+    "detail": "framed, 66px of section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"'s ground shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "detail": "801px tall; one screen under the nav is 900px"
+   },
+   {
+    "rule": "screen-height",
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "detail": "801px, 0.89 screens; a section is exactly one or two (--h)"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.section.section-alt section.section.section-alt \"COMPLETE E-BOOK PACKAGE What You\"",
+    "detail": "framed, 47px of section.home-cta section.home-cta \"Start Practicing With a Free Acc\" shows"
+   },
+   {
+    "rule": "screen-short",
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "detail": "493px tall; one screen under the nav is 900px"
+   },
+   {
+    "rule": "screen-height",
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "detail": "493px, 0.55 screens; a section is exactly one or two (--h)"
+   },
+   {
+    "rule": "neighbour",
+    "where": "section.home-cta section.home-cta \"Start Practicing With a Free Acc\"",
+    "detail": "framed, 407px of the footer shows"
+   },
+   {
+    "rule": "hero-fold",
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "detail": "starts at y 66, not under the nav"
+   },
+   {
+    "rule": "hero-fold",
+    "where": "section.home-hero section.home-hero \"FOR PSU AND GOVERNMENT FINANCE E\"",
+    "detail": "ends at y 953, past the fold (900): 0.98 screens tall"
+   }
+  ],
+  "size": "1440x900",
+  "overflowX": false
+ }
+]

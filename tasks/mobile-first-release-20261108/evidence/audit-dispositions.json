@@ -1,0 +1,189 @@
+{
+  "unresolved": 0,
+  "initial_generic_counts": {
+    "FAIL": 39,
+    "WARN": 11
+  },
+  "final_generic_counts": {
+    "FAIL": 34,
+    "WARN": 10
+  },
+  "basis": "Every recorded group has an explicit disposition. Generic audit remains red; exceptions conflict with approved client content, natural accessible flow or the one-CTA brief. Owner release review must see these exceptions.",
+  "exceptions": [
+    {
+      "rule": "assets",
+      "initial_findings": 1,
+      "final_findings": 0,
+      "disposition": "resolved",
+      "reason": "Missing local /api/blog fixture supplied; final audit no longer reports a broken request. No production asset was changed."
+    },
+    {
+      "rule": "card-visual",
+      "initial_findings": 2,
+      "final_findings": 2,
+      "disposition": "documented-exception",
+      "reason": "Approved planned modules require hidden artwork and truthful Coming Soon states; text sections do not acquire invented imagery just to satisfy the kit."
+    },
+    {
+      "rule": "centre-axis",
+      "initial_findings": 3,
+      "final_findings": 0,
+      "disposition": "resolved",
+      "reason": "Module availability badges align left; final audit no longer reports inherited center alignment."
+    },
+    {
+      "rule": "container-edges",
+      "initial_findings": 8,
+      "final_findings": 8,
+      "disposition": "documented-exception",
+      "reason": "Bootstrap padded rows, semantic list indentation, card insets, full-width backgrounds and ordinary landmarks differ from the kit scaffold. Actual text containment, no overflow and clipping are tested at all required widths."
+    },
+    {
+      "rule": "copy-actions",
+      "initial_findings": 1,
+      "final_findings": 1,
+      "disposition": "documented-exception",
+      "reason": "The explicit brief calls for one primary free-AAI button. Closing signup/catalogue options remain ordinary accessible links; all destinations are preserved."
+    },
+    {
+      "rule": "copy-fact",
+      "initial_findings": 1,
+      "final_findings": 1,
+      "disposition": "documented-exception",
+      "reason": "Owner-approved six-section wording, subject names, free access and planned availability are frozen. No invented claims, statistics or rewritten headings."
+    },
+    {
+      "rule": "copy-headings",
+      "initial_findings": 1,
+      "final_findings": 1,
+      "disposition": "documented-exception",
+      "reason": "Owner-approved six-section wording, subject names, free access and planned availability are frozen. No invented claims, statistics or rewritten headings."
+    },
+    {
+      "rule": "cta",
+      "initial_findings": 2,
+      "final_findings": 2,
+      "disposition": "documented-exception",
+      "reason": "The explicit brief calls for one primary free-AAI button. Closing signup/catalogue options remain ordinary accessible links; all destinations are preserved."
+    },
+    {
+      "rule": "fold-cut",
+      "initial_findings": 1,
+      "final_findings": 1,
+      "disposition": "documented-exception",
+      "reason": "A continuous page extends below the fold; no text is clipped by a container. The free-AAI action is fully visible in the normal-text first viewport at every required width."
+    },
+    {
+      "rule": "heading-scale",
+      "initial_findings": 1,
+      "final_findings": 1,
+      "disposition": "documented-exception",
+      "reason": "Available-now status headings and subject headings have distinct semantic roles and sizes; existing hierarchy, contrast and enlarged-text readability are retained."
+    },
+    {
+      "rule": "hero-screen",
+      "initial_findings": 1,
+      "final_findings": 1,
+      "disposition": "documented-exception",
+      "reason": "Exact full-screen tiles and kit gap bands conflict with approved variable CMS copy, text spacing and 200% enlargement. Natural document flow prevents clipping; seeing the next section while scrolling is intentional."
+    },
+    {
+      "rule": "hover",
+      "initial_findings": 1,
+      "final_findings": 1,
+      "disposition": "documented-exception",
+      "reason": "The mobile toggler uses expanded state and visible high-contrast focus. An additional hover effect is a kit preference rather than an access or navigation requirement."
+    },
+    {
+      "rule": "link-styles",
+      "initial_findings": 1,
+      "final_findings": 1,
+      "disposition": "documented-exception",
+      "reason": "Body utility links are underlined; footer navigation retains its established treatment. Every keyboard link has a visible high-contrast ring."
+    },
+    {
+      "rule": "links",
+      "initial_findings": 1,
+      "final_findings": 1,
+      "disposition": "resolved",
+      "reason": "Generic checker treats a hidden Analytics preferences action as an absent hash target. Disabled-state hiding and enabled-state click/reopen behavior are separately browser-tested; the handler prevents fragment navigation."
+    },
+    {
+      "rule": "nav",
+      "initial_findings": 1,
+      "final_findings": 1,
+      "disposition": "documented-exception",
+      "reason": "The approved brand and tagline intentionally occupy two lines. Menu operation, containment and real keyboard focus are tested."
+    },
+    {
+      "rule": "nav-covers",
+      "initial_findings": 1,
+      "final_findings": 0,
+      "disposition": "resolved",
+      "reason": "Homepage floating back-to-top disabled; final generic audit no longer reports text coverage. Keyboard focus and reading clipping checks pass."
+    },
+    {
+      "rule": "no-visual",
+      "initial_findings": 5,
+      "final_findings": 5,
+      "disposition": "documented-exception",
+      "reason": "Approved planned modules require hidden artwork and truthful Coming Soon states; text sections do not acquire invented imagery just to satisfy the kit."
+    },
+    {
+      "rule": "off-grid",
+      "initial_findings": 1,
+      "final_findings": 1,
+      "disposition": "documented-exception",
+      "reason": "Bootstrap padded rows, semantic list indentation, card insets, full-width backgrounds and ordinary landmarks differ from the kit scaffold. Actual text containment, no overflow and clipping are tested at all required widths."
+    },
+    {
+      "rule": "one-heading",
+      "initial_findings": 1,
+      "final_findings": 1,
+      "disposition": "documented-exception",
+      "reason": "Three separately named footer navigation groups use valid semantic headings; combining them to satisfy a one-heading-per-screen preference would reduce clarity."
+    },
+    {
+      "rule": "one-section",
+      "initial_findings": 3,
+      "final_findings": 3,
+      "disposition": "documented-exception",
+      "reason": "Exact full-screen tiles and kit gap bands conflict with approved variable CMS copy, text spacing and 200% enlargement. Natural document flow prevents clipping; seeing the next section while scrolling is intentional."
+    },
+    {
+      "rule": "orphan",
+      "initial_findings": 1,
+      "final_findings": 1,
+      "disposition": "documented-exception",
+      "reason": "A short final word is a typographic preference. Approved copy remains exact; no content is lost during reflow, text spacing or enlargement."
+    },
+    {
+      "rule": "phone-number",
+      "initial_findings": 1,
+      "final_findings": 1,
+      "disposition": "documented-exception",
+      "reason": "Existing client-approved WhatsApp support destination is preserved byte-for-byte and asserted by accepted content tests; replacing it would break support."
+    },
+    {
+      "rule": "section-air",
+      "initial_findings": 2,
+      "final_findings": 2,
+      "disposition": "documented-exception",
+      "reason": "Exact full-screen tiles and kit gap bands conflict with approved variable CMS copy, text spacing and 200% enlargement. Natural document flow prevents clipping; seeing the next section while scrolling is intentional."
+    },
+    {
+      "rule": "section-height",
+      "initial_findings": 8,
+      "final_findings": 8,
+      "disposition": "documented-exception",
+      "reason": "Exact full-screen tiles and kit gap bands conflict with approved variable CMS copy, text spacing and 200% enlargement. Natural document flow prevents clipping; seeing the next section while scrolling is intentional."
+    },
+    {
+      "rule": "text-contrast",
+      "initial_findings": 1,
+      "final_findings": 0,
+      "disposition": "resolved",
+      "reason": "Muted text darkened and package label uses readable body color. Final generic audit no longer reports contrast failure. Axe incomplete cases receive worst-case gradient/photo contrast review."
+    }
+  ]
+}

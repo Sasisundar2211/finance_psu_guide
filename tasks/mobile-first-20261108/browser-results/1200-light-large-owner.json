@@ -1,0 +1,85 @@
+{
+  "width": 1200,
+  "height": 900,
+  "theme": "light",
+  "bigText": true,
+  "profile": "owner",
+  "results": [
+    {
+      "name": "no horizontal overflow",
+      "pass": true
+    },
+    {
+      "name": "owner navigation fixture active",
+      "pass": true
+    },
+    {
+      "name": "navigation stays within content edge",
+      "pass": true
+    },
+    {
+      "name": "brand label remains inside its tap target",
+      "pass": true
+    },
+    {
+      "name": "one primary CTA",
+      "pass": true
+    },
+    {
+      "name": "primary destination preserved",
+      "pass": true
+    },
+    {
+      "name": "primary CTA at least 56px",
+      "pass": true
+    },
+    {
+      "name": "visible link/button targets at least 44px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "reading text at least 16px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "hero artwork loaded",
+      "pass": true
+    },
+    {
+      "name": "coming-soon modules remain non-links",
+      "pass": true
+    },
+    {
+      "name": "all nine CMS slots still inside hero",
+      "pass": true
+    },
+    {
+      "name": "CTA keyboard focus",
+      "pass": true
+    },
+    {
+      "name": "40-character CMS values applied",
+      "pass": true
+    },
+    {
+      "name": "40-character CMS values do not overflow",
+      "pass": true
+    },
+    {
+      "name": "theme control works",
+      "pass": true
+    },
+    {
+      "name": "theme restores",
+      "pass": true
+    },
+    {
+      "name": "no browser script errors",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "failures": 0
+}

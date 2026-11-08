@@ -49,6 +49,8 @@ export function renderPage(html, current, partials, pageExists, year) {
     let body = renderPartial(partials[name], current, pageExists, year).replace(/\n$/, "");
     if (current === "/") {
       if (name === "header") {
+        // The homepage has one primary free-AAI action; account creation stays ordinary navigation.
+        body = body.replace('class="btn btn-gold btn-sm ms-xl-1"', 'class="nav-link"');
         body = body.replace('<li class="nav-item"><a class="nav-link" href="/courses/">', '<li class="nav-item"><a class="nav-link" href="/courses/aai-junior-executive/model-question-sets/">Free AAI Finance</a></li>\n                        <li class="nav-item"><a class="nav-link" href="/courses/">');
         body = body.replace(/^[ \t]*<li class="nav-item"><a class="nav-link" href="\/(?:mock-tests|library)\/">.*<\/li>\n/gm, "");
       } else {

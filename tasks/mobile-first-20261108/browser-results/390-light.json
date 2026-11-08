@@ -1,0 +1,117 @@
+{
+  "width": 390,
+  "height": 844,
+  "theme": "light",
+  "bigText": false,
+  "results": [
+    {
+      "name": "no horizontal overflow",
+      "pass": true
+    },
+    {
+      "name": "single column .promo-grid",
+      "pass": true
+    },
+    {
+      "name": "single column .home-points",
+      "pass": true
+    },
+    {
+      "name": "single column .subject-groups",
+      "pass": true
+    },
+    {
+      "name": "single column .package-row",
+      "pass": true
+    },
+    {
+      "name": "single-column footer",
+      "pass": true
+    },
+    {
+      "name": "one primary CTA",
+      "pass": true
+    },
+    {
+      "name": "primary destination preserved",
+      "pass": true
+    },
+    {
+      "name": "primary CTA fully above fold",
+      "pass": true,
+      "detail": {
+        "top": 371.8125,
+        "bottom": 427.8125,
+        "viewport": 844
+      }
+    },
+    {
+      "name": "primary CTA at least 56px",
+      "pass": true
+    },
+    {
+      "name": "visible link/button targets at least 44px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "reading text at least 16px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "hero artwork loaded",
+      "pass": true
+    },
+    {
+      "name": "coming-soon modules remain non-links",
+      "pass": true
+    },
+    {
+      "name": "all nine CMS slots still inside hero",
+      "pass": true
+    },
+    {
+      "name": "menu opens",
+      "pass": true
+    },
+    {
+      "name": "open menu no horizontal overflow",
+      "pass": true
+    },
+    {
+      "name": "menu targets at least 48px",
+      "pass": true
+    },
+    {
+      "name": "menu closes",
+      "pass": true
+    },
+    {
+      "name": "CTA keyboard focus",
+      "pass": true
+    },
+    {
+      "name": "40-character CMS values applied",
+      "pass": true
+    },
+    {
+      "name": "40-character CMS values do not overflow",
+      "pass": true
+    },
+    {
+      "name": "theme control works",
+      "pass": true
+    },
+    {
+      "name": "theme restores",
+      "pass": true
+    },
+    {
+      "name": "no browser script errors",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "failures": 0
+}
