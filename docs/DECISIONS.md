@@ -1105,3 +1105,13 @@ Load tests found managed Neon Auth answering 429 on `get-session` near 1-2 calls
 ## Score tracking cancellation [Client directive, 2026-11-09]
 
 Supersedes score/progress tracking portions of REQ-DASH-01, REQ-MOCK-01/04/05 and any earlier roadmap or API proposal. No student score history, progress dashboards, performance analytics, historical marks reports, improvement charts or future score-tracking commitments. Do not advertise automatic mock-test scoring as available. Retain unrelated student records, historical attempts and scores, course entitlements, payment transactions, security audits and reconciliation logs. This directive authorizes interface and copy removal, not destructive data/schema removal. Existing server-side authorization, deadline locks and legacy integrity protections remain. No replacement tracking feature is requested.
+
+## D59 — Reconcile captured payments that no webhook delivered [Owner decision, 2026-11-03, issue #29; amends D11.1]
+
+| # | Rule | Where |
+|---|---|---|
+| D59-1 | **Amends D11.1.** A paid grant now comes from either the verified `payment.captured` webhook **or** an authenticated server-to-server read of the order's payments from Razorpay's Payments API, using the key secret. Both go through the unchanged `cms_payment_captured`, which locks the order and checks `status == "captured"`, the Razorpay order, the amount and the currency in one transaction. **Browser callbacks still never grant.** | `lib/razorpay-reconcile.js`, `0025` |
+| D59-2 | **Own order.** While a page waits (about 15, 45 and 90 s in), it may ask the server to check the signed-in student's own order. The page sends the order id only, never a payment, amount or result. The server checks only an order of that student, awaiting payment, at least 15 s old. | `POST /api/checkout/reconcile` |
+| D59-3 | **Sweep.** A scheduled job calls a bearer-token endpoint every 15 minutes, which checks orders awaiting payment for 10 minutes to 7 days, least recently checked first, 10 per run, five at a time. A student's own order is checked at most once per 30 s. Without a configured token of 32 or more characters it refuses (503). | `POST /api/razorpay/reconcile`, `payment-reconcile.yml` |
+| D59-4 | A webhook arriving after reconciliation answers `duplicate`. A second captured payment on a settled order answers `anomaly` and grants nothing. Logs carry outcome words and HTTP statuses only. | `0011`, `razorpay-reconcile.js` |
+| D59-5 | Order creation failures now log Razorpay's HTTP status and error code (no ids, amounts, keys or bodies), so a bad key can be told from an outage. | `lib/checkout.js` |

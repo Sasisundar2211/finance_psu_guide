@@ -37,6 +37,13 @@ export function razorpayConfig(env) {
   return { keyId, keySecret };
 }
 
+// One line per failed Razorpay order call, so an operator can tell a bad key from an outage. Only a fixed reason word, the HTTP
+// status and Razorpay's error code (an upper-case enum such as BAD_REQUEST_ERROR); never a key, secret, id, amount or body.
+function logOrderFailure(reason, status = 0, code = "") {
+  const c = /^[A-Z_]{1,40}$/.test(String(code || "")) ? code : "none";
+  console.log(`razorpay_order_create=failed reason=${reason} http_status=${Number(status) || 0} razorpay_code=${c}`);
+}
+
 /** Razorpay Orders API → its order id, or null on any failure (never an invented id). */
 export async function createRazorpayOrder(cfg, order, fetchImpl = (...a) => fetch(...a)) {
   let res;
@@ -48,13 +55,20 @@ export async function createRazorpayOrder(cfg, order, fetchImpl = (...a) => fetc
         payment_capture: 1, notes: { order_id: order.orderId, target_type: order.targetType } }),
       signal: AbortSignal.timeout(RAZORPAY_TIMEOUT_MS),
     });
-  } catch {
+  } catch (err) {
+    logOrderFailure(err?.name === "TimeoutError" ? "timeout" : "network");
     return null;
   }
-  if (!res.ok) return null;
   const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    logOrderFailure("refused", res.status, data?.error?.code);
+    return null;
+  }
   // The provider must echo exactly what we asked for; anything else fails closed.
-  if (!data || !RAZORPAY_ORDER_ID.test(String(data.id)) || data.amount !== order.amountPaise || data.currency !== order.currency) return null;
+  if (!data || !RAZORPAY_ORDER_ID.test(String(data.id)) || data.amount !== order.amountPaise || data.currency !== order.currency) {
+    logOrderFailure("mismatch", res.status);
+    return null;
+  }
   return data.id;
 }
 
@@ -104,7 +118,7 @@ export async function handleCreateOrder(request, env, deps = {}) {
 // POST /api/checkout/verify-payment: Standard Checkout success callback. Checks Razorpay's
 // razorpay_signature = HMAC-SHA256(order_id + "|" + payment_id, key secret) so the page can tell a
 // genuine callback from a tampered one. It reads and writes nothing in the database and grants
-// nothing: access still comes only from the verified payment.captured webhook (D11.1).
+// nothing: access comes only from the server, by the verified webhook or D59 reconciliation (D11.1 as amended).
 export async function handleVerifyPayment(request, env, deps = {}) {
   if (request.method !== "POST") return reply(405, { error: "METHOD_NOT_ALLOWED" });
   const url = new URL(request.url);

@@ -161,6 +161,23 @@ describe("create-order: Razorpay failure never opens checkout", () => {
     expect(t.fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
   });
 
+  it("a refused Razorpay order call logs status and code only, never the key or secret", async () => {
+    const lines = []; const orig = console.log; console.log = (m) => lines.push(String(m));
+    try {
+      const out = await createRazorpayOrder({ keyId: "rzp_test_KEYID123", keySecret: "s3cret-value" }, PENDING,
+        async () => new Response(JSON.stringify({ error: { code: "BAD_REQUEST_ERROR", description: "Authentication failed" } }), { status: 401 }));
+      expect(out).toBe(null);
+      await createRazorpayOrder({ keyId: "k", keySecret: "s" }, PENDING, async () => new Response(JSON.stringify({ error: { code: "<script>x" } }), { status: 500 }));
+      await createRazorpayOrder({ keyId: "k", keySecret: "s" }, PENDING, async () => { throw Object.assign(new Error("t"), { name: "TimeoutError" }); });
+    } finally { console.log = orig; }
+    expect(lines).toEqual([
+      "razorpay_order_create=failed reason=refused http_status=401 razorpay_code=BAD_REQUEST_ERROR",
+      "razorpay_order_create=failed reason=refused http_status=500 razorpay_code=none",
+      "razorpay_order_create=failed reason=timeout http_status=0 razorpay_code=none",
+    ]);
+    expect(lines.join(" ")).not.toMatch(/rzp_test_KEYID123|s3cret|Authentication|<script>/);
+  });
+
   it("createRazorpayOrder never invents an id", async () => {
     expect(await createRazorpayOrder({ keyId: "k", keySecret: "s" }, PENDING, async () => new Response("not json", { status: 200 }))).toBeNull();
   });
