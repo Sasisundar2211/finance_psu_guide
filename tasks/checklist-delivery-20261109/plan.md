@@ -7,7 +7,9 @@ Scope: supplied complete client checklist, authoritative production docs and Iss
 - [x] Implement safe gaps in existing pages, metadata/navigation and reader printing; preserve authorization and no normal Download action.
 - [x] Exercise changed code and page accessibility; retain genuine-provider/device limitations.
 - [x] Reconcile all eight engineering documents with production facts and pending candidate changes; write owner recovery/CMS guide.
-- [ ] Prepare new exact-SHA staged candidates, CI, integrity guards and negative checks; no production deployment without confirmation.
+- [x] Prepare new exact-SHA staged candidates, CI, integrity guards and negative checks; no production deployment without confirmation.
 - [ ] Publish evidence-linked checklist status to Issue #33 and final handover report; record owner-only gates.
 
 Verification: 1122 JS tests;270 page layouts;54 axe page/theme scans (zero violations, manual checks remain);16 reader/CSP/Chromium print checks. D62 fresh disposable DEV-copy rehearsal passed; genuine providers and legacy claimed-session compatibility remain unverified. Production recovery is still approval/access blocked.
+
+Review: the new UI/D59 source and scope/owner-review/beacon negative controls are prepared; complete operational preflight correctly refuses the missing rollback and domain-integrity recovery. Current SHA/CI/report are recorded externally and in Issue33. Owner directory reveal/copy implementation is distinct from the still-missing student profile phone display. No production operation was performed.
