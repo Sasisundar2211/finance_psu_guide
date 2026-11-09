@@ -31,8 +31,8 @@ $B click 'xpath=//button[normalize-space()="Search"]' >/dev/null; sleep 1
 check "$(rows)" "student.one@example.com|unverified.two@example.com" "empty search lists everyone again"
 field() { $B js "document.querySelector('[data-student-details] [data-field=\"$1\"]').textContent"; }
 $B click 'xpath=//li[.//div[normalize-space()="unverified.two@example.com"]]//button[normalize-space()="View details"]' >/dev/null; sleep 1
-check "$(field 'Full name')|$(field 'Phone')|$(field 'E-mail verification')|$(field 'Last sign-in')|$(field 'Course progress')" \
-  "Not provided|Not provided|Not verified|Not recorded|Not recorded" "details: missing values said plainly, nothing inferred"
+check "$(field 'Full name')|$(field 'Phone')|$(field 'E-mail verification')|$(field 'Last sign-in')" \
+  "Not provided|Not provided|Not verified|Not recorded" "details: missing values said plainly, nothing inferred"
 $B click 'xpath=//li[.//div[normalize-space()="student.one@example.com"]]//button[normalize-space()="View details"]' >/dev/null; sleep 1
 check "$(field 'Full name')|$(field 'Phone')|$(field 'Phone verification')|$(field 'E-mail verification')" \
   "Student One|+919000000001|Not verified|Verified" "details: recorded phone shown; a number is not treated as verified"

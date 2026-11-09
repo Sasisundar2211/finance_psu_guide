@@ -41,7 +41,6 @@
     return `${days} days`;
   }
   const date = (iso) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
-  const marks = (n) => String(Number(n));
   const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
   // D50-3: public lists paint this tab's last copy first; without ux.js they simply load.
   const swr = (path, load, draw) => (window.PSUUX ? window.PSUUX.swr(path, load, draw) : load().then((d) => draw(d, false)));
@@ -673,7 +672,7 @@
       }
     },
 
-    // ---- REQ-MOCK-02/05: mock-test details, the student's access, start/resume, past attempts
+    // ---- REQ-MOCK-02/05: mock-test details, the student's access, start/resume
     async "mock-detail"() {
       const id = params.get("id");
       let mocks;
@@ -692,7 +691,6 @@
       if (pub.description) info.append(el("p", "", pub.description));
       const rules = el("ul");
       rules.append(el("li", "", `${plural(pub.questionCount, "question")}, ${pub.durationMinutes} minutes`),
-        el("li", "", `+${marks(pub.marksCorrect)} for a correct answer, −${marks(pub.negativeMarks)} for a wrong one, ${marks(pub.unansweredMarks)} for an unanswered one`),
         el("li", "", pub.maxAttempts ? `You can attempt it ${plural(pub.maxAttempts, "time")}` : "Unlimited attempts"));
       info.append(rules);
       root.append(info);
@@ -736,7 +734,7 @@
         access.append(el("p", "", d.accessExpiresAt ? `Your access to this test ended on ${date(d.accessExpiresAt)}.` : "This test is not in your courses yet."));
         pubOffer(root, pub);
       } else if (running) {
-        access.append(el("p", "", running.status === "expired" ? "Your time is up for this attempt. Open it to see how it was scored." : "You have an attempt in progress."),
+        access.append(el("p", "", running.status === "expired" ? "Your time is up for this attempt. Open it to review your submission." : "You have an attempt in progress."),
           link(`/mock-tests/attempt/?id=${encodeURIComponent(running.attemptId)}`, running.status === "expired" ? "Open attempt" : "Resume attempt", "btn btn-primary"));
       } else if (d.maxAttempts && d.attemptsUsed >= d.maxAttempts) {
         access.append(el("p", "mb-0", `You have used all ${plural(d.maxAttempts, "attempt")} for this test.`));
@@ -763,19 +761,6 @@
         renew.append(el("h2", "", "Renew access"), el("p", "mb-1", "Renew now — the new period starts when your current access ends:"),
           plansTable(pub.plans, startCheckout({ targetType: "mock_test", id: pub.id }), "Renew"));
         root.append(renew);
-      }
-      if ((d.attempts || []).some((a) => a.status === "submitted")) {
-        const past = el("section", "panel");
-        past.append(el("h2", "", "Your attempts"));
-        const ul = el("ul", "list-group");
-        for (const a of d.attempts.filter((x) => x.status === "submitted")) {
-          const li = el("li", "list-group-item d-flex justify-content-between align-items-center");
-          li.append(el("span", "", `Attempt ${a.attemptNo} · ${date(a.submittedAt)} · ${a.resultVisible ? `${marks(a.score)} / ${marks(a.maxScore)}` : "result not released yet"}`),
-            link(`/mock-tests/attempt/?id=${encodeURIComponent(a.attemptId)}`, "View", "btn btn-outline-primary btn-sm"));
-          ul.append(li);
-        }
-        past.append(ul);
-        root.append(past);
       }
     },
 
@@ -1175,14 +1160,8 @@
     const box = el("section", "panel");
     box.dataset.result = r.resultVisible ? "visible" : "hidden";
     box.append(el("h2", "", "Test submitted"),
-      el("p", "small text-body-secondary", `Submitted ${date(r.submittedAt)}${r.finalizedBy === "deadline" ? " (time was up; answers saved before the deadline were scored)" : ""}`));
-    if (r.resultVisible) {
-      const score = el("p", "fs-4 fw-semibold mb-1", `Score: ${marks(r.score)} / ${marks(r.maxScore)}`);
-      score.id = "score";
-      box.append(score, el("p", "", `${r.correct} correct · ${r.wrong} wrong · ${r.unanswered} unanswered`));
-    } else {
-      box.append(el("p", "mb-0", "Your answers are saved. Results will be shown here when they are released."));
-    }
+      el("p", "small text-body-secondary", `Submitted ${date(r.submittedAt)}${r.finalizedBy === "deadline" ? " (time was up)" : ""}`));
+    box.append(el("p", "mb-0", "Your answers are saved."));
     root.append(box);
     if (r.solutionsVisible && Array.isArray(r.review)) {
       const rev = el("section", "panel");

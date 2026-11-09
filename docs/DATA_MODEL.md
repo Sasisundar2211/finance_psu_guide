@@ -1,5 +1,8 @@
 # DATA_MODEL.md — Finance PSU Learning Platform
 
+> **Client scope amendment — 9 November 2026:** Score tracking is cancelled permanently. Student score history, progress dashboards, performance analytics, historical marks reports, improvement charts and score-tracking API/roadmap commitments are withdrawn. Automatic mock-test scoring is not advertised as available. Historical implementation descriptions below are not current or future product commitments. Retain existing student records and protected legacy data/functions pending separately approved database retirement; preserve payments, entitlements, security audits and reconciliation. See DECISIONS.md, “Score tracking cancellation”.
+
+
 > **Phase 9 Amendment (DECISIONS.md D18–D30):** the production system of record is now Supabase Postgres with RLS. **§4 below is authoritative for the new architecture.** §1–§3 remain the reference schema of the Django implementation; every invariant in them carries forward unless §4 says otherwise.
 
 PostgreSQL 18, accessed via Django's ORM. Every entity below traces to a requirement in REQUIREMENTS.md. Fields marked **[Assumption]** are needed to satisfy a confirmed requirement but weren't explicitly enumerated in a source document. This is a simple Django/Postgres monolith by design — no Redis, no Celery, no microservices, no event bus, no speculative abstractions (consistent with the approved stack and DECISIONS.md D9/D10/D11).

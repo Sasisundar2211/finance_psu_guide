@@ -158,7 +158,6 @@ export async function render(ctx, view) {
     row('Last sign-in', d.lastSignInAt ? formatDate(d.lastSignInAt) : 'Not recorded');
     row('Account status', d.suspended ? `Suspended${d.suspendedUntil ? ` until ${formatDate(d.suspendedUntil)}` : ''}`
       : d.isOwner ? 'Active (owner account)' : 'Active');
-    row('Course progress', 'Not recorded');
     const status = (e) => (e.active ? badge('Active', 'success') : badge(e.revokedAt ? 'Revoked' : 'Expired', 'secondary'));
     profile.replaceChildren(head, dl,
       table('Course access', ['Course', 'Source', 'Granted', 'Ends', 'Status'], d.courses, 'No course access.', (e) => [

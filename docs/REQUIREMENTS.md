@@ -1,5 +1,8 @@
 # REQUIREMENTS.md — Finance PSU Learning Platform
 
+> **Client scope amendment — 9 November 2026:** Score tracking is cancelled permanently. Student score history, progress dashboards, performance analytics, historical marks reports, improvement charts and score-tracking API/roadmap commitments are withdrawn. Automatic mock-test scoring is not advertised as available. Historical implementation descriptions below are not current or future product commitments. Retain existing student records and protected legacy data/functions pending separately approved database retirement; preserve payments, entitlements, security audits and reconciliation. See DECISIONS.md, “Score tracking cancellation”.
+
+
 > **Phase 9 Architecture Amendment (DECISIONS.md D18–D30) — read §0 first.** The production target is now Cloudflare Pages, Supabase (Auth, Postgres, RLS), Cloudflare Workers (secret-bearing operations only) and Cloudflare R2, with no VPS, OCI or self-hosted runtime. Requirements below that describe Django, allauth, Docker, OCI or SSH mechanisms are kept as history. Wherever one is superseded, it is marked inline with *[Superseded by Dnn]* or *[Mechanism superseded by Dnn]*. The functional behavior a requirement guarantees is unchanged unless §0 says otherwise.
 
 ## 0. Phase 9 Amendment Summary (D18–D30)

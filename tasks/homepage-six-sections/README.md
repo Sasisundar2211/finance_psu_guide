@@ -1,3 +1,5 @@
+> Scope amendment, 9 November 2026: all score-tracking commitments below are withdrawn permanently. The current section heading is “Study Chapter by Chapter.” Historical brief text is retained only as provenance.
+
 # Six-section homepage revision — D57 integration checkpoint
 
 Worktree: `/Users/taylor/Desktop/finance-psu-handover/homepage-six-sections-d57`

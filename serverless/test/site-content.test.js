@@ -311,7 +311,7 @@ describe("no print or download controls anywhere students read (D43)", () => {
 describe("six-section homepage revision", () => {
   it("keeps the six requested headings in order and one exact headline", () => {
     const headings = ['Pass Your PSU Finance', 'Four Tools Built for PSU Finance Papers',
-      'Study Chapter by Chapter. Score Tracking Is Coming Soon.', 'Subjects in Our Chapter-Wise MCQ E-Book',
+      'Study Chapter by Chapter.', 'Subjects in Our Chapter-Wise MCQ E-Book',
       'What You Get in the Finance PSU Guide Package', 'Start Practicing With a Free Account Today'];
     const positions = headings.map(h => home.indexOf(h));
     expect(positions.every(p => p >= 0)).toBe(true);
@@ -330,11 +330,11 @@ describe("six-section homepage revision", () => {
     expect(home).toContain('No paid courses or prices are available yet.');
     expect(home).not.toContain('View Courses and Prices'); // no prices are configured
     expect(home).toContain('Planned — not yet included in the e-book:');
-    expect(home).toContain('Coming soon: summary notes, instant answer explanations and timed tests with automatic scoring.');
+    expect(home).toContain('Coming soon: summary notes and instant answer explanations.');
     expect(home).toContain('they are not an interactive or scored test');
     expect(home).not.toMatch(/30 seconds|Track Your Score</);
     const soon = home.slice(home.indexOf('<h3 class="h6 mt-3">Coming soon</h3>'), home.indexOf('No paid courses'));
-    for (const item of ['Summary notes', 'Mind maps', 'Previous-year papers', 'Timed tests with automatic scoring']) expect(soon).toContain(item);
+    for (const item of ['Summary notes', 'Mind maps', 'Previous-year papers', 'Mock test resources']) expect(soon).toContain(item);
     expect(home).not.toMatch(/130\+|guaranteed|first-attempt|instant answers/);
     expect(home).not.toMatch(/<picture[^>]*\bhidden/);
     for (const slug of ["model-question-sets", "previous-papers", "study-bundle", "mock-tests"]) {

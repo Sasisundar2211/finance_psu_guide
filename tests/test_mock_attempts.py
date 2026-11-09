@@ -663,13 +663,15 @@ class AttemptPageTests(MockBase):
         self.assertIn("status === 409", script)
         self.assertIn("Not saved", script)                # a failed save is never shown as Saved
 
-    def test_finalized_attempt_shows_the_stored_result_and_no_editable_controls(self):
+    def test_finalized_attempt_confirms_submission_without_marks_or_editable_controls(self):
         self.save(self.attempt, self.q1, "A")
         self.save(self.attempt, self.q2, "A")
         self.submit(self.attempt)
         html = self.client.get(self.page_url(self.attempt)).content.decode()
         self.assertIn("Formal Test", html)
-        self.assertIn("Score: 1 / 3", html)
+        self.assertIn("Your answers are saved.", html)
+        self.assertNotIn("Score:", html)
+        self.assertNotIn('id="result-score"', html)
         self.assertIn("finalized", html.lower())
         self.assertEqual(re.findall(r'<input(?![^>]*type="hidden")[^>]*>', html), [])
         for editable in ("attempt-root", "attempt-submit", "data-autosave-url",

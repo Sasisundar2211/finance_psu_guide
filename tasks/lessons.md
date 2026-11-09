@@ -69,3 +69,7 @@
 - Inventory original client assets and their intended section associations before redesigning. Do not infer permission to hide them from Coming Soon labels, generic audit heuristics or stale implementation tests.
 - Preserve required images on desktop and mobile; qualify availability in visible copy instead of removing art. Restore original source bytes and full meaningful content, with responsive dimensions and image-by-image evidence.
 - An integrity verifier must retain the failing raw response, its hashes and a minimal diff at the first mismatch. Diagnose established deterministic transforms with narrow regression-tested reversals; never assume provenance metadata proves exact served bytes.
+
+## 2026-11-09 — Score tracking cancelled by client
+- Never present score history, progress analytics or automated-scoring marketing as current or future scope.
+- Remove interface/roadmap commitments while retaining historical student data, entitlements, payments, security audits and reconciliation logs. Database retirement requires separate schema approval.

@@ -94,7 +94,7 @@ check "$(curl -s "$M/__mock/state" | python -c "import json,sys; a=json.load(sys
 $B click 'xpath=(//fieldset[@data-question-id])[2]//input[@value="3"]' >/dev/null
 $B dialog-accept >/dev/null
 $B click 'xpath=//button[normalize-space()="Submit test"]' >/dev/null; sleep 3
-check "$(txt '#score')" "Score: 1.5 / 4" "submitted: scored by the server rules (+2, −0.5)"
+check "$($B js "document.getElementById('score') === null && document.getElementById('attempt').innerText.includes('Your answers are saved.')")" "true" "submission saved without displaying marks"
 check "$($B js "document.getElementById('attempt').innerText.includes('Because One.')")" "true" "solutions shown when the rule allows"
 open "/mock-tests/detail/?id=$MK"
 check "$($B js "document.getElementById('mock').innerText.includes('You have used all 1 attempt for this test.')")" "true" "attempt limit shown; no new start"

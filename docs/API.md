@@ -1,5 +1,8 @@
 # API.md — Finance PSU Learning Platform
 
+> **Client scope amendment — 9 November 2026:** Score tracking is cancelled permanently. Student score history, progress dashboards, performance analytics, historical marks reports, improvement charts and score-tracking API/roadmap commitments are withdrawn. Automatic mock-test scoring is not advertised as available. Historical implementation descriptions below are not current or future product commitments. Retain existing student records and protected legacy data/functions pending separately approved database retirement; preserve payments, entitlements, security audits and reconciliation. See DECISIONS.md, “Score tracking cancellation”.
+
+
 > **Phase 9 Amendment (DECISIONS.md D18–D30):** the transport for every endpoint below changes to Supabase RPC/RLS, Cloudflare Worker endpoints, or static pages. **§10 is authoritative for the new API surface.** §1–§9 remain the behavioral contract (sequences, idempotency, lock-first, response semantics), and they document the Django reference implementation.
 
 This is primarily a server-rendered Django application (Bootstrap + lightweight JS per REQ-WEB-06), not a JSON SPA backend. The endpoints below are the subset that need a request/response contract because they're called via JS (AJAX) rather than rendered as a full page: payment, autosave, and PDF access. Everything else (course listing, blog, dashboard) is standard Django views/templates and isn't enumerated as "API".
