@@ -1,5 +1,8 @@
 # REQUIREMENTS.md — Finance PSU Learning Platform
 
+> **Current contract and deployment state (9 November 2026):** [PRODUCTION-STATUS-20261109.md](PRODUCTION-STATUS-20261109.md) takes precedence over historical Django/Supabase/runtime examples and stale availability statements below. It distinguishes actual production from unaccepted release candidates, the score-tracking cancellation, the new current-page printing permission, and provider/backup/approval gaps. See [HANDOVER-ACCEPTANCE.md](HANDOVER-ACCEPTANCE.md) for requirement-by-requirement evidence.
+
+
 > **Client scope amendment — 9 November 2026:** Score tracking is cancelled permanently. Student score history, progress dashboards, performance analytics, historical marks reports, improvement charts and score-tracking API/roadmap commitments are withdrawn. Automatic mock-test scoring is not advertised as available. Historical implementation descriptions below are not current or future product commitments. Retain existing student records and protected legacy data/functions pending separately approved database retirement; preserve payments, entitlements, security audits and reconciliation. See DECISIONS.md, “Score tracking cancellation”.
 
 

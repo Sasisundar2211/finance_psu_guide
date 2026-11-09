@@ -1,5 +1,8 @@
 # DECISIONS.md — Finance PSU Learning Platform
 
+> **Current contract and deployment state (9 November 2026):** [PRODUCTION-STATUS-20261109.md](PRODUCTION-STATUS-20261109.md) takes precedence over historical Django/Supabase/runtime examples and stale availability statements below. It distinguishes actual production from unaccepted release candidates, the score-tracking cancellation, the new current-page printing permission, and provider/backup/approval gaps. See [HANDOVER-ACCEPTANCE.md](HANDOVER-ACCEPTANCE.md) for requirement-by-requirement evidence.
+
+
 ## D1 — Which technology stack document is authoritative — *[Runtime choice superseded by D18; document-authority ruling still in force]*
 
 **Context:** Three technical-stack documents exist in the client's Google Drive:
@@ -1115,3 +1118,6 @@ Supersedes score/progress tracking portions of REQ-DASH-01, REQ-MOCK-01/04/05 an
 | D59-3 | **Sweep.** A scheduled job calls a bearer-token endpoint every 15 minutes, which checks orders awaiting payment for 10 minutes to 7 days, least recently checked first, 10 per run, five at a time. A student's own order is checked at most once per 30 s. Without a configured token of 32 or more characters it refuses (503). | `POST /api/razorpay/reconcile`, `payment-reconcile.yml` |
 | D59-4 | A webhook arriving after reconciliation answers `duplicate`. A second captured payment on a settled order answers `anomaly` and grants nothing. Logs carry outcome words and HTTP statuses only. | `0011`, `razorpay-reconcile.js` |
 | D59-5 | Order creation failures now log Razorpay's HTTP status and error code (no ids, amounts, keys or bodies), so a bad key can be told from an outage. | `lib/checkout.js` |
+## Final checklist reconciliation [Client directive, 2026-11-09]
+
+Printing is permitted for authorized reader content, superseding D43-1/2 only for printing. Pending implementation prints the current displayed page with an explicit label; native browser Print is no longer intercepted. No normal Download button, source URL, extra fetch or weakened server authorization. Score tracking remains cancelled, while separate mock-test workflows and their historical records/integrity controls are retained. Shared copy may claim only verified published AAI PDFs; other resources retain Coming Soon labels. This decision does not authorize deployment, schemas, identity cutover, analytics settings, paid plans, LIVE or new dependencies.

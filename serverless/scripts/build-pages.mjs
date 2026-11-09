@@ -54,7 +54,6 @@ export function renderPage(html, current, partials, pageExists, year) {
         body = body.replace('<li class="nav-item"><a class="nav-link" href="/courses/">', '<li class="nav-item"><a class="nav-link" href="/courses/aai-junior-executive/model-question-sets/">Free AAI Finance</a></li>\n                        <li class="nav-item"><a class="nav-link" href="/courses/">');
         body = body.replace(/^[ \t]*<li class="nav-item"><a class="nav-link" href="\/(?:mock-tests|library)\/">.*<\/li>\n/gm, "");
       } else {
-        body = body.replace('Courses, chapter-wise practice questions and timed mock tests for PSU and government finance and accounting examinations.', 'AAI Finance question-set PDFs for focused revision. Free for registered students.');
       }
       body = body.replace('>Courses</a>', '>All Courses</a>');
     }

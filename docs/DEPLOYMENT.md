@@ -1,5 +1,8 @@
 # DEPLOYMENT.md — Finance PSU Learning Platform
 
+> **Current contract and deployment state (9 November 2026):** [PRODUCTION-STATUS-20261109.md](PRODUCTION-STATUS-20261109.md) takes precedence over historical Django/Supabase/runtime examples and stale availability statements below. It distinguishes actual production from unaccepted release candidates, the score-tracking cancellation, the new current-page printing permission, and provider/backup/approval gaps. See [HANDOVER-ACCEPTANCE.md](HANDOVER-ACCEPTANCE.md) for requirement-by-requirement evidence.
+
+
 > **Phase 9 Amendment (DECISIONS.md D18–D30):** **§10 is authoritative for production deployment.** §1–§9 describe the superseded OCI/Docker/SSH deployment of the reference implementation and are kept as history. No VM, SSH or server administration exists in the new architecture.
 
 Sequence to stand up the approved stack (`technical_stack_specification.pdf`) and hand it over per REQ-OPS-05. Steps marked **[Resolved default]** are engineering implementation choices adopted during planning and recorded in DECISIONS.md; steps marked **[Resolved — client-frozen]** are direct client decisions recorded in REQUIREMENTS.md §7; everything marked **[Confirmed]** comes directly from the approved source documents. No unresolved architectural assumptions remain in the frozen baseline.
