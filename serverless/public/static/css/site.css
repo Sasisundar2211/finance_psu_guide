@@ -258,9 +258,11 @@ a { text-underline-offset: .18em; }
 #pdf-viewer:fullscreen { display: flex; flex-direction: column; padding: .5rem; }
 #pdf-viewer:fullscreen #pdf-stage { flex: 1 1 auto; }
 @media print {
-    /* D43 (supersedes D15 / P5): study material is not printed. The rendered page and the reader controls are left
-       out of any printout; only the notice prints. Best-effort: it cannot stop screenshots or OS-level capture. */
-    body[data-page="reader"] #pdf-viewer > :not(.reader-print-notice) { display: none !important; }
+    /* Client checklist 2026-11-09: print only the authorized current page, without site chrome. */
+    body[data-page="reader"] > header, body[data-page="reader"] > footer,
+    body[data-page="reader"] main nav, body[data-page="reader"] #reader-title { display: none !important; }
+    body[data-page="reader"] #pdf-stage { border: 0 !important; padding: 0 !important; overflow: visible !important; }
+    body[data-page="reader"] #pdf-canvas { width: 100% !important; max-width: 100%; height: auto !important; }
     .back-to-top, .reading-progress, .reading-bar, .reading-toc, .list-tools, .toast-region { display: none !important; }
 }
 

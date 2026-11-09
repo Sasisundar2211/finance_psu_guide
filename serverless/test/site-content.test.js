@@ -140,7 +140,7 @@ describe("header and footer on every page", () => {
     }
     for (const href of ["/privacy-policy/", "/terms-and-conditions/", "/refund-policy/"]) expect(html).toContain(`<a href="${href}">`);
     expect(html).toContain('href="mailto:financepsuguide@gmail.com"');
-    expect(html).not.toMatch(/\+91|facebook|instagram|twitter|linkedin/i);   // nothing invented in the footer
+    expect(html.match(/<footer[\s\S]*?<\/footer>/)?.[0]).not.toMatch(/\+91|facebook|instagram|twitter|linkedin/i); // nothing invented in the footer
   });
 });
 
@@ -290,9 +290,10 @@ describe("homepage modules (D43)", () => {
   });
 });
 
-// D43: no student-facing page or script offers a Print or Download action (the admin area's CSV template and the
+// No student-facing Download action; only the reader may print its authorized current page (9 November checklist).
+// The admin area's CSV template and the
 // client's verbatim policy prose are not document readers; vendor PDF.js is never given a UI).
-describe("no print or download controls anywhere students read (D43)", () => {
+describe("no download controls; printing limited to the authorized reader", () => {
   const walk = (d) => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
   const files = walk(pub).filter((f) => /\.(html|js|mjs)$/.test(f) && !/[\\/](admin|vendor)[\\/]/.test(f))
     .map((f) => f.slice(pub.length + 1));
@@ -302,8 +303,12 @@ describe("no print or download controls anywhere students read (D43)", () => {
   });
   it.each(files)("%s", (rel) => {
     const src = readFileSync(join(pub, rel), "utf8");
-    expect(src).not.toMatch(/window\.print|\.print\(\)|id="pdf-print"|\bdownload\s*=|\.download\s*=/);
-    expect(src).not.toMatch(/<(button|a)\b[^>]*>\s*(Print|Download)\b/i);
+    expect(src).not.toMatch(/\bdownload\s*=|\.download\s*=/);
+    expect(src).not.toMatch(/<(button|a)\b[^>]*>\s*Download\b/i);
+    if (!/[\\/](library[\\/]read[\\/]index\.html|static[\\/]js[\\/]reader\.js)$/.test("/" + rel)) {
+      expect(src).not.toMatch(/window\.print|\.print\(\)|id="pdf-print"/);
+      expect(src).not.toMatch(/<(button|a)\b[^>]*>\s*Print\b/i);
+    }
   });
 });
 
@@ -340,5 +345,21 @@ describe("six-section homepage revision", () => {
     for (const slug of ["model-question-sets", "previous-papers", "study-bundle", "mock-tests"]) {
       expect(home).toContain(`/static/img/site/${slug}-960.jpg`);
     }
+  });
+});
+
+
+describe("final checklist availability and metadata", () => {
+  it("uses verified AAI-only footer copy on every rendered page", () => {
+    const partial = readFileSync(new URL("../partials/footer.html", import.meta.url), "utf8");
+    expect(partial).toContain("AAI Finance question-set PDFs for focused revision. Free for registered students.");
+    expect(partial).not.toContain("timed mock tests");
+  });
+  it("shares the original full-aspect hero and has no score-tracking SEO promise", () => {
+    expect(home).toContain('property="og:image" content="https://financepsuguide.com/static/img/site/hero-art-full-800.jpg"');
+    expect(home).not.toMatch(/track your progress|score tracking|automatic scoring/i);
+  });
+  it("keeps password recovery reachable from the account panel", () => {
+    expect(readFileSync(join(pub, "dashboard/index.html"), "utf8")).toContain('href="/accounts/password/reset/">Reset your password');
   });
 });

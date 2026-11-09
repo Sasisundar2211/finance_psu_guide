@@ -1,5 +1,8 @@
 # DECISIONS.md — Finance PSU Learning Platform
 
+> **Current contract and deployment state (9 November 2026):** [PRODUCTION-STATUS-20261109.md](PRODUCTION-STATUS-20261109.md) takes precedence over historical Django/Supabase/runtime examples and stale availability statements below. It distinguishes actual production from unaccepted release candidates, the score-tracking cancellation, the new current-page printing permission, and provider/backup/approval gaps. See [HANDOVER-ACCEPTANCE.md](HANDOVER-ACCEPTANCE.md) for requirement-by-requirement evidence.
+
+
 ## D1 — Which technology stack document is authoritative — *[Runtime choice superseded by D18; document-authority ruling still in force]*
 
 **Context:** Three technical-stack documents exist in the client's Google Drive:
@@ -1105,3 +1108,7 @@ Load tests found managed Neon Auth answering 429 on `get-session` near 1-2 calls
 ## Score tracking cancellation [Client directive, 2026-11-09]
 
 Supersedes score/progress tracking portions of REQ-DASH-01, REQ-MOCK-01/04/05 and any earlier roadmap or API proposal. No student score history, progress dashboards, performance analytics, historical marks reports, improvement charts or future score-tracking commitments. Do not advertise automatic mock-test scoring as available. Retain unrelated student records, historical attempts and scores, course entitlements, payment transactions, security audits and reconciliation logs. This directive authorizes interface and copy removal, not destructive data/schema removal. Existing server-side authorization, deadline locks and legacy integrity protections remain. No replacement tracking feature is requested.
+
+## Final checklist reconciliation [Client directive, 2026-11-09]
+
+Printing is permitted for authorized reader content, superseding D43-1/2 only for printing. Pending implementation prints the current displayed page with an explicit label; native browser Print is no longer intercepted. No normal Download button, source URL, extra fetch or weakened server authorization. Score tracking remains cancelled, while separate mock-test workflows and their historical records/integrity controls are retained. Shared copy may claim only verified published AAI PDFs; other resources retain Coming Soon labels. This decision does not authorize deployment, schemas, identity cutover, analytics settings, paid plans, LIVE or new dependencies.

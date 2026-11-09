@@ -1,5 +1,8 @@
 # SECURITY.md — Finance PSU Learning Platform
 
+> **Current contract and deployment state (9 November 2026):** [PRODUCTION-STATUS-20261109.md](PRODUCTION-STATUS-20261109.md) takes precedence over historical Django/Supabase/runtime examples and stale availability statements below. It distinguishes actual production from unaccepted release candidates, the score-tracking cancellation, the new current-page printing permission, and provider/backup/approval gaps. See [HANDOVER-ACCEPTANCE.md](HANDOVER-ACCEPTANCE.md) for requirement-by-requirement evidence.
+
+
 > **Phase 9 Amendment (DECISIONS.md D18–D30):** **§11 is authoritative for the new architecture.**
 > - §1–§3 and §8 describe Django/OCI mechanisms of the reference implementation and are superseded as production controls.
 > - §4–§7 and §9 carry forward in substance.

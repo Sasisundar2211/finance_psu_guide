@@ -4,8 +4,8 @@
 //   instead of a presigned URL; the bytes stay in memory and PDF.js gets the bytes;
 // - `?preview=1` uses the owner-only private preview route (drafts), same reader.
 // No download control and no blob:/object URL: the browser's own PDF viewer (with its
-// Download button) is never used. No print control either (D43, supersedes D15's print
-// permission): print shortcuts are refused and the print stylesheet leaves the page out.
+// Download button) is never used. The 9 November client checklist permits printing the
+// currently displayed page; it does not add a PDF download or a second fetch.
 // Loaded as a module after /static/vendor/pdfjs-6.3.289/pdf.min.mjs (globalThis.pdfjsLib).
 (function () {
   "use strict";
@@ -39,6 +39,7 @@
   const zoomOutButton = $("pdf-zoom-out");
   const zoomInButton = $("pdf-zoom-in");
   const fullscreenButton = $("pdf-fullscreen");
+  const printButton = $("pdf-print");
   const pageNumLabel = $("pdf-page-num");
   const pageCountLabel = $("pdf-page-count");
 
@@ -63,6 +64,7 @@
     zoomOutButton.disabled = !loaded || scale <= MIN_SCALE;
     zoomInButton.disabled = !loaded || scale >= MAX_SCALE;
     fullscreenButton.disabled = !loaded || typeof viewer.requestFullscreen !== "function";
+    printButton.disabled = !loaded || rendering || !statusBox.hidden;
     pageNumLabel.textContent = loaded ? String(pageNum) : "–";
     pageCountLabel.textContent = loaded ? String(pdfDoc.numPages) : "–";
   }
@@ -128,6 +130,7 @@
       return;
     }
     rendering = true;
+    updateControls();
     try {
       do {
         renderAgain = false;
@@ -186,13 +189,11 @@
     fullscreenButton.textContent = document.fullscreenElement ? "Exit fullscreen" : "Fullscreen";
   });
 
-  // D43 (client policy 2026-10-15, supersedes D15): the reader offers no print or download. Best-effort
-  // deterrence only — the print stylesheet hides the rendered page, and Ctrl/⌘+P / Ctrl/⌘+S and the canvas
-  // context menu ("Save image as…") are refused. Screenshots, OS-level capture and developer tools cannot be
-  // prevented by a web page. Arrow keys, Tab and every other key are untouched.
+  // Client checklist 2026-11-09: print the authorized, displayed canvas; keep Save/context-menu deterrence.
+  printButton.addEventListener("click", () => { if (!printButton.disabled) window.print(); });
   document.addEventListener("keydown", (event) => {
     const key = String(event.key || "").toLowerCase();
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && (key === "p" || key === "s")) event.preventDefault();
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && key === "s") event.preventDefault();
   });
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
