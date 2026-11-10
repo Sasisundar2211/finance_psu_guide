@@ -16,6 +16,29 @@ const pageExists = (href) => existsSync(join(pub, href.split(/[?#]/)[0], href.sp
 const text = (htmlFragment) => htmlFragment.replace(/<\/?(?:a|span)(?=[\s>])[^>]*>/g, "").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&middot;/g, "·")
   .replace(/&rarr;/g, "→").replace(/\s+/g, " ").trim();
 
+describe("editorial homepage composition (REQ-WEB-01/06)", () => {
+  it("keeps the headline and free action before the meaningful hero art in reading order", () => {
+    const hero = home.slice(home.indexOf('<section class="home-hero"'), home.indexOf("</section>"));
+    const headline = hero.indexOf('id="hero-heading"');
+    const action = hero.indexOf('>Try Free AAI Question Sets</a>');
+    const artwork = hero.indexOf('<div class="home-hero-art">');
+    expect(headline).toBeGreaterThan(0);
+    expect(action).toBeGreaterThan(headline);
+    expect(artwork).toBeGreaterThan(action);
+    expect(hero.slice(artwork, hero.indexOf("</picture>", artwork))).not.toMatch(/aria-hidden="true"|role="presentation"/);
+  });
+
+  it("keeps the study caption, real preparation steps and truthful availability together", () => {
+    const study = home.slice(home.indexOf('class="home-study-layout"'), home.indexOf('aria-labelledby="subjects-heading"'));
+    expect(study).toContain('class="home-study-art"');
+    expect(study).toContain("<figcaption>Original client artwork includes planned resources and historic contact details.");
+    expect(study).toContain('class="home-study-copy"');
+    expect(study).toContain('class="home-points"');
+    expect(study).toContain("not an interactive or scored test");
+    expect(study).not.toMatch(/aria-hidden="true"|role="presentation"/);
+  });
+});
+
 describe("homepage: client artwork", () => {
   const imgs = [...home.matchAll(/<img\b([^>]*)>/g)].map((m) => m[1]);
   const attr = (a, name) => (a.match(new RegExp(`\\b${name}="([^"]*)"`)) || [])[1];
