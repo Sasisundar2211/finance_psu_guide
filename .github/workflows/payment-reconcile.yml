@@ -22,6 +22,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
       - name: Reconcile orders awaiting payment
         env:
           URL: ${{ vars.RECONCILE_URL }}
@@ -32,3 +35,4 @@ jobs:
           code=$(curl -sS -o out.json -w '%{http_code}' -m 90 -X POST -H "Authorization: Bearer $TOKEN" "$URL")
           echo "HTTP $code: $(cat out.json)"
           [ "$code" = 200 ] || exit 1
+          bash .github/scripts/reconcile-alert.sh out.json
