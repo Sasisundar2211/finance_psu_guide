@@ -1,12 +1,12 @@
 import tempfile
 import unittest
 from pathlib import Path
-from preflight import evidence_ok, scope_ok
+from preflight import EVIDENCE, evidence_ok, scope_ok
 
 
 class ReleaseControls(unittest.TestCase):
     def test_scope_fails_closed(self):
-        self.assertTrue(scope_ok(['serverless/lib/razorpay-reconcile.js']))
+        self.assertTrue(scope_ok(['serverless/lib/razorpay-reconcile.js', '.github/scripts/reconcile-alert.sh']))
         for path in ['serverless/public/index.html', 'serverless/wrangler.toml', 'serverless/lib/auth-proxy.js',
                      'serverless/db/migrations/0026_auth0.sql', 'serverless/public/admin/model.js']:
             self.assertFalse(scope_ok(['serverless/lib/razorpay-reconcile.js', path]))
@@ -16,12 +16,17 @@ class ReleaseControls(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d)
             self.assertFalse(evidence_ok(p))
-            (p / 'test-purchase.txt').write_text('summary: 0 FAIL')
-            self.assertFalse(evidence_ok(p))
-            for name in ['callback-before-webhook', 'delayed-webhook', 'repeated-webhook', 'reconcile']:
-                (p / (name + '.txt')).write_text('summary: 0 FAIL')
-            self.assertFalse(evidence_ok(p))
-            (p / 'test-purchase.txt').write_text('summary: 0 FAIL\nPASS the order is verified\nPASS Razorpay order and payment recorded')
+            for name, needles in EVIDENCE.items():
+                (p / name).write_text('\n'.join(needles))
             self.assertTrue(evidence_ok(p))
-            (p / 'reconcile.txt').write_text('summary: 1 FAIL')
+            (p / 'verify-nb.txt').unlink()
             self.assertFalse(evidence_ok(p))
+            (p / 'verify-nb.txt').write_text('\n'.join(EVIDENCE['verify-nb.txt']))
+            (p / 'verify-wallet.txt').write_text('summary: 0 FAIL\nPASS the order is verified\nFAIL another student is still refused')
+            self.assertFalse(evidence_ok(p))
+            (p / 'verify-wallet.txt').write_text('summary: 0 FAIL')
+            self.assertFalse(evidence_ok(p))
+
+
+if __name__ == '__main__':
+    unittest.main()

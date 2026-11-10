@@ -58,3 +58,10 @@ This script cannot deploy or migrate. It refuses absent TEST evidence, unsuccess
 
 NO-GO for production until real TEST evidence, CI and release review pass. Only then prepare/review the exact-SHA deployment guard and get separate owner authorization for migration and deployment. The guarded migration tool's typed phrase is `APPLY 1 TO tiny-mode-61261264`; do not execute it now. No valid production deploy command/typed approval is issued while required evidence is missing.
 Rollback target is the accepted deployment/source above. Migration rollback removes only reconciliation functions and timestamps, preserving orders/payments/entitlements; the ledger must be reconciled by approved tooling. App rollback must precede removing functions used by the candidate. Never enable LIVE as part of D59.
+
+## Re-pinned 2026-11-10 (release/d59-on-4690e34-20261110)
+
+- Baseline is now the accepted production `4690e34aeccc0808ca0f75854011fc49cc165619` / `fef98a5d-2cd2-460a-8ee5-64273de2cc64` (also the rollback target).
+- Evidence gate now requires the genuine Razorpay TEST evidence actually produced on `finance-psu-d59-test` (`evidence/handover-20261110/d59-test-genuine-20261110`): card, netbanking and wallet purchases verified, duplicate replay, failed payment, reconcile token checks and 4/4 forged-signature refusals.
+- Callback-before-webhook and webhook-after-reconcile ordering were not reproduced against the provider; they rest on the automated JS/SQL suites only.
+- If the premium homepage `1830d2e` is released first, re-pin `BASE`/`ROLLBACK` to that release and use `release/d59-on-1830d2e-20261110`.
