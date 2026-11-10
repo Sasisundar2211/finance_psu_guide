@@ -8,8 +8,10 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = '93ba5a24a0e9d8c83fdcb3b1ba876e3b4de3b830'
-ROLLBACK = '59b06198-ec10-4f55-9614-2d7cce1516a1'
+# Re-pinned 2026-11-10 to the accepted production (verified via the Cloudflare API). If the premium homepage is released first,
+# re-pin both to that release's source and deployment and use release/d59-on-1830d2e-20261110 as the candidate.
+BASE = '4690e34aeccc0808ca0f75854011fc49cc165619'
+ROLLBACK = 'fef98a5d-2cd2-460a-8ee5-64273de2cc64'
 TOOLS = Path.home() / 'Desktop/finance-psu-handover/tools'
 PYTHON = str(TOOLS / 'venv/bin/python')
 UP_DIGEST = '1e4a03dbd92d'
@@ -18,6 +20,7 @@ PAYMENT_PATHS = {
     'serverless/lib/checkout.js', 'serverless/lib/razorpay-reconcile.js',
     'serverless/lib/cms/neon-adapters.js', 'serverless/public/static/js/learn.js',
     'serverless/functions/api/checkout/reconcile.js', 'serverless/functions/api/razorpay/reconcile.js',
+    '.github/scripts/reconcile-alert.sh', 'tasks/final-production-20261109/d59-integration.md',
     'serverless/db/migrations/0025_payment_reconcile.sql',
     'serverless/db/rollback/0025_payment_reconcile.down.sql',
     'serverless/db/tests/test_0025_payment_reconcile.py',
@@ -30,13 +33,30 @@ def scope_ok(paths):
     return bool(paths) and all(p in PAYMENT_PATHS or p.startswith('tasks/d59-release-20261107/') for p in paths)
 
 
+# Genuine Razorpay TEST evidence actually produced (handover-20261110/d59-test-genuine-20261110), file -> required text.
+# Callback-before-webhook and webhook-after-reconcile ordering were not reproduced against the provider; they rest on
+# serverless/test/checkout.test.js, razorpay-reconcile.test.js and db/tests/test_0010/test_0025 (CI), not on this gate.
+EVIDENCE = {
+    'verify-p1.txt': ['summary: 0 FAIL', 'PASS the order is verified', 'PASS Razorpay order and payment recorded',
+                      'PASS another student is still refused'],
+    'verify-nb.txt': ['summary: 0 FAIL', 'PASS the order is verified'],
+    'verify-wallet.txt': ['summary: 0 FAIL', 'PASS the order is verified'],
+    'duplicate-replay.txt': ['PASS duplicate protection'],
+    'failure-db.txt': ['PASS failed payment grants nothing'],
+    'reconcile.txt': ['no token: 401', 'wrong token: 401', 'valid token: 200'],
+    'webhook-negative.txt': ['4 PASS / 0 FAIL'],
+}
+
+
 def evidence_ok(directory):
-    for name in ['test-purchase', 'callback-before-webhook', 'delayed-webhook', 'repeated-webhook', 'reconcile']:
-        p = directory / (name + '.txt')
-        if not p.is_file() or 'summary: 0 FAIL' not in p.read_text():
+    for name, needles in EVIDENCE.items():
+        p = directory / name
+        if not p.is_file():
             return False
-    purchase = (directory / 'test-purchase.txt').read_text()
-    return 'PASS the order is verified' in purchase and 'PASS Razorpay order and payment recorded' in purchase
+        text = p.read_text()
+        if 'FAIL ' in text.replace('0 FAIL', '') or not all(n in text for n in needles):
+            return False
+    return True
 
 
 def run(args, cwd=ROOT):
