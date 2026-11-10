@@ -275,6 +275,7 @@
       $("#content").hidden = false;
       renderMyCourses($("#my-courses")); // REQ-DASH-02; a failure here never hides the profile
       renderMyMocks($("#my-mocks")); // REQ-DASH-03
+      renderMyPayments($("#my-payments")); // C08.19 (0027 public.my_payments)
       // D38-3: the optional About-you and feedback forms are offered only once collection is activated
       // (client-approved privacy wording live); until then they stay hidden and the database refuses them.
       if ((window.PSU_CONFIG || {}).analyticsCollection === true) {
@@ -485,6 +486,32 @@
     const all = el("a", "small", "All my mock tests");
     all.href = "/my/mock-tests/";
     root.append(list, all);
+  }
+
+  // C08.19: the student's own paid orders (server-decided by public.my_payments; unpaid checkouts are not payments).
+  async function renderMyPayments(root) {
+    let pays;
+    try {
+      pays = await PSU.rpc("my_payments");
+    } catch (err) {
+      return root.append(el("p", "text-danger mb-0", loadError(err)));
+    }
+    if (!pays) return;
+    if (!Array.isArray(pays) || !pays.length) {
+      return root.append(el("p", "empty-state mb-0", "No payments yet. Courses and mock tests you buy appear here."));
+    }
+    const day = (iso) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+    const list = el("ul", "list-group");
+    for (const p of pays) {
+      const li = el("li", "list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap");
+      const info = el("div");
+      info.append(el("div", "fw-semibold", p.title));
+      info.append(el("div", "small text-body-secondary",
+        [`Paid ${day(p.paidAt)}`, `${p.validityDays} days access`, `Payment ID ${p.paymentId}`].join(" · ")));
+      li.append(info, el("span", "fw-semibold", `₹${(p.amountPaise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`));
+      list.append(li);
+    }
+    root.append(list);
   }
 
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
