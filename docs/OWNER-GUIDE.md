@@ -23,14 +23,10 @@ Use an authorized owner and two distinct development students. Record timestamp,
 
 There is no VPS/SSH/Docker runtime to administer. Client owns Cloudflare, Neon, R2, Razorpay, Auth0/MSG91 and GitHub accounts. Keep account recovery and billing with the client.
 
-For this incident, the prepared rollback is `/Users/taylor/Desktop/finance-psu-handover/tools/mobile-remediation-20261109/rollback_prepared.py`. Default is read-only. `--execute` is forbidden until the owner supplies exactly:
+Current production (verified 10 November 2026): `fef98a5d-2cd2-460a-8ee5-64273de2cc64`, source `4690e34aeccc0808ca0f75854011fc49cc165619`. The 9 November incident rollback (`3b933555` to `59b06198`) has already been executed and verified; do not reuse that phrase.
 
-```text
-ROLLBACK MOBILE RELEASE 3b933555-2425-45ac-9b98-10d0dfcc016e TO 59b06198-ec10-4f55-9614-2d7cce1516a1
-```
+To roll application code back: Cloudflare dashboard, then Workers & Pages, then `finance-psu-guide`, then Deployments. Choose the previous accepted production deployment named in the latest release record (today `59b06198-ec10-4f55-9614-2d7cce1516a1`; after the next accepted release it becomes `fef98a5d-2cd2-460a-8ee5-64273de2cc64`) and use "Rollback to this deployment". Code rollback never changes the database. Then run the read-only acceptance and confirm UUID and source, `RAZORPAY_ALLOW_LIVE=false`, ledger, and that the immutable and custom-domain HTML match with no injected beacon. Never relax CSP or normalise away a beacon.
 
-Its identity/LIVE/accepted-byte checks run again before its sole rollback POST. After execution verify canonical UUID/fullSHA, LIVE=false, read-only ledger, immutable and custom-domain HTML. The domain injection may survive rollback. Read the exact RUM site and rules before preparing auto_install=true→false; that setting change needs its own approval. Never normalise away the beacon or relax CSP.
-
-A production database restore is destructive and must never be inferred from permission to back up, rehearse or roll back application code. Backups are encrypted; retain the manifest, checksum and Keychain key. Validate target, freshness and restore proof before an approved migration. Current 0025 rehearsal manifest expires at16:12:02 IST on9November; refresh thereafter. 0026 and production issuer cutover need their own compatibility proof/backup/rehearsal/approval.
+A production database restore is destructive and must never be inferred from permission to back up, rehearse or roll back application code. Backups are encrypted; retain the manifest, checksum and Keychain key. Validate target, freshness and restore proof before an approved migration. The last 0025 rehearsal manifest (9 November) has expired; take a fresh encrypted backup and rehearsal immediately before any approved migration. 0026 and production issuer cutover need their own compatibility proof/backup/rehearsal/approval.
 
 The repository backup workflows are currently manual, not verified nightly automation. Confirm client-owned backup credentials, first hosted run/restore, recurrence, quota and failure-notification ownership before enabling schedules. No routine server administration or unverified capacity promise is part of handover.
