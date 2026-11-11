@@ -1,10 +1,9 @@
-// Auth0 Authentication API client for the D62 proof of concept (no SDK: fetch + WebCrypto only).
+// Auth0 Authentication API client for D62-1 phone OTP (no SDK: fetch + WebCrypto only). Google is not here (D62-2).
 // Auth0 generates, delivers (through the MSG91 Action) and checks every OTP; this module only starts the flow,
 // exchanges the result for an ID token, and verifies that token (RS256 against the tenant's JWKS; iss, aud, exp,
 // iat, nonce). Documented endpoints:
 //   POST /passwordless/start  {client_id, client_secret, connection: "sms", phone_number, send: "code"}
 //   POST /oauth/token         grant_type http://auth0.com/oauth/grant-type/passwordless/otp, realm "sms"
-//   GET  /authorize + POST /oauth/token (authorization_code + PKCE S256) for Google (connection google-oauth2)
 // https://auth0.com/docs/authenticate/passwordless/implement-login/embedded-login/relevant-api-endpoints
 const TIMEOUT_MS = 10_000;
 const SKEW_S = 60;
@@ -79,27 +78,8 @@ export async function passwordlessVerify(cfg, phone, code, fetchImpl = fetch) {
   return data.id_token;
 }
 
-export function authorizeUrl(cfg, { redirectUri, state, nonce, challenge }) {
-  const q = new URLSearchParams({
-    response_type: "code", client_id: cfg.clientId, redirect_uri: redirectUri, scope: "openid email profile",
-    connection: "google-oauth2", state, nonce, code_challenge: challenge, code_challenge_method: "S256",
-  });
-  return `https://${cfg.domain}/authorize?${q}`;
-}
-
-export async function exchangeCode(cfg, { code, verifier, redirectUri }, fetchImpl = fetch) {
-  const { res, data } = await post(cfg, "/oauth/token", {
-    grant_type: "authorization_code", client_id: cfg.clientId, client_secret: cfg.clientSecret,
-    code, code_verifier: verifier, redirect_uri: redirectUri,
-  }, fetchImpl);
-  if (res.status >= 500) throw new Auth0Error("unavailable", 503);
-  if (!res.ok || typeof data.id_token !== "string") throw new Auth0Error("rejected", 400);
-  return data.id_token;
-}
-
-export const pkceChallenge = async (verifier) => b64url(await sha256(verifier));
-
 const jwksCache = new Map(); // domain → { at, keys }
+
 export async function defaultFetchJwks(cfg, fetchImpl = fetch) {
   const res = await fetchImpl(`https://${cfg.domain}/.well-known/jwks.json`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Auth0Error("unavailable", 503);

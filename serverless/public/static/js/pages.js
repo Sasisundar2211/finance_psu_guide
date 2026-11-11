@@ -104,6 +104,34 @@
 
   // Show/hide for password fields (client meeting request): each field has a type="button" toggle, so it never
   // submits; submitting the form hides the password again. busy() disables the toggle with the rest of the form.
+  // D62-5/6: the student's own sign-in methods and verified mobile number, and the deletion request.
+  const SIGN_IN = { "email-password": "E-mail and password", google: "Google", "phone-otp": "Mobile OTP" };
+  async function renderIdentity() {
+    let me;
+    try { me = await PSU.rpc("my_identity"); } catch { return; }
+    if (!me || typeof me !== "object") return;
+    $("#identity-methods").textContent = (me.methods || []).map((m) => SIGN_IN[m] || m).join(", ") || "Not recorded";
+    $("#identity-phone").textContent = me.phoneVerified && me.phone ? `${me.phone} (verified)` : "Not provided";
+    $("#identity").hidden = false;
+    const form = $("#delete-account-form");
+    $("#delete-account").hidden = false;
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!window.confirm("Request deletion? You will be signed out on every device and cannot sign in until the owner reviews it.")) return;
+      const status = $("#delete-status");
+      form.querySelector("button").disabled = true;
+      try {
+        await PSU.rpc("request_account_deletion", { p_reason: form.elements.reason.value.trim() || null });
+        status.textContent = "Request received. You are now signed out.";
+        await PSU.signOut();
+        window.location.assign("/");
+      } catch {
+        status.textContent = "Could not send the request. Please try again.";
+        form.querySelector("button").disabled = false;
+      }
+    });
+  }
+
   function passwordToggles() {
     for (const btn of document.querySelectorAll("[data-toggle-password]")) {
       const input = document.getElementById(btn.dataset.togglePassword);
@@ -273,6 +301,7 @@
       if (p.username) $("#welcome-name").textContent = `, ${p.username}`;
       $("#email").textContent = p.email || "";
       $("#content").hidden = false;
+      renderIdentity(); // D62-5/6; a failure (or no migration 0026) shows nothing extra
       renderMyCourses($("#my-courses")); // REQ-DASH-02; a failure here never hides the profile
       renderMyMocks($("#my-mocks")); // REQ-DASH-03
       renderMyPayments($("#my-payments")); // C08.19 (0027 public.my_payments)

@@ -1,10 +1,10 @@
-// D62 proof of concept: Auth0 phone-only sign-up/sign-in and Google, the site-kept session, and the MSG91 Action.
+// D62-1: Auth0 phone-only sign-up/sign-in (no Google, D62-2), the site-kept session, Option A tokens, the MSG91 Action.
 // MOCKED PROVIDER: Auth0 and MSG91 are fetch stubs here. These tests prove our side of the contract only; they are not
 // evidence that a real SMS was delivered or that a real Auth0 tenant behaves this way.
 import { createRequire } from "node:module";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { _resetJwksCache, auth0Config, b64url, verifyIdToken } from "../lib/auth0.js";
-import { A0_COOKIE, A0_OAUTH_COOKIE, handleAuth0, withAuth0Session } from "../lib/auth0-poc.js";
+import { A0_COOKIE, handleAuth0, withAuth0Session } from "../lib/auth0-poc.js";
 
 const require = createRequire(import.meta.url);
 const action = require("../auth0/actions/custom-phone-provider-msg91.cjs");
@@ -149,11 +149,12 @@ describe("POST phone/verify", () => {
     expect(calls[0].body).toMatchObject({ grant_type: "http://auth0.com/oauth/grant-type/passwordless/otp", realm: "sms", username: PHONE, otp: "123456" });
     const [text, args] = sql.mock.calls[0];
     expect(text).toContain("app_private.a0_sign_in");
-    expect(args.slice(0, 4)).toEqual(["sms|abc123", PHONE, null, null]);
-    expect(args[4]).toMatch(/^\\x[0-9a-f]{64}$/);
+    expect(args.slice(0, 2)).toEqual(["sms|abc123", PHONE]);
+    expect(args).toHaveLength(3);
+    expect(args[2]).toMatch(/^\\x[0-9a-f]{64}$/);
     const cookie = res.headers.get("set-cookie");
     expect(cookie).toMatch(new RegExp(`^${A0_COOKIE}=[A-Za-z0-9_-]{43}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=604800$`));
-    expect(args[4]).not.toContain(cookie.split(";")[0].split("=")[1]); // only the hash reaches the database
+    expect(args[2]).not.toContain(cookie.split(";")[0].split("=")[1]); // only the hash reaches the database
     expect(res.headers.get("cache-control")).toContain("no-store");
   });
 
@@ -203,51 +204,35 @@ describe("POST phone/verify", () => {
   });
 });
 
-describe("Google through Auth0", () => {
-  it("google/start redirects to /authorize with PKCE S256, state, nonce and the Google connection", async () => {
-    const res = await run(new Request(`${SITE}/api/auth0/google/start`), "google/start", {});
-    expect(res.status).toBe(302);
-    const loc = new URL(res.headers.get("location"));
-    expect(loc.origin + loc.pathname).toBe(`https://${DOMAIN}/authorize`);
-    expect(Object.fromEntries(loc.searchParams)).toMatchObject({ response_type: "code", client_id: "client-123", connection: "google-oauth2",
-      code_challenge_method: "S256", redirect_uri: `${SITE}/api/auth0/callback` });
-    const cookie = res.headers.get("set-cookie");
-    expect(cookie).toMatch(new RegExp(`^${A0_OAUTH_COOKIE}=[^;]+; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600$`));
-    const [state, nonce] = cookie.split(";")[0].split("=")[1].split(".");
-    expect(loc.searchParams.get("state")).toBe(state);
-    expect(loc.searchParams.get("nonce")).toBe(nonce);
+describe("Google is not offered through Auth0 (D62-2: Neon Auth keeps Google)", () => {
+  it("google/start and callback do not exist", async () => {
+    expect((await run(new Request(`${SITE}/api/auth0/google/start`), "google/start", {})).status).toBe(404);
+    expect((await run(new Request(`${SITE}/api/auth0/callback?code=a&state=b`), "callback", {})).status).toBe(404);
   });
+});
 
-  async function callback({ state = "s1", cookieState = "s1", nonce = "n1", claims = {}, row } = {}) {
-    const idToken = await token({ sub: "google-oauth2|g1", email: "Student@Gmail.example", email_verified: true, nonce, phone_number: undefined, ...claims });
-    const { fetchImpl, calls } = auth0Stub({ "/oauth/token": jsonRes(200, { id_token: idToken }) });
-    const sql = sqlStub(row || { status: "ok", user_id: "u", session_id: "s", nonce: "n", created: false });
-    const req = new Request(`${SITE}/api/auth0/callback?code=abc&state=${state}`, { headers: { cookie: `${A0_OAUTH_COOKIE}=${cookieState}.n1.verifier123` } });
-    return { res: await run(req, "callback", { sql, fetchImpl }), sql, calls };
-  }
-
-  it("a valid callback signs in with the verified e-mail flag and sets the session cookie", async () => {
-    const { res, sql, calls } = await callback();
-    expect(res.status).toBe(302);
-    expect(res.headers.get("location")).toBe("/accounts/mobile/?signed-in=google");
-    expect(calls[0].body).toMatchObject({ grant_type: "authorization_code", code: "abc", code_verifier: "verifier123" });
-    expect(sql.mock.calls[0][1].slice(0, 4)).toEqual(["google-oauth2|g1", null, "Student@Gmail.example", true]);
-    expect(res.headers.get("set-cookie")).toContain(`${A0_COOKIE}=`);
+describe("suspension and Option A tokens at phone sign-in (D62-3/6)", () => {
+  const ok = { status: "ok", user_id: "11111111-1111-4111-8111-111111111111", session_id: "22222222-2222-4222-8222-222222222222", nonce: "33333333-3333-4333-8333-333333333333", created: true };
+  const verifyWith = async (idToken, sql) => {
+    const { fetchImpl } = auth0Stub({ "/oauth/token": jsonRes(200, { id_token: idToken }) });
+    return { res: await run(post("phone/verify", { phoneNumber: PHONE, code: "123456" }), "phone/verify", { sql, fetchImpl }) };
+  };
+  it("a suspended account gets 403 and no session cookie", async () => {
+    const { res } = await verifyWith(await token(), sqlStub({ status: "suspended" }));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ code: "ACCOUNT_SUSPENDED" });
+    expect(res.headers.get("set-cookie")).toBeNull();
   });
-
-  it("a state mismatch is refused before any code exchange (CSRF / login fixation)", async () => {
-    const { res, calls, sql } = await callback({ state: "attacker" });
-    expect(res.headers.get("location")).toBe("/accounts/mobile/?error=google");
-    expect(calls).toHaveLength(0);
-    expect(sql).not.toHaveBeenCalled();
-  });
-
-  it("a nonce mismatch or an unverified-e-mail collision never signs in", async () => {
-    expect((await callback({ nonce: "replayed" })).res.headers.get("location")).toBe("/accounts/mobile/?error=google");
-    const conflict = await callback({ claims: { email_verified: false }, row: { status: "conflict" } });
-    expect(conflict.sql.mock.calls[0][1][3]).toBe(false);
-    expect(conflict.res.headers.get("location")).toBe("/accounts/mobile/?error=conflict");
-    expect(conflict.res.headers.get("set-cookie")).not.toContain(`${A0_COOKIE}=`);
+  it("with Option A on, sign-in also returns a Worker-signed Data API token for the principal", async () => {
+    const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+    const priv = await crypto.subtle.exportKey("jwk", pair.privateKey);
+    const on = { ...env, DATA_API_TOKENS: "worker", DATA_API_JWT_PRIVATE_JWK: JSON.stringify({ ...priv, kid: "psu-dev-test-01" }) };
+    const auth0 = auth0Stub({ "/oauth/token": jsonRes(200, { id_token: await token() }) });
+    const req = post("phone/verify", { phoneNumber: PHONE, code: "123456" });
+    const res = await handleAuth0(req, on, "phone/verify", { fetchJwks, sql: sqlStub(ok), d32: d32(), fetchImpl: auth0.fetchImpl });
+    const body = await res.json();
+    const claims = JSON.parse(atob(body.token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    expect(claims).toMatchObject({ sub: ok.user_id, role: "authenticated", aud: "psu-data-api", iss: SITE });
   });
 });
 

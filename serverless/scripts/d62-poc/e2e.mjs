@@ -33,7 +33,7 @@ for (const [label, viewport, theme, phone] of runs) {
 
   await page.goto(`${BASE}/accounts/mobile/`);
   check(await page.getAttribute("html", "data-bs-theme") === theme, `${tag}: theme applied (${await page.getAttribute("html", "data-bs-theme")})`);
-  check(await page.isVisible("#mobile-form") && await page.isVisible("#google"), `${tag}: mobile form and Continue with Google shown`);
+  check(await page.isVisible("#mobile-form") && !(await page.isVisible("#google")), `${tag}: mobile form shown; no Google here (D62-2)`);
   await page.screenshot({ path: `${OUT}/${tag}-1-start.png`, fullPage: true });
   await a11y("start");
 

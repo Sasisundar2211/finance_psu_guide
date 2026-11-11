@@ -9,8 +9,13 @@
 // Nothing here grants access: only the signature-verified webhook does (lib/razorpay-webhook.js).
 // Secrets never leave the Worker; provider error text is never returned or logged.
 import { createCmsAdapters, neonAuthSession } from "./cms/neon-adapters.js";
+import { withAuth0Session } from "./auth0-poc.js";
 import { CmsError } from "./cms/validation.mjs";
 import { neonWorkerSql } from "./cms/handler.js";
+
+// D62-7: a phone-only (Auth0) student pays exactly like a Neon Auth student. Uncached on purpose: payment always asks
+// the provider (D54); with the Auth0 PoC off this is neonAuthSession unchanged.
+export const checkoutSession = withAuth0Session(neonAuthSession, (env) => neonWorkerSql(env));
 import { signatureValid } from "./razorpay-webhook.js";
 
 export const RAZORPAY_ORDERS_URL = "https://api.razorpay.com/v1/orders";
@@ -89,7 +94,7 @@ export async function handleCreateOrder(request, env, deps = {}) {
 
   const { identity, db } = createCmsAdapters(request, env, {
     sql: deps.sql || neonWorkerSql(env),
-    fetchSession: deps.fetchSession || neonAuthSession,
+    fetchSession: deps.fetchSession || checkoutSession,
   });
   let order;
   try {
@@ -135,7 +140,7 @@ export async function handleVerifyPayment(request, env, deps = {}) {
   if (!cfg) return reply(503, { error: "PAYMENT_UNAVAILABLE", message: "Online payment is not available right now. Please try again later." });
   const { identity } = createCmsAdapters(request, env, {
     sql: deps.sql || neonWorkerSql(env),
-    fetchSession: deps.fetchSession || neonAuthSession,
+    fetchSession: deps.fetchSession || checkoutSession,
   });
   try {
     await identity.requireStudent(request);

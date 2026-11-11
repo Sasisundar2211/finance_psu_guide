@@ -63,6 +63,7 @@
       return ["warning", `Too many codes requested. Please try again in about ${mins} minute${mins === 1 ? "" : "s"}.`];
     }
     if (r.status === 404) return ["warning", "Mobile sign-in is not enabled on this site."];
+    if (r.status === 403) return ["danger", "This account is suspended. Please contact support."];
     if (r.status === 409) return ["danger", "This sign-in matches another account. Please log in the way you used before, or contact support."];
     if (r.status >= 500) return ["danger", "We could not reach the sign-in service. Please try again in a moment."];
     return ["danger", "Something went wrong. Please try again."];
@@ -123,7 +124,6 @@
     show(...explain(r));
   });
 
-  $("#google").addEventListener("click", (e) => { busy(e.currentTarget, true, "Opening Google…"); window.location.assign("/api/auth0/google/start"); });
   $("#resend").addEventListener("click", (e) => sendCode(e.currentTarget));
   $("#change").addEventListener("click", () => {
     clearInterval(timer);
@@ -139,13 +139,4 @@
     window.location.assign("/accounts/mobile/");
   });
 
-  // Back from Google: the session cookie is set; fetch this session's nonce.
-  const q = new URLSearchParams(window.location.search);
-  if (q.get("signed-in")) {
-    history.replaceState(null, "", window.location.pathname);
-    api("session").then((r) => (r.status === 200 && r.data.nonce ? signedIn(r.data.nonce) : show(...explain(r))));
-  } else if (q.get("error")) {
-    history.replaceState(null, "", window.location.pathname);
-    show(...explain({ status: q.get("error") === "conflict" ? 409 : 500 }));
-  }
 })();

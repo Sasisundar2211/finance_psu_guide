@@ -501,6 +501,7 @@ export function createApi(fetchFn) {
       call('GET', `/api/admin/student-directory?filter=${id(filter)}&q=${id(q || '')}&offset=${id(offset || 0)}`),
     studentDetail: (s) => call('GET', `/api/admin/students/${id(s)}/details`),
     changeAccess: (s, b) => call('POST', `/api/admin/students/${id(s)}/access`, b),
+    accountAction: (s, b) => call('POST', `/api/admin/students/${id(s)}/account`, b),
     // practice MCQs, mock tests, blog (migration 0009)
     practiceList: (chapterId) => call('GET', `/api/admin/practice?chapterId=${id(chapterId)}`),
     createPractice: (b) => call('POST', '/api/admin/practice', b),
