@@ -36,6 +36,7 @@ jobs:
       - uses: actions/checkout@v4
       # C10.12: fail the build on secret-like values in tracked files (project formats; history not scanned).
       - name: Secret scan (tracked files; project secret formats)
+        working-directory: ${{ github.workspace }}  # whole repo, not the job default serverless/
         run: |
           PAT='rzp_(test|live)_[A-Za-z0-9]{14}|npg_[A-Za-z0-9]{12,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|postgres(ql)?://[^:@/[:space:]]+:[^@/[:space:]$<{]{8,}@ep-[a-z0-9-]+\.|MSG91_AUTH_KEY=[A-Za-z0-9]{16,}|RAZORPAY_KEY_SECRET=[A-Za-z0-9]{16,}'
           # neon-http.test.js holds a deliberately fake DSN fixture (s3cret-pw @ ep-cool-name); excluded by name only.
