@@ -1,6 +1,6 @@
-# D62 owner decision proposal — PHONE-ONLY IDENTITY (UNAPPROVED)
+# D62 owner decision — PHONE-ONLY IDENTITY (APPROVED FOR DEVELOPMENT 2026-11-11)
 
-**Status:** PROPOSED ONLY — not a modification of approved DECISIONS.md. Requires explicit owner/client signoff.  
+**Status:** Owner-approved for DEVELOPMENT on 2026-11-11 (boxes ticked below; recorded as DECISIONS.md D62 on PR #39). Not a production authorization.  
 **Prepared:** 2026-11-11. **Production baseline:** Cloudflare `a7d68818-8d3a-4e53-ab78-307b66640fe4` / source `9a56aad234122ca25b76d88acbf103a528864992`, LIVE=false.  
 **Related:** `docs/proposals/D62-phone-first-identity.md` and draft PR #39. No migration/deployment is authorized by reviewing this file.
 
@@ -53,16 +53,22 @@ Phone-only students must be able to buy and receive their course entitlement **w
 
 ## Owner signoff (choose each explicitly)
 
-- [ ] **Approve D62 provider addition** (Auth0 + MSG91/DLT, conditional on provider verification).
-- [ ] **Approve Option A exclusively: Worker-issued student Data API tokens for every student (development implementation only)**; NOT the unproven merged-JWKS Option B. Real Neon provider/issuer/RLS acceptance and separate production switch authorization required.
-- [ ] **Approve preserving Neon Auth Google exclusively**, keeping email/password and existing verified-email account linking; Auth0 only for phone OTP.
-- [ ] **Approve owner directory data/phone reveal/audit behavior** described above.
-- [ ] **Approve adding the account-suspension, upstream/Worker-session revocation and verified identity-unlinking workflow as required engineering**, with no automatic destructive purge.
-- [ ] **Approve no fabricated email for phone-only Razorpay checkout; require verified-phone and owner-approved in-account receipt strategy**, tested separately.
-- [ ] **Approve interim no-automatic-purge approach** while a formal erasure/retention schedule is drafted (does NOT imply approval of indefinite storage or legal compliance).
+- [x] **Approve D62 provider addition** (Auth0 + MSG91/DLT, conditional on provider verification).
+- [x] **Approve Option A exclusively: Worker-issued student Data API tokens for every student (development implementation only)**; NOT the unproven merged-JWKS Option B. Real Neon provider/issuer/RLS acceptance and separate production switch authorization required.
+- [x] **Approve preserving Neon Auth Google exclusively**, keeping email/password and existing verified-email account linking; Auth0 only for phone OTP.
+- [x] **Approve owner directory data/phone reveal/audit behavior** described above.
+- [x] **Approve adding the account-suspension, upstream/Worker-session revocation and verified identity-unlinking workflow as required engineering**, with no automatic destructive purge.
+- [x] **Approve no fabricated email for phone-only Razorpay checkout; require verified-phone and owner-approved in-account receipt strategy**, tested separately.
+- [x] **Approve interim no-automatic-purge approach** while a formal erasure/retention schedule is drafted (does NOT imply approval of indefinite storage or legal compliance).
 - [ ] **Approve separately** the final deletion/retention matrix, after legal review.
-- [ ] **Approve separately** application of proposed migration 0026 to development, with backup/rehearsal and no production changes.
+- [x] **Approve separately** application of proposed migration 0026 to development, with backup/rehearsal and no production changes.
 
-**Client signature / dated approval:** ____________________
+**Client signature / dated approval:** Owner approval given in writing on 2026-11-11 (Claude Code session), recorded as
+DECISIONS.md D62 on PR #39: "I explicitly approve the revised D62 architecture in PR #41 for development implementation.
+I approve Auth0 + MSG91/DLT for phone OTP, Option A (Worker-issued student tokens), retaining Google login through Neon
+Auth, the unified admin student directory, verified phone-number visibility with audit logging, account-deletion
+safeguards, and checkout without fabricated email addresses. I separately authorize migration 0026 on the isolated
+development Neon branch only, after successful tests, backup and rollback rehearsal." **Development only.** The final
+deletion/retention matrix (unticked) and every production migration, Data API switch and deployment remain unapproved.
 
 **This proposal is not itself an authorization.**
