@@ -1,5 +1,5 @@
 // D62-3 Option A: Worker-signed Data API tokens. These prove our side only (claims, signature, gating, session checks);
-// whether the Neon Data API accepts them is measured on the development branch (scripts/d62-poc/data_api_probe.mjs).
+// whether the Neon Data API accepts them is the separate hosted gate "Data API/RLS verification" (D62-8), not shown here.
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { AUDIENCE, handleDataApiToken, handleJwks, mintDataApiToken, tokenConfig } from "../lib/data-api-token.js";
 import { handleSessionClaim } from "../lib/session-claim.js";

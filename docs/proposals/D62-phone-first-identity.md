@@ -126,6 +126,8 @@ an explicit purge is needed (D28 retention policy).
 - **Data API facts (Neon docs, 2026-11-07):** "Only one provider can be configured at a time" per branch (`neon_auth`, or
   `external` + `jwks_url`); the role comes from the token's `role` claim (`jwt_role_claim_key` `.role`); Neon Auth signs EdDSA
   (Ed25519). The project-level JWKS list (`/projects/{id}/jwks`) is empty on development and is not what the Data API uses.
+- **Superseded 2026-11-11:** the owner approved Option A (DECISIONS.md D62-3) and rejected this merged-JWKS candidate; its
+  probe was removed. Kept below for the record only.
 - **Candidate without a cut-over:** point the branch's Data API at the merged JWKS, so existing Neon Auth tokens keep verifying and
   site tokens verify too. **Unproven** until `scripts/d62-poc/data_api_probe.sh` runs on the development branch (owner-run; it needs a
   verified development student in the Keychain and always restores the saved provider). If a wrong `iss` is accepted, trust rests
