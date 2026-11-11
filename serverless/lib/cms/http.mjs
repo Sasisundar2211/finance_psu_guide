@@ -139,6 +139,7 @@ export function createCmsHttp(cms, deps = {}) {
     ['GET', re(`/api/admin/students/${ID}/details`), (r, m) => cms.studentDetail(r, m[1])],
     ['GET', re(`/api/admin/students/${ID}`), (r, m) => cms.studentAccess(r, m[1])],
     ['POST', re(`/api/admin/students/${ID}/access`), async (r, m) => cms.changeAccess(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/students/${ID}/account`), async (r, m) => cms.accountAction(r, m[1], await body(r))],
   ];
 
   return async function handle(request) {

@@ -5,10 +5,10 @@
 // which locks the order and checks status, amount and currency in one transaction, exactly as for a webhook. A webhook that
 // arrives later finds the order settled and answers "duplicate". The browser can only ask for a check of its own order; it
 // never supplies a payment, an amount or a result. Browser callbacks still grant nothing.
-import { createCmsAdapters, neonAuthSession } from "./cms/neon-adapters.js";
+import { createCmsAdapters } from "./cms/neon-adapters.js";
 import { CmsError } from "./cms/validation.mjs";
 import { neonWorkerSql } from "./cms/handler.js";
-import { paymentCapturedStep, razorpayConfig, RAZORPAY_TIMEOUT_MS } from "./checkout.js";
+import { checkoutSession, paymentCapturedStep, razorpayConfig, RAZORPAY_TIMEOUT_MS } from "./checkout.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RAZORPAY_ORDER_ID = /^order_[A-Za-z0-9]{1,40}$/;
@@ -67,7 +67,7 @@ export async function handleReconcileOwn(request, env, deps = {}) {
   const cfg = razorpayConfig(env);
   if (!cfg) return reply(503, { error: "PAYMENT_UNAVAILABLE", message: "Online payment is not available right now. Please try again later." });
   const sql = deps.sql || neonWorkerSql(env);
-  const { identity, db } = createCmsAdapters(request, env, { sql, fetchSession: deps.fetchSession || neonAuthSession });
+  const { identity, db } = createCmsAdapters(request, env, { sql, fetchSession: deps.fetchSession || checkoutSession });
   let rid;
   try {
     await identity.requireStudent(request);

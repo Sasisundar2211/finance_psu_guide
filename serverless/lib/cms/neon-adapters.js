@@ -42,6 +42,9 @@ const PSU09_TEXT = Object.freeze({
   FREE_COURSE_NO_PLAN: "This course is free for registered users, so it cannot have a price plan.",
   REASON_REQUIRED: "Give a short reason (3–500 characters).",
   INVALID_EXPIRY: "The end date must be in the future.",
+  OWNER_ACCOUNT: "An owner account cannot be suspended, unlinked or deleted from here.",
+  NOT_SUSPENDED: "This account is not suspended.",
+  NOT_LINKED: "This account has no phone sign-in to unlink.",
 });
 const PSU09_INPUT = new Set(["ATTEST_REQUIRED", "INVALID_ORDER", "INVALID_STATUS", "INVALID_KIND",
   "QUERY_TOO_SHORT", "REASON_REQUIRED", "INVALID_EXPIRY", "INVALID_INPUT", "FREE_COURSE_NO_PLAN"]);
@@ -212,6 +215,10 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     grantAccess: (studentId, a) => call("cms_grant_access", [studentId, a.courseId, a.expiresAt, a.reason]),
     adjustAccess: (studentId, a) => call("cms_adjust_access", [studentId, a.courseId, a.expiresAt, a.reason]),
     revokeAccess: (studentId, a) => call("cms_revoke_access", [studentId, a.courseId, a.reason]),
+    // D62-6 (proposed 0026): suspend / unsuspend / unlink the phone sign-in; each returns the refreshed student record.
+    accountAction: (studentId, action, reason) => call(
+      { suspend: "cms_student_suspend", unsuspend: "cms_student_unsuspend", "unlink-phone": "cms_student_unlink_phone" }[action],
+      [studentId, reason]),
     // Public (no session): the SQL returns published data only.
     publicCatalog: () => call("cms_public_catalog", [], { proof: false }),
     publicImage: (id) => call("cms_public_image", [id], { proof: false }),

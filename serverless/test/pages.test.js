@@ -22,6 +22,7 @@ function load(page, forms, psu, search = "", extra = {}) {
   const els = {
     "#my-courses": make("div"),
     "#my-mocks": make("div"),
+    "#my-payments": make("div"),
     "#model-sets": make("div"),
     "#exam-folders": make("div"),
     "#page-title": { textContent: "Model Question Sets" },
@@ -34,6 +35,11 @@ function load(page, forms, psu, search = "", extra = {}) {
     "#welcome-name": { textContent: "" },
     "#content": { hidden: true },
     "#signout": { addEventListener() {} },
+    "#identity": { hidden: true },
+    "#identity-methods": { textContent: "" },
+    "#identity-phone": { textContent: "" },
+    "#delete-account": { hidden: true },
+    "#delete-status": { textContent: "" },
   };
   const handlers = {};
   els["#resend"].addEventListener = (type, fn) => { handlers["#resend"] = fn; };
@@ -276,6 +282,31 @@ describe("dashboard shows errors instead of a blank page (fix 3)", () => {
     expect(els["#message"].hidden).toBe(true);
   });
 
+  // D62-5/6: own sign-in methods, verified mobile and the deletion request (my_identity exists only after 0026).
+  it("shows the student's own methods and verified mobile, and offers the deletion request", async () => {
+    const me = { methods: ["phone-otp"], phone: "+919812345678", phoneVerified: true, email: null, emailVerified: null };
+    const psu = { rpc: vi.fn(async (name) => (name === "my_profile" ? [{ username: "Asha_1" }] : name === "my_identity" ? me : [])) };
+    const { els } = load("dashboard", { "#username-form": [input("username", "")], "#delete-account-form": [input("reason", "")] }, psu);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(els["#identity"].hidden).toBe(false);
+    expect(els["#identity-methods"].textContent).toBe("Mobile OTP");
+    expect(els["#identity-phone"].textContent).toBe("+919812345678 (verified)");
+    expect(els["#delete-account"].hidden).toBe(false);
+  });
+
+  it("before migration 0026 (no my_identity) nothing extra is shown and the profile still works", async () => {
+    const psu = { rpc: vi.fn(async (name) => {
+      if (name === "my_profile") return [{ username: "Asha_1" }];
+      if (name === "my_identity") throw Object.assign(new Error("HTTP_404"), { kind: "server" });
+      return [];
+    }) };
+    const { els } = load("dashboard", { "#username-form": [input("username", "")] }, psu);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(els["#content"].hidden).toBe(false);
+    expect(els["#identity"].hidden).toBe(true);
+    expect(els["#delete-account"].hidden).toBe(true);
+  });
+
   // REQ-DASH-02 "My Courses" (0007 public.my_courses).
   // One answer per RPC: my_profile, my_courses (the list under test) and my_mock_tests (none).
   const byName = (courses) => async (name) => (name === "my_profile" ? [{ username: "Asha_1" }] : name === "my_courses" ? courses : []);
@@ -303,6 +334,30 @@ describe("dashboard shows errors instead of a blank page (fix 3)", () => {
     expect(made.some((n) => n.tag === "a")).toBe(false);
   });
 
+  // C08.19 "Payment history" (0027 public.my_payments): own paid orders only, server-decided.
+  const withPayments = (pays) => async (name) => (name === "my_profile" ? [{ username: "Asha_1" }] : name === "my_payments" ? pays : []);
+
+  it("Payment history lists each paid item with date, access period, payment id and rupee amount", async () => {
+    const psu = { rpc: vi.fn(withPayments([
+      { orderId: "o-2", title: "AAI Junior Executive", amountPaise: 49900, currency: "INR", validityDays: 180,
+        paymentId: "pay_ABC123", paidAt: "2026-11-10T14:04:30Z" }])) };
+    const { els, made } = load("dashboard", { "#username-form": [input("username", "")] }, psu);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(psu.rpc).toHaveBeenCalledWith("my_payments");
+    expect(els["#my-payments"].children).toHaveLength(1);
+    expect(texts(made)).toContain("AAI Junior Executive");
+    expect(texts(made)).toContain("Paid 10 Nov 2026 · 180 days access · Payment ID pay_ABC123");
+    expect(texts(made)).toContain("₹499");
+    expect(made.some((n) => n.tag === "a" && /pay_/.test(n.href))).toBe(false);
+  });
+
+  it("no payments → an honest empty state", async () => {
+    const psu = { rpc: vi.fn(withPayments([])) };
+    const { els } = load("dashboard", { "#username-form": [input("username", "")] }, psu);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(els["#my-payments"].children.map((c) => c.textContent).join(" ")).toMatch(/no payments yet/i);
+  });
+
   it("a My Courses failure shows in that panel only; the profile stays visible", async () => {
     const psu = { rpc: vi.fn(async (name) => {
       if (name === "my_profile") return [{ username: "Asha_1" }];
@@ -313,6 +368,7 @@ describe("dashboard shows errors instead of a blank page (fix 3)", () => {
     expect(els["#content"].hidden).toBe(false);
     expect(els["#who"].textContent).toBe("Asha_1");
     expect(els["#my-courses"].children.map((c) => c.textContent).join(" ")).toMatch(/try again/i);
+    expect(els["#my-payments"].children.map((c) => c.textContent).join(" ")).toMatch(/try again/i);
     expect(texts(made).join(" ")).not.toMatch(/another device/i);
   });
 

@@ -26,6 +26,14 @@ CREATE TABLE neon_auth.session (
     "createdAt" timestamptz NOT NULL DEFAULT now(),
     "expiresAt" timestamptz NOT NULL
 );
+-- Better Auth linked sign-in methods ("providerId": credential | google | …); D62 directory reads it.
+CREATE TABLE neon_auth.account (
+    id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    "accountId"  text NOT NULL,
+    "providerId" text NOT NULL,
+    "userId"     uuid NOT NULL REFERENCES neon_auth."user" (id) ON DELETE CASCADE,
+    "createdAt"  timestamptz NOT NULL DEFAULT now()
+);
 -- Better Auth verification tokens (D32 d32_reset_identity; columns as audited on
 -- phase9-development 2026-10-03). A password-reset row is
 -- identifier = 'reset-password:<token>', value = the user's id.
@@ -39,6 +47,7 @@ CREATE TABLE neon_auth.verification (
 );
 ALTER TABLE neon_auth."user" OWNER TO neon_auth;
 ALTER TABLE neon_auth.session OWNER TO neon_auth;
+ALTER TABLE neon_auth.account OWNER TO neon_auth;
 ALTER TABLE neon_auth.verification OWNER TO neon_auth;
 
 CREATE SCHEMA auth;

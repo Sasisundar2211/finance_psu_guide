@@ -2,7 +2,7 @@ import {
   CmsError, LAUNCH_POLICIES, accessInput, assertImage, assertPdf, assetInput, assertPublishable, chapterInput, checkName,
   clearanceInput, courseEdit, courseInput, courseStatus, flag, homepageEdit, homepageImageInput, nodeEdit, planInput,
   reorderInput, resourceEdit, resourceInput,
-  rightsInput, safePublicAsset, sha256Hex, studentListInput, studentQuery, uuid, version,
+  accountActionInput, rightsInput, safePublicAsset, sha256Hex, studentListInput, studentQuery, uuid, version,
 } from './validation.mjs';
 import { learnMethods } from './learn-service.mjs';
 
@@ -358,6 +358,12 @@ export function createCmsService({ identity, db, r2, randomUUID = () => crypto.r
       if (a.action === 'grant') return db.grantAccess(sid, a);
       if (a.action === 'adjust') return db.adjustAccess(sid, a);
       return db.revokeAccess(sid, a);
+    },
+    async accountAction(request, studentId, raw) {
+      await owner(request);
+      const sid = uuid(studentId, 'studentId');
+      const a = accountActionInput(raw);
+      return db.accountAction(sid, a.action, a.reason);
     },
 
     // ---- 0021 homepage hero + module cards (D48): Read / Update / restore default; the five slots are fixed.

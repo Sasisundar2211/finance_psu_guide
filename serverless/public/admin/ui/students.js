@@ -8,6 +8,9 @@ import { badge, button, clear, confirmAction, field, formatDate, node, showError
 const SOURCE = { 'owner-grant': 'Owner grant', payment: 'Payment', 'free-registered': 'Free for registered users', 'dev-grant': 'Development grant' };
 const FILTERS = [['all', 'All students'], ['verified', 'Verified students'], ['today', 'New registrations today'], ['phone-verified', 'Verified phones']];
 const ORDER_STATUS = { verified: 'Paid (verified)', pending: 'Pending', created: 'Checkout started', failed: 'Failed' };
+// D62-5: how the account signs in (from the database; absent before migration 0026).
+const METHOD = { 'email-password': 'E-mail and password', google: 'Google', 'phone-otp': 'Mobile OTP' };
+const methods = (m) => (Array.isArray(m) && m.length ? m.map((k) => METHOD[k] || k).join(', ') : null);
 let current = null; // selected student id
 
 export async function render(ctx, view) {
@@ -82,12 +85,15 @@ export async function render(ctx, view) {
     li.dataset.studentId = s.id;
     const info = node('div');
     const top = node('div', 'fw-semibold text-break', s.name || 'Name not provided');
-    top.append(' ', s.emailVerified ? badge('Verified', 'success') : badge('Not verified', 'secondary'));
+    top.append(' ', s.emailVerified || s.phoneVerified ? badge('Verified', 'success') : badge('Not verified', 'secondary'));
     if (s.isOwner) top.append(' ', badge('Owner', 'dark'));
+    if (s.suspended) top.append(' ', badge('Suspended', 'danger'));
     const meta = node('div', 'small text-body-secondary');
     if (s.phone) meta.append(phoneReveal(s), ' · ');
+    if (methods(s.methods)) meta.append(`Signs in with ${methods(s.methods)} · `);
+    if (s.lastSignInAt !== undefined) meta.append(`Last sign-in ${s.lastSignInAt ? formatDate(s.lastSignInAt) : 'not recorded'} · `);
     meta.append(`Registered ${formatDate(s.createdAt)}`);
-    info.append(top, node('div', 'small text-break', s.email), meta);
+    info.append(top, node('div', 'small text-break', s.email || 'No e-mail (mobile sign-in)'), meta);
     const acts = node('div', 'd-flex gap-2');
     acts.append(button('View details', () => { current = s.id; showDetails(); }, 'outline-primary'),
       button('View access', () => { current = s.id; profile.hidden = true; showStudent(); }));
@@ -98,7 +104,7 @@ export async function render(ctx, view) {
   // The list carries only the database-masked number. "Reveal number" fetches the student record, which the server
   // returns only to an owner and audits as a view (actor, time, student); nothing full is cached or kept in the list.
   function phoneReveal(s) {
-    const who = s.name || s.email;
+    const who = s.name || s.email || 'this student';
     const wrap = node('span', 'd-inline-flex align-items-center gap-2 flex-wrap');
     const num = node('span', 'font-monospace', s.phone);
     const reveal = button('Reveal number', async () => {
@@ -133,7 +139,7 @@ export async function render(ctx, view) {
       return;
     }
     const head = node('div', 'd-flex justify-content-between align-items-center gap-2 flex-wrap mb-2');
-    head.append(node('h2', 'h5 mb-0 text-break', `Student details: ${d.name || d.email}`),
+    head.append(node('h2', 'h5 mb-0 text-break', `Student details: ${d.name || d.email || d.username || 'mobile student'}`),
       button('Close', () => { profile.hidden = true; clear(profile); }));
     const dl = node('dl', 'row mb-3');
     dl.dataset.studentDetails = '';
@@ -146,17 +152,20 @@ export async function render(ctx, view) {
     const verified = (v) => (v ? badge('Verified', 'success') : badge('Not verified', 'secondary'));
     row('Full name', d.name || 'Not provided');
     row('Username', d.username || 'Not provided');
-    row('E-mail', d.email);
-    row('E-mail verification', verified(d.emailVerified));
+    row('E-mail', d.email || 'Not provided');
+    row('E-mail verification', d.email ? verified(d.emailVerified) : 'Not applicable');
+    if (d.methods !== undefined) row('Sign-in methods', methods(d.methods) || 'Not recorded');
     if (d.phoneRecorded && d.phone) {
       const phone = node('span', 'd-inline-flex align-items-center gap-2 flex-wrap');
-      phone.append(node('span', 'font-monospace', d.phone), copyButton(d.phone, d.name || d.email));
+      phone.append(node('span', 'font-monospace', d.phone), copyButton(d.phone, d.name || d.email || 'this student'));
       row('Phone', phone);
     } else row('Phone', !d.phoneRecorded ? 'Not recorded' : 'Not provided');
     row('Phone verification', d.phoneRecorded && d.phone && typeof d.phoneVerified === 'boolean' ? verified(d.phoneVerified) : 'Not recorded');
     row('Registered', formatDate(d.registeredAt));
     row('Last sign-in', d.lastSignInAt ? formatDate(d.lastSignInAt) : 'Not recorded');
-    row('Account status', d.suspended ? `Suspended${d.suspendedUntil ? ` until ${formatDate(d.suspendedUntil)}` : ''}`
+    const why = d.suspension ? ` (${d.suspension.kind === 'deletion-request' ? 'student asked to delete the account' : 'by owner'}`
+      + ` on ${formatDate(d.suspension.at)}: ${d.suspension.reason})` : '';
+    row('Account status', d.suspended ? `Suspended${d.suspendedUntil ? ` until ${formatDate(d.suspendedUntil)}` : ''}${why}`
       : d.isOwner ? 'Active (owner account)' : 'Active');
     const status = (e) => (e.active ? badge('Active', 'success') : badge(e.revokedAt ? 'Revoked' : 'Expired', 'secondary'));
     profile.replaceChildren(head, dl,
@@ -169,7 +178,32 @@ export async function render(ctx, view) {
       table('Orders', ['Product', 'Amount', 'Status', 'Started', 'Paid'], d.orders, 'No orders.', (o) => [
         o.product, formatPaise(o.amountPaise), ORDER_STATUS[o.status] || o.status, formatDate(o.createdAt),
         o.verifiedAt ? formatDate(o.verifiedAt) : '—']),
-      button('Manage access', () => showStudent(), 'outline-primary'));
+      button('Manage access', () => showStudent(), 'outline-primary'),
+      ...(d.methods !== undefined && !d.isOwner ? [accountActions(d)] : []));
+  }
+
+  // D62-6: suspend / unsuspend / unlink the mobile sign-in. Each needs a reason, is confirmed, audited by the database,
+  // and never erases anything.
+  function accountActions(d) {
+    const box = node('section', 'mt-3');
+    box.append(node('h3', 'h6', 'Account actions'));
+    const act = (action, label, variant, question) => button(label, () => box.append(smallForm(
+      [field({ label: 'Reason', name: 'reason', attrs: { maxlength: '500' } })], label, variant, (f) => {
+        const reason = String(values(f).reason || '').trim();
+        if (!showErrors(f, reason.length < 3 ? { reason: 'Give a short reason (3–500 characters).' } : {})) return;
+        if (!confirmAction(question)) return;
+        ctx.submit(f, `account-${current}-${action}`, async () => {
+          await ctx.api.accountAction(current, { action, reason });
+          await showDetails();
+          return 'Account updated.';
+        });
+      })), `outline-${variant}`);
+    const who = d.name || d.email || 'this student';
+    if (d.suspension) box.append(act('unsuspend', 'Unsuspend', 'primary', `Let ${who} sign in again?`));
+    else box.append(act('suspend', 'Suspend', 'danger', `Suspend ${who}? They are signed out everywhere and cannot sign in until you unsuspend them. Nothing is deleted.`));
+    if (d.phoneLinked) box.append(' ', act('unlink-phone', 'Unlink mobile sign-in', 'danger',
+      `Unlink the mobile number from ${who}? They can no longer sign in with it, and the number becomes free for a new account.`));
+    return box;
   }
 
   function table(title, headers, rows, empty, cells) {

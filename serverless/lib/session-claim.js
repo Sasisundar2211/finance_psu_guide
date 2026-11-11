@@ -12,6 +12,7 @@
 //    device, not already consumed) becomes the trusted-device cookie, with the epoch d32_success
 //    returned at sign-in. The claim calls no d32_* function. A presented handoff is always expired.
 import { forwardToNeonAuth, isAllowedOrigin, json } from "./auth-proxy.js";
+import { mintDataApiToken, tokenConfig } from "./data-api-token.js";
 import {
   CLEAR_HANDOFF, D32_COOKIE, D32_HANDOFF_COOKIE, accountKey, deviceCookie, normaliseEmail, readCookie,
   verifyDeviceCookie, verifyHandoff,
@@ -76,7 +77,10 @@ async function claim(request, env, { runClaim, waitUntil = () => {} }) {
       waitUntil(
         forwardToNeonAuth(request, env, "revoke-other-sessions", { method: "POST", body: "{}" }).catch(() => {}),
       );
-      const res = json(200, { status: "ok", nonce: row.nonce, ...(jwt ? { token: jwt } : {}) });
+      // D62-3: with Option A on, the Data API token is signed here, never Neon Auth's.
+      const cfg = tokenConfig(env, request);
+      const token = cfg ? await mintDataApiToken(cfg, userId) : jwt;
+      const res = json(200, { status: "ok", nonce: row.nonce, ...(token ? { token } : {}) });
       await issueTrustedDevice(request, env, current, res);
       return res;
     }
@@ -84,6 +88,8 @@ async function claim(request, env, { runClaim, waitUntil = () => {} }) {
       return json(409, { error: "session_conflict" });
     case "unverified":
       return json(403, { error: "email_not_verified" });
+    case "suspended":
+      return json(403, { error: "account_suspended" }); // D62-6: no nonce for a suspended account
     default:
       return json(401, { error: "not_authenticated" });
   }

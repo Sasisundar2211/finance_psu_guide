@@ -322,6 +322,14 @@ export function accessInput(raw, now = Date.now()) {
   return { action: raw.action, courseId: uuid(raw.courseId, 'courseId'), expiresAt, reason };
 }
 
+// D62-6: owner account actions on a student (database re-checks the reason, the target and owner-only).
+export function accountActionInput(raw) {
+  if (!isObject(raw) || !['suspend', 'unsuspend', 'unlink-phone'].includes(raw.action)) throw bad('Invalid account action');
+  const reason = typeof raw.reason === 'string' ? raw.reason.trim() : '';
+  if (reason.length < 3 || reason.length > 500) throw new CmsError('REASON_REQUIRED', 422, 'Give a short reason (3–500 characters)');
+  return { action: raw.action, reason };
+}
+
 // ---------------------------------------------------------------------------
 // 0021 homepage hero + module cards (D48). The database re-checks every rule.
 // ---------------------------------------------------------------------------

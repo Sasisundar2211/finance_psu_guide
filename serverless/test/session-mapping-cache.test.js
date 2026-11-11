@@ -79,7 +79,9 @@ describe("the database still decides on every request (D54)", () => {
   it("checkout keeps asking Neon Auth directly", async () => {
     const { readFileSync } = await import("node:fs");
     const checkout = readFileSync(new URL("../lib/checkout.js", import.meta.url), "utf8");
-    expect(checkout).toMatch(/fetchSession: deps\.fetchSession \|\| neonAuthSession/);
+    // D62-7: the Auth0 phone session wraps the same direct Neon Auth call; still never the remembered mapping.
+    expect(checkout).toMatch(/fetchSession: deps\.fetchSession \|\| checkoutSession/);
+    expect(checkout).toMatch(/checkoutSession = withAuth0Session\(neonAuthSession,/);
     expect(checkout).not.toMatch(/session-mapping-cache/);
   });
 });
