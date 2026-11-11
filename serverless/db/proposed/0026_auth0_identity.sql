@@ -61,6 +61,7 @@ REVOKE ALL ON FUNCTION app_private.principal_autofill() FROM PUBLIC, anonymous, 
 DO $$
 DECLARE
     r record;
+    newdef text;
 BEGIN
     FOR r IN
         SELECT c.conrelid::regclass AS tbl, c.conname, a.attname, pg_get_constraintdef(c.oid) AS def
@@ -73,8 +74,12 @@ BEGIN
     LOOP
         INSERT INTO app_private.d62_saved (kind, tbl, name, def) VALUES ('fk', r.tbl, r.conname, r.def);
         EXECUTE format('ALTER TABLE %s DROP CONSTRAINT %I', r.tbl, r.conname);
-        EXECUTE format('ALTER TABLE %s ADD CONSTRAINT %I FOREIGN KEY (%I) REFERENCES public.principal (id) ON DELETE CASCADE',
-                       r.tbl, r.conname, r.attname);
+        -- Same definition, new target only: each key keeps its own ON DELETE/UPDATE rule (no blanket CASCADE).
+        newdef := regexp_replace(r.def, 'REFERENCES neon_auth\."user"\(id\)', 'REFERENCES public.principal(id)');
+        IF newdef = r.def THEN
+            RAISE EXCEPTION '0026 cannot retarget foreign key %.%: %', r.tbl, r.conname, r.def;
+        END IF;
+        EXECUTE format('ALTER TABLE %s ADD CONSTRAINT %I %s', r.tbl, r.conname, newdef);
         EXECUTE format('CREATE TRIGGER %I BEFORE INSERT OR UPDATE OF %I ON %s FOR EACH ROW EXECUTE FUNCTION app_private.principal_autofill(%L)',
                        'd62_principal_' || r.conname, r.attname, r.tbl, r.attname);
     END LOOP;

@@ -7,6 +7,7 @@ same account and displaces the older session; a phone or Google identity never m
 e-mail on both sides; sign-out and expiry end access; a phone user is never an owner; the Worker role cannot read the tables.
 """
 import os
+import re
 import threading
 import unittest
 import uuid
@@ -75,6 +76,10 @@ class PreservationAndRollbackTests(Base):
         self.make_free(course)
         student = self.login()
         owner = self.login(owner=True)
+        # A RESTRICT key must stay RESTRICT: 0026 keeps each key's original delete rule (no blanket CASCADE).
+        with psycopg.connect(_dsn(self.dbname, OWNER, OWNER_PW), autocommit=True) as c:
+            c.execute('CREATE TABLE public.d62_fk_probe (user_id uuid REFERENCES neon_auth."user" (id) ON DELETE RESTRICT)')
+        self.addCleanup(lambda: psycopg.connect(_dsn(self.dbname, OWNER, OWNER_PW), autocommit=True).execute("DROP TABLE IF EXISTS public.d62_fk_probe"))
         fks_before, digests_before = self.rows(FKS), self.rows(DIGESTS)
         cms_actor_before = self.row("SELECT pg_get_functiondef('app_private.cms_actor(uuid,uuid,uuid,boolean)'::regprocedure)")
         self.assertTrue(any("neon_auth.\"user\"" in d for _, _, d in fks_before))
@@ -83,6 +88,10 @@ class PreservationAndRollbackTests(Base):
         self.assertEqual(self.rows(DIGESTS), digests_before, "0026 changed a pre-existing row")
         self.assertEqual(self.row('SELECT count(*) FROM public.principal')[0], self.row('SELECT count(*) FROM neon_auth."user"')[0])
         self.assertFalse(any("neon_auth.\"user\"" in d for _, _, d in self.rows(FKS)), "a foreign key still points at neon_auth.user")
+        target = lambda rows: [(t, n, re.sub(r"REFERENCES \S+\(id\)", "REFERENCES <target>(id)", d)) for t, n, d in rows]
+        before_names = {(t, n) for t, n, _ in fks_before}
+        after = [r for r in self.rows(FKS) if (r[0], r[1]) in before_names]
+        self.assertEqual(target(after), target(fks_before), "0026 changed a foreign key beyond its target table")
         # The same student, same session, same nonce keeps working; the owner is still the owner.
         self.assertEqual(self.actor(student), student[0])
         self.assertEqual(self.readable(student), {a["id"], b["id"]})
