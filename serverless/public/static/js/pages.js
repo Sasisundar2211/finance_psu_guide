@@ -109,7 +109,8 @@
   async function renderIdentity() {
     let me;
     try { me = await PSU.rpc("my_identity"); } catch { return; }
-    if (!me || typeof me !== "object") return;
+    // Only a well-formed answer is shown (before 0026 the call fails; nothing is inferred from anything else).
+    if (!me || !Array.isArray(me.methods) || typeof me.phoneVerified !== "boolean" || !$("#identity")) return;
     $("#identity-methods").textContent = (me.methods || []).map((m) => SIGN_IN[m] || m).join(", ") || "Not recorded";
     $("#identity-phone").textContent = me.phoneVerified && me.phone ? `${me.phone} (verified)` : "Not provided";
     $("#identity").hidden = false;

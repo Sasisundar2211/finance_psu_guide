@@ -35,6 +35,11 @@ function load(page, forms, psu, search = "", extra = {}) {
     "#welcome-name": { textContent: "" },
     "#content": { hidden: true },
     "#signout": { addEventListener() {} },
+    "#identity": { hidden: true },
+    "#identity-methods": { textContent: "" },
+    "#identity-phone": { textContent: "" },
+    "#delete-account": { hidden: true },
+    "#delete-status": { textContent: "" },
   };
   const handlers = {};
   els["#resend"].addEventListener = (type, fn) => { handlers["#resend"] = fn; };
@@ -275,6 +280,31 @@ describe("dashboard shows errors instead of a blank page (fix 3)", () => {
     expect(els["#welcome-name"].textContent).toBe(", Asha_1");
     expect(els["#username-form"].hidden).toBe(true);
     expect(els["#message"].hidden).toBe(true);
+  });
+
+  // D62-5/6: own sign-in methods, verified mobile and the deletion request (my_identity exists only after 0026).
+  it("shows the student's own methods and verified mobile, and offers the deletion request", async () => {
+    const me = { methods: ["phone-otp"], phone: "+919812345678", phoneVerified: true, email: null, emailVerified: null };
+    const psu = { rpc: vi.fn(async (name) => (name === "my_profile" ? [{ username: "Asha_1" }] : name === "my_identity" ? me : [])) };
+    const { els } = load("dashboard", { "#username-form": [input("username", "")], "#delete-account-form": [input("reason", "")] }, psu);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(els["#identity"].hidden).toBe(false);
+    expect(els["#identity-methods"].textContent).toBe("Mobile OTP");
+    expect(els["#identity-phone"].textContent).toBe("+919812345678 (verified)");
+    expect(els["#delete-account"].hidden).toBe(false);
+  });
+
+  it("before migration 0026 (no my_identity) nothing extra is shown and the profile still works", async () => {
+    const psu = { rpc: vi.fn(async (name) => {
+      if (name === "my_profile") return [{ username: "Asha_1" }];
+      if (name === "my_identity") throw Object.assign(new Error("HTTP_404"), { kind: "server" });
+      return [];
+    }) };
+    const { els } = load("dashboard", { "#username-form": [input("username", "")] }, psu);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(els["#content"].hidden).toBe(false);
+    expect(els["#identity"].hidden).toBe(true);
+    expect(els["#delete-account"].hidden).toBe(true);
   });
 
   // REQ-DASH-02 "My Courses" (0007 public.my_courses).
