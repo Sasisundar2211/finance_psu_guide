@@ -14,7 +14,7 @@ const PUB = join(WT, "serverless/public");
 const PSQL = process.env.PSQL || "psql";
 const DSN = `postgresql://postgres:postgres@127.0.0.1:55432/${DBNAME}`;
 const DOMAIN = "psu-dev.mock.auth0.example";
-const env = { AUTH0_POC: "on", AUTH0_DOMAIN: DOMAIN, AUTH0_CLIENT_ID: "poc-client", AUTH0_CLIENT_SECRET: "poc-secret-local-only",
+const env = { AUTH0_POC: "on", AUTH0_POC_HOST: "localhost", AUTH0_DOMAIN: DOMAIN, AUTH0_CLIENT_ID: "poc-client", AUTH0_CLIENT_SECRET: "poc-secret-local-only",
   D32_KEY_SECRET: "d32-local-only", ALLOWED_ORIGINS: "" };
 
 // The Worker role's SQL, through psql: $n → :'pn' (psql quotes the value).
