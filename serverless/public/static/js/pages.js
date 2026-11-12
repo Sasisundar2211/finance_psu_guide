@@ -212,6 +212,64 @@
       window.location.replace(`/accounts/login/?error=${r.error === "session_conflict" ? "session_conflict" : "google"}`);
     },
 
+    // D63: required profile after sign-up (and for existing students with missing answers). The e-mail is shown
+    // read-only from the sign-in identity; the server validates every field again and never accepts an e-mail.
+    async "complete-profile"() {
+      let p;
+      try {
+        p = await PSU.rpc("my_student_profile");
+      } catch (err) {
+        return show("danger", loadError(err));
+      }
+      if (!p) return; // rpc() is already leaving for the login page
+      if (!p.required && !p.completedAt) return window.location.replace("/dashboard/"); // owners are never asked
+      const form = $("#profile-form");
+      const el = form.elements;
+      el.fullName.value = p.fullName || "";
+      el.email.value = p.email || "";
+      el.mobile.value = p.mobile ? p.mobile.replace(/^\+91/, "") : "";
+      el.qualification.value = p.qualification || "";
+      el.referral.value = p.referralSource || "";
+      form.hidden = false;
+      const fields = { invalid_name: "fullName", invalid_mobile: "mobile", invalid_qualification: "qualification", invalid_referral: "referral" };
+      const text = {
+        invalid_name: "Enter your full name (2–100 characters).",
+        invalid_mobile: message("INVALID_PHONE_NUMBER"),
+        invalid_qualification: "Choose your qualification.",
+        invalid_referral: "Tell us how you heard about us.",
+      };
+      const fail = (code) => {
+        show("warning", text[code]);
+        el[fields[code]].focus();
+      };
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (locked.has(form)) return;
+        const f = new FormData(form); // read before busy(): disabled fields drop out of FormData
+        const name = String(f.get("fullName") || "").trim().replace(/\s+/g, " ");
+        const mobile = toE164(f.get("mobile"));
+        const qualification = f.get("qualification") || "";
+        const referral = f.get("referral") || "";
+        if (name.length < 2 || name.length > 100 || !/\p{L}/u.test(name)) return fail("invalid_name");
+        if (!mobile) return fail("invalid_mobile");
+        if (!qualification) return fail("invalid_qualification");
+        if (!referral) return fail("invalid_referral");
+        busy(form, true);
+        let result;
+        try {
+          result = await PSU.rpc("complete_my_profile",
+            { p_full_name: name, p_mobile: mobile, p_qualification: qualification, p_referral: referral });
+        } catch (err) {
+          busy(form, false);
+          return show("danger", loadError(err));
+        }
+        busy(form, false);
+        if (result === "ok") return window.location.replace("/dashboard/");
+        if (fields[result]) return fail(result);
+        if (result != null) show("danger", message()); // null/undefined: rpc() is already leaving the page
+      });
+    },
+
     "password-reset"() {
       const form = $("#reset-form");
       form.addEventListener("submit", async (e) => {
@@ -261,6 +319,8 @@
     },
 
     async dashboard() {
+      // D63: a student with missing profile answers completes them first (existing sessions included).
+      if (await PSU.profileRequired()) return window.location.replace("/accounts/complete-profile/");
       let rows;
       try {
         rows = await PSU.rpc("my_profile");

@@ -208,9 +208,22 @@
       return owner;
     },
 
-    // Where a successful sign-in goes: the owner CMS for an owner, the student dashboard for everyone else.
+    // Where a successful sign-in goes: the owner CMS for an owner; the profile form for a student who has not completed
+    // it yet (D63: Google sign-up, and existing students with missing answers); the student dashboard otherwise.
     async homeAfterSignIn() {
-      return (await PSU.isOwner()) ? "/admin/" : "/dashboard/";
+      if (await PSU.isOwner()) return "/admin/";
+      return (await PSU.profileRequired()) ? "/accounts/complete-profile/" : "/dashboard/";
+    },
+
+    // D63: does the server say this student still has to complete the profile form? Any failure answers "no", so a
+    // missing or unreachable RPC never blocks sign-in or study access; the dashboard asks again.
+    async profileRequired() {
+      try {
+        const p = await PSU.rpc("my_student_profile");
+        return Boolean(p && p.required);
+      } catch {
+        return false;
+      }
     },
 
     // Protected read through the Neon Data API (ordinary read, never via a Worker: D18.2).

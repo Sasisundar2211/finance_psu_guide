@@ -8,6 +8,11 @@ import { badge, button, clear, confirmAction, field, formatDate, node, showError
 const SOURCE = { 'owner-grant': 'Owner grant', payment: 'Payment', 'free-registered': 'Free for registered users', 'dev-grant': 'Development grant' };
 const FILTERS = [['all', 'All students'], ['verified', 'Verified students'], ['today', 'New registrations today'], ['phone-verified', 'Verified phones']];
 const ORDER_STATUS = { verified: 'Paid (verified)', pending: 'Pending', created: 'Checkout started', failed: 'Failed' };
+// D63 profile answers (codes from migration 0028; the same lists as /accounts/complete-profile/).
+export const QUALIFICATION = { CA: 'Chartered Accountant (CA)', CMA: 'Cost and Management Accountant (CMA)', CS: 'Company Secretary (CS)',
+  MBA_FINANCE: 'MBA (Finance)', MCOM: 'M.Com', BCOM: 'B.Com', PURSUING: 'Pursuing CA / CMA / CS', OTHER: 'Other' };
+export const REFERRAL = { GOOGLE: 'Google search', YOUTUBE: 'YouTube', INSTAGRAM: 'Instagram', TELEGRAM: 'Telegram',
+  WHATSAPP: 'WhatsApp', LINKEDIN: 'LinkedIn', FRIEND: 'Friend or colleague', OTHER: 'Other' };
 let current = null; // selected student id
 
 export async function render(ctx, view) {
@@ -81,13 +86,18 @@ export async function render(ctx, view) {
     const li = node('li', 'list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap');
     li.dataset.studentId = s.id;
     const info = node('div');
-    const top = node('div', 'fw-semibold text-break', s.name || 'Name not provided');
+    const top = node('div', 'fw-semibold text-break', s.fullName || s.name || 'Name not provided');
     top.append(' ', s.emailVerified ? badge('Verified', 'success') : badge('Not verified', 'secondary'));
     if (s.isOwner) top.append(' ', badge('Owner', 'dark'));
+    else if (!s.profileComplete) top.append(' ', badge('Profile incomplete', 'warning'));
     const meta = node('div', 'small text-body-secondary');
-    if (s.phone) meta.append(phoneReveal(s), ' · ');
+    if (s.mobile) meta.append(phoneReveal(s, 'mobile'), ' · ');
+    if (s.phone) meta.append(phoneReveal(s, 'phone'), ' · ');
     meta.append(`Registered ${formatDate(s.createdAt)}`);
     info.append(top, node('div', 'small text-break', s.email), meta);
+    if (s.profileComplete) {
+      info.append(node('div', 'small text-body-secondary', `${QUALIFICATION[s.qualification] || s.qualification} · Heard via ${REFERRAL[s.referralSource] || s.referralSource}`));
+    }
     const acts = node('div', 'd-flex gap-2');
     acts.append(button('View details', () => { current = s.id; showDetails(); }, 'outline-primary'),
       button('View access', () => { current = s.id; profile.hidden = true; showStudent(); }));
@@ -97,18 +107,19 @@ export async function render(ctx, view) {
 
   // The list carries only the database-masked number. "Reveal number" fetches the student record, which the server
   // returns only to an owner and audits as a view (actor, time, student); nothing full is cached or kept in the list.
-  function phoneReveal(s) {
-    const who = s.name || s.email;
+  // key: 'mobile' (the D63 profile answer) or 'phone' (the auth schema's number, D35/D57).
+  function phoneReveal(s, key) {
+    const who = s.fullName || s.name || s.email;
     const wrap = node('span', 'd-inline-flex align-items-center gap-2 flex-wrap');
-    const num = node('span', 'font-monospace', s.phone);
+    const num = node('span', 'font-monospace', s[key]);
     const reveal = button('Reveal number', async () => {
       reveal.disabled = true;
       reveal.textContent = 'Revealing…';
       try {
         const d = await ctx.api.studentDetail(s.id);
-        if (!d.phone) throw new Error('No phone number is recorded for this student.');
-        num.textContent = d.phone;
-        reveal.replaceWith(copyButton(d.phone, who));
+        if (!d[key]) throw new Error('No phone number is recorded for this student.');
+        num.textContent = d[key];
+        reveal.replaceWith(copyButton(d[key], who));
       } catch (err) {
         reveal.disabled = false;
         reveal.textContent = 'Reveal number';
@@ -144,10 +155,19 @@ export async function render(ctx, view) {
       dl.append(node('dt', 'col-sm-4 col-lg-3 fw-normal text-body-secondary', label), dd);
     };
     const verified = (v) => (v ? badge('Verified', 'success') : badge('Not verified', 'secondary'));
-    row('Full name', d.name || 'Not provided');
+    row('Full name', d.fullName || d.name || 'Not provided');
     row('Username', d.username || 'Not provided');
     row('E-mail', d.email);
     row('E-mail verification', verified(d.emailVerified));
+    if (d.mobile) {
+      const mobile = node('span', 'd-inline-flex align-items-center gap-2 flex-wrap');
+      mobile.append(node('span', 'font-monospace', d.mobile), copyButton(d.mobile, d.fullName || d.name || d.email),
+        node('span', 'small text-body-secondary', 'Not verified by SMS'));
+      row('Mobile No.', mobile);
+    } else row('Mobile No.', 'Not provided yet');
+    row('Qualification', QUALIFICATION[d.qualification] || d.qualification || 'Not provided yet');
+    row('How did you hear about us?', REFERRAL[d.referralSource] || d.referralSource || 'Not provided yet');
+    row('Profile completed', d.profileCompletedAt ? formatDate(d.profileCompletedAt) : 'Not completed yet');
     if (d.phoneRecorded && d.phone) {
       const phone = node('span', 'd-inline-flex align-items-center gap-2 flex-wrap');
       phone.append(node('span', 'font-monospace', d.phone), copyButton(d.phone, d.name || d.email));
