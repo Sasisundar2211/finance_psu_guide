@@ -104,82 +104,73 @@ body[data-page="home"] .site-footer .footer-tagline, body[data-page="home"] .sit
     body[data-page="home"] .home-hero-bar { padding-block: 24px 32px; }
 }
 
-/* D64 premium homepage layer (client direction 2026-11-12). Appended last so it wins without rewriting earlier rules.
-   Hero: the client banner <img> stays the real, owner-swappable LCP image and becomes a full-bleed art layer under a
-   navy gradient; the text column sits where the gradient is densest. Chapter section: navy panel with the artwork
-   framed in full (its baked-in text stays readable), numbered step cards and a real CTA. Subjects: elevated cards. */
-body[data-page="home"] .home-hero { position: relative; isolation: isolate; overflow: hidden; padding-bottom: 40px;
-    background: #081a33; --hero-navy: #ffffff; --hero-gold: #f2c14e; }
-body[data-page="home"] .home-hero-art { position: absolute; inset: 0; z-index: -1; width: 100%; max-width: none; margin: 0; padding: 0; }
-body[data-page="home"] .home-hero-art picture { height: 100%; }
-body[data-page="home"] .home-hero-art .home-hero-img,
-body[data-page="home"] .home-hero-art .home-hero-img[data-cms-image] { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; object-position: 88% center; }
-body[data-page="home"] .home-hero-art::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(60rem 30rem at 0% 0%, rgba(26, 63, 134, .45), transparent 60%),
-                linear-gradient(180deg, rgba(8, 26, 51, .66) 0%, rgba(8, 26, 51, .88) 45%, rgba(8, 26, 51, .97) 100%); }
-body[data-page="home"] .home-hero-content { padding-block: 48px 0; }
-body[data-page="home"] .home-audience { display: inline-flex; align-items: center; gap: 12px; color: #f2c14e; font-size: .8125rem; font-weight: 700; letter-spacing: .14em; margin-bottom: 20px; }
-body[data-page="home"] .home-audience::before { content: ""; width: 32px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #f2b01e, #f7d98b); flex: none; }
-body[data-page="home"] .home-hero-title { color: #fff; font-size: clamp(2.25rem, 1.4rem + 4vw, 4.25rem); line-height: 1.05; letter-spacing: -.035em; margin-bottom: 20px; text-wrap: balance; }
+/* D65 homepage refinement (supersedes the D64 layer; client brief 2026-11-13: composition over effects).
+   Hero: solid navy text column; the client banner <img> (still the owner-swappable LCP image) is an artwork layer on
+   the right behind one plain scrim on desktop, and a clean books-and-desk band on phones; no text sits on the
+   banner's own lettering. No glass, glows or radial light. Chapter: neutral ground, artwork shown whole, a real
+   ordered sequence, one gold CTA. Subjects: two plain bordered cards. */
+body[data-page="home"] .home-hero { position: relative; isolation: isolate; overflow: hidden; padding-bottom: 32px;
+    background: #0b1f3a; --hero-navy: #ffffff; --hero-gold: #f2c14e; }
+body[data-page="home"] .home-hero-content > * { animation: none; }
+body[data-page="home"] .home-hero-content { padding-block: 40px 0; }
+body[data-page="home"] .home-audience { color: #f2c14e; font-size: .875rem; font-weight: 700; letter-spacing: .06em; margin-bottom: 12px; }
+body[data-page="home"] .home-hero-title { color: #fff; font-size: clamp(2.125rem, 1.5rem + 2.6vw, 3.5rem); line-height: 1.08; letter-spacing: -.03em; margin-bottom: 16px; text-wrap: balance; }
 body[data-page="home"] .home-hero-line1 { color: #fff; }
 body[data-page="home"] .home-hero-line2 { color: #f2c14e; }
-body[data-page="home"] .home-hero-summary { color: #d3dceb; font-size: 1.0625rem; line-height: 1.7; max-width: 34rem; }
-body[data-page="home"] .home-hero-bar { padding-block: 32px 8px; }
-body[data-page="home"] .home-hero .btn-gold { box-shadow: 0 14px 34px -14px rgba(242, 176, 30, .75), inset 0 1px 0 rgba(255, 255, 255, .35); font-weight: 600; padding-inline: 32px; }
-body[data-page="home"] .home-hero-note { color: #b4c2d8; max-width: 34rem; }
-body[data-page="home"] .home-hero-note a, body[data-page="home"] .home-hero .home-secondary { color: #fff; text-decoration-color: rgba(242, 193, 78, .8); text-underline-offset: 4px; }
+body[data-page="home"] .home-hero-summary { color: #d6deea; font-size: 1.0625rem; line-height: 1.65; max-width: 34rem; }
+body[data-page="home"] .home-hero-bar { padding-block: 24px 0; }
+body[data-page="home"] .home-hero-note { color: #c3cedf; max-width: 36rem; }
+body[data-page="home"] .home-hero-note a, body[data-page="home"] .home-hero .home-secondary { color: #fff; text-decoration-color: #f2c14e; text-underline-offset: 4px; }
 body[data-page="home"] .home-hero :is(a, button):focus-visible { outline-color: #f2c14e; }
-body[data-page="home"] .home-hero-capabilities { padding-top: 32px; }
-body[data-page="home"] .home-hero-features { gap: 12px; }
-body[data-page="home"] .home-hero-features li { flex-direction: row; align-items: center; gap: 12px; padding: 14px 16px; color: #e6edf7; font-size: .975rem; line-height: 1.4;
-    background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); border-radius: 14px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-body[data-page="home"] .home-hero-features li::before { content: ""; flex: none; width: 22px; height: 22px; border-radius: 50%;
-    background: #f2b01e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.6 2.5L12 5.4' fill='none' stroke='%230b1f3a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
-body[data-page="home"] .home-hero-capabilities .home-secondary { margin-top: 16px; }
+/* Phone and tablet: the banner is a band of its photograph (books, desk), shown after the call to action. */
+body[data-page="home"] .home-hero-art { position: relative; z-index: 0; width: 100%; max-width: 76rem; margin: 24px auto 0; padding-inline: 24px; }
+body[data-page="home"] .home-hero-art picture { display: block; border-radius: 12px; overflow: hidden; }
+body[data-page="home"] .home-hero-art .home-hero-img,
+body[data-page="home"] .home-hero-art .home-hero-img[data-cms-image] { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; object-position: 100% center; }
+body[data-page="home"] .home-hero-capabilities { padding-top: 24px; }
+body[data-page="home"] .home-hero-features { gap: 10px; }
+body[data-page="home"] .home-hero-features li { flex-direction: row; align-items: flex-start; gap: 10px; color: #e6edf7; font-size: 1rem; line-height: 1.5; }
+body[data-page="home"] .home-hero-features li::before { content: ""; flex: none; width: 8px; height: 8px; margin-top: .55em; border-radius: 50%; background: #f2c14e; }
+body[data-page="home"] .home-hero-capabilities .home-secondary { margin-top: 8px; }
 
-body[data-page="home"] .home-why { color: #d3dceb; border: 0; box-shadow: inset 0 1px 0 rgba(242, 193, 78, .45);
-    background: radial-gradient(70rem 32rem at 100% 0%, rgba(29, 94, 163, .45), transparent 60%),
-                radial-gradient(50rem 26rem at 0% 100%, rgba(242, 176, 30, .10), transparent 60%),
-                linear-gradient(180deg, #0b1f3a 0%, #0f2a52 100%); }
-body[data-page="home"] .home-why .home-kicker { color: #f2c14e; letter-spacing: .14em; font-size: .8125rem; font-weight: 700; }
-body[data-page="home"] .home-why h2 { color: #fff; }
-body[data-page="home"] .home-study-art { margin: 0 0 40px; }
-body[data-page="home"] .home-study-art picture { border-radius: 20px; overflow: hidden; background: #fff;
-    box-shadow: 0 0 0 1px rgba(242, 193, 78, .35), 0 40px 80px -30px rgba(0, 0, 0, .65), 0 12px 24px -12px rgba(0, 0, 0, .4); }
-body[data-page="home"] .home-study-art figcaption { color: #9fb0c9; font-size: .875rem; margin-top: 16px; }
+body[data-page="home"] .home-why { background: var(--psu-surface); border-block: 1px solid var(--psu-border); }
+body[data-page="home"] .home-study-art { margin: 0 0 32px; }
+body[data-page="home"] .home-study-art picture { border: 1px solid var(--psu-border); border-radius: 12px; overflow: hidden; background: #fff; }
+body[data-page="home"] .home-study-art figcaption { font-size: .9375rem; margin-top: 12px; }
 body[data-page="home"] .home-points { counter-reset: step; gap: 16px; }
-body[data-page="home"] .home-points li { counter-increment: step; position: relative; padding: 20px 20px 20px 64px; color: #fff; font-weight: 600;
-    background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .13); border-radius: 16px; }
-body[data-page="home"] .home-points li::before { content: counter(step, decimal-leading-zero); position: absolute; left: 20px; top: 18px;
-    font-family: var(--psu-display); font-size: 1.25rem; font-weight: 700; color: #f2c14e; letter-spacing: -.02em; }
-body[data-page="home"] .home-why .home-points + p { color: #b4c2d8; margin-top: 24px !important; max-width: 52rem; }
-body[data-page="home"] .home-why-cta { margin-top: 32px; }
-body[data-page="home"] .home-why-cta .btn-gold { box-shadow: 0 14px 34px -14px rgba(242, 176, 30, .7); font-weight: 600; padding-inline: 32px; }
-body[data-page="home"] .home-why :is(a, button):focus-visible { outline-color: #f2c14e; }
+body[data-page="home"] .home-points li { counter-increment: step; display: flex; gap: 14px; align-items: flex-start; padding: 20px; color: var(--psu-navy); font-weight: 600;
+    background: #fff; border: 1px solid var(--psu-border); border-radius: 12px; }
+body[data-page="home"] .home-points li::before { content: counter(step); flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+    background: var(--psu-navy); color: #fff; font-family: var(--psu-display); font-size: .9375rem; font-weight: 700; }
+body[data-page="home"] .home-why-cta { margin-top: 28px; }
+html[data-bs-theme="dark"] body[data-page="home"] .home-why { background: transparent; }
+html[data-bs-theme="dark"] body[data-page="home"] .home-points li { background: #16233a; border-color: #2a3d5e; color: #eaf0f9; }
+html[data-bs-theme="dark"] body[data-page="home"] .home-points li::before { background: #f2c14e; color: #0b1f3a; }
 
-body[data-page="home"] section[aria-labelledby="subjects-heading"] { background: linear-gradient(180deg, #eef2f9 0%, var(--psu-surface) 220px); }
-body[data-page="home"] .subject-group { padding: 28px; background: #fff; border: 1px solid var(--psu-border); border-top: 3px solid var(--psu-gold); border-radius: 16px;
-    box-shadow: 0 1px 2px rgba(11, 31, 58, .05), 0 18px 40px -24px rgba(11, 31, 58, .28); }
-html[data-bs-theme="dark"] body[data-page="home"] section[aria-labelledby="subjects-heading"] { background: linear-gradient(180deg, #0f1c31 0%, transparent 220px); }
-html[data-bs-theme="dark"] body[data-page="home"] .subject-group { background: #16233a; border-color: #2a3d5e; border-top-color: #f2c14e; }
+body[data-page="home"] .subject-group { padding: 24px; background: #fff; border: 1px solid var(--psu-border); border-radius: 12px; }
+html[data-bs-theme="dark"] body[data-page="home"] .subject-group { background: #16233a; border-color: #2a3d5e; }
+
+/* Four Tools: badge, picture, title, text, link in one column; the link sits at the foot so links align across a row. */
+body[data-page="home"] .promo-link { display: flex; flex-direction: column; height: 100%; }
+body[data-page="home"] .promo-body { flex: 1; display: flex; flex-direction: column; }
+body[data-page="home"] .promo-cta { margin-top: auto; padding-top: 8px; }
 
 @media (min-width: 768px) {
-    body[data-page="home"] .home-hero-art::after {
-        background: radial-gradient(50rem 30rem at 0% 0%, rgba(26, 63, 134, .40), transparent 60%),
-                    linear-gradient(90deg, rgba(8, 26, 51, 1) 0%, rgba(8, 26, 51, .985) 44%, rgba(8, 26, 51, .78) 58%, rgba(8, 26, 51, .25) 78%, rgba(8, 26, 51, .05) 100%),
-                    linear-gradient(0deg, rgba(8, 26, 51, .92) 0%, rgba(8, 26, 51, 0) 38%); }
-    body[data-page="home"] .home-hero-content { padding-top: 88px; }
-    body[data-page="home"] .home-hero-content > *, body[data-page="home"] .home-hero-bar > .container > * { max-width: 36rem; }
-    body[data-page="home"] .home-hero-bar > .container > .home-hero-note { max-width: 44rem; }
     body[data-page="home"] .home-points { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    body[data-page="home"] .home-points li { padding: 24px 24px 24px 76px; }
-    body[data-page="home"] .home-points li::before { left: 24px; top: 22px; }
-    body[data-page="home"] .home-why { padding-block: 88px; }
+    body[data-page="home"] .home-points li { flex-direction: column; }
 }
-@media (min-width: 1200px) {
-    body[data-page="home"] .home-hero { padding-bottom: 56px; }
-    body[data-page="home"] .home-hero-art .home-hero-img { object-position: right center; }
-    body[data-page="home"] .home-hero-content { padding-block: 112px 0; }
-    body[data-page="home"] .home-hero-features { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    body[data-page="home"] .subject-groups { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; }
+/* Desktop: solid navy text column; the banner's photograph fills the right, behind one plain scrim that hides its lettering. */
+@media (min-width: 1024px) {
+    body[data-page="home"] .home-hero { min-height: 560px; padding-bottom: 48px; }
+    body[data-page="home"] .home-hero-art { position: absolute; inset: 0 0 0 auto; z-index: -1; width: 62%; max-width: none; margin: 0; padding: 0; }
+    body[data-page="home"] .home-hero-art picture { height: 100%; border-radius: 0; }
+    body[data-page="home"] .home-hero-art .home-hero-img,
+    body[data-page="home"] .home-hero-art .home-hero-img[data-cms-image] { height: 100%; aspect-ratio: auto; object-position: right center; }
+    body[data-page="home"] .home-hero-art::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+        background: linear-gradient(90deg, #0b1f3a 0%, #0b1f3a 22%, rgba(11, 31, 58, 0) 58%); }
+    body[data-page="home"] .home-hero-content { padding-top: 72px; }
+    body[data-page="home"] .home-hero-content > *, body[data-page="home"] .home-hero-bar > .container > *,
+    body[data-page="home"] .home-hero-capabilities > * { max-width: 30rem; }
+    body[data-page="home"] .home-hero-bar > .container > .home-hero-note { max-width: 34rem; }
+    body[data-page="home"] .home-hero-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
