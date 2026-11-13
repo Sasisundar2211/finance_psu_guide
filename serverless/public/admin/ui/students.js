@@ -98,6 +98,9 @@ export async function render(ctx, view) {
     if (s.profileComplete) {
       info.append(node('div', 'small text-body-secondary', `${QUALIFICATION[s.qualification] || s.qualification} · Heard via ${REFERRAL[s.referralSource] || s.referralSource}`));
     }
+    if (!s.isOwner) {
+      info.append(node('div', 'small text-body-secondary', s.pinCode ? `PIN Code ${s.pinCode}` : 'PIN Code not provided yet'));
+    }
     const acts = node('div', 'd-flex gap-2');
     acts.append(button('View details', () => { current = s.id; showDetails(); }, 'outline-primary'),
       button('View access', () => { current = s.id; profile.hidden = true; showStudent(); }));
@@ -167,6 +170,7 @@ export async function render(ctx, view) {
     } else row('Mobile No.', 'Not provided yet');
     row('Qualification', QUALIFICATION[d.qualification] || d.qualification || 'Not provided yet');
     row('How did you hear about us?', REFERRAL[d.referralSource] || d.referralSource || 'Not provided yet');
+    row('PIN Code', d.pinCode || 'Not provided yet');
     row('Profile completed', d.profileCompletedAt ? formatDate(d.profileCompletedAt) : 'Not completed yet');
     if (d.phoneRecorded && d.phone) {
       const phone = node('span', 'd-inline-flex align-items-center gap-2 flex-wrap');

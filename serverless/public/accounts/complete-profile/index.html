@@ -72,6 +72,9 @@
                     <div class="mb-3"><label for="mobile">Mobile No.</label>
                         <input class="form-control" id="mobile" name="mobile" type="tel" inputmode="tel" required autocomplete="tel" placeholder="10-digit mobile number" aria-describedby="mobile-help">
                         <div id="mobile-help" class="form-text">10-digit Indian mobile number. It is not verified by SMS.</div></div>
+                    <div class="mb-3"><label for="pin-code">PIN Code</label>
+                        <input class="form-control" id="pin-code" name="pinCode" type="text" inputmode="numeric" required pattern="[1-9][0-9]{5}" autocomplete="postal-code" placeholder="6-digit PIN code" aria-describedby="pin-code-help">
+                        <div id="pin-code-help" class="form-text">Your six-digit Indian postal PIN code.</div></div>
                     <div class="mb-3"><label for="qualification">Qualification</label>
                         <select class="form-select" id="qualification" name="qualification" required>
                             <option value="">Choose your qualification…</option>

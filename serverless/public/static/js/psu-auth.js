@@ -215,12 +215,13 @@
       return (await PSU.profileRequired()) ? "/accounts/complete-profile/" : "/dashboard/";
     },
 
-    // D63: does the server say this student still has to complete the profile form? Any failure answers "no", so a
+    // D63/D67: does the server say this student still has to complete the profile form (any answer, or only the PIN
+    // added by 0029 — "pinCodeRequired" is separate so the D66 pages never loop on it)? Any failure answers "no", so a
     // missing or unreachable RPC never blocks sign-in or study access; the dashboard asks again.
     async profileRequired() {
       try {
         const p = await PSU.rpc("my_student_profile");
-        return Boolean(p && p.required);
+        return Boolean(p && (p.required || p.pinCodeRequired));
       } catch {
         return false;
       }
