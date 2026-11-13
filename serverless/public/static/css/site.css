@@ -695,3 +695,52 @@ body[data-page="admin"] .table-responsive { overflow-x: auto; }
     body[data-page="admin"] .page-body { padding-top: 1.25rem; }
     body[data-page="admin"] #tabs { margin-inline: calc(var(--bs-gutter-x, 1.5rem) * -.5); padding-inline: calc(var(--bs-gutter-x, 1.5rem) * .5); }
 }
+
+
+/* D66: signed-in navigation must never strand account controls on a second row.
+   Use the existing accessible Bootstrap toggle when the nine-link owner menu needs
+   more space; keep the large-screen navigation single-row without shrinking labels. */
+@media (min-width: 1200px) and (max-width: 1699.98px) {
+    .site-nav.navbar-expand-xl > .container { flex-wrap: wrap; }
+    .site-nav.navbar-expand-xl .navbar-toggler { display: block; margin-left: auto; }
+    .site-nav.navbar-expand-xl .navbar-collapse {
+        flex-basis: 100%;
+        flex-grow: 1;
+        border-top: 1px solid var(--psu-border);
+        margin-top: .6rem;
+        padding-top: .5rem;
+        max-height: calc(100vh - 5rem);
+        overflow-y: auto;
+    }
+    .site-nav.navbar-expand-xl .navbar-collapse:not(.show):not(.collapsing) { display: none !important; }
+    .site-nav.navbar-expand-xl .navbar-collapse.show,
+    .site-nav.navbar-expand-xl .navbar-collapse.collapsing { display: block !important; }
+    .site-nav.navbar-expand-xl .navbar-nav { flex-direction: column; align-items: stretch; }
+    .site-nav.navbar-expand-xl .nav-link { display: flex; align-items: center; min-height: 44px; }
+    .site-nav.navbar-expand-xl .nav-link.active {
+        background: var(--psu-gold-soft);
+        box-shadow: inset 3px 0 0 var(--psu-gold);
+        border-radius: 0 .5rem .5rem 0;
+    }
+    .site-nav.navbar-expand-xl .nav-actions {
+        border-top: 1px solid var(--psu-border);
+        margin-top: .35rem;
+        padding-top: .35rem;
+    }
+    .site-nav.navbar-expand-xl .nav-actions .btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 44px;
+        margin: .35rem 0 .25rem;
+    }
+}
+@media (min-width: 1700px) {
+    .site-nav > .container { width: 100%; max-width: none; padding-inline: clamp(1.5rem, 2.5vw, 3rem); }
+    .site-nav .navbar-collapse { min-width: 0; }
+    .site-nav .navbar-nav.me-auto { min-width: 0; }
+    .site-nav .nav-actions { flex-shrink: 0; flex-wrap: nowrap; margin-left: auto; align-items: center; }
+    .site-nav .nav-actions > .nav-item { flex-shrink: 0; }
+    .site-nav .nav-actions .btn { white-space: nowrap; }
+}
