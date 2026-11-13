@@ -1126,6 +1126,15 @@ Load tests found managed Neon Auth answering 429 on `get-session` near 1-2 calls
 | D64-3 | **After Four Tools.** The page alternates dark hero → light tools → dark chapter panel → light subjects, with a gold hairline; the two subject groups become elevated cards (dark-theme variants included). | `home-mobile.css` |
 | D64-4 | D60 palette (navy, blue, white, gold for the primary CTA) is kept. No Worker, SQL, auth, payment, PDF or configuration change. | — |
 
+## D65 — UI refinement: restrained homepage, one button language, admin canvas [Client directive, 2026-11-13; visual only; supersedes D64's effects]
+
+| # | Rule | Where |
+|---|---|---|
+| D65-1 | **Hero.** Solid navy text column; the banner `<img>` (owner-swappable LCP image, unchanged bytes) is an artwork layer on the right from 1024px behind one plain scrim, and a square books-and-desk band after the CTA below 1024px. No live text sits on the banner's own lettering. D64's glass chips, glowing CTA, radial light and entrance animation are removed. | `home-mobile.css` |
+| D65-2 | **Chapter section.** Neutral surface; artwork shown whole in a plain bordered frame; the three steps are a numbered sequence (the order is real information); one gold CTA (D64-2). **Four Tools:** each card's link sits at its foot. **Subjects:** plain bordered cards. | `home-mobile.css` |
+| D65-3 | **Buttons.** No glow shadows; 44px minimum (36px for dense `btn-sm`, 24px floor for inline link-buttons); pressed `scale(.98)` (none under reduced motion); 3px gold focus outline; disabled shows `not-allowed`. Destructive actions keep their existing `btn-danger`/confirmation. Header gold rule and CTA band are flat. | `site.css` |
+| D65-4 | **Admin.** Cause of the cramped layout: Bootstrap `.container` caps (1140px at 1366, 1320px at 1920), ten tabs wrapping to 2–6 rows, an always-rendered empty panel, and an unstyled empty editor pane. Fix: a 100rem canvas with proportional gutters; tabs on one row that scrolls inside itself when needed, with the current tab kept in view; empty panels collapse; the empty editor pane is a placeholder. No role, action or data path changes. | `site.css`, `admin/app.js` |
+
 ## Score tracking cancellation [Client directive, 2026-11-09]
 
 Supersedes score/progress tracking portions of REQ-DASH-01, REQ-MOCK-01/04/05 and any earlier roadmap or API proposal. No student score history, progress dashboards, performance analytics, historical marks reports, improvement charts or future score-tracking commitments. Do not advertise automatic mock-test scoring as available. Retain unrelated student records, historical attempts and scores, course entitlements, payment transactions, security audits and reconciliation logs. This directive authorizes interface and copy removal, not destructive data/schema removal. Existing server-side authorization, deadline locks and legacy integrity protections remain. No replacement tracking feature is requested.

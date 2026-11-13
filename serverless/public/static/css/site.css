@@ -657,3 +657,41 @@ summary { cursor: pointer; }
     [data-page="home"] .home-hero-title { font-size: clamp(1.9rem, 3.4vw, 3.7rem); }
     [data-page="home"] .home-hero-content { padding-block: 2.5rem 4rem; }
 }
+
+/* ---------- D65 refinement (2026-11-13): one button language, flat accents, admin canvas ---------- */
+.btn-gold, .btn-gold:hover, .btn-primary { box-shadow: none; }
+.btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
+.btn-sm { min-height: 36px; }
+.btn-link.btn-sm { min-height: 24px; padding-block: .125rem; }
+.btn:active:not(:disabled) { transform: scale(.98); }
+.btn:focus-visible { outline: 3px solid var(--psu-gold); outline-offset: 2px; box-shadow: none; }
+.btn:disabled, .btn.disabled { cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) { .btn:active:not(:disabled) { transform: none; } }
+.site-nav::after { background: var(--psu-gold); height: 1px; }
+.home-cta { background: var(--psu-navy); }
+[data-bs-theme="dark"] .home-cta { background: #081325; }
+
+/* Admin: the Content Manager uses the screen. The page container widens to a readable 100rem cap (Bootstrap's
+   .container stopped at 1140px on a 1366px screen); tabs stay on one line and scroll inside their own row only
+   when they do not fit; an empty panel takes no space; the course editor's empty pane reads as a placeholder. */
+body[data-page="admin"] main > .page-header > .container, body[data-page="admin"] main > .page-body { max-width: 100rem; padding-inline: clamp(1rem, 3vw, 2.5rem); }
+body[data-page="admin"] #tabs { flex-wrap: nowrap !important; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin;
+    padding-bottom: .375rem; border-bottom: 1px solid var(--psu-border); }
+body[data-page="admin"] #tabs > * { flex: none; white-space: nowrap; }
+body[data-page="admin"] #tabs > .btn { margin-left: auto; align-self: center; }
+body[data-page="admin"] #tabs .nav-link { padding: .5rem .875rem; }
+/* Laptops (1024-1439px): tighter tabs so all ten and the Commands button fit on one line without a cut-off label. */
+@media (min-width: 1024px) and (max-width: 1439.98px) {
+    body[data-page="admin"] #tabs { gap: .125rem !important; }
+    body[data-page="admin"] #tabs .nav-link { padding: .5rem .5rem; font-size: .9375rem; }
+    body[data-page="admin"] #tabs > .btn { font-size: .875rem; padding-inline: .625rem; }
+}
+body[data-page="admin"] .panel:empty { display: none; }
+body[data-page="admin"] #view .col-lg-8 > p.text-body-secondary:only-child { margin: 0; padding: 2rem 1.5rem; border: 1px dashed #c9d2df; border-radius: var(--psu-radius); background: var(--psu-surface); }
+body[data-page="admin"] .table-responsive { overflow-x: auto; }
+@media (max-width: 767.98px) {
+    body[data-page="admin"] .page-header { padding-block: 1.25rem 1rem; }
+    body[data-page="admin"] .page-header::before { display: none; }
+    body[data-page="admin"] .page-body { padding-top: 1.25rem; }
+    body[data-page="admin"] #tabs { margin-inline: calc(var(--bs-gutter-x, 1.5rem) * -.5); padding-inline: calc(var(--bs-gutter-x, 1.5rem) * .5); }
+}

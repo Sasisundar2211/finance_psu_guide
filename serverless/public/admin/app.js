@@ -85,6 +85,8 @@ async function show(tab) {
     const on = b.dataset.tab === tab;
     b.classList.toggle('active', on);
     b.setAttribute('aria-current', on ? 'page' : 'false');
+    // The tab row scrolls on narrow screens: keep the current tab visible (no page scroll, no animation).
+    if (on && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   if (location.hash !== `#${tab}`) history.replaceState(null, '', `#${tab}`);
   clear(view).append(node('p', 'text-body-secondary', 'Loading…'));
