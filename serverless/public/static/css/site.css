@@ -680,6 +680,12 @@ body[data-page="admin"] #tabs { flex-wrap: nowrap !important; overflow-x: auto; 
 body[data-page="admin"] #tabs > * { flex: none; white-space: nowrap; }
 body[data-page="admin"] #tabs > .btn { margin-left: auto; align-self: center; }
 body[data-page="admin"] #tabs .nav-link { padding: .5rem .875rem; }
+/* Laptops (1024-1439px): tighter tabs so all ten and the Commands button fit on one line without a cut-off label. */
+@media (min-width: 1024px) and (max-width: 1439.98px) {
+    body[data-page="admin"] #tabs { gap: .125rem !important; }
+    body[data-page="admin"] #tabs .nav-link { padding: .5rem .5rem; font-size: .9375rem; }
+    body[data-page="admin"] #tabs > .btn { font-size: .875rem; padding-inline: .625rem; }
+}
 body[data-page="admin"] .panel:empty { display: none; }
 body[data-page="admin"] #view .col-lg-8 > p.text-body-secondary:only-child { margin: 0; padding: 2rem 1.5rem; border: 1px dashed #c9d2df; border-radius: var(--psu-radius); background: var(--psu-surface); }
 body[data-page="admin"] .table-responsive { overflow-x: auto; }
