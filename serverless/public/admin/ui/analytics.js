@@ -130,11 +130,11 @@ function exportRows(d, range) {
 // RFC 4180 quoting + spreadsheet formula-injection protection for untrusted course/category labels.
 function csvCell(v) {
   let s = String(v ?? '');
-  if (/^[\\t\\r\\n ]*[=+@-]/.test(s)) s = "'" + s;
+  if (/^[\t\r\n ]*[=+@-]/.test(s)) s = "'" + s;
   return '"' + s.replace(/"/g, '""') + '"';
 }
 function downloadReportCsv(rows, filename) {
-  const content = '\\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\\r\\n') + '\\r\\n';
+  const content = '\ufeff' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
   const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
