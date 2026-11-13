@@ -183,3 +183,8 @@ body[data-page="home"] .promo-cta { margin-top: auto; padding-top: 8px; }
     body[data-page="home"] .site-nav .nav-link { min-height: 44px; padding-block: 10px; font-size: .9375rem; }
     body[data-page="home"] .site-nav .nav-actions .btn { min-height: 44px; font-size: .9375rem; white-space: nowrap; }
 }
+/* From 1400px site.css widens links back to .7rem; on the homepage's 76rem header the owner's ten links then ran
+   under the account controls. Keep the compact spacing site.css already uses at 1200-1399px. */
+@media (min-width: 1400px) {
+    body[data-page="home"] .site-nav .nav-link { padding-inline: .45rem !important; }
+}
