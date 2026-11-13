@@ -695,3 +695,10 @@ body[data-page="admin"] .table-responsive { overflow-x: auto; }
     body[data-page="admin"] .page-body { padding-top: 1.25rem; }
     body[data-page="admin"] #tabs { margin-inline: calc(var(--bs-gutter-x, 1.5rem) * -.5); padding-inline: calc(var(--bs-gutter-x, 1.5rem) * .5); }
 }
+
+/* D66: the owner's ten-item signed-in header fits one row down to 1200px (it overflowed by 5-6px at 1200-1279). */
+@media (min-width: 1200px) and (max-width: 1279.98px) {
+    .site-nav .nav-link { padding-inline: .3rem !important; font-size: .875rem; }
+    .site-nav .navbar-brand { margin-right: .5rem; }
+}
+.site-nav .nav-actions .btn { white-space: nowrap; }

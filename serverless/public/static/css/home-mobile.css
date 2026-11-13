@@ -174,3 +174,17 @@ body[data-page="home"] .promo-cta { margin-top: auto; padding-top: 8px; }
     body[data-page="home"] .home-hero-bar > .container > .home-hero-note { max-width: 34rem; }
     body[data-page="home"] .home-hero-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* D66: signed-in header on one row. From 1200px the homepage nav no longer wraps (that wrap stranded the theme
+   toggle and Log out on a second row at 1440px+); links take the compact desktop size the other pages use while
+   keeping 44px targets. Signed-out navigation fits as before. */
+@media (min-width: 1200px) {
+    body[data-page="home"] .site-nav .navbar-collapse, body[data-page="home"] .site-nav .navbar-nav { flex-wrap: nowrap; }
+    body[data-page="home"] .site-nav .nav-link { min-height: 44px; padding-block: 10px; font-size: .9375rem; }
+    body[data-page="home"] .site-nav .nav-actions .btn { min-height: 44px; font-size: .9375rem; white-space: nowrap; }
+}
+/* From 1400px site.css widens links back to .7rem; on the homepage's 76rem header the owner's ten links then ran
+   under the account controls. Keep the compact spacing site.css already uses at 1200-1399px. */
+@media (min-width: 1400px) {
+    body[data-page="home"] .site-nav .nav-link { padding-inline: .45rem !important; }
+}
