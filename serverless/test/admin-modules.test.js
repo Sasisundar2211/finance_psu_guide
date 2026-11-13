@@ -35,9 +35,12 @@ describe("owner directory: reveal and copy a student's number", () => {
     expect(src).toContain("studentDetail");
   });
 
+  // key is 'phone' (auth schema, D57) or 'mobile' (D63 profile answer); both are masked in the list.
   it("the row shows the masked list value until the reveal succeeds", () => {
-    expect(reveal).toContain("node('span', 'font-monospace', s.phone)");
-    expect(reveal).toContain("num.textContent = d.phone");
+    expect(reveal).toContain("node('span', 'font-monospace', s[key])");
+    expect(reveal).toContain("num.textContent = d[key]");
+    expect(src).toContain("phoneReveal(s, 'mobile')");
+    expect(src).toContain("phoneReveal(s, 'phone')");
   });
 
   it("controls are named buttons and the copy result is announced", () => {

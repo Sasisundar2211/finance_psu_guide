@@ -23,6 +23,7 @@ const REQUIRED_IDS = {
   "/accounts/password/reset/key/": ["message", "set-password-form", "password1", "password2"],
   "/accounts/verify-email/": ["message"],
   "/accounts/google/done/": ["message"],
+  "/accounts/complete-profile/": ["message", "profile-form", "full-name", "profile-email", "mobile", "qualification", "referral"],
   "/dashboard/": ["message", "content", "who", "email", "welcome-name", "username-form", "new-username", "signout"],
 };
 

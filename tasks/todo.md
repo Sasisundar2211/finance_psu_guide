@@ -1,3 +1,17 @@
+# 2026-11-12 D63 Google sign-up + required profile (branch feat/google-signup-profile-20261112 from D59 production 9a56aad)
+
+Phone OTP (D62: Auth0, MSG91, Worker tokens, migration 0026) cancelled by the client — nothing from it is used.
+Production stays on deployment a7d68818 until a separate owner authorization.
+
+- [x] Migration 0028 (profiles columns + my_student_profile/complete_my_profile + owner list/detail) and guarded rollback
+- [x] SQL tests: validation, E.164, current session only, isolation, owners exempt, existing-student compatibility, owner masked list / audited record, rollback (19 new; suite 477/477)
+- [x] Browser: /accounts/complete-profile/, sign-in routing gate, dashboard gate, owner Students tab fields (JS 1163/1163)
+- [x] DECISIONS.md D63; option lists labelled pending client confirmation
+- [ ] PR + CI green
+- [ ] Development: apply 0028 to phase9-development; TEST deploy; hosted checks (anonymous/student/owner/isolation/mobile viewport)
+- [ ] Real Google sign-up + returning login on TEST — needs a person with a Google account (cannot be automated honestly)
+- [ ] Production: backup → 0028 rehearsal → owner-typed APPLY → deploy → post-deploy checks (separate authorization)
+
 # 2026-10-22 Owner CMS CRUD completion (branch feat/owner-cms-crud from prod 37146d6)
 
 Audit: tasks/cms-crud-audit-2026-10-22.md. Not combined with 0020/D46, D47 or Razorpay LIVE. No production change.

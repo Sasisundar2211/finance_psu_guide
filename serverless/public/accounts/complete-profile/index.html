@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <title>Complete your profile — Finance PSU Guide</title>
+    <link rel="stylesheet"
+          href="/static/vendor/bootstrap-5.3.3/bootstrap.min.css"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH">
+    <link rel="preload" as="font" type="font/woff2" href="/static/fonts/poppins-latin-600-normal.woff2" crossorigin>
+    <link rel="stylesheet" href="/static/css/site.css">
+    <script src="/static/js/ux.js"></script>
+</head>
+<body class="d-flex flex-column min-vh-100" data-page="complete-profile">
+<!-- psu:header -->
+    <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
+    <header>
+        <nav class="navbar navbar-expand-xl site-nav sticky-top" aria-label="Main navigation">
+            <div class="container">
+                <a class="navbar-brand" href="/"><svg class="brand-logo" viewBox="0 0 64 56" width="72" height="63" aria-hidden="true" focusable="false"><path class="brand-logo-gold" d="M16 22h7v20h-7zM26 14h7v26h-7zM36 6h7v34h-7zM46 2h7v40h-7z"/><path class="brand-logo-navy" d="M3 18v30c11-3 21-2 29 5 8-7 18-8 29-5V18h-4v25c-9-1-18 0-25 5-7-5-16-6-25-5V18z"/></svg><span class="brand-text">Finance PSU Guide<span class="brand-tagline">Learn &middot; Prepare &middot; Grow</span></span></a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#main-nav" aria-controls="main-nav"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="main-nav">
+                    <ul class="navbar-nav ms-xl-3 me-auto mb-2 mb-xl-0">
+                        <li class="nav-item"><a class="nav-link" href="/">Home</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/courses/">Courses</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/mock-tests/">Mock Tests</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/library/">Study Materials</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/blog/">Blog</a></li>
+                        <li class="nav-item"><a class="nav-link" href="https://wa.me/919010397696" target="_blank" rel="noopener noreferrer">Support</a></li>
+                        <li class="nav-item" data-auth="in" hidden><a class="nav-link" href="/dashboard/">Dashboard</a></li>
+                        <li class="nav-item" data-auth="in" hidden><a class="nav-link" href="/my/courses/">My Courses</a></li>
+                        <li class="nav-item" data-auth="in" hidden><a class="nav-link" href="/my/mock-tests/">My Mock Tests</a></li>
+                        <li class="nav-item" data-auth="owner" hidden><a class="nav-link" href="/admin/">Admin</a></li>
+                    </ul>
+                    <ul class="navbar-nav nav-actions mb-2 mb-xl-0 align-items-xl-center gap-xl-1">
+                        <li class="nav-item">
+                            <button class="btn btn-sm theme-toggle" type="button" id="theme-toggle" hidden><span aria-hidden="true">◐</span></button>
+                        </li>
+                        <li class="nav-item" data-auth="in" hidden>
+                            <button class="btn btn-outline-secondary btn-sm ms-xl-1" type="button" id="nav-signout">Log out</button>
+                        </li>
+                        <li class="nav-item" data-auth="out">
+                            <a class="nav-link" href="/accounts/login/">Log in</a>
+                        </li>
+                        <li class="nav-item" data-auth="out">
+                            <a class="btn btn-gold btn-sm ms-xl-1" href="/accounts/signup/">Create account</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+<!-- /psu:header -->
+    <main id="main" class="auth-wrap" tabindex="-1">
+        <div class="container">
+            <div class="auth-card">
+                <h1>Complete your profile</h1>
+                <p class="auth-sub">A few details so we can support your preparation. All fields are required.</p>
+                <div id="message" class="alert" role="status" hidden></div>
+                <form id="profile-form" class="mb-3" novalidate hidden>
+                    <div class="mb-3"><label for="full-name">Full Name</label>
+                        <input class="form-control" id="full-name" name="fullName" type="text" required minlength="2" maxlength="100" autocomplete="name"></div>
+                    <div class="mb-3"><label for="profile-email">Email</label>
+                        <input class="form-control" id="profile-email" name="email" type="email" readonly aria-describedby="profile-email-help">
+                        <div id="profile-email-help" class="form-text">From your sign-in account; it cannot be changed here.</div></div>
+                    <div class="mb-3"><label for="mobile">Mobile No.</label>
+                        <input class="form-control" id="mobile" name="mobile" type="tel" inputmode="tel" required autocomplete="tel" placeholder="10-digit mobile number" aria-describedby="mobile-help">
+                        <div id="mobile-help" class="form-text">10-digit Indian mobile number. It is not verified by SMS.</div></div>
+                    <div class="mb-3"><label for="qualification">Qualification</label>
+                        <select class="form-select" id="qualification" name="qualification" required>
+                            <option value="">Choose your qualification…</option>
+                            <option value="CA">Chartered Accountant (CA)</option>
+                            <option value="CMA">Cost and Management Accountant (CMA)</option>
+                            <option value="CS">Company Secretary (CS)</option>
+                            <option value="MBA_FINANCE">MBA (Finance)</option>
+                            <option value="MCOM">M.Com</option>
+                            <option value="BCOM">B.Com</option>
+                            <option value="PURSUING">Pursuing CA / CMA / CS</option>
+                            <option value="OTHER">Other</option>
+                        </select></div>
+                    <div class="mb-3"><label for="referral">How did you hear about us?</label>
+                        <select class="form-select" id="referral" name="referral" required>
+                            <option value="">Choose one…</option>
+                            <option value="GOOGLE">Google search</option>
+                            <option value="YOUTUBE">YouTube</option>
+                            <option value="INSTAGRAM">Instagram</option>
+                            <option value="TELEGRAM">Telegram</option>
+                            <option value="WHATSAPP">WhatsApp</option>
+                            <option value="LINKEDIN">LinkedIn</option>
+                            <option value="FRIEND">Friend or colleague</option>
+                            <option value="OTHER">Other</option>
+                        </select></div>
+                    <button class="btn btn-primary w-100" type="submit">Save and continue</button>
+                </form>
+            </div>
+        </div>
+    </main>
+<!-- psu:footer -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <p class="footer-brand mb-1">Finance PSU Guide</p>
+                    <p class="footer-tagline">Learn &middot; Prepare &middot; Grow</p>
+                    <p class="mb-2">AAI Finance question-set PDFs for focused revision. Free for registered students.</p>
+                    <p class="mb-0">Email: <a href="mailto:financepsuguide@gmail.com">financepsuguide@gmail.com</a></p>
+                </div>
+                <nav class="col-6 col-md-4 col-lg-3 offset-lg-1" aria-label="Footer: explore">
+                    <h2>Explore</h2>
+                    <ul>
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/courses/">Courses</a></li>
+                        <li><a href="/mock-tests/">Mock Tests</a></li>
+                        <li><a href="/library/">Study Materials</a></li>
+                        <li><a href="/blog/">Blog</a></li>
+                        <li><a href="https://wa.me/919010397696" target="_blank" rel="noopener noreferrer">WhatsApp support</a></li>
+                    </ul>
+                </nav>
+                <nav class="col-6 col-md-4 col-lg-2" aria-label="Footer: account">
+                    <h2>Account</h2>
+                    <ul>
+                        <li data-auth="in" hidden><a href="/dashboard/">Dashboard</a></li>
+                        <li data-auth="out"><a href="/accounts/login/">Log in</a></li>
+                        <li data-auth="out"><a href="/accounts/signup/">Create account</a></li>
+                    </ul>
+                </nav>
+                <nav class="col-12 col-md-4 col-lg-2" aria-label="Footer: policies">
+                    <h2>Policies</h2>
+                    <ul>
+                        <li><a href="/privacy-policy/">Privacy Policy</a></li>
+                        <li><a href="/terms-and-conditions/">Terms &amp; Conditions</a></li>
+                        <li><a href="/refund-policy/">Refund &amp; Cancellation Policy</a></li>
+                        <li data-analytics-prefs hidden><a href="#analytics-preferences">Analytics preferences</a></li>
+                    </ul>
+                </nav>
+            </div>
+            <p class="footer-bottom mb-0">&copy; 2026 Finance PSU Guide</p>
+        </div>
+    </footer>
+    <script src="/static/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"></script>
+    <script src="/static/js/analytics.js" defer></script>
+<!-- /psu:footer -->
+    <script src="/static/js/config.js"></script>
+    <script src="/static/js/psu-auth.js"></script>
+    <script src="/static/js/nav.js"></script>
+    <script src="/static/js/pages.js"></script>
+</body>
+</html>

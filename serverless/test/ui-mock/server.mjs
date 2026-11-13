@@ -19,7 +19,8 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
 const mode = { role: 'owner', fail: false, razorpay: 'up', analytics: 'off' };  // analytics: D38-3 switch
 const fresh = () => ({ courses: [], subjects: [], chapters: [], assets: [], objects: [], students: [
   { id: randomUUID(), email: 'student.one@example.com', name: 'Student One', emailVerified: true, createdAt: new Date().toISOString(), access: [],
-    phone: '+919000000001' },
+    phone: '+919000000001',
+    profile: { fullName: 'Student One', mobile: '+919812345678', qualification: 'CA', referralSource: 'YOUTUBE', completedAt: new Date().toISOString() } },
   { id: randomUUID(), email: 'unverified.two@example.com', name: '', emailVerified: false,
     createdAt: new Date(Date.now() - 3 * 86_400_000).toISOString(), access: [], phone: null },
 ] });
