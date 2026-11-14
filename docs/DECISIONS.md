@@ -1147,6 +1147,16 @@ Load tests found managed Neon Auth answering 429 on `get-session` near 1-2 calls
 | D67-6 | The 0029 down migration refuses once any PIN exists (D28) and otherwise restores the exact 0028 bodies; migration 0028 itself is unchanged. | `0029.down` |
 | D67-7 | *[Closed 2026-11-14 — owner-approved text]* The owner supplied the "Collection and Use of Postal PIN Code" subsection verbatim (`design/client-assets/legal/Finance_PSU_Guide_Privacy_Policy.amendment-2026-11-14.md`) and decided its placement (section 1, after Account Information) and the new date ("Last Updated: 14 November 2026"). `scripts/build_legal_pages.py` applies it to the extracted PDF text; the PDF remains the original 3 October document until the client supplies a revised PDF. The generator now also emits the published head tags (favicon, description, canonical), which it previously dropped. | `privacy-policy`, `build_legal_pages.py` |
 
+## D68 — Owner daily analytics export: CSV and print-ready PDF [Client directive, 2026-11-13; extends REQ-ANALYTICS-01; no schema or Worker change]
+
+| # | Rule | Where |
+|---|---|---|
+| D68-1 | The Analytics tab offers **Download CSV** and **Save as PDF** for the selected range (Today — now the default — Yesterday, 7 days, 30 days, custom). Both are built in the owner's browser from the one owner-only aggregate response already shown on screen (`GET /api/admin/analytics`, D38-11); no new endpoint, no raw events. | `admin/ui/analytics.js` |
+| D68-2 | One row set feeds both files, so they always carry the same figures. Contents are aggregates only: no student identity, contact, PIN, review or feedback text. Demographic groups under 5 stay suppressed by the database (D38-10); the export states only how many groups were hidden. Missing figures are "—", uncollected event metrics "Not collected"; nothing is invented. | `analytics.js`, `test/analytics-export.test.js` |
+| D68-3 | CSV: UTF-8 with BOM, CRLF, RFC 4180 quoting; any cell beginning with `=`, `+`, `-`, `@`, tab or CR (after optional whitespace) is prefixed with `'` (OWASP CSV injection). | `analytics.js` |
+| D68-4 | PDF uses the browser's own print → **Save as PDF** destination with an A4 print stylesheet; no PDF library, CDN or server rendering. The print-only report is removed after printing so a later Ctrl+P never prints stale data. | `site.css`, `analytics.js` |
+| D68-5 | Access is unchanged: the data comes only from the owner-authorized endpoint; students receive 403 and anonymous visitors 401. | `functions/api/admin/*` |
+
 ## Score tracking cancellation [Client directive, 2026-11-09]
 
 Supersedes score/progress tracking portions of REQ-DASH-01, REQ-MOCK-01/04/05 and any earlier roadmap or API proposal. No student score history, progress dashboards, performance analytics, historical marks reports, improvement charts or future score-tracking commitments. Do not advertise automatic mock-test scoring as available. Retain unrelated student records, historical attempts and scores, course entitlements, payment transactions, security audits and reconciliation logs. This directive authorizes interface and copy removal, not destructive data/schema removal. Existing server-side authorization, deadline locks and legacy integrity protections remain. No replacement tracking feature is requested.
