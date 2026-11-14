@@ -91,8 +91,14 @@ export async function render(ctx, view) {
     if (s.isOwner) top.append(' ', badge('Owner', 'dark'));
     else if (!s.profileComplete) top.append(' ', badge('Profile incomplete', 'warning'));
     const meta = node('div', 'small text-body-secondary');
-    if (s.mobile) meta.append(phoneReveal(s, 'mobile'), ' · ');
-    if (s.phone) meta.append(phoneReveal(s, 'phone'), ' · ');
+    // D69: the profile mobile is NOT an encrypted token. The list receives a masked value
+    // by design; an audited owner-only detail request reveals the full E.164 number.
+    // Older accounts may have no collected mobile at all — say so explicitly.
+    if (s.mobile) meta.append(node('span', '', 'Mobile No. (masked): '), phoneReveal(s, 'mobile'), ' · ');
+    else if (!s.isOwner) meta.append(node('span', '', 'Mobile No.: Not provided yet'), ' · ');
+    // The obsolete phone-auth field is distinct from the D63 student-profile mobile.
+    // Only show it for legacy accounts that actually have a value.
+    if (s.phone && !s.mobile) meta.append(node('span', '', 'Legacy phone (masked): '), phoneReveal(s, 'phone'), ' · ');
     meta.append(`Registered ${formatDate(s.createdAt)}`);
     info.append(top, node('div', 'small text-break', s.email), meta);
     if (s.profileComplete) {
@@ -167,17 +173,19 @@ export async function render(ctx, view) {
       mobile.append(node('span', 'font-monospace', d.mobile), copyButton(d.mobile, d.fullName || d.name || d.email),
         node('span', 'small text-body-secondary', 'Not verified by SMS'));
       row('Mobile No.', mobile);
-    } else row('Mobile No.', 'Not provided yet');
+    } else row('Mobile No.', 'Not provided yet — the student has not supplied a mobile number in the profile form.');
     row('Qualification', QUALIFICATION[d.qualification] || d.qualification || 'Not provided yet');
     row('How did you hear about us?', REFERRAL[d.referralSource] || d.referralSource || 'Not provided yet');
     row('PIN Code', d.pinCode || 'Not provided yet');
     row('Profile completed', d.profileCompletedAt ? formatDate(d.profileCompletedAt) : 'Not completed yet');
+    // Do not show a second 'Phone: Not recorded' row from the retired phone-auth
+    // schema: it looks like the actual profile mobile is missing or encrypted.
     if (d.phoneRecorded && d.phone) {
       const phone = node('span', 'd-inline-flex align-items-center gap-2 flex-wrap');
       phone.append(node('span', 'font-monospace', d.phone), copyButton(d.phone, d.name || d.email));
-      row('Phone', phone);
-    } else row('Phone', !d.phoneRecorded ? 'Not recorded' : 'Not provided');
-    row('Phone verification', d.phoneRecorded && d.phone && typeof d.phoneVerified === 'boolean' ? verified(d.phoneVerified) : 'Not recorded');
+      row('Legacy phone', phone);
+      row('Legacy phone verification', typeof d.phoneVerified === 'boolean' ? verified(d.phoneVerified) : 'Not recorded');
+    }
     row('Registered', formatDate(d.registeredAt));
     row('Last sign-in', d.lastSignInAt ? formatDate(d.lastSignInAt) : 'Not recorded');
     row('Account status', d.suspended ? `Suspended${d.suspendedUntil ? ` until ${formatDate(d.suspendedUntil)}` : ''}`
