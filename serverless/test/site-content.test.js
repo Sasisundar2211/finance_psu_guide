@@ -165,6 +165,21 @@ describe("policy pages = the supplied PDFs, word for word", () => {
     expect(article).not.toMatch(/lorem|placeholder|TODO|TBD/i);
   });
 
+  // D67-7: the owner-approved PIN Code section is an amendment applied by build_legal_pages.py; the PDF stays the original.
+  it("the owner-approved PIN Code amendment appears verbatim on /privacy-policy/ with the new Last Updated date", () => {
+    const amendment = fixture("Finance_PSU_Guide_Privacy_Policy.amendment-2026-11-14.md");
+    const html = read("privacy-policy/index.html");
+    const article = text(html.slice(html.indexOf("<article"), html.indexOf("</article>")));
+    expect(html).toContain("<h3>Collection and Use of Postal PIN Code</h3>");
+    expect(article).toContain(words(amendment.replace(/^### /m, "")));
+    expect(article).toContain("Last Updated: 14 November 2026");
+    expect(article).not.toContain("3 October 2026");
+    const at = (s) => article.indexOf(s);   // placement: section 1, after Account Information, before Contact Information
+    expect(at("Account Information") < at("Collection and Use of Postal PIN Code")).toBe(true);
+    expect(at("Collection and Use of Postal PIN Code") < at("Contact Information")).toBe(true);
+    expect(at("Collection and Use of Postal PIN Code") < at("2. ")).toBe(true);
+  });
+
   it("the source PDFs are the stored originals (provenance)", () => {
     for (const f of ["Finance_PSU_Guide_Privacy_Policy.pdf", "Finance_PSU_Guide_Terms_and_Conditions_Final.pdf",
       "Finance_PSU_Guide_Refund_Cancellation_Policy.pdf"]) {
