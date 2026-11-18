@@ -452,9 +452,9 @@ class StructureTests(MigrationTestCase):
         # 0009 adds practice and the mock-test attempt functions (REQ-COURSE-05, REQ-MOCK-*, D18.2/D21);
         # 0010 adds my_order (own order status for the checkout 'confirming' screen; never grants).
         # 0017 adds the student's own optional demographics, own course review and feedback (REQ-ANALYTICS-01, D38).
-        # 0028 adds the student's own profile-completion read and save (D63).
+        # 0028 adds the student's own profile-completion read and save (D63); 0029 adds the PIN-code save overload (D67).
         self.assertEqual(sorted(wrappers), [
-            ("complete_my_profile", False),
+            ("complete_my_profile", False), ("complete_my_profile", False),
             ("mock_attempt", False), ("mock_checkpoint", False), ("mock_start", False), ("mock_submit", False),
             ("mock_test_detail", False), ("my_courses", False), ("my_demographics", False), ("my_mock_tests", False),
             ("my_order", False), ("my_profile", False), ("my_review", False), ("my_student_profile", False),

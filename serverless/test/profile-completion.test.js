@@ -78,6 +78,11 @@ describe("where a sign-in lands (PSU.homeAfterSignIn)", () => {
     expect(await auth({ profile: answer({ required: false, completedAt: "2026-11-12T00:00:00Z" }) }).PSU.homeAfterSignIn()).toBe("/dashboard/");
   });
 
+  it("a student who completed 0028 but has no PIN goes to the profile form (D67)", async () => {
+    expect(await auth({ profile: answer({ required: false, pinCodeRequired: true, completedAt: "2026-11-12T00:00:00Z" }) }).PSU.homeAfterSignIn())
+      .toBe("/accounts/complete-profile/");
+  });
+
   it("an owner goes to /admin/ and is never asked", async () => {
     const a = auth({ owner: true, profile: answer({ required: true }) });
     expect(await a.PSU.homeAfterSignIn()).toBe("/admin/");
@@ -94,7 +99,7 @@ describe("where a sign-in lands (PSU.homeAfterSignIn)", () => {
 function page(name, psu) {
   const field = (n, value = "") => ({ name: n, value, disabled: false, tagName: "INPUT", focus: vi.fn() });
   const elements = { fullName: field("fullName"), email: field("email"), mobile: field("mobile"),
-    qualification: field("qualification"), referral: field("referral") };
+    qualification: field("qualification"), referral: field("referral"), pinCode: field("pinCode") };
   const button = { disabled: false, tagName: "BUTTON" };
   let submit;
   const form = { hidden: true, elements, addEventListener: (t, fn) => { submit = fn; },
@@ -142,9 +147,10 @@ describe("the profile form (/accounts/complete-profile/)", () => {
     Object.assign(p.elements.mobile, { value: "98765 43210" });
     Object.assign(p.elements.qualification, { value: "MBA_FINANCE" });
     Object.assign(p.elements.referral, { value: "YOUTUBE" });
+    Object.assign(p.elements.pinCode, { value: " 110 001 " });
     await p.submit();
     expect(psu.rpc).toHaveBeenLastCalledWith("complete_my_profile",
-      { p_full_name: "Asha Verma", p_mobile: "+919876543210", p_qualification: "MBA_FINANCE", p_referral: "YOUTUBE" });
+      { p_full_name: "Asha Verma", p_mobile: "+919876543210", p_qualification: "MBA_FINANCE", p_referral: "YOUTUBE", p_pin_code: "110001" });
     expect(JSON.stringify(psu.rpc.mock.calls.at(-1))).not.toContain("asha@gmail.com");
     expect(p.location.replaced).toBe("/dashboard/");
   });
@@ -153,11 +159,13 @@ describe("the profile form (/accounts/complete-profile/)", () => {
     [{ fullName: "A" }, "fullName"], [{ fullName: "12345" }, "fullName"],
     [{ mobile: "12345" }, "mobile"], [{ mobile: "5876543210" }, "mobile"], [{ mobile: "" }, "mobile"],
     [{ qualification: "" }, "qualification"], [{ referral: "" }, "referral"],
+    [{ pinCode: "" }, "pinCode"], [{ pinCode: "012345" }, "pinCode"], [{ pinCode: "60001" }, "pinCode"],
+    [{ pinCode: "6000011" }, "pinCode"], [{ pinCode: "60000a" }, "pinCode"],
   ])("refuses %o in the browser without calling the server and focuses %s", async (bad, focus) => {
     const psu = psuWith(google);
     const p = page("complete-profile", psu);
     await settle();
-    const good = { fullName: "Asha Verma", mobile: "9876543210", qualification: "CA", referral: "GOOGLE", ...bad };
+    const good = { fullName: "Asha Verma", mobile: "9876543210", qualification: "CA", referral: "GOOGLE", pinCode: "600001", ...bad };
     for (const [k, v] of Object.entries(good)) p.elements[k].value = v;
     await p.submit();
     expect(psu.rpc).toHaveBeenCalledTimes(1);                 // only the initial my_student_profile read
@@ -169,7 +177,7 @@ describe("the profile form (/accounts/complete-profile/)", () => {
   it("a server refusal names the field and stays on the form", async () => {
     const p = page("complete-profile", psuWith(google, async () => "invalid_mobile"));
     await settle();
-    for (const [k, v] of Object.entries({ fullName: "Asha Verma", mobile: "9876543210", qualification: "CA", referral: "GOOGLE" })) p.elements[k].value = v;
+    for (const [k, v] of Object.entries({ fullName: "Asha Verma", mobile: "9876543210", qualification: "CA", referral: "GOOGLE", pinCode: "600001" })) p.elements[k].value = v;
     await p.submit();
     expect(p.els["#message"].className).toContain("alert-warning");
     expect(p.elements.mobile.focus).toHaveBeenCalled();
@@ -191,5 +199,57 @@ describe("dashboard asks students with missing answers first", () => {
     await settle();
     expect(p.location.replaced).toBe("/accounts/complete-profile/");
     expect(psu.rpc).not.toHaveBeenCalled();
+  });
+});
+
+// D67 (issue #47, migration 0029): PIN Code.
+describe("PIN Code", () => {
+  const sql29 = read("../db/migrations/0029_student_pin_code.sql");
+  const google = { required: true, pinCodeRequired: true, fullName: "Asha Verma", email: "asha@gmail.com", mobile: null,
+    qualification: null, referralSource: null, pinCode: null, completedAt: null };
+
+  it("the field is labelled, required and opens the numeric keyboard (text, so a PIN is never a number)", () => {
+    expect(html).toContain('<label for="pin-code">PIN Code</label>');
+    const input = html.match(/<input[^>]*id="pin-code"[^>]*>/)[0];
+    for (const attr of ['type="text"', 'inputmode="numeric"', "required", 'autocomplete="postal-code"']) {
+      expect(input).toContain(attr);
+    }
+    expect(input).not.toContain('type="number"');
+    expect(input).not.toContain("maxlength");   // a pasted 7-digit typo must be refused, never truncated into another PIN
+  });
+
+  it("browser and database apply the same rule", () => {
+    expect(pagesSrc).toContain("/^[1-9][0-9]{5}$/");
+    expect(sql29.match(/'\^\[1-9\]\[0-9\]\{5\}\$'/g)).toHaveLength(2);   // table CHECK + function check
+    expect(html).toContain('pattern="[1-9][0-9]{5}"');
+  });
+
+  it("an existing student with every 0028 answer but no PIN is sent to the form on sign-in and from the dashboard", async () => {
+    const psu = { profileRequired: vi.fn(async () => true), rpc: vi.fn() };
+    const p = page("dashboard", psu);
+    await settle();
+    expect(p.location.replaced).toBe("/accounts/complete-profile/");
+  });
+
+  it("the PIN-only visit keeps the other answers prefilled, and the saved PIN is shown as text", async () => {
+    const saved = { ...google, required: false, mobile: "+919876543210", qualification: "CA", referralSource: "FRIEND", completedAt: "2026-11-12" };
+    let p = page("complete-profile", { rpc: vi.fn(async () => saved) });
+    await settle();
+    expect(p.form.hidden).toBe(false);
+    expect([p.elements.mobile.value, p.elements.qualification.value, p.elements.pinCode.value]).toEqual(["9876543210", "CA", ""]);
+    p = page("complete-profile", { rpc: vi.fn(async () => ({ ...saved, pinCode: "110001", pinCodeRequired: false })) });
+    await settle();
+    expect(p.elements.pinCode.value).toBe("110001");
+  });
+
+  it("a server PIN refusal names the field and stays on the form", async () => {
+    const psu = { rpc: vi.fn(async (fn) => (fn === "my_student_profile" ? google : "invalid_pin_code")) };
+    const p = page("complete-profile", psu);
+    await settle();
+    for (const [k, v] of Object.entries({ fullName: "Asha Verma", mobile: "9876543210", qualification: "CA", referral: "GOOGLE", pinCode: "999999" })) p.elements[k].value = v;
+    await p.submit();
+    expect(p.els["#message"].textContent).toMatch(/PIN code/);
+    expect(p.elements.pinCode.focus).toHaveBeenCalled();
+    expect(p.location.replaced).toBeUndefined();
   });
 });

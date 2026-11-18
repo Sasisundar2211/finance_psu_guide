@@ -1,7 +1,7 @@
 // LOCAL UI TEST TOOL ONLY: student search / access routes of the fake owner API.
 // D63 (0028): list rows carry the profile answers with the mobile masked like app_private.cms_mask_phone.
 const listProfile = (pr) => ({ fullName: pr?.fullName ?? null, qualification: pr?.qualification ?? null,
-  referralSource: pr?.referralSource ?? null, profileComplete: Boolean(pr?.completedAt),
+  referralSource: pr?.referralSource ?? null, pinCode: pr?.pinCode ?? null, profileComplete: Boolean(pr?.completedAt),
   mobile: pr?.mobile ? '•'.repeat(pr.mobile.length - 4) + pr.mobile.slice(-4) : null });
 export async function handle({ res, M, p, b, db, send, fail, now, url }) {
   let r;
@@ -34,7 +34,8 @@ export async function handle({ res, M, p, b, db, send, fail, now, url }) {
       phoneRecorded: true, phone: s.phone, phoneVerified: s.phone ? false : null, registeredAt: s.createdAt,
       lastSignInAt: null, suspended: false, suspendedUntil: null, isOwner: false,
       fullName: s.profile?.fullName ?? null, mobile: s.profile?.mobile ?? null, qualification: s.profile?.qualification ?? null,
-      referralSource: s.profile?.referralSource ?? null, profileCompletedAt: s.profile?.completedAt ?? null,
+      referralSource: s.profile?.referralSource ?? null, pinCode: s.profile?.pinCode ?? null,
+      profileCompletedAt: s.profile?.completedAt ?? null,
       courses: s.access.map((e) => ({ ...e, courseTitle: db.courses.find((c) => c.id === e.courseId)?.title,
         active: !e.revokedAt && (!e.expiresAt || Date.parse(e.expiresAt) > Date.now()) })),
       mocks: [], orders: [] });

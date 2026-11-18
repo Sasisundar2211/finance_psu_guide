@@ -230,13 +230,16 @@
       el.mobile.value = p.mobile ? p.mobile.replace(/^\+91/, "") : "";
       el.qualification.value = p.qualification || "";
       el.referral.value = p.referralSource || "";
+      el.pinCode.value = p.pinCode || "";
       form.hidden = false;
-      const fields = { invalid_name: "fullName", invalid_mobile: "mobile", invalid_qualification: "qualification", invalid_referral: "referral" };
+      const fields = { invalid_name: "fullName", invalid_mobile: "mobile", invalid_qualification: "qualification", invalid_referral: "referral",
+        invalid_pin_code: "pinCode" };
       const text = {
         invalid_name: "Enter your full name (2–100 characters).",
         invalid_mobile: message("INVALID_PHONE_NUMBER"),
         invalid_qualification: "Choose your qualification.",
         invalid_referral: "Tell us how you heard about us.",
+        invalid_pin_code: "Enter your six-digit PIN code (it cannot start with 0).",
       };
       const fail = (code) => {
         show("warning", text[code]);
@@ -250,15 +253,17 @@
         const mobile = toE164(f.get("mobile"));
         const qualification = f.get("qualification") || "";
         const referral = f.get("referral") || "";
+        const pin = String(f.get("pinCode") || "").replace(/\s/g, ""); // kept as text: a PIN is never a number
         if (name.length < 2 || name.length > 100 || !/\p{L}/u.test(name)) return fail("invalid_name");
         if (!mobile) return fail("invalid_mobile");
         if (!qualification) return fail("invalid_qualification");
         if (!referral) return fail("invalid_referral");
+        if (!/^[1-9][0-9]{5}$/.test(pin)) return fail("invalid_pin_code");
         busy(form, true);
         let result;
         try {
           result = await PSU.rpc("complete_my_profile",
-            { p_full_name: name, p_mobile: mobile, p_qualification: qualification, p_referral: referral });
+            { p_full_name: name, p_mobile: mobile, p_qualification: qualification, p_referral: referral, p_pin_code: pin });
         } catch (err) {
           busy(form, false);
           return show("danger", loadError(err));

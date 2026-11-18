@@ -160,6 +160,19 @@ No Redis, no Celery, no microservices, no event bus, no speculative abstractions
 | — | `payment_anomalies` (server-only) | Durable record of a conflicting payment on an already-verified order (replaces an application log line) | D18.4 |
 | — | `previous_papers` | New; see §4.1 | D29 |
 
+**`profiles` student-profile columns (REQ-ACC-05; D63 migration 0028, D67 migration 0029).** All nullable (NULL = not answered yet); existing rows are never rewritten by a migration.
+
+| Column | Type / check | Written by | Notes |
+|---|---|---|---|
+| `full_name` | text, 2–100 chars, no control chars | `complete_my_profile()` | Prefilled from the sign-in name. |
+| `mobile` | text, `^\+91[6-9][0-9]{9}$` | `complete_my_profile()` | E.164; not OTP-verified; masked in the owner list. |
+| `qualification` | text, fixed code list | `complete_my_profile()` | D63-6 list. |
+| `referral_source` | text, fixed code list | `complete_my_profile()` | D63-6 list. |
+| `pin_code` | text, `^[1-9][0-9]{5}$` | `complete_my_profile()` 5-arg (0029) | Indian postal PIN, kept as text. |
+| `profile_completed_at` | timestamptz; CHECK requires the four 0028 answers | first successful save | Kept on later edits. The PIN is not part of this CHECK, so pre-0029 completions stay valid; `pinCodeRequired` tracks it. |
+
+The e-mail is never stored here; it is always read from `neon_auth."user"`.
+
 ### 4.1 `previous_papers` (REQ-PAPERS-01…07, D29)
 
 - **Columns:**

@@ -702,3 +702,22 @@ body[data-page="admin"] .table-responsive { overflow-x: auto; }
     .site-nav .navbar-brand { margin-right: .5rem; }
 }
 .site-nav .nav-actions .btn { white-space: nowrap; }
+
+
+/* D68: private, print-ready owner analytics summary. Hidden during normal browsing.
+   The PDF button opens the browser print dialog; Save as PDF creates the file locally. */
+#analytics-print-report { display: none; }
+@media print {
+  body:has(#analytics-print-report) > :not(#analytics-print-report) { display: none !important; }
+  body:has(#analytics-print-report) { display: block !important; background: #fff !important; color: #111 !important; }
+  body #analytics-print-report { display: block !important; position: static; margin: 0; padding: 0; font: 10pt/1.4 Arial, sans-serif; color: #111; }
+  #analytics-print-report h1 { font-size: 17pt; margin-bottom: .5rem; }
+  #analytics-print-report .report-meta { margin: 0 0 .15rem; }
+  #analytics-print-report table { margin-top: .75rem; }
+  #analytics-print-report table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  #analytics-print-report tr { break-inside: avoid; }
+  #analytics-print-report td, #analytics-print-report th { border-bottom: 1px solid #ccc; padding: .25rem .4rem; vertical-align: top; overflow-wrap: anywhere; text-align: left; }
+  #analytics-print-report thead { display: table-header-group; }
+  #analytics-print-report th { border-bottom: 2px solid #111; }
+  @page { size: A4; margin: 14mm; }
+}
