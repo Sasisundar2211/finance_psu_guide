@@ -156,7 +156,7 @@ Source trace: `serverless/public/dashboard/index.html`, `serverless/public/stati
 | C05.13 | PDF zoom controls | 🟡 Partial | READER,CORE,DATA | Source/local evidence; real authenticated/provider/production acceptance remains open. |
 | C05.14 | PDF fullscreen view | 🟡 Partial | READER,CORE,DATA | Source/local evidence; real authenticated/provider/production acceptance remains open. |
 | C05.15 | No normal PDF Download button | 🟡 Partial | READER,CORE,DATA | Source/local evidence; real authenticated/provider/production acceptance remains open. |
-| C05.16 | Printing permitted | 🟡 Partial | READER,CORE,DATA | New current-page Print control and real Chromium print/CSP tests; not deployed or physical-printer verified. |
+| C05.16 | Printing permitted — **superseded by D70 (2026-11-20): no printing; print deterrence** | 🟡 Partial | READER,CORE,DATA | D70 removes the Print control and restores D43 deterrence (Ctrl/⌘+P/S refused, `beforeprint` hides the canvas, print stylesheet omits the viewer); unit tests in `test/reader.test.js` and `test/site-content.test.js`. Not deployed; real-browser print preview on desktop and phones not yet verified. |
 | C05.17 | Text-copy deterrence | 🟡 Partial | READER,CORE,DATA | Source/local evidence; real authenticated/provider/production acceptance remains open. |
 | C05.18 | Unauthorized PDF access denied | 🟡 Partial | READER,CORE,DATA | Source/local evidence; real authenticated/provider/production acceptance remains open. |
 | C05.19 | Course access expiration | 🟡 Partial | READER,CORE,DATA | Source/local evidence; real authenticated/provider/production acceptance remains open. |
