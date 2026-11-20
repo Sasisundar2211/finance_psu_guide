@@ -162,5 +162,5 @@ body[data-page="home"] .package-title { text-wrap: balance; }
 @media (min-width: 1024px) {
     body[data-page="home"] .home-hero-title { font-size: min(3.5vw, 3.25rem); }
     body[data-page="home"] .home-hero-content > .home-hero-title { max-width: none; }
-    body[data-page="home"] .home-hero-bar > .container > .home-actions { max-width: 42rem; }
+    body[data-page="home"] .home-hero-bar > .container > .home-actions { max-width: 46rem; flex-wrap: nowrap; }
 }
