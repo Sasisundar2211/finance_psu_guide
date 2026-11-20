@@ -27,7 +27,7 @@ All external evidence is under `~/Desktop/finance-psu-handover/evidence/` and li
 | CI | https://github.com/Sasisundar2211/finance_psu_guide/actions/runs/42563014340 and /42563330915 prove prior exact-SHA candidates only; this branch gets its own run. |
 | DOC | Eight engineering docs point to current production facts; OWNER-GUIDE.md and this full matrix. Historical Django/Supabase text is labelled provenance, not current runtime. |
 
-Rows audited: **287**. Status counts: ⛔ Blocked: 88, ✅ Verified: 32, 🚫 Removed: 9, 🟡 Partial: 158.
+Rows audited: **287**. Status counts: ⛔ Blocked: 88, ✅ Verified: 32, 🚫 Removed: 10, 🟡 Partial: 157.
 
 ## 1. Homepage and website design
 
@@ -156,7 +156,7 @@ Source trace: `serverless/public/dashboard/index.html`, `serverless/public/stati
 | C05.13 | PDF zoom controls | 🟡 Partial | READER,CORE,DATA | Source/local evidence; real authenticated/provider/production acceptance remains open. |
 | C05.14 | PDF fullscreen view | 🟡 Partial | READER,CORE,DATA | Source/local evidence; real authenticated/provider/production acceptance remains open. |
 | C05.15 | No normal PDF Download button | 🟡 Partial | READER,CORE,DATA | Source/local evidence; real authenticated/provider/production acceptance remains open. |
-| C05.16 | Printing permitted — **superseded by D70 (2026-11-20): no printing; print deterrence** | 🟡 Partial | READER,CORE,DATA | D70 removes the Print control and restores D43 deterrence (Ctrl/⌘+P/S refused, `beforeprint` hides the canvas, print stylesheet omits the viewer); unit tests in `test/reader.test.js` and `test/site-content.test.js`. Not deployed; real-browser print preview on desktop and phones not yet verified. |
+| C05.16 | Printing permitted — **superseded by D70 (2026-11-20): no printing; print deterrence** | 🚫 Removed | READER,CORE,DATA | Removed by client decision D70. Deployed to production on 20 Nov 2026 as deployment 6832a7f8 @ e85413a (PR #53, merge 793d57f): no Print control, Ctrl/⌘+P/S refused, `beforeprint` hides the canvas, print stylesheet omits the viewer. Anonymous production probe 16/16 (evidence/handover-20261120/post-d70-production/); real-browser print check 18/18 on the TEST preview of the same commit, not yet repeated signed-in on production. Deterrence only, not DRM. |
 | C05.17 | Text-copy deterrence | 🟡 Partial | READER,CORE,DATA | Source/local evidence; real authenticated/provider/production acceptance remains open. |
 | C05.18 | Unauthorized PDF access denied | 🟡 Partial | READER,CORE,DATA | Source/local evidence; real authenticated/provider/production acceptance remains open. |
 | C05.19 | Course access expiration | 🟡 Partial | READER,CORE,DATA | Source/local evidence; real authenticated/provider/production acceptance remains open. |
