@@ -863,3 +863,6 @@ body:is([data-page="courses"], [data-page="library"], [data-page="mock-tests"]) 
 @media (prefers-reduced-motion: reduce) {
     body:is([data-page="courses"], [data-page="mock-tests"]) .page-body .row > div { animation: none; }
 }
+/* A subject with one readable topic uses the full row; mock-test labels stay at a readable 14px. */
+@media (min-width: 992px) { .lib-items { grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); } }
+.product-card .badge { font-size: .875rem; }
