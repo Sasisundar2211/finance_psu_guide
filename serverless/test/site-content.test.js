@@ -237,8 +237,7 @@ describe("Model Question Sets pages (D42/D43): clean, image-free browsing", () =
       expect(read(p), p).not.toMatch(/Model Set Questions/);
       // the stamped site header (nav) only; <head> may name the page's own canonical URL (D47)
       const header = read(p).slice(read(p).indexOf("<!-- psu:header -->"), read(p).indexOf("<!-- /psu:header -->"));
-      if (p === "index.html") expect(header).toContain(`href="${href}">Free AAI Finance`);
-      else expect(header, p).not.toContain(href);
+      expect(header, p).not.toContain(href);   // D71: no page's header carries it; the homepage hero does
       expect(header, p).not.toContain('href="/model-question-sets/"');
     }
   });
@@ -262,7 +261,11 @@ describe("homepage modules (D43)", () => {
 
   it("keeps the hero banner and its calls to action", () => {
     expect(home).toContain('<section class="home-hero" aria-labelledby="hero-heading">');
-    for (const a of ['href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets', 'href="/courses/">See All Courses', 'href="/accounts/login/">Log in']) expect(home).toContain(a);
+    for (const a of ['href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets', 'href="/courses/">Browse Courses', 'href="/accounts/signup/">Create Free Account', 'href="/accounts/login/">Log in']) expect(home).toContain(a);
+    // D71: the gold free action comes first and is the only gold button in the hero.
+    const actions = home.slice(home.indexOf('class="d-flex flex-wrap align-items-center gap-3 home-actions"'), home.indexOf('class="home-hero-note'));
+    expect(actions.match(/btn-gold/g)).toHaveLength(1);
+    expect(actions.indexOf("btn-gold")).toBeLessThan(actions.indexOf("Browse Courses"));
   });
 
   it("D51: the hero's words are real text in fixed editable places, in the approved banner's order", () => {
@@ -337,7 +340,7 @@ describe("six-section homepage revision", () => {
   it("uses the approved free/signup/course/support destinations and qualifies incomplete coverage", () => {
     for (const link of [
       'href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets',
-      'href="/courses/">See All Courses', 'href="/courses/">View Available Courses',
+      'href="/courses/">Browse Courses', 'href="/courses/">View Available Courses',
       'href="/accounts/signup/">Create Your Free Account', 'href="/courses/">Explore Courses',
       'href="/mock-tests/">Mock Tests (Coming Soon)']) expect(home).toContain(link);
     expect(home).toContain('https://wa.me/919010397696');

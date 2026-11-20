@@ -282,6 +282,26 @@ describe("library", () => {
     }
   });
 
+  // D71: one row per readable topic; topics that share a number stay distinct; unpublished kinds are folded into
+  // one "Coming soon" line per subject instead of a row under every topic.
+  it("labels topics as 'Topic N (Title)' and folds what is not published yet once per subject", async () => {
+    const mqs = [
+      { id: "m1", kind: "MCQ_PDF", title: "Auditing", chapterId: "t4a", chapterTitle: "Topic 4 — Auditing", subjectTitle: "Model Question Sets" },
+      { id: "m2", kind: "MCQ_PDF", title: "Overheads", chapterId: "t4b", chapterTitle: "Topic 4 — Overheads", subjectTitle: "Model Question Sets" },
+      { id: "m3", kind: "MCQ_PDF", title: "Auditor", chapterId: "t5", chapterTitle: "Topic 5 — Companies Act — Auditor", subjectTitle: "Model Question Sets" },
+    ];
+    const t = runLibrary({ catalog: mqs, readable: ["m1", "m2", "m3"] });
+    await t.done;
+    const texts = t.made.map((n) => n.textContent);
+    for (const label of ["Topic 4 (Auditing)", "Topic 4 (Overheads)", "Topic 5 (Companies Act: Auditor)"]) expect(texts).toContain(label);
+    expect(t.made.filter((n) => n.className === "lib-item")).toHaveLength(3);
+    expect(texts.filter((x) => x === "Coming soon")).toHaveLength(0);
+    expect(texts.filter((x) => /^Coming soon for /.test(x))).toEqual(["Coming soon for Model Question Sets"]);
+    expect(texts).toContain("Not published yet: study material, summary, mind map.");
+    expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Read on Website")).toHaveLength(3);
+    expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Practice MCQs")).toHaveLength(3);
+  });
+
   it("signed-out visitors: no access lookup (no login redirect from a public page), reader links", async () => {
     const t = runLibrary({ catalog, readable: [], nonce: null });
     await t.done;

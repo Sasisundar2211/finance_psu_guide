@@ -174,6 +174,59 @@
     return card;
   }
 
+  // D71: "Topic 4 — Auditing" reads as "Topic 4 (Auditing)".
+  function topicLabel(title) {
+    const m = /^(Topic\s+\d+)\s+[—–-]\s+(.+)$/.exec(String(title || ""));
+    return m ? `${m[1]} (${m[2].replace(/\s+[—–-]\s+/g, ": ")})` : String(title || "");
+  }
+
+  // D71: the catalogue shows each course at full width: its own cover, what it holds, and every topic that has a
+  // published e-book, so a single course never sits alone in a corner of an empty grid.
+  function courseFeature(c) {
+    const card = el("article", "course-feature");
+    card.dataset.courseId = c.id;
+    const art = el("div", "course-feature-art");
+    if (c.thumbnailId) {
+      const img = el("img");
+      img.src = `/api/thumbs/${encodeURIComponent(c.thumbnailId)}`;
+      img.alt = "";
+      img.width = 1600;
+      img.height = 900;
+      img.decoding = "async";
+      art.append(img);
+      card.append(art);
+    }
+    const body = el("div", "course-feature-body");
+    body.append(el("h2", "", c.title));
+    const blurb = shortText(c.description, 260);
+    if (blurb) body.append(el("p", "", blurb));
+    const facts = [c.examTag, contentLine(c.counts || {})].filter(Boolean).join(" · ");
+    if (facts) body.append(el("p", "course-facts", facts));
+    if (c.freeForRegistered) body.append(el("p", "course-free", "Free with a registered account. No payment required."));
+    if (!c.freeForRegistered) body.append(offerBlock(c.plans));
+    const best = cheapestPlan(c.plans);
+    if (best) body.append(el("p", "mb-3", `Access for ${validity(best.validityDays)}`));
+    const bar = el("div", "course-actions");
+    bar.append(link(`/courses/detail/?id=${encodeURIComponent(c.id)}`, "View course details", "btn btn-gold"));
+    if (best) bar.append(link(`/courses/detail/?id=${encodeURIComponent(c.id)}#access`, "Enroll", "btn btn-primary"));
+    else if (c.freeForRegistered && !signedIn()) bar.append(link("/accounts/signup/", "Create Free Account", "btn btn-outline-primary"));
+    body.append(bar);
+    card.append(body);
+    const chapters = (c.subjects || []).flatMap((sub) => sub.chapters || []);
+    const published = chapters.filter((ch) => (ch.mcqPdfs || 0) + (ch.resources || 0) > 0);
+    if (published.length) {
+      const topics = el("div", "course-topics");
+      topics.append(el("h3", "", published.length === 1 ? "1 topic with a published e-book" : `${published.length} topics with a published e-book`));
+      const ol = el("ol");
+      for (const ch of published) ol.append(el("li", "", topicLabel(ch.title)));
+      topics.append(ol);
+      const rest = chapters.length - published.length;
+      if (rest > 0) topics.append(el("p", "course-topics-note", rest === 1 ? "1 more topic on the outline is being prepared." : `${rest} more topics on the outline are being prepared.`));
+      card.append(topics);
+    }
+    return card;
+  }
+
   function mockCard(m, headingTag = "h2") {
     const card = el("article", "card h-100 product-card");
     card.dataset.mockId = m.id;
@@ -534,6 +587,35 @@
     }
   }
 
+  // D71: no mock test is published yet. Say so plainly, and offer what is available today.
+  function mockEmpty() {
+    const box = el("section", "mock-empty");
+    box.setAttribute("aria-labelledby", "mock-empty-heading");
+    const text = el("div");
+    const h = el("h2", "", "No mock tests are published yet");
+    h.id = "mock-empty-heading";
+    text.append(h, el("p", "", "Timed mock tests are being prepared. Until they open, the free AAI Finance question sets let you practise chapter by chapter in the website reader."));
+    const bar = el("div", "mock-empty-actions");
+    bar.append(link("/courses/aai-junior-executive/model-question-sets/", "Try Free AAI Question Sets", "btn btn-gold"),
+      safeLink("https://wa.me/919010397696", "Ask on WhatsApp", "btn btn-outline-primary"));
+    text.append(bar);
+    const pic = el("picture");
+    const src = el("source");
+    src.type = "image/webp";
+    src.srcset = "/static/img/site/mock-tests-480.webp 480w, /static/img/site/mock-tests-960.webp 960w";
+    src.sizes = "(min-width: 992px) 40vw, calc(100vw - 40px)";
+    const img = el("img");
+    img.src = "/static/img/site/mock-tests-960.jpg";
+    img.width = 1672;
+    img.height = 941;
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.alt = "Client artwork for upcoming mock tests; the pictured test interface is illustrative, not a live feature";
+    pic.append(src, img);
+    box.append(text, pic);
+    return box;
+  }
+
   const pages = {
     // ---- REQ-WEB-03: course catalogue
     async courses() {
@@ -541,8 +623,8 @@
       const draw = (courses, again) => {
         if (again) root.replaceChildren();
         if (!courses.length) return root.append(el("p", "empty-state", "Courses are being prepared. Please check back soon."));
-        root.append(cardGrid(courses, (c) => courseCard(c)));
-        return window.PSUUX?.listFilter(root, { items: ".row > div", label: "Search courses", titleOf: cardTitle });
+        for (const c of courses) root.append(courseFeature(c));
+        return window.PSUUX?.listFilter(root, { items: "article.course-feature", label: "Search courses", titleOf: (n) => n.querySelector("h2")?.textContent || n.textContent });
       };
       try {
         await swr("/api/courses", api.courses, draw);
@@ -671,7 +753,7 @@
       const root = $("#mocks");
       const draw = (mocks, again) => {
         if (again) root.replaceChildren();
-        if (!mocks.length) return root.append(el("p", "empty-state", "Mock tests are being prepared. Please check back soon."));
+        if (!mocks.length) return root.append(mockEmpty());
         root.append(cardGrid(mocks, (m) => mockCard(m), "col-md-6"));
         return window.PSUUX?.listFilter(root, { items: ".row > div", label: "Search mock tests", titleOf: cardTitle });
       };

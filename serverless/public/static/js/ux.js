@@ -179,6 +179,7 @@
       for (const item of sorted) parent.append(item);
     }
     status.textContent = shown === found.length ? `Showing all ${found.length}` : `Showing ${shown} of ${found.length}`;
+    status.classList.toggle("visually-hidden", shown === found.length);   // D71: only a narrowed list needs a visible count
   }
 
   // ---- Reading pages (policies, articles): table of contents, progress line, text size, reading time.

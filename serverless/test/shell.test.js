@@ -33,14 +33,17 @@ describe("build-pages", () => {
     expect(build({ check: true, year })).toEqual([]);
   });
 
-  it("homepage conversion shell does not alter account or course navigation", () => {
+  // D71 (owner request 2026-11-20): one header on every page; the homepage no longer gets its own navigation.
+  it("the homepage and inner pages share one header", () => {
     const partials = Object.fromEntries(["header", "footer"].map(name => [name, readFileSync(new URL(`../partials/${name}.html`, import.meta.url), "utf8")]));
-    for (const path of ["/accounts/login/", "/accounts/signup/", "/courses/detail/"]) {
+    const nav = (html) => html.slice(html.indexOf("<!-- psu:header -->"), html.indexOf("<!-- /psu:header -->")).replace(/ class="nav-link active" href="([^"]+)" aria-current="page"/g, ' class="nav-link" href="$1"');
+    for (const path of ["/", "/accounts/login/", "/accounts/signup/", "/courses/detail/"]) {
       const html = byPath[path];
       expect(renderPage(html, path, partials, () => true, 2026)).toBe(html);
       expect(html).not.toContain('>Free AAI Finance</a>');
+      expect(nav(html)).toBe(nav(byPath["/courses/detail/"]));
     }
-    expect(byPath["/"]).toContain('>Free AAI Finance</a>');
+    expect(byPath["/"]).toContain('<a class="btn btn-gold btn-sm ms-xl-1" href="/accounts/signup/">Create account</a>');
     expect(byPath["/"]).not.toContain('Courses, chapter-wise practice questions and timed mock tests');
   });
 

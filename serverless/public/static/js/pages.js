@@ -410,26 +410,6 @@
     return n;
   };
 
-  // Opening goes to the in-page reader (/library/read/): one authorized GET, rendered from
-  // memory by PDF.js, no download control (D11.4). `readable` is the set of ids the
-  // server says this student may open, or null when unknown (signed out, or not loaded):
-  // then every item links to the reader, which asks the server anyway.
-  function assetItem(asset, label, readable) {
-    const li = el("li", "list-group-item d-flex justify-content-between align-items-center gap-2");
-    const text = el("span", "", label ? `${label}: ${asset.title}` : asset.title);
-    if (readable && !readable.has(asset.id)) {
-      const locked = el("span", "badge text-bg-light border small", "Course access required");
-      locked.dataset.assetId = asset.id;
-      li.append(text, locked);
-      return li;
-    }
-    const link = el("a", "btn btn-outline-primary btn-sm", "Read on Website");
-    link.href = `/library/read/?id=${encodeURIComponent(asset.id)}`;
-    link.dataset.assetId = asset.id;
-    li.append(text, link);
-    return li;
-  }
-
   // Ids of published documents the CURRENT session may open (server-decided), or null.
   async function readableIds() {
     let signedIn = false;
@@ -570,76 +550,131 @@
     }
   }
 
-  function comingSoon(label) {
-    const li = el("li", "list-group-item d-flex justify-content-between text-body-secondary");
-    li.append(el("span", "", label), el("span", "small", "Coming soon"));
-    return li;
+  // D71: "Topic 4 — Auditing" reads as "Topic 4 (Auditing)", so two topics that share a number stay distinct.
+  function topicLabel(title) {
+    const m = /^(Topic\s+\d+)\s+[—–-]\s+(.+)$/.exec(String(title || ""));
+    return m ? `${m[1]} (${m[2].replace(/\s+[—–-]\s+/g, ": ")})` : String(title || "");
   }
 
-  function practiceLink(chapterId) {
-    const li = el("li", "list-group-item d-flex justify-content-between align-items-center gap-2");
-    const a = el("a", "btn btn-outline-primary btn-sm", "Practice MCQs");
+  // Opening goes to the in-page reader (/library/read/): one authorized GET, rendered from
+  // memory by PDF.js, no download control (D11.4). `readable` is the set of ids the
+  // server says this student may open, or null when unknown (signed out, or not loaded):
+  // then every item links to the reader, which asks the server anyway.
+  function readAction(asset, label, readable) {
+    if (readable && !readable.has(asset.id)) {
+      const locked = el("span", "badge text-bg-light", "Course access required");
+      locked.dataset.assetId = asset.id;
+      locked.title = label;
+      return locked;
+    }
+    const link = el("a", "btn btn-outline-primary", "Read on Website");
+    link.href = `/library/read/?id=${encodeURIComponent(asset.id)}`;
+    link.dataset.assetId = asset.id;
+    link.setAttribute("aria-label", `Read on Website: ${label}`);
+    return link;
+  }
+
+  function practiceLink(chapterId, label) {
+    const a = el("a", "btn btn-outline-secondary", "Practice MCQs");
     a.href = `/library/practice/?chapter=${encodeURIComponent(chapterId)}`;
-    li.append(el("span", "", "Practice questions"), a);
-    return li;
+    a.setAttribute("aria-label", `Practice MCQs: ${label}`);
+    return a;
   }
 
   // `outline`: a course's subjects → chapters (owner order) from /api/courses when the library is
   // opened for one course; otherwise chapters are grouped from the published material itself.
+  // D71: each subject lists what can be read now, one row per topic; whatever is not published yet is folded into
+  // one line per subject instead of a "Coming soon" row under every topic.
   function renderLibrary(root, assets, readable, outline = null) {
-    const section = (title, id) => {
-      const s = el("section", "panel");
-      if (id) s.id = id;   // D48: the homepage Previous Papers card links to /library/#previous-papers
-      s.append(el("h2", "", title));
-      root.append(s);
-      return s;
-    };
-    const study = section("Subject-wise material");
     const kinds = [...STUDY_KINDS, ...EXTRA_KINDS].map(([k]) => k);
-    const chapters = new Map();
+    const labelOf = Object.fromEntries([...STUDY_KINDS, ...EXTRA_KINDS]);
+    const subjects = new Map();   // subject title → Map(chapterId → { chapter, items })
+    const chapterOf = (subject, id, chapter) => {
+      if (!subjects.has(subject)) subjects.set(subject, new Map());
+      const chapters = subjects.get(subject);
+      if (!chapters.has(id)) chapters.set(id, { chapter, items: [] });
+      return chapters.get(id);
+    };
+    const known = new Map();
     if (outline) {
       for (const sub of outline.subjects || []) {
-        for (const ch of sub.chapters || []) chapters.set(ch.id, { subject: sub.title, chapter: ch.title, items: [] });
+        for (const ch of sub.chapters || []) known.set(ch.id, chapterOf(sub.title, ch.id, ch.title));
       }
     }
     for (const a of assets.filter((x) => kinds.includes(x.kind))) {
-      if (!chapters.has(a.chapterId)) {
+      let entry = known.get(a.chapterId);
+      if (!entry) {
         if (outline) continue;  // not part of this course's outline
-        chapters.set(a.chapterId, { subject: a.subjectTitle, chapter: a.chapterTitle, items: [] });
+        entry = chapterOf(a.subjectTitle, a.chapterId, a.chapterTitle);
+        known.set(a.chapterId, entry);
       }
-      chapters.get(a.chapterId).items.push(a);
+      entry.items.push(a);
     }
-    if (!chapters.size) study.append(el("p", "empty-state", "Subject-wise study material, summaries and mind maps are coming soon."));
-    let lastSubject = null;
-    for (const [chapterId, { subject, chapter, items }] of chapters) {
-      if (subject !== lastSubject) study.append(el("h3", "h6 mt-3", subject));
-      lastSubject = subject;
-      const list = el("ul", "list-group mb-2");
-      list.setAttribute("aria-label", `${subject}: ${chapter}`);
-      list.dataset.chapterId = chapterId;
-      list.append(el("li", "list-group-item fw-semibold", chapter));
-      for (const [kind, label] of STUDY_KINDS) {
-        const found = items.filter((a) => a.kind === kind);
-        if (found.length) for (const a of found) list.append(assetItem(a, label, readable));
-        else list.append(comingSoon(label));
-      }
-      for (const [kind, label] of EXTRA_KINDS) for (const a of items.filter((x) => x.kind === kind)) list.append(assetItem(a, label, readable));
-      if (chapterId && chapterId !== "null") list.append(practiceLink(chapterId));
-      study.append(list);
+    if (!subjects.size) {
+      const s = el("section", "lib-subject");
+      s.append(el("h2", "", "Subject-wise material"), el("p", "mb-0", "Subject-wise study material, summaries and mind maps are coming soon."));
+      root.append(s);
     }
-    for (const [kind, title, empty, id] of [
-      ["PAPER_PDF", "Previous question papers", "Previous question papers are coming soon.", "previous-papers"],
-      ["MODEL_PDF", "Model questions", "Model question sets are coming soon.", "model-questions"],
-    ]) {
-      const s = section(title, id);
-      const found = assets.filter((a) => a.kind === kind);
-      if (!found.length) { s.append(el("p", "empty-state", empty)); continue; }
-      const list = el("ul", "list-group");
-      for (const a of found) {
-        const p = a.paper;
-        list.append(assetItem(a, p ? [p.company, p.roleOrExam, p.year].filter(Boolean).join(" · ") : a.examTag || a.subjectTitle || "", readable));
+    for (const [subject, chapters] of subjects) {
+      const s = el("section", "lib-subject");
+      s.append(el("h2", "", subject));
+      const ready = [...chapters].filter(([, c]) => c.items.length);
+      const waiting = [...chapters].filter(([, c]) => !c.items.length);
+      s.append(el("p", "lib-count", ready.length === 1 ? "1 topic you can read now." : `${ready.length} topics you can read now.`));
+      const list = el("ul", "lib-items");
+      list.setAttribute("aria-label", subject);
+      for (const [chapterId, { chapter, items }] of ready) {
+        const label = topicLabel(chapter);
+        const li = el("li", "lib-item");
+        li.dataset.chapterId = chapterId;
+        const actions = el("div", "lib-item-actions");
+        for (const a of items) actions.append(readAction(a, a.kind === "MCQ_PDF" ? label : `${labelOf[a.kind]}: ${label}`, readable));
+        if (chapterId && chapterId !== "null") actions.append(practiceLink(chapterId, label));
+        li.append(el("span", "lib-item-title", label), actions);
+        list.append(li);
       }
       s.append(list);
+      const missing = STUDY_KINDS.filter(([k]) => !ready.some(([, c]) => c.items.some((a) => a.kind === k))).map(([, l]) => l.toLowerCase());
+      if (missing.length || waiting.length) {
+        const soon = el("details", "lib-soon");
+        soon.append(el("summary", "", `Coming soon for ${subject}`));
+        if (missing.length) soon.append(el("p", "", `Not published yet: ${missing.join(", ")}.`));
+        if (waiting.length) soon.append(el("p", "", `Topics still being prepared: ${waiting.map(([, c]) => topicLabel(c.chapter)).join(", ")}.`));
+        s.append(soon);
+      }
+      root.append(s);
+    }
+    const later = [];
+    for (const [kind, title, id] of [
+      ["PAPER_PDF", "Previous question papers", "previous-papers"],
+      ["MODEL_PDF", "Model questions", "model-questions"],
+    ]) {
+      const found = assets.filter((a) => a.kind === kind);
+      if (!found.length) { later.push([title, id]); continue; }
+      const s = el("section", "lib-subject");
+      s.id = id;   // D48: /library/#previous-papers
+      s.append(el("h2", "", title));
+      const list = el("ul", "lib-items");
+      for (const a of found) {
+        const p = a.paper;
+        const name = p ? [p.company, p.roleOrExam, p.year].filter(Boolean).join(" · ") : a.examTag || a.subjectTitle || "";
+        const label = name ? `${name}: ${a.title}` : a.title;
+        const li = el("li", "lib-item");
+        const actions = el("div", "lib-item-actions");
+        actions.append(readAction(a, label, readable));
+        li.append(el("span", "lib-item-title", label), actions);
+        list.append(li);
+      }
+      s.append(list);
+      root.append(s);
+    }
+    if (later.length) {
+      const s = el("section", "lib-later");
+      s.append(el("h2", "", "Also coming"));
+      const ul = el("ul");
+      for (const [title, id] of later) { const li = el("li", "", `${title}: not published yet.`); li.id = id; ul.append(li); }
+      s.append(ul);
+      root.append(s);
     }
   }
 
@@ -709,8 +744,8 @@
     }
     renderLibrary(target, assets, await readableIds(), outline);
     swapIn(root, target, again);
-    window.PSUUX?.listFilter(root, { items: ".list-group-item:not(.fw-semibold)", groups: ["ul.list-group", "section.panel"],
-      label: "Search study materials", titleOf: (n) => n.querySelector("span")?.textContent || n.textContent });
+    window.PSUUX?.listFilter(root, { items: ".lib-item", groups: ["section.lib-subject"],
+      label: "Search study materials", titleOf: (n) => n.querySelector(".lib-item-title")?.textContent || n.textContent });
   }
 
   // Model Question Sets (D41, D42): an exam-based module, separate from Mock Tests and Previous Papers.

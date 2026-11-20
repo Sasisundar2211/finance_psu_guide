@@ -23,7 +23,7 @@
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH">
     <link rel="preload" as="font" type="font/woff2" href="/static/fonts/poppins-latin-600-normal.woff2" crossorigin>
     <link rel="stylesheet" href="/static/css/site.css">
-    <link rel="stylesheet" href="/static/css/home-mobile.css?v=a02d85ef2511">
+    <link rel="stylesheet" href="/static/css/home-mobile.css?v=9464b8d18303">
     <script src="/static/js/ux.js"></script>
 </head>
 <body class="d-flex flex-column min-vh-100" data-page="home">
@@ -46,8 +46,9 @@
                 <div class="collapse navbar-collapse" id="main-nav">
                     <ul class="navbar-nav ms-xl-3 me-auto mb-2 mb-xl-0">
                         <li class="nav-item"><a class="nav-link active" href="/" aria-current="page">Home</a></li>
-                        <li class="nav-item"><a class="nav-link" href="/courses/aai-junior-executive/model-question-sets/">Free AAI Finance</a></li>
-                        <li class="nav-item"><a class="nav-link" href="/courses/">All Courses</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/courses/">Courses</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/mock-tests/">Mock Tests</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/library/">Study Materials</a></li>
                         <li class="nav-item"><a class="nav-link" href="/blog/">Blog</a></li>
                         <li class="nav-item"><a class="nav-link" href="https://wa.me/919010397696" target="_blank" rel="noopener noreferrer">Support</a></li>
                         <li class="nav-item" data-auth="in" hidden><a class="nav-link" href="/dashboard/">Dashboard</a></li>
@@ -66,7 +67,7 @@
                             <a class="nav-link" href="/accounts/login/">Log in</a>
                         </li>
                         <li class="nav-item" data-auth="out">
-                            <a class="nav-link" href="/accounts/signup/">Create account</a>
+                            <a class="btn btn-gold btn-sm ms-xl-1" href="/accounts/signup/">Create account</a>
                         </li>
                     </ul>
                 </div>
@@ -86,7 +87,6 @@
                 </picture>
             </div>
             <div class="container home-hero-content">
-                <p class="home-kicker home-audience">FOR PSU AND GOVERNMENT FINANCE EXAMS</p>
                 <h1 id="hero-heading" class="home-hero-title"><span class="home-hero-line1" data-hero-text="line1">Pass Your PSU Finance</span> <span class="home-hero-line2" data-hero-text="line2">Exam Faster.</span></h1>
                 <p class="home-hero-summary"><span data-hero-text="tag1">Structured, topic-wise question sets</span> <span data-hero-text="tag2">for exam-focused PSU finance</span> <span data-hero-text="tag3">preparation, with WhatsApp help.</span></p>
             </div>
@@ -96,6 +96,8 @@
                     <div id="message" class="alert" role="status" hidden></div>
                     <div class="d-flex flex-wrap align-items-center gap-3 home-actions">
                         <a class="btn btn-gold btn-lg" href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets</a>
+                        <a class="btn btn-outline-primary btn-lg home-hero-btn" href="/courses/">Browse Courses</a>
+                        <a class="btn btn-outline-primary btn-lg home-hero-btn" href="/accounts/signup/">Create Free Account</a>
                     </div>
                     <p class="home-hero-note mt-2 mb-0">Free AAI question sets for registered students. No payment required. Already registered? <a href="/accounts/login/">Log in</a>.</p>
                 </div>
@@ -107,7 +109,6 @@
                     <li><span data-hero-text="feature3">Exam-focused preparation</span></li>
                     <li><span data-hero-text="feature4">WhatsApp assistance</span></li>
                 </ul>
-                <a class="home-secondary" href="/courses/">See All Courses <span aria-hidden="true">&rarr;</span></a>
             </div>
         </section>
 
@@ -116,7 +117,6 @@
             <div class="container">
                 <div class="section-head home-section-head">
                     <div>
-                        <p class="home-kicker">Notifications</p>
                         <h2 id="updates-heading">Latest exam updates</h2>
                     </div>
                 </div>
@@ -128,7 +128,6 @@
             <div class="container">
                 <div class="section-head home-section-head">
                     <div>
-                        <p class="home-kicker">Learn &middot; Prepare &middot; Grow</p>
                         <h2 id="offer-heading">Four Tools Built for PSU Finance Papers</h2>
                     </div>
                 </div>
@@ -194,27 +193,18 @@
             </div>
         </section>
 
-        <section class="section home-why" aria-labelledby="why-heading">
+        <section class="section section-tint home-why" aria-labelledby="why-heading">
             <div class="container">
                 <div class="section-head home-section-head">
                     <div>
-                        <p class="home-kicker">YOUR COMPLETE GUIDE</p>
                         <h2 id="why-heading">Study Chapter by Chapter.</h2>
                     </div>
                 </div>
-                <figure class="home-study-art">
-                    <picture>
-                        <source type="image/webp" srcset="/static/img/site/prepare-for-success-640.webp 640w, /static/img/site/prepare-for-success-1200.webp 1200w, /static/img/site/prepare-for-success-1774.webp 1774w" sizes="(min-width: 1216px) calc(76rem - 48px), calc(100vw - 48px)">
-                        <img class="site-img" src="/static/img/site/prepare-for-success-1200.jpg" width="1774" height="887" loading="lazy" decoding="async"
-                             alt="Original Finance PSU Guide Prepare for Success artwork illustrating the planned study system">
-                    </picture>
-                    <figcaption>Original client artwork includes planned resources and historic contact details. Current availability is described below; use the WhatsApp support link in the footer.</figcaption>
-                </figure>
-                <ul class="home-points">
+                <ol class="home-points">
                     <li>Create a free account and verify your email.</li>
                     <li>Pick a chapter and practise with its AAI Finance multiple-choice question-set PDF.</li>
                     <li>Read at your own pace in the website reader and come back to any chapter during revision.</li>
-                </ul>
+                </ol>
                 <p class="mt-3 mb-0">Coming soon: summary notes and instant answer explanations. Today's question sets are PDFs you read in the website reader; they are not an interactive or scored test.</p>
                 <div class="home-why-cta"><a class="btn btn-gold btn-lg" href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets</a></div>
             </div>
@@ -224,7 +214,6 @@
             <div class="container">
                 <div class="section-head home-section-head">
                     <div>
-                        <p class="home-kicker">SUBJECTS COVERED</p>
                         <h2 id="subjects-heading">Subjects in Our Chapter-Wise MCQ E-Book</h2>
                     </div>
                 </div>
@@ -258,11 +247,10 @@
             </div>
         </section>
 
-        <section class="section section-alt" aria-labelledby="package-heading">
+        <section class="section section-tint" aria-labelledby="package-heading">
             <div class="container">
                 <div class="package-row">
                     <div class="package-text">
-                        <p class="home-kicker">COMPLETE E-BOOK PACKAGE</p>
                         <h2 id="package-heading" class="package-title">What You Get in the Finance PSU Guide Package</h2>
                         <h3 class="h6 mt-3">Available now</h3>
                         <ul class="package-list">
@@ -280,6 +268,14 @@
                         <p class="text-body-secondary">No paid courses or prices are available yet.</p>
                         <a class="home-secondary" href="/courses/">View Available Courses <span aria-hidden="true">&rarr;</span></a>
                     </div>
+                    <figure class="home-study-art package-art">
+                        <picture>
+                            <source type="image/webp" srcset="/static/img/site/prepare-for-success-640.webp 640w, /static/img/site/prepare-for-success-1200.webp 1200w, /static/img/site/prepare-for-success-1774.webp 1774w" sizes="(min-width: 1216px) calc((76rem - 48px) * .55), (min-width: 992px) 55vw, calc(100vw - 40px)">
+                            <img class="site-img" src="/static/img/site/prepare-for-success-1200.jpg" width="1774" height="887" loading="lazy" decoding="async"
+                                 alt="Original Finance PSU Guide Prepare for Success artwork illustrating the planned study system">
+                        </picture>
+                        <figcaption>Original client artwork includes planned resources and historic contact details. Current availability is listed beside it; use the WhatsApp support link in the footer.</figcaption>
+                    </figure>
                 </div>
             </div>
         </section>
@@ -288,7 +284,6 @@
             <div class="container">
                 <div class="section-head home-section-head">
                     <div>
-                        <p class="home-kicker">Articles</p>
                         <h2 id="blog-heading">Latest from the blog</h2>
                     </div>
                     <a class="btn btn-outline-primary btn-sm" href="/blog/">All articles</a>
@@ -324,7 +319,7 @@
                     <h2>Explore</h2>
                     <ul>
                         <li><a href="/">Home</a></li>
-                        <li><a href="/courses/">All Courses</a></li>
+                        <li><a href="/courses/">Courses</a></li>
                         <li><a href="/mock-tests/">Mock Tests</a></li>
                         <li><a href="/library/">Study Materials</a></li>
                         <li><a href="/blog/">Blog</a></li>

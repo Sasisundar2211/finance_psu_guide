@@ -58,10 +58,10 @@ check "$(txt '#message')" "This course is not available." "unpublished course de
 
 # ---- library for one course: outline order, Study material row, practice link
 open "/library/?course=$C" 3
-check "$($B js "!!document.querySelector('ul[data-chapter-id=\"$CH\"]')")" "true" "library follows the course outline (chapter listed)"
-check "$($B js "document.querySelector('ul[data-chapter-id=\"$CH\"]').innerText.includes('Study material')")" "true" "Study material row listed"
-check "$($B js "document.querySelector('ul[data-chapter-id=\"$CH\"] a[href=\"/library/practice/?chapter=$CH\"]')?.textContent")" "Practice MCQs" "practice link per chapter"
-check "$($B js "!!document.querySelector('ul[data-chapter-id=\"$CH2\"]')")" "false" "chapters outside the course are not listed"
+check "$($B js "!!document.querySelector('li[data-chapter-id=\"$CH\"]')")" "true" "library follows the course outline (chapter listed)"
+check "$($B js "document.querySelector('#library').innerText.toLowerCase().includes('study material')")" "true" "Study material row listed"
+check "$($B js "document.querySelector('li[data-chapter-id=\"$CH\"] a[href=\"/library/practice/?chapter=$CH\"]')?.textContent")" "Practice MCQs" "practice link per chapter"
+check "$($B js "!!document.querySelector('li[data-chapter-id=\"$CH2\"]')")" "false" "chapters outside the course are not listed"
 
 # ---- practice (immediate feedback, D23)
 open "/library/practice/?chapter=$CH"
