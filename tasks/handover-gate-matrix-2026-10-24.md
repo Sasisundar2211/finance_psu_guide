@@ -64,3 +64,45 @@ pending, 0021 absent (read-only `neon_prod.py plan`, 2026-10-24). DEV = cms-dev 
 **Not certifiable.** Mandatory production gates (G01 recheck on release day, G02, G04, G13–G16, G20, G32–G34) are open,
 G15 and G25 fail in production, and client inputs/approvals are outstanding. Development scope for the CMS CRUD work is
 complete and evidenced on cms-dev.
+
+## Security update — 2026-10-26 (security audit + remediation acceptance)
+
+These rows supersede the 2026-10-24 status for these gates only; every other row is unchanged. Evidence:
+`tasks/security-audit-2026-10-26.md` §8.
+
+| Gate | Status 2026-10-26 | Change |
+|---|---|---|
+| G14 | **NOT VERIFIED — release blocker** | Production key mode UNVERIFIED (the owner must run `rzp_key_check.py`). `RAZORPAY_ALLOW_LIVE="true"` is in the live production config and in the running deployment's source. "Running deployment does not load them" is unverified (Pages binds secrets per deployment) |
+| G26 | **PARTIAL** | Headers, CSP, SRI, CORS, CSRF and error handling PASS (read-only, PROD). HSTS 30 d without includeSubDomains is an open low finding; a staged proposal awaits the owner (no preload) |
+| G30 | **NOT VERIFIED (backups)** | `production-backup` environment ready (`main` only), 0/13 secrets; no backup has run; neither job writes a checksum or manifest. Not PASS until a scheduled run succeeds after a verified restore |
+| G32 | NOT VERIFIED (unchanged) | No production release: PR #6 merged (`7e20cb4`) and deploys nothing (Pages Git provider "No") |
+
+Supply chain: `npm audit` 0, `pip-audit` 0 (reference + operator requirements), gitleaks history/tree 0 after triage.
+This is a tooling result, not a production security sign-off.
+
+## Security update 2 — 2026-10-26 22:45 IST (R1–R4 resolution, D47/D48 preparation)
+
+Supersedes "Security update — 2026-10-26" for these gates; evidence `tasks/security-audit-2026-10-26.md` §9.
+
+| Gate | Status | Change |
+|---|---|---|
+| G13 | NOT VERIFIED (unchanged) | No TEST checkout run; LIVE refused by code when the flag is `"false"` (automated) |
+| G14 | **NOT VERIFIED — release blocker** | Key mode UNVERIFIED (owner check). Production binds `RAZORPAY_ALLOW_LIVE="true"` today; D47/D48 releases carry `"false"` (guarded, patch-id); 0 price plans |
+| G25 | FAIL in PROD (unchanged) | D47 live-off release `2d9c6c9` prepared, dry run OK; NO-GO pending key-mode check + deploy authorization |
+| G26 | PARTIAL | HSTS staged plan + rollback ready; DNS inventory PARTIAL (owner export); nothing applied |
+| G30 | NOT VERIFIED | Integrity code + rehearsal done (PR #9, 7/7 on dev); 0/13 credentials; no real backup/restore/schedule |
+| G32 | NOT VERIFIED | No production release; D47/D48 manifests and rollback targets recorded |
+
+## Security update 3 — 2026-10-26 23:10 IST (release decisions)
+
+Supersedes update 2 for these gates; evidence `tasks/security-audit-2026-10-26.md` §10.
+
+| Gate | Status | Change |
+|---|---|---|
+| G14 | **NOT VERIFIED — release blocker** | Code on `main` and both releases: LIVE refused (unit + runtime on `2d9c6c9`). Production binds `"true"` until D47 deploys. Key mode still UNVERIFIED |
+| G25 | FAIL in PROD | unchanged; D47 NO-GO |
+| G26 | PARTIAL | HSTS Stage A approved for the owner (not applied); `main` has no enforced required check (finding) |
+| G30 | NOT VERIFIED | integrity code merged (`7014588`); schedules disabled; no credentials, no real run |
+| G31 | process | PRs #6–#11 merged with exact-head CI + secret scan + scope checks |
+| G32 | NOT VERIFIED | no production release |
+| G34 | NOT VERIFIED | handover not certified (owner instruction) |

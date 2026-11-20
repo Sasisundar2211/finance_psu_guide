@@ -201,9 +201,22 @@ class BackupServiceTests(SimpleTestCase):
         self.script = read_code(BACKUP_ENTRYPOINT)
         self.helper = read_code(BACKUP_R2_HELPER)
 
-    def test_entrypoint_has_exactly_the_backup_and_restore_subcommands(self):
+    def test_entrypoint_has_exactly_the_backup_restore_and_verify_subcommands(self):
         cases = re.findall(r"(?m)^\s+(\w+)\) do_\w+", self.script)
-        self.assertEqual(cases, ["backup", "restore"])
+        self.assertEqual(cases, ["backup", "restore", "verify"])
+
+    def test_every_backup_is_checksummed_with_a_manifest_and_verified_before_restore(self):
+        # Security audit R4: SHA-256 of dump and encrypted object, write-once manifest, explicit mismatch failure.
+        self.assertIn('upload "$ENCRYPTED" "$key" "$dump_sha" "$toc_entries"', self.script)
+        restore = self.script.split("download_verified_dump() {", 1)[1].split("\n}", 1)[0]
+        self.assertLess(restore.index("download"), restore.index("openssl enc -d"))
+        self.assertLess(restore.index("openssl enc -d"), restore.index('python "$R2_HELPER" check'))
+        self.assertIn("integrity check failed", restore)
+        for fragment in ("refusing to overwrite existing object", "checksum mismatch", "no manifest for",
+                         "MANIFEST_FORMAT", "verify_stored"):
+            self.assertIn(fragment, self.helper)
+        for destructive in ("delete_object", "delete_objects"):
+            self.assertNotIn(destructive, self.helper)
 
     def test_dump_uses_frozen_flags_and_the_env_host_not_a_hardcoded_one(self):
         self.assertIn("--format=custom", self.script)

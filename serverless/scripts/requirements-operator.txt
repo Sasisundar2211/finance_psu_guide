@@ -1,0 +1,5 @@
+# Operator-only Python tooling (run locally by the operator; never installed in the Cloudflare Worker / Pages runtime,
+# never in the Django reference): optimize_client_images.py (Pillow), build_legal_pages.py (pypdf).
+#   python -m pip install -r serverless/scripts/requirements-operator.txt
+Pillow==13.0.0
+pypdf==6.21.2

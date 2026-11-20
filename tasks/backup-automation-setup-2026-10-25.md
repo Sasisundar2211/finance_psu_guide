@@ -58,11 +58,22 @@ Then tell engineering "secrets installed" (names only). Engineering checks `gh s
 
 ## 4. Engineering, after the secrets exist (approved 2026-10-25)
 
-1. Manual run of `neon-backup.yml` (Actions → Run workflow, branch `main`) → must succeed.
-2. Download that encrypted object, decrypt with the passphrase, restore into a disposable PostgreSQL 18, compare per-table
-   row counts and digests with a read-only production snapshot (`serverless/scripts/rehearse_restore.sh` procedure).
-3. Manual run of `r2-content-backup.yml` → compare object count and SHA-256 of every copied object with the content bucket.
+1. Manual run of `neon-backup.yml` (Actions → Run workflow, branch `main`) → must succeed. The job writes
+   `<name>.dump.enc` + `<name>.manifest.json` (SHA-256 of the encrypted object and of the plaintext dump, size, TOC
+   count, timestamps, run id) and then runs `entrypoint.sh verify <key>` itself (download, SHA-256 vs manifest,
+   decrypt, dump SHA-256, archive listed). Any checksum difference fails the run.
+2. Download that encrypted object and its manifest, verify both SHA-256 values, decrypt, restore into a disposable
+   PostgreSQL 18, compare per-table row counts and digests with a read-only production snapshot
+   (`serverless/scripts/rehearse_restore.sh` procedure: vanilla PostgreSQL needs the Neon-only `pg_session_jwt`
+   excluded and its roles/`auth.*` stubs pre-created; `entrypoint.sh restore` as-is targets a fresh **Neon** branch).
+3. Manual run of `r2-content-backup.yml` → every source object and backup copy is SHA-256-compared and a run manifest
+   `backups/manifests/content-<UTC>.json` is written; then `python deploy/backup/r2_content_copy.py restore
+   <manifest-key> <empty dir>` (backup credentials only) must rebuild every object with matching SHA-256.
 4. Only after 1–3 pass: uncomment both `schedule:` blocks (one commit to `main`, normal PR and CI).
 5. Confirm the first **scheduled** run of each succeeds; record run IDs in the handover evidence.
 
-Retention, encryption (AES-256-CBC/PBKDF2) and restore rules are unchanged (D11.3, D26).
+Integrity added 2026-10-26 (security audit R4); rehearsed locally on `phase9-development` with
+`serverless/scripts/rehearse_backup_job.sh` (real image, entrypoint and helper; R2 replaced by a directory).
+Retention (D28): no job deletes or overwrites anything (write-once keys); `python deploy/backup/r2_transfer.py
+inventory` reports count, size, oldest/newest and unpaired objects. Any deletion needs a client-confirmed retention
+policy (then an R2 lifecycle rule), never code in these jobs. Encryption (AES-256-CBC/PBKDF2) is unchanged (D11.3, D26).

@@ -105,3 +105,36 @@ The status column reflects the code on `build/owner-cms-dev` as of 2026-09-30.
 6. **Capacity contract, targets and k6 approval (C1–C4)**, plus the one-time **$20 budget** and staging accounts (E1).
 7. **Production environment (9I):** recurring hosting costs (E2), alerts (D2), HSTS and `allow_localhost` off (B5).
 8. **Production acceptance:** security checks and the REQ-CMS-10 journey again with the client's own owner account (DEPLOYMENT.md §10.5), then the 5,000-active-user validation before scale launch.
+
+## Production release checklist — D47 / D48 (updated 2026-10-26 22:45 IST)
+
+The sections above are the 2026-09-30 baseline and are kept for history. This section is current for the next
+production releases. PASS (prod) needs production evidence; development or tooling evidence never upgrades it.
+
+| # | Control | D47 `2d9c6c9` | D48 `a13a1d0` | Evidence |
+|---|---|---|---|---|
+| R1 | Reviewed source = tested source | `cebba2a` (cms-dev accepted) + live-off patch only (patch-id) | `serverless/` = `e436698` (cms-dev `45d6f3c1`) + live-off patch only | guards 1/1c |
+| R2 | Remote CI green on the release tree | 40365147910 (`b6074d2`, tree-identical) | 40364724795 | `ci-cd-evidence-2026-10-26.md` |
+| R3 | Full regression | vitest 956/956 | vitest 1015/1015; SQL/Django on `main` | dry-run logs |
+| R4 | Database prerequisite | none (ledger 20/0 recorded) | 0021 applied + verified 2026-10-26; ledger 20/0 | guard 1b |
+| R5 | `RAZORPAY_ALLOW_LIVE = "false"` in the release | PASS (guard 2 + patch-id) | PASS | `test_gates.sh` 44/44 |
+| R6 | Razorpay key mode verified | **UNVERIFIED** (owner) | **UNVERIFIED** | — |
+| R7 | 0 production price plans | PASS (read-only) | PASS (read-only) | guard 3b |
+| R8 | Release order | first | after D47 is deployed + accepted (guard 1d PENDING) | — |
+| R9 | Rollback target recorded | `137d252e` (`37146d6`) | the D47 deployment | guard 5 |
+| R10 | Deploy authorization | **NOT GIVEN** | **NOT GIVEN** | — |
+| R11 | Post-deploy | README smoke plan + `check_live_flag.py 2d9c6c9` → `"false"` | README §4 + `check_live_flag.py a13a1d0` | — |
+| — | Result | **NO-GO** (R6, R10) | **NO-GO** (R6, R8, R10) | |
+
+Other production controls: HSTS staged plan (Stage A ready, owner; includeSubDomains blocked on DNS export);
+backups NOT PASS (credentials, real run, restore, schedule outstanding); LIVE payments not activated.
+
+### Update 2026-10-26 23:10 IST
+
+- R5 also verified at runtime on `2d9c6c9` (`wrangler pages dev`, LIVE key + `"false"` → 503 on both checkout
+  endpoints; controls 401). `main` now carries `"false"` too (PR #8, `ebdee8f`).
+- R6 key mode: still **UNVERIFIED** → D47 and D48 remain **NO-GO**. D47 is deployed alone; D48 is prepared for its own
+  authorization only after D47's production SEO, security, payment-disable (`check_live_flag.py 2d9c6c9` → `"false"`)
+  and rollback checks pass.
+- HSTS Stage A approved (owner applies; no includeSubDomains, no preload). Backup schedules stay disabled.
+- No LIVE payments, no price plans, no handover certification.

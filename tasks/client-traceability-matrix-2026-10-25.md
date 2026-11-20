@@ -163,3 +163,27 @@ Most NOT VERIFIED rows have development evidence; they become PASS only through 
 
 **Engineering gap that needed no client decision:** C51 show-password control (agreed in the meeting) — built and
 reviewed in PR #2 (2026-10-25), awaiting a release.
+
+## Update — 2026-10-26 22:45 IST (security remediation)
+
+These rows supersede the 2026-10-25 status for the listed items only. Evidence: `tasks/security-audit-2026-10-26.md`
+§8–9, `tasks/ci-cd-evidence-2026-10-26.md`, `tasks/hsts-hardening-plan-2026-10-26.md`. Nothing was deployed.
+
+| ID | Status | Change |
+|---|---|---|
+| C28 Security checks | NOT VERIFIED (PROD) | Dependency audits 0 (npm, pip reference + operator); gitleaks history/tree 0 after triage; PROD headers/CSP/CORS/CSRF/access control verified read-only; HSTS 30 d open (staged plan, owner); R1 key mode open. Code/tooling results are not a production sign-off |
+| C29 Backups | NOT VERIFIED | Checksums, write-once manifests, verify/verified restore implemented (PR #9) and rehearsed on dev 7/7; 0/13 owner credentials; no real backup, restore or schedule |
+| C39 Purchase path | NOT VERIFIED (unchanged) | 0 production price plans (read-only 2026-10-26) |
+| C41 Payment methods | NOT VERIFIED (unchanged) | LIVE keys refused by the D47/D48 releases (`RAZORPAY_ALLOW_LIVE="false"`) until the LIVE activation release |
+| C86 Razorpay keys working | NOT VERIFIED | Key mode UNVERIFIED (owner `rzp_key_check.py`); secret names present |
+| C91 Technical SEO | FAIL (PROD) | Release `2d9c6c9` (D47 + live-off) prepared, dry run OK, not deployed |
+
+## Update — 2026-10-26 23:10 IST (release decisions)
+
+| ID | Status | Change |
+|---|---|---|
+| C28 Security checks | NOT VERIFIED (PROD) | PRs #8–#11 merged after exact-head CI + secret scans; LIVE fail-closed verified at runtime on the D47 tree; HSTS Stage A approved, not applied; `main` lacks an enforced required check |
+| C29 Backups | NOT VERIFIED | integrity code on `main`; schedules disabled until secrets + real backup/restore |
+| C41 / C86 Razorpay | NOT VERIFIED | LIVE refused in the release configuration; key mode UNVERIFIED; no LIVE payments, no price plans |
+| C91 Technical SEO | FAIL (PROD) | D47 `2d9c6c9` NO-GO pending key mode + authorization |
+| C88 Handover | NOT VERIFIED | not certified (owner instruction 2026-10-26) |

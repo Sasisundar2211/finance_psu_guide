@@ -1,0 +1,14 @@
+# gitleaks findings reviewed 2026-10-26 (security audit) — all false positives, none is a credential:
+#   verify_0014_dev.py: a migration file name; measure-quota.mjs: password of a fake a@example.com account in a dev-only
+#   measurement; tests/payment_support.py: dummy Razorpay TEST secret beside rzp_test_phase8_dummy; tests/test_auth.py: test password.
+638aa69873df2da117ec4cdbc1af1dd839d97553:serverless/scripts/verify_0014_dev.py:generic-api-key:41
+d948d446a2d32b81c9dea9f0c3153b4d97952bb8:serverless/scripts/measure-quota.mjs:generic-api-key:121
+f822b8455d964c6658b67553823cda2bae5d8a6c:tests/payment_support.py:generic-api-key:35
+265827f6e66ff79d36ff7a022517e363ccfee3aa:tests/test_auth.py:generic-api-key:29
+# Reviewed 2026-10-27 (new-device migration scan) — false positives, none is a credential:
+#   05_post_deploy_d47.sh: the literal "forged.token.value" used to prove a forged bearer gets 401;
+#   spikes/neon_feasibility/test_offline.py: fabricated fixtures (fake host ep-cool-test-123456) for the redaction test.
+c057c3b8c960b1c0c7c57ac3a9ecf33a5ae0bc16:tasks/evidence/production-d47-2026-10-20/tooling/05_post_deploy_d47.sh:curl-auth-header:62
+f8ad8c1582f0813324f6fe620e71d3d696ec5ad6:spikes/neon_feasibility/test_offline.py:generic-api-key:14
+f8ad8c1582f0813324f6fe620e71d3d696ec5ad6:spikes/neon_feasibility/test_offline.py:generic-api-key:110
+f8ad8c1582f0813324f6fe620e71d3d696ec5ad6:spikes/neon_feasibility/test_offline.py:generic-api-key:112

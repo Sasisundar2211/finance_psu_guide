@@ -32,7 +32,7 @@ from core.models import (
 from tests.test_student import StudentTestCase, make_course, make_mock_test
 
 KEY_ID = "rzp_test_phase8_dummy"
-KEY_SECRET = "phase8-dummy-secret"
+KEY_SECRET = "phase8-dummy-secret"  # gitleaks:allow (dummy TEST value)
 WEBHOOK_SECRET = "phase8-dummy-webhook-secret"
 SENSITIVE_MARKER = "SENSITIVE-MARKER-4111"  # stands in for card/UPI data inside a payload
 
