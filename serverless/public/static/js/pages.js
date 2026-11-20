@@ -628,7 +628,14 @@
         const li = el("li", "lib-item");
         li.dataset.chapterId = chapterId;
         const actions = el("div", "lib-item-actions");
-        for (const a of items) actions.append(readAction(a, a.kind === "MCQ_PDF" ? label : `${labelOf[a.kind]}: ${label}`, readable));
+        // One document: its button alone. Several kinds for one topic: each button is named by what it opens.
+        for (const a of items) {
+          const action = readAction(a, a.kind === "MCQ_PDF" ? label : `${labelOf[a.kind]}: ${label}`, readable);
+          if (items.length === 1) { actions.append(action); continue; }
+          const pair = el("span", "lib-read");
+          pair.append(el("span", "lib-read-kind", labelOf[a.kind]), action);
+          actions.append(pair);
+        }
         if (chapterId && chapterId !== "null") actions.append(practiceLink(chapterId, label));
         li.append(el("span", "lib-item-title", label), actions);
         list.append(li);

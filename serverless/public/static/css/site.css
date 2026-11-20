@@ -844,3 +844,22 @@ body:is([data-page="courses"], [data-page="library"], [data-page="mock-tests"]) 
     .mock-empty :is(h2, p, .mock-empty-actions > *) { animation: none; }
     .btn:hover:not(:disabled) { transform: none; }
 }
+
+/* D71: a topic with several documents names each one; a course without a cover puts its topics beside it;
+   course, mock-test and article cards are flat tinted surfaces (no outline, no resting shadow). */
+.lib-read { display: inline-flex; align-items: center; gap: .5rem; }
+.lib-read-kind { font-weight: 600; color: var(--psu-text); }
+.lib-item-actions:has(.lib-read) { flex-direction: column; align-items: flex-start; }
+@media (min-width: 992px) {
+    .course-feature:not(:has(> .course-feature-art)) .course-topics { grid-column: auto; }
+    .course-feature:not(:has(> .course-feature-art)) .course-topics ol { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+}
+.card.product-card, #home-blog .card, body[data-page="blog"] .card { --bs-card-border-width: 0; border: 0; box-shadow: none; background: var(--psu-tint); }
+.product-card .card-body .small:not(.badge) { font-size: 1rem; }
+@media (prefers-reduced-motion: no-preference) {
+    body:is([data-page="courses"], [data-page="mock-tests"]) .page-body .row > div { animation: psu-hero-in .6s var(--psu-ease) backwards; }
+    body:is([data-page="courses"], [data-page="mock-tests"]) .page-body .row > div:nth-child(n+2) { animation-delay: .08s; }
+}
+@media (prefers-reduced-motion: reduce) {
+    body:is([data-page="courses"], [data-page="mock-tests"]) .page-body .row > div { animation: none; }
+}
