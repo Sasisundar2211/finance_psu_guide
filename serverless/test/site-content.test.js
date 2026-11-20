@@ -2,6 +2,7 @@
 // every image is delivered responsively without layout shift, every link resolves, and the three policy
 // pages carry exactly the words of the supplied PDFs (design/client-assets/legal/*.txt = pypdf extraction).
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -19,38 +20,47 @@ describe("homepage: client artwork", () => {
   const imgs = [...home.matchAll(/<img\b([^>]*)>/g)].map((m) => m[1]);
   const attr = (a, name) => (a.match(new RegExp(`\\b${name}="([^"]*)"`)) || [])[1];
 
-  it("the designated Homepage Banner is the first image, eager and high priority, and preloaded", () => {
-    expect(manifest["homepage-banner"].source).toBe("Finance PSU Guide_ Homepage Banner.png");
-    const first = imgs[0];
-    expect(attr(first, "src")).toMatch(/^\/static\/img\/site\/homepage-banner-\d+\.jpg$/);
-    expect(attr(first, "loading")).toBe("eager");
-    expect(attr(first, "fetchpriority")).toBe("high");
-    expect(home).toMatch(/<link rel="preload" as="image" type="image\/webp" imagesrcset="[^"]*homepage-banner-2048\.webp 2048w/);
-    expect(home.indexOf("homepage-banner")).toBeLessThan(home.indexOf("study-bundle"));
+  it("the image-led stylesheet uses a content version so cached old cropping cannot reappear", () => {
+    const version = createHash("sha256").update(read("static/css/home-mobile.css")).digest("hex").slice(0, 12);
+    expect(home).toContain(`href="/static/css/home-mobile.css?v=${version}"`);
+    expect(home).not.toContain('href="/static/css/home-mobile.css"');
   });
 
-  it("D43 (supersedes RC6.2's withdrawal): '130+ Previous Papers' appears only as an upcoming, Coming Soon module", () => {
+  it("the designated Homepage Banner's picture is the first image, eager and high priority, and preloaded", () => {
+    expect(manifest["hero-art"].source).toBe("Finance PSU Guide_ Homepage Banner.png");
+    const first = imgs[0];
+    expect(attr(first, "src")).toMatch(/^\/static\/img\/site\/hero-art-full-\d+\.jpg$/);
+    expect(attr(first, "loading")).toBe("eager");
+    expect([manifest["hero-art"].width, manifest["hero-art"].height]).toEqual([2048, 768]);
+    expect(Object.values(manifest["hero-art"].webp).every(file => file.startsWith("hero-art-full-"))).toBe(true); // cached legacy crops must not be reused
+    expect(attr(first, "fetchpriority")).toBe("high");
+    expect(home).toMatch(/<link rel="preload" as="image" type="image\/webp" imagesrcset="[^"]*hero-art-full-2048\.webp 2048w/);
+    expect(home.indexOf("hero-art")).toBeLessThan(home.indexOf("study-bundle"));
+  });
+
+  it("client previous-paper artwork remains visible while upcoming access stays disabled", () => {
     expect(manifest["previous-papers"].source).toBe("1_130+ PSU Finance Previous Papers.png");
     const card = home.slice(home.indexOf('data-module="previous-papers"'));
     const cardHtml = card.slice(0, card.indexOf("</li>"));
     expect(cardHtml).toContain("Coming Soon");
+    expect(cardHtml).toContain("<picture>");
+    expect(cardHtml).not.toMatch(/<picture[^>]*\bhidden|<img[^>]*\bhidden/);
+    expect(home).not.toMatch(/130\+/); // promotional count stays inside original pixels, never a live inventory claim
     expect(cardHtml).not.toMatch(/<a\b|href=/);   // never links to an unavailable collection
     const outside = home.replace(cardHtml, "");
     expect(outside).not.toMatch(/130\+|previous-papers-/);   // the number appears nowhere else on the page
   });
 
   it("an intentional selection: each artwork at most once, every delivered image used, no gallery", () => {
-    const order = ["previous-papers", "study-bundle", "model-question-sets", "mock-tests"];   // D43 module order
+    const order = ["model-question-sets", "previous-papers", "study-bundle", "mock-tests"];   // D43 module order
     const at = order.map((slug) => home.indexOf(`/static/img/site/${slug}-`));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    const css = read("static/css/site.css");
     for (const slug of Object.keys(manifest)) {
       const inPage = imgs.filter((a) => attr(a, "src").includes(`/${slug}-`)).length;
-      const inCss = css.includes(`/static/img/site/${slug}-`);
-      expect(inPage + (inCss ? 1 : 0), slug).toBe(1);   // used exactly once: as content or as decoration
+      expect(inPage, slug).toBe(1);   // every required original has one visible content image
     }
-    expect(css).toContain("/static/img/site/prepare-for-success-");   // decorative background, not a content card
+    expect(read("static/css/home-mobile.css")).toMatch(/\.home-why::before\s*\{[^}]*display:\s*none/); // original is now visible content, not a faded duplicate
     expect(imgs.length).toBeLessThanOrEqual(6);
   });
 
@@ -64,13 +74,12 @@ describe("homepage: client artwork", () => {
       expect(existsSync(join(pub, "static/img/site", `exam-package-poster-${f}`)), f).toBe(false);
     }
     expect(Object.keys(manifest).sort()).toEqual(
-      ["homepage-banner", "mock-tests", "model-question-sets", "prepare-for-success", "previous-papers", "study-bundle"]);   // aai-bundle withdrawn in D42; previous-papers back in D43
+      ["hero-art", "mock-tests", "model-question-sets", "prepare-for-success", "previous-papers", "study-bundle"]);   // aai-bundle withdrawn in D42; previous-papers back in D43
   });
 
   it("every image: exact intrinsic size, alt text, lazy below the fold, WebP srcset whose files exist", () => {
     imgs.forEach((a, i) => {
-      const slug = attr(a, "src").match(/site\/([a-z-]+)-\d+\.jpg$/)[1];
-      const m = manifest[slug];
+      const [slug, m] = Object.entries(manifest).find(([, item]) => Object.values(item.jpeg).some(file => attr(a, "src").endsWith("/" + file)));
       expect([Number(attr(a, "width")), Number(attr(a, "height"))], slug).toEqual([m.width, m.height]);
       expect((attr(a, "alt") || "").length, slug).toBeGreaterThan(20);
       if (i > 0) expect(attr(a, "loading"), slug).toBe("lazy");
@@ -101,11 +110,15 @@ describe("homepage: client artwork", () => {
     expect(home).toContain('class="promo-link" href="/model-question-sets/"');   // D43: the one available module
   });
 
-  it("the subjects section is the verbatim text of the supplied 'Subjects details' image", () => {
+  it("distinguishes selected published finance topics from proposed aptitude syllabus areas", () => {
     const section = home.slice(home.indexOf('id="subjects-heading"'), home.indexOf('id="package-heading"'));
-    expect(text(section)).toContain("Chapter-wise MCQs (E-Book) Professional Knowledge Financial Accounting Cost Accounting "
-      + "Corporate Accounting Financial Management Taxation Auditing Business Laws etc. General Aptitude English Language "
-      + "Reasoning Quantitative Aptitude GK/GS Current Affairs");
+    for (const topic of ["Subjects in Our Chapter-Wise MCQ E-Book", "Professional Knowledge", "General Aptitude", "Financial Accounting", "Cost Accounting", "Corporate Accounting", "Financial Management", "Taxation", "Auditing", "Business Laws", "English Language", "Reasoning", "Quantitative Aptitude", "GK / GS", "Current Affairs"]) expect(section).toContain(topic);
+    expect(section).toContain("Planned — not yet included in the e-book:");
+    expect(section).toContain("Corporate Accounting — planned; not in the e-book yet");
+    expect(section).toContain("are on the syllabus but are not in the e-book yet");
+    expect(section).not.toMatch(/Every Subject Covered/);
+    expect(section).toContain("other tax coverage is not verified");
+    expect(section).not.toContain("etc.");
   });
 });
 
@@ -127,7 +140,7 @@ describe("header and footer on every page", () => {
     }
     for (const href of ["/privacy-policy/", "/terms-and-conditions/", "/refund-policy/"]) expect(html).toContain(`<a href="${href}">`);
     expect(html).toContain('href="mailto:financepsuguide@gmail.com"');
-    expect(html).not.toMatch(/\+91|facebook|instagram|twitter|linkedin/i);   // nothing invented in the footer
+    expect(html.match(/<footer[\s\S]*?<\/footer>/)?.[0]).not.toMatch(/\+91|facebook|instagram|twitter|linkedin/i); // nothing invented in the footer
   });
 });
 
@@ -150,6 +163,21 @@ describe("policy pages = the supplied PDFs, word for word", () => {
     const numbers = [...article.matchAll(/<h2>(\d+)\./g)].map((m) => Number(m[1]));
     expect(numbers).toEqual(Array.from({ length: sections }, (_, i) => i + 1));   // order preserved, none missing
     expect(article).not.toMatch(/lorem|placeholder|TODO|TBD/i);
+  });
+
+  // D67-7: the owner-approved PIN Code section is an amendment applied by build_legal_pages.py; the PDF stays the original.
+  it("the owner-approved PIN Code amendment appears verbatim on /privacy-policy/ with the new Last Updated date", () => {
+    const amendment = fixture("Finance_PSU_Guide_Privacy_Policy.amendment-2026-11-14.md");
+    const html = read("privacy-policy/index.html");
+    const article = text(html.slice(html.indexOf("<article"), html.indexOf("</article>")));
+    expect(html).toContain("<h3>Collection and Use of Postal PIN Code</h3>");
+    expect(article).toContain(words(amendment.replace(/^### /m, "")));
+    expect(article).toContain("Last Updated: 14 November 2026");
+    expect(article).not.toContain("3 October 2026");
+    const at = (s) => article.indexOf(s);   // placement: section 1, after Account Information, before Contact Information
+    expect(at("Account Information") < at("Collection and Use of Postal PIN Code")).toBe(true);
+    expect(at("Collection and Use of Postal PIN Code") < at("Contact Information")).toBe(true);
+    expect(at("Collection and Use of Postal PIN Code") < at("2. ")).toBe(true);
   });
 
   it("the source PDFs are the stored originals (provenance)", () => {
@@ -209,7 +237,8 @@ describe("Model Question Sets pages (D42/D43): clean, image-free browsing", () =
       expect(read(p), p).not.toMatch(/Model Set Questions/);
       // the stamped site header (nav) only; <head> may name the page's own canonical URL (D47)
       const header = read(p).slice(read(p).indexOf("<!-- psu:header -->"), read(p).indexOf("<!-- /psu:header -->"));
-      expect(header, p).not.toContain(href);
+      if (p === "index.html") expect(header).toContain(`href="${href}">Free AAI Finance`);
+      else expect(header, p).not.toContain(href);
       expect(header, p).not.toContain('href="/model-question-sets/"');
     }
   });
@@ -233,7 +262,17 @@ describe("homepage modules (D43)", () => {
 
   it("keeps the hero banner and its calls to action", () => {
     expect(home).toContain('<section class="home-hero" aria-labelledby="hero-heading">');
-    for (const a of ['href="/accounts/signup/" data-auth="out">Start your preparation', 'href="/courses/">Explore courses']) expect(home).toContain(a);
+    for (const a of ['href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets', 'href="/courses/">See All Courses', 'href="/accounts/login/">Log in']) expect(home).toContain(a);
+  });
+
+  it("D51: the hero's words are real text in fixed editable places, in the approved banner's order", () => {
+    const hero = home.slice(home.indexOf('<section class="home-hero"'), home.indexOf("</section>"));
+    expect(hero.match(/<h1\b/g)).toHaveLength(1);
+    expect(hero).toMatch(/<h1 id="hero-heading"[^>]*>.*Pass Your PSU Finance.*Exam Faster\..*<\/h1>/);
+    const places = [...hero.matchAll(/data-hero-text="(\w+)">([^<]+)</g)].map((m) => [m[1], m[2]]);
+    expect(places).toEqual([["line1", "Pass Your PSU Finance"], ["line2", "Exam Faster."], ["tag1", "Structured, topic-wise question sets"], ["tag2", "for exam-focused PSU finance"], ["tag3", "preparation, with WhatsApp help."], ["feature1", "Structured study resources"], ["feature2", "Chapter-wise practice question PDFs"], ["feature3", "Exam-focused preparation"], ["feature4", "WhatsApp assistance"]]);
+    expect(places.every(([, value]) => value.length <= 40)).toBe(true);
+    expect(hero).not.toMatch(/\bstyle=|homepage-banner|<script/);
   });
 
   it("no Popular courses, homepage mock inventory, Practice modules or papers teaser", () => {
@@ -244,8 +283,8 @@ describe("homepage modules (D43)", () => {
   });
 
   it("exactly four modules in the client's order, each with its supplied artwork", () => {
-    expect(home.match(/Everything You Need for PSU Finance Exams/g)).toHaveLength(1);
-    expect(titles).toEqual(["130+ Previous Papers", "Study Material", "Model Question Sets", "Mock Tests"]);
+    expect(home.match(/Four Tools Built for PSU Finance Papers/g)).toHaveLength(1);
+    expect(titles).toEqual(["Model Question Sets", "Previous Papers", "Study Material", "Mock Tests"]);
     expect(modules.match(/<li class="promo-card">/g)).toHaveLength(4);
     for (const [name, slug] of [["previous-papers", "previous-papers"], ["study-material", "study-bundle"],
       ["model-question-sets", "model-question-sets"], ["mock-tests", "mock-tests"]]) {
@@ -258,7 +297,7 @@ describe("homepage modules (D43)", () => {
       expect(card(name), name).toContain('<span class="badge promo-badge promo-badge-soon">Coming Soon</span>');
       expect(card(name), name).not.toMatch(/<a\b|href=/);
     }
-    expect(modules.match(/Coming Soon/g)).toHaveLength(3);
+    expect(modules.match(/Coming Soon<\/span>/g)).toHaveLength(3);
     expect(modules).toContain('<a class="promo-link" href="/model-question-sets/" data-module="model-question-sets">');
     expect(modules.match(/<a\b/g)).toHaveLength(1);   // the only link among the four modules
     expect(card("model-question-sets")).toContain("Available");
@@ -266,9 +305,10 @@ describe("homepage modules (D43)", () => {
   });
 });
 
-// D43: no student-facing page or script offers a Print or Download action (the admin area's CSV template and the
+// No student-facing Download action; only the reader may print its authorized current page (9 November checklist).
+// The admin area's CSV template and the
 // client's verbatim policy prose are not document readers; vendor PDF.js is never given a UI).
-describe("no print or download controls anywhere students read (D43)", () => {
+describe("no download controls; printing limited to the authorized reader", () => {
   const walk = (d) => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
   const files = walk(pub).filter((f) => /\.(html|js|mjs)$/.test(f) && !/[\\/](admin|vendor)[\\/]/.test(f))
     .map((f) => f.slice(pub.length + 1));
@@ -278,7 +318,63 @@ describe("no print or download controls anywhere students read (D43)", () => {
   });
   it.each(files)("%s", (rel) => {
     const src = readFileSync(join(pub, rel), "utf8");
-    expect(src).not.toMatch(/window\.print|\.print\(\)|id="pdf-print"|\bdownload\s*=|\.download\s*=/);
-    expect(src).not.toMatch(/<(button|a)\b[^>]*>\s*(Print|Download)\b/i);
+    expect(src).not.toMatch(/\bdownload\s*=|\.download\s*=/);
+    expect(src).not.toMatch(/<(button|a)\b[^>]*>\s*Download\b/i);
+    if (!/[\\/](library[\\/]read[\\/]index\.html|static[\\/]js[\\/]reader\.js)$/.test("/" + rel)) {
+      expect(src).not.toMatch(/window\.print|\.print\(\)|id="pdf-print"/);
+      expect(src).not.toMatch(/<(button|a)\b[^>]*>\s*Print\b/i);
+    }
+  });
+});
+
+// Latest owner editorial brief supersedes Option B; availability remains evidence-based.
+describe("six-section homepage revision", () => {
+  it("keeps the six requested headings in order and one exact headline", () => {
+    const headings = ['Pass Your PSU Finance', 'Four Tools Built for PSU Finance Papers',
+      'Study Chapter by Chapter.', 'Subjects in Our Chapter-Wise MCQ E-Book',
+      'What You Get in the Finance PSU Guide Package', 'Start Practicing With a Free Account Today'];
+    const positions = headings.map(h => home.indexOf(h));
+    expect(positions.every(p => p >= 0)).toBe(true);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(home.match(/<h1\b/g)).toHaveLength(1);
+    expect(home).not.toContain('Stop Guessing the Syllabus.');
+  });
+  it("uses the approved free/signup/course/support destinations and qualifies incomplete coverage", () => {
+    for (const link of [
+      'href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets',
+      'href="/courses/">See All Courses', 'href="/courses/">View Available Courses',
+      'href="/accounts/signup/">Create Your Free Account', 'href="/courses/">Explore Courses',
+      'href="/mock-tests/">Mock Tests (Coming Soon)']) expect(home).toContain(link);
+    expect(home).toContain('https://wa.me/919010397696');
+    expect(home).toContain('Free AAI question sets for registered students. No payment required.');
+    expect(home).toContain('No paid courses or prices are available yet.');
+    expect(home).not.toContain('View Courses and Prices'); // no prices are configured
+    expect(home).toContain('Planned — not yet included in the e-book:');
+    expect(home).toContain('Coming soon: summary notes and instant answer explanations.');
+    expect(home).toContain('they are not an interactive or scored test');
+    expect(home).not.toMatch(/30 seconds|Track Your Score</);
+    const soon = home.slice(home.indexOf('<h3 class="h6 mt-3">Coming soon</h3>'), home.indexOf('No paid courses'));
+    for (const item of ['Summary notes', 'Mind maps', 'Previous-year papers', 'Mock test resources']) expect(soon).toContain(item);
+    expect(home).not.toMatch(/130\+|guaranteed|first-attempt|instant answers/);
+    expect(home).not.toMatch(/<picture[^>]*\bhidden/);
+    for (const slug of ["model-question-sets", "previous-papers", "study-bundle", "mock-tests"]) {
+      expect(home).toContain(`/static/img/site/${slug}-960.jpg`);
+    }
+  });
+});
+
+
+describe("final checklist availability and metadata", () => {
+  it("uses verified AAI-only footer copy on every rendered page", () => {
+    const partial = readFileSync(new URL("../partials/footer.html", import.meta.url), "utf8");
+    expect(partial).toContain("AAI Finance question-set PDFs for focused revision. Free for registered students.");
+    expect(partial).not.toContain("timed mock tests");
+  });
+  it("shares the original full-aspect hero and has no score-tracking SEO promise", () => {
+    expect(home).toContain('property="og:image" content="https://financepsuguide.com/static/img/site/hero-art-full-800.jpg"');
+    expect(home).not.toMatch(/track your progress|score tracking|automatic scoring/i);
+  });
+  it("keeps password recovery reachable from the account panel", () => {
+    expect(readFileSync(join(pub, "dashboard/index.html"), "utf8")).toContain('href="/accounts/password/reset/">Reset your password');
   });
 });

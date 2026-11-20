@@ -39,11 +39,12 @@ const PSU09_TEXT = Object.freeze({
   TOO_MANY_ORDERS: "Too many checkout attempts in the last hour. Please try again later.",
   MOCK_HAS_ATTEMPTS: "Students have already taken this test, so its questions, options and answers are locked. You can still fix wording.",
   INVALID_INPUT: "Invalid input.",
+  FREE_COURSE_NO_PLAN: "This course is free for registered users, so it cannot have a price plan.",
   REASON_REQUIRED: "Give a short reason (3–500 characters).",
   INVALID_EXPIRY: "The end date must be in the future.",
 });
 const PSU09_INPUT = new Set(["ATTEST_REQUIRED", "INVALID_ORDER", "INVALID_STATUS", "INVALID_KIND",
-  "QUERY_TOO_SHORT", "REASON_REQUIRED", "INVALID_EXPIRY", "INVALID_INPUT"]);
+  "QUERY_TOO_SHORT", "REASON_REQUIRED", "INVALID_EXPIRY", "INVALID_INPUT", "FREE_COURSE_NO_PLAN"]);
 
 /** Postgres error → CmsError (SQLSTATEs defined by migrations 0003/0008). Unknown → rethrow (500). */
 export function mapDbError(err) {
@@ -104,6 +105,10 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     return ctx.pending;
   }
 
+  async function nonceSuperseded(nonce) {
+    try { return (await sql("SELECT app_private.cms_nonce_superseded($1) AS r", [nonce]))[0]?.r === true; } catch { return false; } // 401 stands
+  }
+
   async function call(fn, args = [], { proof = true } = {}) {
     const p = proof ? ctx.proof : null;
     if (proof && !p) throw new CmsError("UNAUTHORIZED", 401, "Please log in again"); // fail closed
@@ -113,7 +118,11 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     try {
       rows = await sql(`SELECT app_private.${fn}(${ph}) AS r`, all);
     } catch (err) {
-      throw mapDbError(err);
+      const mapped = mapDbError(err);
+      // D54: with a remembered mapping, a session displaced by a newer login reaches the database and fails here instead of at
+      // get-session. Give it the same answer as verify() does, so that browser still sees "signed in on another device".
+      if (proof && mapped.code === "UNAUTHORIZED" && (await nonceSuperseded(p.nonce))) throw new CmsError("SESSION_CONFLICT", 409, "Signed in on another device");
+      throw mapped;
     }
     return rows[0] ? rows[0].r : null;
   }
@@ -262,6 +271,8 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     createOrder: (targetType, planId) => call("cms_create_order", [targetType, planId]),
     attachRazorpayOrder: (orderId, razorpayOrderId) => call("cms_attach_razorpay_order", [orderId, razorpayOrderId]),
     failOrder: (orderId) => call("cms_fail_order", [orderId]),
+    // ---- 0025 (D59): the student's own order, only while it awaits payment; the grant stays cms_payment_captured
+    ownOrderForReconcile: (orderId) => call("cms_own_order_for_reconcile", [orderId]),
   };
 
   return { identity, db, r2: createR2Adapter(env) };

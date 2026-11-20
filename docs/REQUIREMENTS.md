@@ -1,5 +1,11 @@
 # REQUIREMENTS.md — Finance PSU Learning Platform
 
+> **Current contract and deployment state (9 November 2026):** [PRODUCTION-STATUS-20261109.md](PRODUCTION-STATUS-20261109.md) takes precedence over historical Django/Supabase/runtime examples and stale availability statements below. It distinguishes actual production from unaccepted release candidates, the score-tracking cancellation, the new current-page printing permission, and provider/backup/approval gaps. See [HANDOVER-ACCEPTANCE.md](HANDOVER-ACCEPTANCE.md) for requirement-by-requirement evidence.
+
+
+> **Client scope amendment — 9 November 2026:** Score tracking is cancelled permanently. Student score history, progress dashboards, performance analytics, historical marks reports, improvement charts and score-tracking API/roadmap commitments are withdrawn. Automatic mock-test scoring is not advertised as available. Historical implementation descriptions below are not current or future product commitments. Retain existing student records and protected legacy data/functions pending separately approved database retirement; preserve payments, entitlements, security audits and reconciliation. See DECISIONS.md, “Score tracking cancellation”.
+
+
 > **Phase 9 Architecture Amendment (DECISIONS.md D18–D30) — read §0 first.** The production target is now Cloudflare Pages, Supabase (Auth, Postgres, RLS), Cloudflare Workers (secret-bearing operations only) and Cloudflare R2, with no VPS, OCI or self-hosted runtime. Requirements below that describe Django, allauth, Docker, OCI or SSH mechanisms are kept as history. Wherever one is superseded, it is marked inline with *[Superseded by Dnn]* or *[Mechanism superseded by Dnn]*. The functional behavior a requirement guarantees is unchanged unless §0 says otherwise.
 
 ## 0. Phase 9 Amendment Summary (D18–D30)
@@ -115,6 +121,9 @@ Each requirement is tagged **[Confirmed]** (stated explicitly in a source docume
   - *[Superseded by D19: `auth.users` + `profiles`; still no custom identity table]* **Stock Django `User` model, unchanged.** No custom `AUTH_USER_MODEL` is introduced to support Google login — DATA_MODEL.md `User` stands as-is; django-allauth's own `socialaccount` framework links a Google identity to a stock `User` row (DATA_MODEL.md, new note this pass).
   - **Finance PSU's own Postgres database remains the system of record** for the account — a Google login authenticates *into* a Finance PSU `User`, it does not move any account data to Google or make Google the source of truth for anything beyond the identity assertion itself (verified email + name) used at sign-in.
   *Acceptance:* A student can sign up or log in equally well via local credentials or via "Continue with Google"; disabling/removing Google login at any future point would not strand any account that also has local credentials set. See SECURITY.md §3, API.md §1, DEPLOYMENT.md §3–4, TESTING.md for the full implementation baseline.
+
+- **REQ-ACC-05** [Client-approved post-freeze scope addition — DECISIONS.md D63, D67 (issue #47)] **Student profile completion.** After sign-up (Google or email) and on the next sign-in of any student with a missing answer, the student completes Full Name, Email (read-only, from the sign-in identity), Mobile No. (10-digit Indian mobile, not OTP-verified), **PIN Code** (six-digit Indian postal PIN, first digit 1–9, stored as text), Qualification and How did you hear about us. Every field is validated in the browser and on the server. Owners are never asked. It is a routing step, not an access control: sign-in methods (REQ-ACC-01/04), sessions (REQ-ACC-02/03), course access and PDFs are unchanged. The owner directory and audited student record show the answers (REQ-CMS-08).
+  *Acceptance:* a new Google or email student cannot reach the dashboard before saving a valid profile; an existing student missing only the PIN is asked only for it, with the other answers kept; `012345`, five or seven digits and letters are refused by both browser and server; a saved PIN such as `110001` is shown unchanged to the owner.
 
 ### 3.5 MCQs, Mock Tests & Administration (Invoice: INR 4,000)
 

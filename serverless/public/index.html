@@ -1,21 +1,33 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-type="service">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="page-type" content="service">
+    <meta name="site-kind" content="other">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <title>Finance PSU Guide — PSU finance and accounting exam preparation</title>
-    <meta name="description" content="Finance PSU Guide: study material, topic-wise MCQs, summary notes, mind maps, previous papers, model question sets and mock tests for PSU finance exams.">
+    <meta name="description" content="Prepare for PSU Finance and Accounts recruitment with AAI Finance question-set PDFs. Free for registered students. Explore the available resources.">
     <link rel="canonical" href="https://financepsuguide.com/">
-    <link rel="preload" as="image" type="image/webp" imagesrcset="/static/img/site/homepage-banner-640.webp 640w, /static/img/site/homepage-banner-1024.webp 1024w, /static/img/site/homepage-banner-1536.webp 1536w, /static/img/site/homepage-banner-2048.webp 2048w" imagesizes="100vw">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Finance PSU Guide — AAI Finance Question Sets">
+    <meta property="og:description" content="AAI Finance question-set PDFs. Free for registered students.">
+    <meta property="og:url" content="https://financepsuguide.com/">
+    <meta property="og:image" content="https://financepsuguide.com/static/img/site/hero-art-full-800.jpg">
+    <meta property="og:image:alt" content="Original Finance PSU Guide homepage banner">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="preload" as="image" type="image/webp" imagesrcset="/static/img/site/hero-art-full-480.webp 480w, /static/img/site/hero-art-full-800.webp 800w, /static/img/site/hero-art-full-962.webp 962w, /static/img/site/hero-art-full-1440.webp 1440w, /static/img/site/hero-art-full-2048.webp 2048w" imagesizes="(min-width: 1216px) calc(76rem - 48px), calc(100vw - 48px)" media="(min-width: 768px)">
     <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
-          crossorigin="anonymous">
+          href="/static/vendor/bootstrap-5.3.3/bootstrap.min.css"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH">
+    <link rel="preload" as="font" type="font/woff2" href="/static/fonts/poppins-latin-600-normal.woff2" crossorigin>
     <link rel="stylesheet" href="/static/css/site.css">
+    <link rel="stylesheet" href="/static/css/home-mobile.css?v=a02d85ef2511">
+    <script src="/static/js/ux.js"></script>
 </head>
 <body class="d-flex flex-column min-vh-100" data-page="home">
+    <!-- Mobile-first adaptation: retained client navy/gold, Poppins and supplied artwork; one primary free-AAI CTA. -->
     <!-- D36-1 exam-update strip: filled from /api/announcements by learn.js; stays hidden when there is none. -->
     <aside id="announce-strip" class="announce-strip" aria-label="Latest exam updates" aria-live="polite" hidden>
         <div class="container"><p class="mb-0" data-slot></p></div>
@@ -25,7 +37,7 @@
     <header>
         <nav class="navbar navbar-expand-xl site-nav sticky-top" aria-label="Main navigation">
             <div class="container">
-                <a class="navbar-brand" href="/"><span class="brand-mark" aria-hidden="true">FP</span><span class="brand-text">Finance PSU Guide<span class="brand-tagline">Learn &middot; Prepare &middot; Grow</span></span></a>
+                <a class="navbar-brand" href="/"><svg class="brand-logo" viewBox="0 0 64 56" width="72" height="63" aria-hidden="true" focusable="false"><path class="brand-logo-gold" d="M16 22h7v20h-7zM26 14h7v26h-7zM36 6h7v34h-7zM46 2h7v40h-7z"/><path class="brand-logo-navy" d="M3 18v30c11-3 21-2 29 5 8-7 18-8 29-5V18h-4v25c-9-1-18 0-25 5-7-5-16-6-25-5V18z"/></svg><span class="brand-text">Finance PSU Guide<span class="brand-tagline">Learn &middot; Prepare &middot; Grow</span></span></a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                         data-bs-target="#main-nav" aria-controls="main-nav"
                         aria-expanded="false" aria-label="Toggle navigation">
@@ -34,9 +46,8 @@
                 <div class="collapse navbar-collapse" id="main-nav">
                     <ul class="navbar-nav ms-xl-3 me-auto mb-2 mb-xl-0">
                         <li class="nav-item"><a class="nav-link active" href="/" aria-current="page">Home</a></li>
-                        <li class="nav-item"><a class="nav-link" href="/courses/">Courses</a></li>
-                        <li class="nav-item"><a class="nav-link" href="/mock-tests/">Mock Tests</a></li>
-                        <li class="nav-item"><a class="nav-link" href="/library/">Study Materials</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/courses/aai-junior-executive/model-question-sets/">Free AAI Finance</a></li>
+                        <li class="nav-item"><a class="nav-link" href="/courses/">All Courses</a></li>
                         <li class="nav-item"><a class="nav-link" href="/blog/">Blog</a></li>
                         <li class="nav-item"><a class="nav-link" href="https://wa.me/919010397696" target="_blank" rel="noopener noreferrer">Support</a></li>
                         <li class="nav-item" data-auth="in" hidden><a class="nav-link" href="/dashboard/">Dashboard</a></li>
@@ -45,6 +56,9 @@
                         <li class="nav-item" data-auth="owner" hidden><a class="nav-link" href="/admin/">Admin</a></li>
                     </ul>
                     <ul class="navbar-nav nav-actions mb-2 mb-xl-0 align-items-xl-center gap-xl-1">
+                        <li class="nav-item">
+                            <button class="btn btn-sm theme-toggle" type="button" id="theme-toggle" hidden><span aria-hidden="true">◐</span></button>
+                        </li>
                         <li class="nav-item" data-auth="in" hidden>
                             <button class="btn btn-outline-secondary btn-sm ms-xl-1" type="button" id="nav-signout">Log out</button>
                         </li>
@@ -52,7 +66,7 @@
                             <a class="nav-link" href="/accounts/login/">Log in</a>
                         </li>
                         <li class="nav-item" data-auth="out">
-                            <a class="btn btn-gold btn-sm ms-xl-1" href="/accounts/signup/">Create account</a>
+                            <a class="nav-link" href="/accounts/signup/">Create account</a>
                         </li>
                     </ul>
                 </div>
@@ -62,22 +76,38 @@
 <!-- /psu:header -->
     <main id="main" class="flex-grow-1" tabindex="-1">
         <section class="home-hero" aria-labelledby="hero-heading">
-            <h1 id="hero-heading" class="visually-hidden">Finance PSU Guide: Your Guide to PSU Finance Careers</h1>
-            <picture>
-                <source type="image/webp" srcset="/static/img/site/homepage-banner-640.webp 640w, /static/img/site/homepage-banner-1024.webp 1024w, /static/img/site/homepage-banner-1536.webp 1536w, /static/img/site/homepage-banner-2048.webp 2048w" sizes="100vw">
-                <img class="home-hero-img" src="/static/img/site/homepage-banner-1536.jpg" width="2048" height="768" loading="eager" fetchpriority="high" decoding="async"
-                     alt="Finance PSU Guide, Learn, Prepare, Grow. Your Guide to PSU Finance Careers: study material, practice questions, expert guidance.">
-            </picture>
+            <div class="home-hero-stage">
+            <svg class="home-hero-wave" viewBox="0 0 600 170" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="home-hero-wave-light" d="M0 0c50 12 75 90 130 108 95 30 200-14 310 6 60 12 115 34 160 56H0Z"/><path class="home-hero-wave-navy" d="M0 4c45 14 65 88 118 108 70 26 150-6 225 6 45 8 85 28 120 52H0Z"/><path class="home-hero-wave-gold" d="M0 58c60 24 130 84 225 112"/></svg>
+            <div class="home-hero-art">
+                <picture>
+                    <source type="image/webp" srcset="/static/img/site/hero-art-full-480.webp 480w, /static/img/site/hero-art-full-800.webp 800w, /static/img/site/hero-art-full-962.webp 962w, /static/img/site/hero-art-full-1440.webp 1440w, /static/img/site/hero-art-full-2048.webp 2048w" sizes="(min-width: 1216px) calc(76rem - 48px), calc(100vw - 48px)">
+                    <img class="home-hero-img" src="/static/img/site/hero-art-full-800.jpg" width="2048" height="768" loading="eager" fetchpriority="high" decoding="async"
+                         alt="Original Finance PSU Guide homepage banner with the client logo, PSU finance career message and Accounting, Taxation, Cost Accounting and Law books">
+                </picture>
+            </div>
+            <div class="container home-hero-content">
+                <p class="home-kicker home-audience">FOR PSU AND GOVERNMENT FINANCE EXAMS</p>
+                <h1 id="hero-heading" class="home-hero-title"><span class="home-hero-line1" data-hero-text="line1">Pass Your PSU Finance</span> <span class="home-hero-line2" data-hero-text="line2">Exam Faster.</span></h1>
+                <p class="home-hero-summary"><span data-hero-text="tag1">Structured, topic-wise question sets</span> <span data-hero-text="tag2">for exam-focused PSU finance</span> <span data-hero-text="tag3">preparation, with WhatsApp help.</span></p>
+            </div>
+            </div>
             <div class="home-hero-bar">
                 <div class="container">
                     <div id="message" class="alert" role="status" hidden></div>
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <a class="btn btn-gold btn-lg" href="/dashboard/" data-auth="in" hidden>Go to your dashboard</a>
-                        <a class="btn btn-gold btn-lg" href="/accounts/signup/" data-auth="out">Start your preparation</a>
-                        <a class="btn btn-outline-primary btn-lg" href="/courses/">Explore courses</a>
-                        <p class="home-hero-note mb-0 ms-sm-2" data-auth="out">Already registered? <a href="/accounts/login/">Log in</a></p>
+                    <div class="d-flex flex-wrap align-items-center gap-3 home-actions">
+                        <a class="btn btn-gold btn-lg" href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets</a>
                     </div>
+                    <p class="home-hero-note mt-2 mb-0">Free AAI question sets for registered students. No payment required. Already registered? <a href="/accounts/login/">Log in</a>.</p>
                 </div>
+            </div>
+            <div class="container home-hero-capabilities">
+                <ul class="home-hero-features">
+                    <li><span data-hero-text="feature1">Structured study resources</span></li>
+                    <li><span data-hero-text="feature2">Chapter-wise practice question PDFs</span></li>
+                    <li><span data-hero-text="feature3">Exam-focused preparation</span></li>
+                    <li><span data-hero-text="feature4">WhatsApp assistance</span></li>
+                </ul>
+                <a class="home-secondary" href="/courses/">See All Courses <span aria-hidden="true">&rarr;</span></a>
             </div>
         </section>
 
@@ -99,64 +129,64 @@
                 <div class="section-head home-section-head">
                     <div>
                         <p class="home-kicker">Learn &middot; Prepare &middot; Grow</p>
-                        <h2 id="offer-heading">Everything You Need for PSU Finance Exams</h2>
+                        <h2 id="offer-heading">Four Tools Built for PSU Finance Papers</h2>
                     </div>
                 </div>
                 <ul class="promo-grid promo-grid-4" aria-label="Learning modules">
                     <li class="promo-card">
-                        <div class="promo-link promo-soon" data-module="previous-papers">
-                            <picture>
-                                <source type="image/webp" srcset="/static/img/site/previous-papers-480.webp 480w, /static/img/site/previous-papers-960.webp 960w, /static/img/site/previous-papers-1440.webp 1440w" sizes="(min-width: 1400px) 306px, (min-width: 1200px) 262px, (min-width: 768px) 46vw, 92vw">
-                                <img class="site-img" src="/static/img/site/previous-papers-960.jpg" width="1672" height="941" loading="lazy" decoding="async"
-                                     alt="130+ Previous Papers artwork: past PSU finance exam papers from PSUs such as AAI, NMDC, ONGC, IndianOil, Coal India, BHEL, GAIL, NTPC, SAIL and NFL">
-                            </picture>
-                            <span class="promo-body">
-                                <span class="promo-title">130+ Previous Papers</span>
-                                <span class="promo-sub">Past PSU finance exam papers, organised by PSU. Upcoming collection.</span>
-                                <span class="badge promo-badge promo-badge-soon">Coming Soon</span>
-                            </span>
-                        </div>
-                    </li>
-                    <li class="promo-card">
-                        <div class="promo-link promo-soon" data-module="study-material">
-                            <picture>
-                                <source type="image/webp" srcset="/static/img/site/study-bundle-480.webp 480w, /static/img/site/study-bundle-960.webp 960w, /static/img/site/study-bundle-1440.webp 1440w" sizes="(min-width: 1400px) 306px, (min-width: 1200px) 262px, (min-width: 768px) 46vw, 92vw">
-                                <img class="site-img" src="/static/img/site/study-bundle-960.jpg" width="1672" height="941" loading="lazy" decoding="async"
-                                     alt="Complete Study Material, Knowledge Bundle: concepts, notes, formulas, MCQs, diagrams and revision material">
-                            </picture>
-                            <span class="promo-body">
-                                <span class="promo-title">Study Material</span>
-                                <span class="promo-sub">Topic-wise notes, summaries and mind maps for every subject.</span>
-                                <span class="badge promo-badge promo-badge-soon">Coming Soon</span>
-                            </span>
-                        </div>
-                    </li>
-                    <li class="promo-card">
                         <a class="promo-link" href="/model-question-sets/" data-module="model-question-sets">
+                            <span class="badge promo-badge promo-badge-live">Available Now</span>
                             <picture>
-                                <source type="image/webp" srcset="/static/img/site/model-question-sets-480.webp 480w, /static/img/site/model-question-sets-960.webp 960w, /static/img/site/model-question-sets-1440.webp 1440w" sizes="(min-width: 1400px) 306px, (min-width: 1200px) 262px, (min-width: 768px) 46vw, 92vw">
+                                <source type="image/webp" srcset="/static/img/site/model-question-sets-480.webp 480w, /static/img/site/model-question-sets-960.webp 960w, /static/img/site/model-question-sets-1440.webp 1440w" sizes="(min-width: 1216px) calc((76rem - 64px) / 2), (min-width: 768px) calc((100vw - 64px) / 2), calc(100vw - 48px)">
                                 <img class="site-img" src="/static/img/site/model-question-sets-960.jpg" width="1672" height="941" loading="lazy" decoding="async"
-                                     alt="Finance PSU Guide artwork: PSU Specific Model Question Sets, shown as question-set books for AAI, NMDC, ONGC, IndianOil, Coal India and BHEL">
+                                     alt="Client-supplied model question-set artwork with PSU-themed books; published AAI PDFs are described below">
                             </picture>
                             <span class="promo-body">
                                 <span class="promo-title">Model Question Sets</span>
-                                <span class="promo-sub">Exam-wise model question sets, starting with AAI Junior Executive.</span>
-                                <span class="badge promo-badge promo-badge-live">Available</span>
+                                <span class="promo-sub">Published AAI Finance question-set PDFs. Free for registered students.</span>
                                 <span class="promo-cta">Explore Model Question Sets <span aria-hidden="true">&rarr;</span></span>
                             </span>
                         </a>
                     </li>
                     <li class="promo-card">
-                        <div class="promo-link promo-soon" data-module="mock-tests">
+                        <div class="promo-link promo-soon" data-module="previous-papers">
+                            <span class="badge promo-badge promo-badge-soon">Coming Soon</span>
                             <picture>
-                                <source type="image/webp" srcset="/static/img/site/mock-tests-480.webp 480w, /static/img/site/mock-tests-960.webp 960w, /static/img/site/mock-tests-1440.webp 1440w" sizes="(min-width: 1400px) 306px, (min-width: 1200px) 262px, (min-width: 768px) 46vw, 92vw">
+                                <source type="image/webp" srcset="/static/img/site/previous-papers-480.webp 480w, /static/img/site/previous-papers-960.webp 960w, /static/img/site/previous-papers-1440.webp 1440w" sizes="(min-width: 1216px) calc((76rem - 64px) / 2), (min-width: 768px) calc((100vw - 64px) / 2), calc(100vw - 48px)">
+                                <img class="site-img" src="/static/img/site/previous-papers-960.jpg" width="1672" height="941" loading="lazy" decoding="async"
+                                     alt="Client artwork for the upcoming Previous Papers collection; illustrated counts are not a published inventory">
+                            </picture>
+                            <span class="promo-body">
+                                <span class="promo-title">Previous Papers</span>
+                                <span class="promo-sub">Upcoming collection. Not available yet; no publication date announced.</span>
+                            </span>
+                        </div>
+                    </li>
+                    <li class="promo-card">
+                        <div class="promo-link promo-soon" data-module="study-material">
+                            <span class="badge promo-badge promo-badge-soon">Coming Soon</span>
+                            <picture>
+                                <source type="image/webp" srcset="/static/img/site/study-bundle-480.webp 480w, /static/img/site/study-bundle-960.webp 960w, /static/img/site/study-bundle-1440.webp 1440w" sizes="(min-width: 1216px) calc((76rem - 64px) / 2), (min-width: 768px) calc((100vw - 64px) / 2), calc(100vw - 48px)">
+                                <img class="site-img" src="/static/img/site/study-bundle-960.jpg" width="1672" height="941" loading="lazy" decoding="async"
+                                     alt="Client artwork for upcoming study material showing finance subject books and revision resources">
+                            </picture>
+                            <span class="promo-body">
+                                <span class="promo-title">Study Material</span>
+                                <span class="promo-sub">Upcoming notes and revision resources. Not available yet.</span>
+                            </span>
+                        </div>
+                    </li>
+                    <li class="promo-card">
+                        <div class="promo-link promo-soon" data-module="mock-tests">
+                            <span class="badge promo-badge promo-badge-soon">Coming Soon</span>
+                            <picture>
+                                <source type="image/webp" srcset="/static/img/site/mock-tests-480.webp 480w, /static/img/site/mock-tests-960.webp 960w, /static/img/site/mock-tests-1440.webp 1440w" sizes="(min-width: 1216px) calc((76rem - 64px) / 2), (min-width: 768px) calc((100vw - 64px) / 2), calc(100vw - 48px)">
                                 <img class="site-img" src="/static/img/site/mock-tests-960.jpg" width="1672" height="941" loading="lazy" decoding="async"
-                                     alt="PSU Exam Mock Tests: practice like real exam, prepared by analysing previous year papers">
+                                     alt="Client artwork for upcoming mock tests; the pictured test interface is illustrative, not a live feature">
                             </picture>
                             <span class="promo-body">
                                 <span class="promo-title">Mock Tests</span>
-                                <span class="promo-sub">Timed mock tests in the real exam pattern.</span>
-                                <span class="badge promo-badge promo-badge-soon">Coming Soon</span>
+                                <span class="promo-sub">Upcoming interactive tests. No timed mock tests are currently published.</span>
                             </span>
                         </div>
                     </li>
@@ -168,15 +198,25 @@
             <div class="container">
                 <div class="section-head home-section-head">
                     <div>
-                        <p class="home-kicker">Your complete guide</p>
-                        <h2 id="why-heading">Prepare for success</h2>
+                        <p class="home-kicker">YOUR COMPLETE GUIDE</p>
+                        <h2 id="why-heading">Study Chapter by Chapter.</h2>
                     </div>
                 </div>
+                <figure class="home-study-art">
+                    <picture>
+                        <source type="image/webp" srcset="/static/img/site/prepare-for-success-640.webp 640w, /static/img/site/prepare-for-success-1200.webp 1200w, /static/img/site/prepare-for-success-1774.webp 1774w" sizes="(min-width: 1216px) calc(76rem - 48px), calc(100vw - 48px)">
+                        <img class="site-img" src="/static/img/site/prepare-for-success-1200.jpg" width="1774" height="887" loading="lazy" decoding="async"
+                             alt="Original Finance PSU Guide Prepare for Success artwork illustrating the planned study system">
+                    </picture>
+                    <figcaption>Original client artwork includes planned resources and historic contact details. Current availability is described below; use the WhatsApp support link in the footer.</figcaption>
+                </figure>
                 <ul class="home-points">
-                    <li>Study material organised by book and chapter</li>
-                    <li>Practice MCQs with instant answers and explanations</li>
-                    <li>Timed mock tests, scored when you submit</li>
+                    <li>Create a free account and verify your email.</li>
+                    <li>Pick a chapter and practise with its AAI Finance multiple-choice question-set PDF.</li>
+                    <li>Read at your own pace in the website reader and come back to any chapter during revision.</li>
                 </ul>
+                <p class="mt-3 mb-0">Coming soon: summary notes and instant answer explanations. Today's question sets are PDFs you read in the website reader; they are not an interactive or scored test.</p>
+                <div class="home-why-cta"><a class="btn btn-gold btn-lg" href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets</a></div>
             </div>
         </section>
 
@@ -184,31 +224,33 @@
             <div class="container">
                 <div class="section-head home-section-head">
                     <div>
-                        <p class="home-kicker">Subjects covered</p>
-                        <h2 id="subjects-heading">Chapter-wise MCQs (E-Book)</h2>
+                        <p class="home-kicker">SUBJECTS COVERED</p>
+                        <h2 id="subjects-heading">Subjects in Our Chapter-Wise MCQ E-Book</h2>
                     </div>
                 </div>
+                <p class="text-body-secondary">The free AAI e-book covers the Professional Knowledge topics listed below. Corporate Accounting and the General Aptitude areas are on the syllabus but are not in the e-book yet.</p>
                 <div class="subject-groups">
                     <div class="subject-group">
                         <h3>Professional Knowledge</h3>
                         <ul>
-                            <li>Financial Accounting</li>
-                            <li>Cost Accounting</li>
-                            <li>Corporate Accounting</li>
-                            <li>Financial Management</li>
-                            <li>Taxation</li>
-                            <li>Auditing</li>
-                            <li>Business Laws</li>
-                            <li>etc.</li>
+                            <li>Financial Accounting — selected PDF topics, including bank reconciliation and final accounts</li>
+                            <li>Cost Accounting — selected PDF topics, including overheads and standard costing</li>
+                            <li>Corporate Accounting — planned; not in the e-book yet</li>
+                            <li>Financial Management — selected PDF topics, including financial ratios and cash flow</li>
+                            <li>Taxation — Income Tax PDFs; other tax coverage is not verified</li>
+                            <li>Auditing — published question-set PDF</li>
+                            <li>Business Laws — selected Acts, including Companies Act, Sale of Goods Act, Payment of Wages and Payment of Bonus Acts</li>
+                            <li>Other core PSU finance and accounting topics — including capital vs revenue expenditure, accounting principles and non-profit organisations</li>
                         </ul>
                     </div>
                     <div class="subject-group">
                         <h3>General Aptitude</h3>
+                        <p class="text-body-secondary">Planned — not yet included in the e-book:</p>
                         <ul>
                             <li>English Language</li>
                             <li>Reasoning</li>
                             <li>Quantitative Aptitude</li>
-                            <li>GK/GS</li>
+                            <li>GK / GS</li>
                             <li>Current Affairs</li>
                         </ul>
                     </div>
@@ -220,15 +262,23 @@
             <div class="container">
                 <div class="package-row">
                     <div class="package-text">
-                        <p class="home-kicker">Complete e-book package</p>
-                        <h2 id="package-heading" class="package-title">Finance PSU Guide exam package</h2>
+                        <p class="home-kicker">COMPLETE E-BOOK PACKAGE</p>
+                        <h2 id="package-heading" class="package-title">What You Get in the Finance PSU Guide Package</h2>
+                        <h3 class="h6 mt-3">Available now</h3>
                         <ul class="package-list">
-                            <li>Topic-wise MCQs, summary notes and mind maps</li>
-                            <li>Previous year papers and PSU-specific model question sets</li>
-                            <li>Timed mock tests that are scored on the server</li>
+                            <li>Topic-wise MCQ question-set PDFs</li>
+                            <li>PSU model question sets for AAI Junior Executive (Finance)</li>
+                            <li>Free for registered students; no checkout required</li>
                         </ul>
-                        <p class="text-body-secondary">The current price and access period of every course are shown on its course page.</p>
-                        <a class="btn btn-primary btn-lg" href="/courses/">View courses and prices</a>
+                        <h3 class="h6 mt-3">Coming soon</h3>
+                        <ul class="package-list package-list-soon">
+                            <li>Summary notes</li>
+                            <li>Mind maps</li>
+                            <li>Previous-year papers</li>
+                            <li>Mock test resources</li>
+                        </ul>
+                        <p class="text-body-secondary">No paid courses or prices are available yet.</p>
+                        <a class="home-secondary" href="/courses/">View Available Courses <span aria-hidden="true">&rarr;</span></a>
                     </div>
                 </div>
             </div>
@@ -249,15 +299,14 @@
 
         <section class="home-cta" aria-labelledby="cta-heading">
             <div class="container">
-                <h2 id="cta-heading">Start your preparation today</h2>
-                <p>Create a free account, then explore courses, study materials and mock tests.</p>
-                <div class="d-flex flex-wrap justify-content-center gap-2">
-                    <a class="btn btn-gold btn-lg" href="/dashboard/" data-auth="in" hidden>Go to your dashboard</a>
-                    <a class="btn btn-gold btn-lg" href="/accounts/signup/" data-auth="out">Create a free account</a>
-                    <a class="btn btn-light-on-dark btn-lg" href="/courses/">Explore courses</a>
-                    <a class="btn btn-light-on-dark btn-lg" href="/mock-tests/">Mock tests</a>
+                <h2 id="cta-heading">Start Practicing With a Free Account Today</h2>
+                <p>Sign up with your email or Google account to open the free AAI Junior Executive (Finance) model question sets: chapter-wise multiple-choice PDFs you can read in the website reader.</p>
+                <div class="d-flex flex-wrap justify-content-center gap-3 home-actions">
+                    <a class="home-secondary link-light" href="/accounts/signup/">Create Your Free Account <span aria-hidden="true">&rarr;</span></a>
+                    <a class="home-secondary link-light" href="/courses/">Explore Courses <span aria-hidden="true">&rarr;</span></a>
+                    <a class="home-secondary link-light" href="/mock-tests/">Mock Tests (Coming Soon) <span aria-hidden="true">&rarr;</span></a>
                 </div>
-                <p class="mt-3 mb-0">Questions? <a class="link-light" href="https://wa.me/919010397696" target="_blank" rel="noopener noreferrer">Chat with us on WhatsApp</a></p>
+                <p class="mt-3 mb-0">Have questions about AAI Junior Executive question sets or upcoming study packages? <a class="link-light" href="https://wa.me/919010397696" target="_blank" rel="noopener noreferrer">Chat with us on WhatsApp</a>.</p>
             </div>
         </section>
     </main>
@@ -268,14 +317,14 @@
                 <div class="col-lg-4">
                     <p class="footer-brand mb-1">Finance PSU Guide</p>
                     <p class="footer-tagline">Learn &middot; Prepare &middot; Grow</p>
-                    <p class="mb-2">Courses, chapter-wise practice questions and timed mock tests for PSU and government finance and accounting examinations.</p>
+                    <p class="mb-2">AAI Finance question-set PDFs for focused revision. Free for registered students.</p>
                     <p class="mb-0">Email: <a href="mailto:financepsuguide@gmail.com">financepsuguide@gmail.com</a></p>
                 </div>
                 <nav class="col-6 col-md-4 col-lg-3 offset-lg-1" aria-label="Footer: explore">
                     <h2>Explore</h2>
                     <ul>
                         <li><a href="/">Home</a></li>
-                        <li><a href="/courses/">Courses</a></li>
+                        <li><a href="/courses/">All Courses</a></li>
                         <li><a href="/mock-tests/">Mock Tests</a></li>
                         <li><a href="/library/">Study Materials</a></li>
                         <li><a href="/blog/">Blog</a></li>
@@ -303,9 +352,8 @@
             <p class="footer-bottom mb-0">&copy; 2026 Finance PSU Guide</p>
         </div>
     </footer>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
-            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
-            crossorigin="anonymous"></script>
+    <script src="/static/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"
+            integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"></script>
     <script src="/static/js/analytics.js" defer></script>
 <!-- /psu:footer -->
     <script src="/static/js/config.js"></script>

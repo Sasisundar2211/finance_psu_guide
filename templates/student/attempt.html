@@ -16,7 +16,7 @@
     {% if attempt.submitted_at %}
     <section id="attempt-result" aria-labelledby="result-heading">
         <h2 class="h5" id="result-heading">Result</h2>
-        <p class="fs-4 mb-1" id="result-score">Score: {{ attempt.score }} / {{ attempt.total_questions }}</p>
+        <p class="mb-1">Your answers are saved.</p>
         <p class="text-body-secondary">This attempt was finalized on {{ attempt.submitted_at|date:"j F Y, H:i" }} UTC. Its answers can no longer be changed.</p>
         <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-primary" href="{% url 'my_mock_tests' %}">My Mock Tests</a>

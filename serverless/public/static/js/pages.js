@@ -212,6 +212,69 @@
       window.location.replace(`/accounts/login/?error=${r.error === "session_conflict" ? "session_conflict" : "google"}`);
     },
 
+    // D63: required profile after sign-up (and for existing students with missing answers). The e-mail is shown
+    // read-only from the sign-in identity; the server validates every field again and never accepts an e-mail.
+    async "complete-profile"() {
+      let p;
+      try {
+        p = await PSU.rpc("my_student_profile");
+      } catch (err) {
+        return show("danger", loadError(err));
+      }
+      if (!p) return; // rpc() is already leaving for the login page
+      if (!p.required && !p.completedAt) return window.location.replace("/dashboard/"); // owners are never asked
+      const form = $("#profile-form");
+      const el = form.elements;
+      el.fullName.value = p.fullName || "";
+      el.email.value = p.email || "";
+      el.mobile.value = p.mobile ? p.mobile.replace(/^\+91/, "") : "";
+      el.qualification.value = p.qualification || "";
+      el.referral.value = p.referralSource || "";
+      el.pinCode.value = p.pinCode || "";
+      form.hidden = false;
+      const fields = { invalid_name: "fullName", invalid_mobile: "mobile", invalid_qualification: "qualification", invalid_referral: "referral",
+        invalid_pin_code: "pinCode" };
+      const text = {
+        invalid_name: "Enter your full name (2–100 characters).",
+        invalid_mobile: message("INVALID_PHONE_NUMBER"),
+        invalid_qualification: "Choose your qualification.",
+        invalid_referral: "Tell us how you heard about us.",
+        invalid_pin_code: "Enter your six-digit PIN code (it cannot start with 0).",
+      };
+      const fail = (code) => {
+        show("warning", text[code]);
+        el[fields[code]].focus();
+      };
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (locked.has(form)) return;
+        const f = new FormData(form); // read before busy(): disabled fields drop out of FormData
+        const name = String(f.get("fullName") || "").trim().replace(/\s+/g, " ");
+        const mobile = toE164(f.get("mobile"));
+        const qualification = f.get("qualification") || "";
+        const referral = f.get("referral") || "";
+        const pin = String(f.get("pinCode") || "").replace(/\s/g, ""); // kept as text: a PIN is never a number
+        if (name.length < 2 || name.length > 100 || !/\p{L}/u.test(name)) return fail("invalid_name");
+        if (!mobile) return fail("invalid_mobile");
+        if (!qualification) return fail("invalid_qualification");
+        if (!referral) return fail("invalid_referral");
+        if (!/^[1-9][0-9]{5}$/.test(pin)) return fail("invalid_pin_code");
+        busy(form, true);
+        let result;
+        try {
+          result = await PSU.rpc("complete_my_profile",
+            { p_full_name: name, p_mobile: mobile, p_qualification: qualification, p_referral: referral, p_pin_code: pin });
+        } catch (err) {
+          busy(form, false);
+          return show("danger", loadError(err));
+        }
+        busy(form, false);
+        if (result === "ok") return window.location.replace("/dashboard/");
+        if (fields[result]) return fail(result);
+        if (result != null) show("danger", message()); // null/undefined: rpc() is already leaving the page
+      });
+    },
+
     "password-reset"() {
       const form = $("#reset-form");
       form.addEventListener("submit", async (e) => {
@@ -261,6 +324,8 @@
     },
 
     async dashboard() {
+      // D63: a student with missing profile answers completes them first (existing sessions included).
+      if (await PSU.profileRequired()) return window.location.replace("/accounts/complete-profile/");
       let rows;
       try {
         rows = await PSU.rpc("my_profile");
@@ -440,7 +505,7 @@
     }
     if (!courses) return; // null: the page is leaving for the login page
     if (!Array.isArray(courses) || !courses.length) {
-      return root.append(el("p", "empty-state mb-0", "You have no courses yet. Courses you purchase will appear here."));
+      return root.append(el("p", "empty-state mb-0", "You have no courses yet. Courses you have access to appear here."));
     }
     const list = el("ul", "list-group");
     for (const c of courses) {
@@ -578,17 +643,53 @@
     }
   }
 
-  pages.library = async function library() {
-    let assets;
+  // D50-3: the public catalogue paints this tab's last copy first, then the server's answer if it differs. The
+  // session-specific `readable` set is always asked of the server and is never stored.
+  async function fetchCatalog() {
+    const res = await fetch("/api/catalog", { credentials: "same-origin", cache: "no-store" });
+    if (!res.ok) throw Object.assign(new Error(`HTTP_${res.status}`), { kind: "server" });
+    const assets = await res.json();
+    return Array.isArray(assets) ? assets : [];
+  }
+  async function catalogPage(draw) {
     try {
-      const res = await fetch("/api/catalog", { credentials: "same-origin", cache: "no-store" });
-      if (!res.ok) throw Object.assign(new Error(`HTTP_${res.status}`), { kind: "server" });
-      assets = await res.json();
+      if (window.PSUUX) await window.PSUUX.swr("/api/catalog", fetchCatalog, draw);
+      else await draw(await fetchCatalog(), false);
+      return true;
     } catch (err) {
-      return show("danger", loadError(err.kind ? err : { kind: "network" }));
+      show("danger", loadError(err.kind ? err : { kind: "network" }));
+      return false;
     }
-    assets = Array.isArray(assets) ? assets : [];
+  }
+  const cardTitle = (n) => n.querySelector(".card-title")?.textContent || n.textContent;
+
+  pages.library = async function library() {
     const root = $("#library");
+    if (!await catalogPage((assets, again) => drawLibrary(root, assets, again))) return;
+    // The sections are drawn after load, so the browser could not scroll to a #section link by itself.
+    const hash = window.location.hash || "";
+    const target = hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
+    if (target) target.scrollIntoView();
+  };
+
+  // A redraw builds off screen and swaps at the end, so the list never empties during its server reads, and it clears
+  // what the earlier draw said. A first draw has only the skeleton to replace.
+  let firstTitle;
+  function drawTarget(root, again) {
+    const title = $("#page-title");
+    if (!again) {
+      firstTitle = title?.textContent;
+      return root;
+    }
+    $("#message").hidden = true;
+    if (title) title.textContent = firstTitle;
+    return document.createDocumentFragment();
+  }
+  const swapIn = (root, target, again) => { if (again) root.replaceChildren(target); };
+
+  async function drawLibrary(root, catalog, again) {
+    const target = drawTarget(root, again);
+    let assets = catalog;
     const filter = await courseFilter();
     let outline = null;
     if (filter && filter.missing) {
@@ -604,14 +705,13 @@
       const all = el("a", "ms-2", "Show all materials");
       all.href = "/library/";
       bar.append(el("strong", "", `Course: ${filter.title}`), all);
-      root.append(bar);
+      target.append(bar);
     }
-    renderLibrary(root, assets, await readableIds(), outline);
-    // The sections are drawn after load, so the browser could not scroll to a #section link by itself.
-    const hash = window.location.hash || "";
-    const target = hash.length > 1 ? document.getElementById(hash.slice(1)) : null;
-    if (target) target.scrollIntoView();
-  };
+    renderLibrary(target, assets, await readableIds(), outline);
+    swapIn(root, target, again);
+    window.PSUUX?.listFilter(root, { items: ".list-group-item:not(.fw-semibold)", groups: ["ul.list-group", "section.panel"],
+      label: "Search study materials", titleOf: (n) => n.querySelector("span")?.textContent || n.textContent });
+  }
 
   // Model Question Sets (D41, D42): an exam-based module, separate from Mock Tests and Previous Papers.
   //   /model-question-sets/                    → one folder per examination
@@ -626,18 +726,6 @@
   // F2 (2026-10-22): the separator may be typed as an em dash, en dash or hyphen, always with spaces around it.
   const MQS_EXAM_RE = /^Model Question Sets\s+[—–-]\s+(.+)$/;
   const MQS_AAI = { exam: "AAI Junior Executive", href: "/courses/aai-junior-executive/model-question-sets/" };
-
-  async function loadCatalog() {
-    try {
-      const res = await fetch("/api/catalog", { credentials: "same-origin", cache: "no-store" });
-      if (!res.ok) throw Object.assign(new Error(`HTTP_${res.status}`), { kind: "server" });
-      const assets = await res.json();
-      return Array.isArray(assets) ? assets : [];
-    } catch (err) {
-      show("danger", loadError(err.kind ? err : { kind: "network" }));
-      return null;
-    }
-  }
 
   // Live chapter titles of one subject from the public course outline (D45: the topic range runs to the subject's
   // highest live topic, so a topic whose set is still a draft keeps its place). Archived chapters are not listed
@@ -717,17 +805,20 @@
 
   const isSet = (a) => a.kind === "MCQ_PDF";
 
-  pages["model-question-sets"] = async function modelSets() {
-    const assets = await loadCatalog();
-    if (!assets) return;
-    const sets = assets.filter((a) => isSet(a) && a.subjectTitle === MQS_SUBJECT);
-    renderModelSets($("#model-sets"), sets, await readableIds(), await subjectChapterTitles(sets[0] && sets[0].subjectId));
-  };
+  const filterSets = (root) => window.PSUUX?.listFilter(root, { items: ".card-grid > li", label: "Search question sets", titleOf: cardTitle });
 
-  pages["model-question-set-exams"] = async function examFolders() {
-    const assets = await loadCatalog();
-    if (!assets) return;
+  pages["model-question-sets"] = () => catalogPage(async (assets, again) => {
+    const root = $("#model-sets");
+    const target = drawTarget(root, again);
+    const sets = assets.filter((a) => isSet(a) && a.subjectTitle === MQS_SUBJECT);
+    renderModelSets(target, sets, await readableIds(), await subjectChapterTitles(sets[0] && sets[0].subjectId));
+    swapIn(root, target, again);
+    filterSets(root);
+  });
+
+  pages["model-question-set-exams"] = () => catalogPage(async (assets, again) => {
     const root = $("#exam-folders");
+    const target = drawTarget(root, again);
     const subject = params.get("subject");
     if (subject && UUID_RE.test(subject)) {
       const sets = assets.filter((a) => isSet(a) && a.subjectId === subject && MQS_EXAM_RE.test(a.subjectTitle || ""));
@@ -736,8 +827,10 @@
         $("#page-title").textContent = `Model Question Sets for ${exam}`;
         const back = el("a", "d-inline-block mb-3", "All examinations");
         back.href = "/model-question-sets/";
-        root.append(back);
-        renderModelSets(root, sets, await readableIds(), await subjectChapterTitles(subject));
+        target.append(back);
+        renderModelSets(target, sets, await readableIds(), await subjectChapterTitles(subject));
+        swapIn(root, target, again);
+        filterSets(root);
         return;
       }
       show("info", "That examination has no published question sets yet, so all examinations are shown.");
@@ -754,7 +847,9 @@
       folders.get(a.subjectId).count += 1;
     }
     if (!folders.size) {
-      root.append(el("p", "empty-state", "Model question sets are coming soon."));
+      target.append(el("p", "empty-state", "Model question sets are coming soon."));
+      swapIn(root, target, again);
+      filterSets(root);
       return;
     }
     const grid = el("ul", "card-grid list-unstyled");
@@ -773,8 +868,10 @@
       li.append(card);
       grid.append(li);
     }
-    root.append(grid);
-  };
+    target.append(grid);
+    swapIn(root, target, again);
+    filterSets(root);
+  });
 
   passwordToggles();
   const page = document.body.dataset.page;

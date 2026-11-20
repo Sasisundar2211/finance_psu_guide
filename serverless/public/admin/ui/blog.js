@@ -2,7 +2,7 @@
 // never-published draft. The body is plain text (paragraphs separated by blank lines) and is shown
 // escaped to readers. Published posts appear on /blog/ within about 90 s (D22.1 edge cache).
 import { blogPayload } from '../model.js';
-import { badge, button, clear, confirmAction, field, formatDate, node, showErrors, values } from './common.js';
+import { badge, button, clear, confirmAction, draftable, field, formatDate, node, pendingBadge, showErrors, values } from './common.js';
 
 export async function render(ctx, view) {
   const listBox = node('div', 'panel');
@@ -29,8 +29,8 @@ export async function render(ctx, view) {
     const li = node('li', 'list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap');
     li.dataset.slug = p.slug;
     const info = node('div');
-    info.append(node('strong', '', p.title), ' ',
-      p.status === 'published' ? badge('Published', 'success') : badge('Unpublished', 'secondary'),
+    const state = p.status === 'published' ? badge('Published', 'success') : badge('Unpublished', 'secondary');
+    info.append(node('strong', '', p.title), ' ', state,
       node('div', 'small text-body-secondary', `/blog/post/?slug=${p.slug}${p.publishedAt ? ` · first published ${formatDate(p.publishedAt)}` : ''}`));
     const bar = node('div', 'd-flex gap-1');
     bar.append(button('Edit', () => { drawEditor(p); editor.scrollIntoView(); }));
@@ -40,9 +40,25 @@ export async function render(ctx, view) {
     const toggle = button(publishing ? 'Publish' : 'Unpublish', () => {
       if (!publishing && !confirmAction(`Unpublish "${p.title}"? Readers will no longer find it.`)) return;
       ctx.submit(toggle, `blog-${p.id}`, async () => {
-        await ctx.api.setBlogStatus(p.id, p.version, publishing ? 'published' : 'draft');
+        const revert = pendingBadge(state, publishing ? 'Published' : 'Unpublished', publishing ? 'success' : 'secondary');
+        try {
+          await ctx.api.setBlogStatus(p.id, p.version, publishing ? 'published' : 'draft');
+        } catch (err) {
+          revert();
+          throw err;
+        }
         await drawList();
-        return publishing ? `"${p.title}" is published.` : `"${p.title}" is unpublished.`;
+        return {
+          message: publishing ? `"${p.title}" is published.` : `"${p.title}" is unpublished.`,
+          undo: async () => {
+            const now = (await ctx.api.blogList()).find((x) => x.id === p.id);
+            await ctx.api.setBlogStatus(p.id, now.version, p.status);
+            await ctx.rerender();
+            // The server keeps a first publication on record, so this undo cannot bring back Delete.
+            const once = publishing && !p.firstPublishedAt ? ' It has been published once, so it can no longer be deleted.' : '';
+            return `"${p.title}" is ${publishing ? 'unpublished' : 'published'} again.${once}`;
+          },
+        };
       });
     }, 'outline-primary');
     bar.append(toggle);
@@ -78,7 +94,7 @@ export async function render(ctx, view) {
     if (edit) {
       const cancel = node('button', 'btn btn-link', 'Cancel');
       cancel.type = 'button';
-      cancel.addEventListener('click', () => drawEditor());
+      cancel.addEventListener('click', () => { draft.clear(); drawEditor(); });
       form.append(cancel);
     }
     form.addEventListener('submit', (e) => {
@@ -88,12 +104,14 @@ export async function render(ctx, view) {
       ctx.submit(form, edit ? `blog-${edit.id}` : 'blog-new', async () => {
         if (edit) await ctx.api.updateBlog(edit.id, { version: edit.version, ...payload });
         else await ctx.api.createBlog(payload);
+        draft.clear();
         drawEditor();
         await drawList();
         return edit ? `Saved "${payload.title}".` : `Saved "${payload.title}" (unpublished).`;
       });
     });
     clear(editor).append(form);
+    const draft = draftable(form, edit ? `blog-${edit.id}` : 'blog-new');
   }
 
   drawEditor();

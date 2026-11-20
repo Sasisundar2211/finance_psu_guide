@@ -4,8 +4,8 @@
 //   instead of a presigned URL; the bytes stay in memory and PDF.js gets the bytes;
 // - `?preview=1` uses the owner-only private preview route (drafts), same reader.
 // No download control and no blob:/object URL: the browser's own PDF viewer (with its
-// Download button) is never used. No print control either (D43, supersedes D15's print
-// permission): print shortcuts are refused and the print stylesheet leaves the page out.
+// Download button) is never used. The 9 November client checklist permits printing the
+// currently displayed page; it does not add a PDF download or a second fetch.
 // Loaded as a module after /static/vendor/pdfjs-6.3.289/pdf.min.mjs (globalThis.pdfjsLib).
 (function () {
   "use strict";
@@ -32,12 +32,14 @@
   const viewer = $("pdf-viewer");
   const stage = $("pdf-stage");
   const canvas = $("pdf-canvas");
+  const pageText = $("pdf-text");
   const statusBox = $("pdf-status");
   const prevButton = $("pdf-prev");
   const nextButton = $("pdf-next");
   const zoomOutButton = $("pdf-zoom-out");
   const zoomInButton = $("pdf-zoom-in");
   const fullscreenButton = $("pdf-fullscreen");
+  const printButton = $("pdf-print");
   const pageNumLabel = $("pdf-page-num");
   const pageCountLabel = $("pdf-page-count");
 
@@ -62,6 +64,7 @@
     zoomOutButton.disabled = !loaded || scale <= MIN_SCALE;
     zoomInButton.disabled = !loaded || scale >= MAX_SCALE;
     fullscreenButton.disabled = !loaded || typeof viewer.requestFullscreen !== "function";
+    printButton.disabled = !loaded || rendering || !statusBox.hidden;
     pageNumLabel.textContent = loaded ? String(pageNum) : "–";
     pageCountLabel.textContent = loaded ? String(pdfDoc.numPages) : "–";
   }
@@ -97,15 +100,41 @@
 
   // Render the current page/zoom from the in-memory document. A request that
   // arrives mid-render is coalesced, so two renders never share the canvas.
+  // The canvas is a picture, so screen readers get the words of the current page here (D53-6). Only this page, set as
+  // text, after the same authorized fetch. Scanned pages have no words, and the reader says so instead of staying silent.
+  async function showPageText(page) {
+    let lines = [];
+    try {
+      const content = await page.getTextContent();
+      let line = "";
+      for (const item of content.items) {
+        line += item.str || "";
+        if (item.hasEOL) { lines.push(line); line = ""; }
+      }
+      lines.push(line);
+      lines = lines.map((t) => t.trim()).filter(Boolean);
+    } catch {
+      lines = [];
+    }
+    if (!lines.length) lines = ["This page has no readable text. It may be a scanned image."];
+    pageText?.replaceChildren(...lines.map((text) => {
+      const p = document.createElement("p");
+      p.textContent = text;
+      return p;
+    }));
+  }
+
   async function renderPage() {
     if (rendering) {
       renderAgain = true;
       return;
     }
     rendering = true;
+    updateControls();
     try {
       do {
         renderAgain = false;
+        pageText?.replaceChildren(); // never leave another page's words under this page's number
         const page = await pdfDoc.getPage(pageNum);
         const viewport = page.getViewport({ scale });
         const ratio = window.devicePixelRatio || 1;
@@ -118,6 +147,7 @@
           viewport,
           transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0],
         }).promise;
+        await showPageText(page);
       } while (renderAgain);
       statusBox.hidden = true;
     } catch {
@@ -159,13 +189,11 @@
     fullscreenButton.textContent = document.fullscreenElement ? "Exit fullscreen" : "Fullscreen";
   });
 
-  // D43 (client policy 2026-10-15, supersedes D15): the reader offers no print or download. Best-effort
-  // deterrence only — the print stylesheet hides the rendered page, and Ctrl/⌘+P / Ctrl/⌘+S and the canvas
-  // context menu ("Save image as…") are refused. Screenshots, OS-level capture and developer tools cannot be
-  // prevented by a web page. Arrow keys, Tab and every other key are untouched.
+  // Client checklist 2026-11-09: print the authorized, displayed canvas; keep Save/context-menu deterrence.
+  printButton.addEventListener("click", () => { if (!printButton.disabled) window.print(); });
   document.addEventListener("keydown", (event) => {
     const key = String(event.key || "").toLowerCase();
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && (key === "p" || key === "s")) event.preventDefault();
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && key === "s") event.preventDefault();
   });
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 

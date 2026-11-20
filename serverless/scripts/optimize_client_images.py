@@ -4,8 +4,8 @@
     python serverless/scripts/optimize_client_images.py --check    # fails if a copy is missing or stale
 
 Originals live UNCHANGED in serverless/design/client-assets/images/ (not deployed). Each is resized only
-(never cropped, recoloured or edited) to a few widths at its own aspect ratio: WebP for every width plus
-one JPEG fallback. No upscaling beyond the original width. A manifest records each original's SHA-256,
+(never recoloured, edited or cropped) to a few widths at its own
+aspect ratio: WebP for every width plus one JPEG fallback. No upscaling beyond the original width. A manifest records each original's SHA-256,
 pixel size and the delivered files, so the page markup can carry exact width/height (no layout shift).
 Needs Pillow (a local dev tool only; nothing at runtime).
 """
@@ -22,7 +22,8 @@ OUT = ROOT / "public" / "static" / "img" / "site"
 # slug: (original file name, delivery widths, fallback JPEG width). Only artwork a page actually
 # uses is delivered (client feedback 2026-10-05: no image gallery); every original stays in design/.
 IMAGES = {
-    "homepage-banner": ("Finance PSU Guide_ Homepage Banner.png", [640, 1024, 1536, 2048], 1536),
+    # Owner imagery remediation: preserve the full original banner, including its original aspect ratio.
+    "hero-art": ("Finance PSU Guide_ Homepage Banner.png", [480, 800, 962, 1440, 2048], 800),
     # "previous-papers" was withdrawn in RC6.2 (its "130+" was read as a published count). D43: the client uses it as
     # the label of an UPCOMING collection, so it returns on a "Coming Soon" homepage module card only.
     "previous-papers": ("1_130+ PSU Finance Previous Papers.png", [480, 960, 1440], 960),
@@ -49,10 +50,11 @@ def plan():
         with Image.open(src) as im:
             w, h = im.size
         ws = sorted({min(x, w) for x in widths})
+        delivery_slug = "hero-art-full" if slug == "hero-art" else slug
         manifest[slug] = {
             "source": name, "sha256": sha256(src), "width": w, "height": h,
-            "webp": {x: f"{slug}-{x}.webp" for x in ws},
-            "jpeg": {min(fallback, w): f"{slug}-{min(fallback, w)}.jpg"},
+            "webp": {x: f"{delivery_slug}-{x}.webp" for x in ws},
+            "jpeg": {min(fallback, w): f"{delivery_slug}-{min(fallback, w)}.jpg"},
         }
     return manifest
 

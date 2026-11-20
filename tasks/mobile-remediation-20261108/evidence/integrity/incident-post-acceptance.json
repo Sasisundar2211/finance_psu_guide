@@ -1,0 +1,268 @@
+{
+  "observed_at_utc": "2026-11-08T16:32:24.526625+00:00",
+  "candidate": "54542d46dc6425f47a68e80e5110544450d0c768",
+  "deployment_id": "3b933555-2425-45ac-9b98-10d0dfcc016e",
+  "rollback_deployment_id": "59b06198-ec10-4f55-9614-2d7cce1516a1",
+  "passed": 31,
+  "failed": 1,
+  "checks": [
+    {
+      "name": "Exact candidate checkout is unchanged and clean",
+      "pass": true
+    },
+    {
+      "name": "Existing Cloudflare identity available without exposing credentials",
+      "pass": true
+    },
+    {
+      "name": "Cloudflare canonical production UUID/full SHA/environment/deploy success",
+      "pass": true
+    },
+    {
+      "name": "Cloudflare production Razorpay LIVE remains disabled",
+      "pass": true
+    },
+    {
+      "name": "Previous production rollback deployment is preserved",
+      "pass": true
+    },
+    {
+      "name": "Preserved rollback URL answers 200",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Public homepage destination /",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Public homepage destination /accounts/login/",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Private/account shell remains no-store /accounts/login/",
+      "pass": true
+    },
+    {
+      "name": "Public homepage destination /accounts/signup/",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Private/account shell remains no-store /accounts/signup/",
+      "pass": true
+    },
+    {
+      "name": "Public homepage destination /admin/",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Private/account shell remains no-store /admin/",
+      "pass": true
+    },
+    {
+      "name": "Public homepage destination /blog/",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Public homepage destination /courses/",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Public homepage destination /courses/aai-junior-executive/model-question-sets/",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Public homepage destination /dashboard/",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Private/account shell remains no-store /dashboard/",
+      "pass": true
+    },
+    {
+      "name": "Public homepage destination /library/",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Public homepage destination /mock-tests/",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Public homepage destination /model-question-sets/",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Public homepage destination /my/courses/",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Public homepage destination /my/mock-tests/",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Public homepage destination /privacy-policy/",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Public homepage destination /refund-policy/",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Public homepage destination /terms-and-conditions/",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "CSP present and no unsafe-inline/eval/jsDelivr/beacon",
+      "pass": true
+    },
+    {
+      "name": "X-Frame-Options DENY",
+      "pass": true
+    },
+    {
+      "name": "X-Content-Type-Options nosniff",
+      "pass": true
+    },
+    {
+      "name": "HSTS present",
+      "pass": true
+    },
+    {
+      "name": "Served file fetch index.html",
+      "pass": true,
+      "detail": 200
+    },
+    {
+      "name": "Exact served bytes index.html",
+      "pass": false
+    }
+  ],
+  "details": {
+    "cloudflare": {
+      "project": "finance-psu-guide",
+      "canonical_deployment_id": "3b933555-2425-45ac-9b98-10d0dfcc016e",
+      "commit_sha": "54542d46dc6425f47a68e80e5110544450d0c768",
+      "environment": "production",
+      "latest_stage": {
+        "name": "deploy",
+        "started_on": null,
+        "ended_on": "2026-11-08T16:30:21.527855Z",
+        "status": "success"
+      },
+      "live_enabled": false,
+      "rollback_deployment_id": "59b06198-ec10-4f55-9614-2d7cce1516a1",
+      "rollback_url_status": 200
+    },
+    "routes": [
+      {
+        "path": "/",
+        "status": 200,
+        "cache_control": "public, max-age=0, must-revalidate"
+      },
+      {
+        "path": "/accounts/login/",
+        "status": 200,
+        "cache_control": "no-store"
+      },
+      {
+        "path": "/accounts/signup/",
+        "status": 200,
+        "cache_control": "no-store"
+      },
+      {
+        "path": "/admin/",
+        "status": 200,
+        "cache_control": "private, no-store"
+      },
+      {
+        "path": "/blog/",
+        "status": 200,
+        "cache_control": "public, max-age=0, must-revalidate"
+      },
+      {
+        "path": "/courses/",
+        "status": 200,
+        "cache_control": "public, max-age=0, must-revalidate"
+      },
+      {
+        "path": "/courses/aai-junior-executive/model-question-sets/",
+        "status": 200,
+        "cache_control": "public, max-age=0, must-revalidate"
+      },
+      {
+        "path": "/dashboard/",
+        "status": 200,
+        "cache_control": "private, no-store"
+      },
+      {
+        "path": "/library/",
+        "status": 200,
+        "cache_control": "public, max-age=0, must-revalidate"
+      },
+      {
+        "path": "/mock-tests/",
+        "status": 200,
+        "cache_control": "public, max-age=0, must-revalidate"
+      },
+      {
+        "path": "/model-question-sets/",
+        "status": 200,
+        "cache_control": "public, max-age=0, must-revalidate"
+      },
+      {
+        "path": "/my/courses/",
+        "status": 200,
+        "cache_control": "public, max-age=0, must-revalidate"
+      },
+      {
+        "path": "/my/mock-tests/",
+        "status": 200,
+        "cache_control": "public, max-age=0, must-revalidate"
+      },
+      {
+        "path": "/privacy-policy/",
+        "status": 200,
+        "cache_control": "public, max-age=0, must-revalidate"
+      },
+      {
+        "path": "/refund-policy/",
+        "status": 200,
+        "cache_control": "public, max-age=0, must-revalidate"
+      },
+      {
+        "path": "/terms-and-conditions/",
+        "status": 200,
+        "cache_control": "public, max-age=0, must-revalidate"
+      }
+    ],
+    "security_headers": {
+      "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://ep-odd-hill-azmr9yq0.apirest.c-3.ap-southeast-1.aws.neon.tech; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "x-frame-options": "DENY",
+      "x-content-type-options": "nosniff",
+      "strict-transport-security": "max-age=2592000"
+    },
+    "served_sha256": {}
+  },
+  "stopped_on_failure": "Exact served bytes index.html",
+  "scope": "Production GET requests, Cloudflare metadata GET, local git/built bytes and existing read-only ledger/plan helpers. No sign-in, signup, OTP, payment, CMS or database writes.",
+  "not_checked": [
+    "Genuine authenticated student/owner flows",
+    "Physical devices and screen readers"
+  ]
+}

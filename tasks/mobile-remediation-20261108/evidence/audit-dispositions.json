@@ -1,0 +1,144 @@
+{
+  "unresolved": 0,
+  "generic_counts": {
+    "FAIL": 32,
+    "WARN": 11
+  },
+  "not_a_green_audit": true,
+  "review_status": "New candidate requires owner review; old candidate exception approval is not reused. Every group is explicitly described; raw FAIL/WARN counts are unchanged.",
+  "module_image_defect_resolved": true,
+  "exceptions": [
+    {
+      "rule": "caption",
+      "findings": 1,
+      "disposition": "documented-exception",
+      "reason": "The original study artwork contains historic contact and planned features. Its visible qualifier is necessary to preserve the exact image without misleading users; the generic no-caption preference is not adopted."
+    },
+    {
+      "rule": "card-visual",
+      "findings": 1,
+      "disposition": "documented-exception",
+      "reason": "All four learning-module cards now contain their original images. The remaining flag targets the three semantic study-step text items beside the original study artwork; they are not missing module images."
+    },
+    {
+      "rule": "container-edges",
+      "findings": 8,
+      "disposition": "documented-exception",
+      "reason": "Bootstrap padded rows, semantic list indentation, card insets, full-width backgrounds and ordinary landmarks differ from the kit scaffold. Actual text containment, no overflow and clipping are tested at all required widths."
+    },
+    {
+      "rule": "copy-actions",
+      "findings": 1,
+      "disposition": "documented-exception",
+      "reason": "The explicit brief calls for one primary free-AAI button. Closing signup/catalogue options remain ordinary accessible links; all destinations are preserved."
+    },
+    {
+      "rule": "copy-fact",
+      "findings": 1,
+      "disposition": "documented-exception",
+      "reason": "Owner-approved six-section wording, subject names, free access and planned availability are frozen. No invented claims, statistics or rewritten headings."
+    },
+    {
+      "rule": "copy-headings",
+      "findings": 1,
+      "disposition": "documented-exception",
+      "reason": "Owner-approved six-section wording, subject names, free access and planned availability are frozen. No invented claims, statistics or rewritten headings."
+    },
+    {
+      "rule": "cta",
+      "findings": 2,
+      "disposition": "documented-exception",
+      "reason": "The explicit brief calls for one primary free-AAI button. Closing signup/catalogue options remain ordinary accessible links; all destinations are preserved."
+    },
+    {
+      "rule": "heading-scale",
+      "findings": 1,
+      "disposition": "documented-exception",
+      "reason": "Available-now status headings and subject headings have distinct semantic roles and sizes; existing hierarchy, contrast and enlarged-text readability are retained."
+    },
+    {
+      "rule": "hero-screen",
+      "findings": 1,
+      "disposition": "documented-exception",
+      "reason": "Exact full-screen tiles and kit gap bands conflict with approved variable CMS copy, text spacing and 200% enlargement. Natural document flow prevents clipping; seeing the next section while scrolling is intentional."
+    },
+    {
+      "rule": "hover",
+      "findings": 1,
+      "disposition": "documented-exception",
+      "reason": "The mobile toggler uses expanded state and visible high-contrast focus. An additional hover effect is a kit preference rather than an access or navigation requirement."
+    },
+    {
+      "rule": "link-styles",
+      "findings": 1,
+      "disposition": "documented-exception",
+      "reason": "Body utility links are underlined; footer navigation retains its established treatment. Every keyboard link has a visible high-contrast ring."
+    },
+    {
+      "rule": "links",
+      "findings": 1,
+      "disposition": "resolved",
+      "reason": "Generic checker treats a hidden Analytics preferences action as an absent hash target. Disabled-state hiding and enabled-state click/reopen behavior are separately browser-tested; the handler prevents fragment navigation."
+    },
+    {
+      "rule": "nav",
+      "findings": 1,
+      "disposition": "documented-exception",
+      "reason": "The approved brand and tagline intentionally occupy two lines. Menu operation, containment and real keyboard focus are tested."
+    },
+    {
+      "rule": "no-visual",
+      "findings": 4,
+      "disposition": "documented-exception",
+      "reason": "All six compulsory originals are visible. The remaining checker flags concern text-only subject/package sections and the percentage occupied by full-aspect banner/study art; increasing that percentage by cropping or adding substitutes would violate the client directive. These findings remain FAIL, not passed."
+    },
+    {
+      "rule": "off-grid",
+      "findings": 1,
+      "disposition": "documented-exception",
+      "reason": "Bootstrap padded rows, semantic list indentation, card insets, full-width backgrounds and ordinary landmarks differ from the kit scaffold. Actual text containment, no overflow and clipping are tested at all required widths."
+    },
+    {
+      "rule": "one-heading",
+      "findings": 1,
+      "disposition": "documented-exception",
+      "reason": "Three separately named footer navigation groups use valid semantic headings; combining them to satisfy a one-heading-per-screen preference would reduce clarity."
+    },
+    {
+      "rule": "one-section",
+      "findings": 3,
+      "disposition": "documented-exception",
+      "reason": "Exact full-screen tiles and kit gap bands conflict with approved variable CMS copy, text spacing and 200% enlargement. Natural document flow prevents clipping; seeing the next section while scrolling is intentional."
+    },
+    {
+      "rule": "orphan",
+      "findings": 1,
+      "disposition": "documented-exception",
+      "reason": "A short final word is a typographic preference. Approved copy remains exact; no content is lost during reflow, text spacing or enlargement."
+    },
+    {
+      "rule": "phone-number",
+      "findings": 1,
+      "disposition": "documented-exception",
+      "reason": "Existing client-approved WhatsApp support destination is preserved byte-for-byte and asserted by accepted content tests; replacing it would break support."
+    },
+    {
+      "rule": "section-air",
+      "findings": 2,
+      "disposition": "documented-exception",
+      "reason": "Exact full-screen tiles and kit gap bands conflict with approved variable CMS copy, text spacing and 200% enlargement. Natural document flow prevents clipping; seeing the next section while scrolling is intentional."
+    },
+    {
+      "rule": "section-height",
+      "findings": 7,
+      "disposition": "documented-exception",
+      "reason": "Exact full-screen tiles and kit gap bands conflict with approved variable CMS copy, text spacing and 200% enlargement. Natural document flow prevents clipping; seeing the next section while scrolling is intentional."
+    },
+    {
+      "rule": "visual-caption",
+      "findings": 1,
+      "disposition": "documented-exception",
+      "reason": "The client-required original remains unedited; its availability/contact qualifier is retained for truthfulness and accessibility. The generic prohibition on figcaptions remains an explicit conflict."
+    }
+  ]
+}

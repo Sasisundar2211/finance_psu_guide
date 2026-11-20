@@ -200,7 +200,7 @@ student1() {
   check "$($B js "[...document.querySelectorAll('fieldset[data-question-id] input:checked')].map(i=>i.value).join(',')")" "0,1" "resume after reload keeps the answers"
   $B dialog-accept >/dev/null
   $B click 'xpath=//button[normalize-space()="Submit test"]' >/dev/null; sleep 5
-  check "$($B js "document.getElementById('score')?.textContent")" "Score: 1.5 / 6" "scored by the configured rules (+2, −0.5, 0)"
+  check "$($B js "document.getElementById('score') === null && document.getElementById('attempt').innerText.includes('Your answers are saved.')")" "true" "saved submission without student marks display"
   check "$(q "SELECT correct_count||'/'||wrong_count||'/'||unanswered_count||'/'||score||'/'||finalized_by FROM cms.mock_attempts WHERE id=%s" "$ATT")" "1/1/1/1.50/student" "DB: 1 right, 1 wrong, 1 blank → 1.50"
   check "$($B js "document.getElementById('attempt').innerText.includes('Alpha explained $TAG.')")" "true" "solutions shown (on_submit rule)"
   load "/mock-tests/detail/?id=$MAID" 5
@@ -263,7 +263,7 @@ owner2() {
 student2() {
   local MBID ATB; MBID=$(mock_id "$MB"); ATB=$(q "SELECT id FROM cms.mock_attempts WHERE mock_id=%s ORDER BY started_at DESC LIMIT 1" "$MBID")
   load "/mock-tests/attempt/?id=$ATB" 5
-  check "$($B js "document.getElementById('score')?.textContent")" "Score: 1 / 2" "released: score visible (1 right of 2)"
+  check "$($B js "document.getElementById('score') === null && document.getElementById('attempt').innerText.includes('Your answers are saved.')")" "true" "saved submission without student marks display"
   check "$($B js "document.body.innerText.includes('Solutions')")" "false" "solutions stay hidden ('never')"
   check "$(rpc mock_attempt "{p_attempt:'$ATB'}" | grep -c 'correctIndex' || true)" "0" "no key in the released result (solutions never)"
   load "/mock-tests/detail/?id=$MBID" 5

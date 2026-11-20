@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { describe, expect, it } from "vitest";
-import { build, listPages, pagePath, renderPartial } from "../scripts/build-pages.mjs";
+import { build, listPages, pagePath, renderPage, renderPartial } from "../scripts/build-pages.mjs";
 
 const publicDir = fileURLToPath(new URL("../public/", import.meta.url));
 const pages = listPages().map((file) => ({ file, path: pagePath(file), html: readFileSync(file, "utf8") }));
@@ -23,6 +23,7 @@ const REQUIRED_IDS = {
   "/accounts/password/reset/key/": ["message", "set-password-form", "password1", "password2"],
   "/accounts/verify-email/": ["message"],
   "/accounts/google/done/": ["message"],
+  "/accounts/complete-profile/": ["message", "profile-form", "full-name", "profile-email", "mobile", "qualification", "referral"],
   "/dashboard/": ["message", "content", "who", "email", "welcome-name", "username-form", "new-username", "signout"],
 };
 
@@ -30,6 +31,17 @@ describe("build-pages", () => {
   it("every committed page matches the current partials", () => {
     const year = Number(/&copy; (\d{4}) Finance PSU Guide/.exec(byPath["/"])[1]);
     expect(build({ check: true, year })).toEqual([]);
+  });
+
+  it("homepage conversion shell does not alter account or course navigation", () => {
+    const partials = Object.fromEntries(["header", "footer"].map(name => [name, readFileSync(new URL(`../partials/${name}.html`, import.meta.url), "utf8")]));
+    for (const path of ["/accounts/login/", "/accounts/signup/", "/courses/detail/"]) {
+      const html = byPath[path];
+      expect(renderPage(html, path, partials, () => true, 2026)).toBe(html);
+      expect(html).not.toContain('>Free AAI Finance</a>');
+    }
+    expect(byPath["/"]).toContain('>Free AAI Finance</a>');
+    expect(byPath["/"]).not.toContain('Courses, chapter-wise practice questions and timed mock tests');
   });
 
   it("drops nav items whose page does not exist yet and marks the current page", () => {

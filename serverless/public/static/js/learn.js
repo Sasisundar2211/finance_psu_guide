@@ -41,8 +41,10 @@
     return `${days} days`;
   }
   const date = (iso) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
-  const marks = (n) => String(Number(n));
   const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+  // D50-3: public lists paint this tab's last copy first; without ux.js they simply load.
+  const swr = (path, load, draw) => (window.PSUUX ? window.PSUUX.swr(path, load, draw) : load().then((d) => draw(d, false)));
+  const cardTitle = (n) => n.querySelector(".card-title")?.textContent || n.textContent;
   function setTitle(text) {
     $("#page-title").textContent = text;
     document.title = `${text} — Finance PSU Guide`;
@@ -73,7 +75,14 @@
       if (!res) return null;  // leaving for the login page
       return { status: res.status, data: await res.json().catch(() => null) };
     },
-    // Standard Checkout callback: signature check only. Access still comes from the webhook alone.
+    // D59: ask the server to check this order with Razorpay. The server decides; the page sends only the order id.
+    async reconcile(orderId) {
+      const res = await PSU.apiFetch("/api/checkout/reconcile", {
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ orderId }) });
+      if (!res) return null;
+      return { status: res.status, data: await res.json().catch(() => null) };
+    },
+    // Standard Checkout callback: signature check only. Access comes only from the server (webhook, or D59 reconciliation).
     async verifyPayment(resp) {
       const res = await PSU.apiFetch("/api/checkout/verify-payment", {
         method: "POST", headers: { "content-type": "application/json" },
@@ -150,7 +159,11 @@
     const k = c.counts || {};
     const content = contentLine(k);
     if (content) body.append(el("p", "small text-body-secondary mb-2", content));
-    body.append(offerBlock(c.plans));
+    if (c.freeForRegistered) {
+      const box = el("div", "offer mb-2");
+      box.append(el("span", "badge offer-free", "Free with a registered account"));
+      body.append(box);
+    } else body.append(offerBlock(c.plans));
     const best = cheapestPlan(c.plans);
     if (best) body.append(el("p", "small text-body-secondary mb-2", `Access for ${validity(best.validityDays)}`));
     const bar = el("div", "d-flex flex-wrap gap-2 mt-auto");
@@ -191,6 +204,8 @@
     root.className = "panel";
     for (const para of post.body.split(/\n\s*\n/).filter((x) => x.trim())) root.append(el("p", "", para.trim()));
     root.append(link("/blog/", "← All articles", "small"));
+    window.PSUUX?.enhanceReading(root, { readingTime: true });
+    if (window.PSUUX?.recentEnabled) window.PSUUX.rememberRecent(window.location.pathname + window.location.search, post.title);
   }
 
   function blogCard(p, headingTag = "h2") {
@@ -207,6 +222,23 @@
     body.append(link(`/blog/post/?slug=${encodeURIComponent(p.slug)}`, "Read more", "btn btn-link btn-sm px-0 mt-auto align-self-start"));
     art.append(body);
     return art;
+  }
+
+  // D50-4: public titles this device opened, shown only once the client approves the feature.
+  function recentlyViewed(before) {
+    if (!window.PSUUX?.recentEnabled) return;
+    const items = window.PSUUX.recentItems();
+    if (!items.length) return;
+    const box = el("section", "panel mb-3");
+    box.append(el("h2", "", "Recently viewed"));
+    const ul = el("ul", "mb-0");
+    for (const r of items) {
+      const li = el("li");
+      li.append(link(r.path, r.title));
+      ul.append(li);
+    }
+    box.append(ul);
+    before.before(box);
   }
 
   function cardGrid(items, render, cls = "col-md-6 col-lg-4") {
@@ -356,7 +388,7 @@
     const head = el("thead");
     const hr = el("tr");
     hr.append(el("th", "", "Access for"), el("th", "", "Price"));
-    if (buy) hr.append(el("th", "", ""));
+    if (buy) { const action = el("th"); action.append(el("span", "visually-hidden", "Action")); hr.append(action); }
     head.append(hr);
     const body = el("tbody");
     const status = el("div", "small mt-2");
@@ -465,10 +497,13 @@
 
   const CONFIRM_POLLS = 40;
   const CONFIRM_EVERY_MS = 3000;
+  const RECONCILE_AT = Object.freeze([4, 14, 29]);
   async function confirmOrder(order, product, box) {
     say(box, "body-secondary", "Payment submitted. Confirming with the server — this usually takes a few seconds…");
     for (let i = 0; i < CONFIRM_POLLS; i += 1) {
       await new Promise((r) => setTimeout(r, CONFIRM_EVERY_MS));
+      // D59: if the webhook is late, ask the server to check with Razorpay itself (about 15 s, 45 s and 90 s in).
+      if (RECONCILE_AT.includes(i)) { try { await api.reconcile(order.orderId); } catch { /* the polling below decides */ } }
       let o;
       try {
         o = await api.rpc("my_order", { p_order: order.orderId });
@@ -502,15 +537,19 @@
   const pages = {
     // ---- REQ-WEB-03: course catalogue
     async courses() {
-      let courses;
+      const root = $("#courses");
+      const draw = (courses, again) => {
+        if (again) root.replaceChildren();
+        if (!courses.length) return root.append(el("p", "empty-state", "Courses are being prepared. Please check back soon."));
+        root.append(cardGrid(courses, (c) => courseCard(c)));
+        return window.PSUUX?.listFilter(root, { items: ".row > div", label: "Search courses", titleOf: cardTitle });
+      };
       try {
-        courses = await api.courses();
+        await swr("/api/courses", api.courses, draw);
       } catch (err) {
         return show("danger", loadError(err));
       }
-      const root = $("#courses");
-      if (!courses.length) return root.append(el("p", "empty-state", "Courses are being prepared. Please check back soon."));
-      root.append(cardGrid(courses, (c) => courseCard(c)));
+      recentlyViewed(root);
     },
 
     // ---- REQ-WEB-04: course details
@@ -527,6 +566,7 @@
       if (!c) return show("warning", "This course is not available.");
       setTitle(c.title);
       window.PSUAnalytics?.track("course_view", c.id);   // D38-4 (opt-in only)
+      if (window.PSUUX?.recentEnabled) window.PSUUX.rememberRecent(window.location.pathname + window.location.search, c.title);
       $("#page-lead").textContent = "";
       const root = $("#course");
       const meta = el("div", "d-flex flex-wrap gap-2 mb-3");
@@ -593,7 +633,7 @@
 
       const buy = el("section", "panel");
       buy.id = "access";
-      buy.append(el("h2", "", "Access and price"));
+      buy.append(el("h2", "", c.freeForRegistered ? "Free access" : "Access and price"));
       const own = (await myCourses()).get(c.id);
       if (own) {
         buy.append(el("p", "", own.expiresAt ? `You have access to this course until ${date(own.expiresAt)}.` : "You have access to this course."),
@@ -603,6 +643,11 @@
           buy.append(el("p", "mt-3 mb-1", "Renew now — the new period starts when your current access ends:"),
             plansTable(c.plans, startCheckout({ targetType: "course", id: c.id }), "Renew"));
         }
+      } else if (c.freeForRegistered) {
+        // D56: the server grants this at sign-up; there is nothing to buy. Signed in without it means the owner revoked it.
+        if (signedIn()) buy.append(el("p", "empty-state mb-0", "Your access to this course is not active. Please contact support."));
+        else buy.append(el("p", "", "Free for every registered student. Create an account, verify your email, and it appears in My Courses."),
+          link("/accounts/signup/", "Sign up free", "btn btn-gold me-2"), link("/accounts/login/", "Log in", "btn btn-outline-primary"));
       } else if (c.plans && c.plans.length) {
         buy.append(plansTable(c.plans, startCheckout({ targetType: "course", id: c.id })));
       } else {
@@ -623,18 +668,21 @@
 
     // ---- REQ-MOCK-02: mock-test listing
     async "mock-tests"() {
-      let mocks;
+      const root = $("#mocks");
+      const draw = (mocks, again) => {
+        if (again) root.replaceChildren();
+        if (!mocks.length) return root.append(el("p", "empty-state", "Mock tests are being prepared. Please check back soon."));
+        root.append(cardGrid(mocks, (m) => mockCard(m), "col-md-6"));
+        return window.PSUUX?.listFilter(root, { items: ".row > div", label: "Search mock tests", titleOf: cardTitle });
+      };
       try {
-        mocks = await api.mocks();
+        await swr("/api/mock-tests", api.mocks, draw);
       } catch (err) {
         return show("danger", loadError(err));
       }
-      const root = $("#mocks");
-      if (!mocks.length) return root.append(el("p", "empty-state", "Mock tests are being prepared. Please check back soon."));
-      root.append(cardGrid(mocks, (m) => mockCard(m), "col-md-6"));
     },
 
-    // ---- REQ-MOCK-02/05: mock-test details, the student's access, start/resume, past attempts
+    // ---- REQ-MOCK-02/05: mock-test details, the student's access, start/resume
     async "mock-detail"() {
       const id = params.get("id");
       let mocks;
@@ -653,7 +701,6 @@
       if (pub.description) info.append(el("p", "", pub.description));
       const rules = el("ul");
       rules.append(el("li", "", `${plural(pub.questionCount, "question")}, ${pub.durationMinutes} minutes`),
-        el("li", "", `+${marks(pub.marksCorrect)} for a correct answer, −${marks(pub.negativeMarks)} for a wrong one, ${marks(pub.unansweredMarks)} for an unanswered one`),
         el("li", "", pub.maxAttempts ? `You can attempt it ${plural(pub.maxAttempts, "time")}` : "Unlimited attempts"));
       info.append(rules);
       root.append(info);
@@ -697,7 +744,7 @@
         access.append(el("p", "", d.accessExpiresAt ? `Your access to this test ended on ${date(d.accessExpiresAt)}.` : "This test is not in your courses yet."));
         pubOffer(root, pub);
       } else if (running) {
-        access.append(el("p", "", running.status === "expired" ? "Your time is up for this attempt. Open it to see how it was scored." : "You have an attempt in progress."),
+        access.append(el("p", "", running.status === "expired" ? "Your time is up for this attempt. Open it to review your submission." : "You have an attempt in progress."),
           link(`/mock-tests/attempt/?id=${encodeURIComponent(running.attemptId)}`, running.status === "expired" ? "Open attempt" : "Resume attempt", "btn btn-primary"));
       } else if (d.maxAttempts && d.attemptsUsed >= d.maxAttempts) {
         access.append(el("p", "mb-0", `You have used all ${plural(d.maxAttempts, "attempt")} for this test.`));
@@ -724,19 +771,6 @@
         renew.append(el("h2", "", "Renew access"), el("p", "mb-1", "Renew now — the new period starts when your current access ends:"),
           plansTable(pub.plans, startCheckout({ targetType: "mock_test", id: pub.id }), "Renew"));
         root.append(renew);
-      }
-      if ((d.attempts || []).some((a) => a.status === "submitted")) {
-        const past = el("section", "panel");
-        past.append(el("h2", "", "Your attempts"));
-        const ul = el("ul", "list-group");
-        for (const a of d.attempts.filter((x) => x.status === "submitted")) {
-          const li = el("li", "list-group-item d-flex justify-content-between align-items-center");
-          li.append(el("span", "", `Attempt ${a.attemptNo} · ${date(a.submittedAt)} · ${a.resultVisible ? `${marks(a.score)} / ${marks(a.maxScore)}` : "result not released yet"}`),
-            link(`/mock-tests/attempt/?id=${encodeURIComponent(a.attemptId)}`, "View", "btn btn-outline-primary btn-sm"));
-          ul.append(li);
-        }
-        past.append(ul);
-        root.append(past);
       }
     },
 
@@ -818,15 +852,18 @@
 
     // ---- REQ-WEB-05: blog
     async blog() {
-      let posts;
+      const root = $("#posts");
+      const draw = (posts, again) => {
+        if (again) root.replaceChildren();
+        if (!posts.length) return root.append(el("p", "empty-state", "Articles are coming soon."));
+        root.append(cardGrid(posts, (p) => blogCard(p)));
+        return window.PSUUX?.listFilter(root, { items: ".row > div", label: "Search articles", titleOf: cardTitle });
+      };
       try {
-        posts = await api.blog();
+        await swr("/api/blog", api.blog, draw);
       } catch (err) {
         return show("danger", loadError(err));
       }
-      const root = $("#posts");
-      if (!posts.length) return root.append(el("p", "empty-state", "Articles are coming soon."));
-      root.append(cardGrid(posts, (p) => blogCard(p)));
     },
 
     // ---- D36: homepage dynamic sections (announcements strip, latest updates, latest blog). Each section stays
@@ -1133,14 +1170,8 @@
     const box = el("section", "panel");
     box.dataset.result = r.resultVisible ? "visible" : "hidden";
     box.append(el("h2", "", "Test submitted"),
-      el("p", "small text-body-secondary", `Submitted ${date(r.submittedAt)}${r.finalizedBy === "deadline" ? " (time was up; answers saved before the deadline were scored)" : ""}`));
-    if (r.resultVisible) {
-      const score = el("p", "fs-4 fw-semibold mb-1", `Score: ${marks(r.score)} / ${marks(r.maxScore)}`);
-      score.id = "score";
-      box.append(score, el("p", "", `${r.correct} correct · ${r.wrong} wrong · ${r.unanswered} unanswered`));
-    } else {
-      box.append(el("p", "mb-0", "Your answers are saved. Results will be shown here when they are released."));
-    }
+      el("p", "small text-body-secondary", `Submitted ${date(r.submittedAt)}${r.finalizedBy === "deadline" ? " (time was up)" : ""}`));
+    box.append(el("p", "mb-0", "Your answers are saved."));
     root.append(box);
     if (r.solutionsVisible && Array.isArray(r.review)) {
       const rev = el("section", "panel");

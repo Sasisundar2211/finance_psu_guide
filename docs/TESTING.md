@@ -1,5 +1,11 @@
 # TESTING.md — Finance PSU Learning Platform
 
+> **Current contract and deployment state (9 November 2026):** [PRODUCTION-STATUS-20261109.md](PRODUCTION-STATUS-20261109.md) takes precedence over historical Django/Supabase/runtime examples and stale availability statements below. It distinguishes actual production from unaccepted release candidates, the score-tracking cancellation, the new current-page printing permission, and provider/backup/approval gaps. See [HANDOVER-ACCEPTANCE.md](HANDOVER-ACCEPTANCE.md) for requirement-by-requirement evidence.
+
+
+> **Client scope amendment — 9 November 2026:** Score tracking is cancelled permanently. Student score history, progress dashboards, performance analytics, historical marks reports, improvement charts and score-tracking API/roadmap commitments are withdrawn. Automatic mock-test scoring is not advertised as available. Historical implementation descriptions below are not current or future product commitments. Retain existing student records and protected legacy data/functions pending separately approved database retirement; preserve payments, entitlements, security audits and reconciliation. See DECISIONS.md, “Score tracking cancellation”.
+
+
 > **Phase 9 Amendment (DECISIONS.md D18–D30):** **§6 is authoritative for testing the new architecture.** §1–§5 remain the behavioral test contract. They are implemented today as the Django reference suite, which stays green as the parity oracle until the Phase 9J gate. Django/allauth/Docker-specific items apply to that reference implementation only.
 
 No test strategy was specified in any source document. This plan is derived to give each confirmed requirement in REQUIREMENTS.md a verifiable check, sized to fit the 14-day delivery window — depth is prioritized toward money-handling and access-control paths, not exhaustive coverage everywhere.

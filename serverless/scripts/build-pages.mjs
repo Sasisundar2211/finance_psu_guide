@@ -46,7 +46,17 @@ export function renderPage(html, current, partials, pageExists, year) {
   for (const name of ["header", "footer"]) {
     const re = new RegExp(`(<!-- psu:${name} -->\\n)[\\s\\S]*?(\\n?[ \\t]*<!-- /psu:${name} -->)`);
     if (!re.test(out)) throw new Error(`${current}: missing <!-- psu:${name} --> markers`);
-    const body = renderPartial(partials[name], current, pageExists, year).replace(/\n$/, "");
+    let body = renderPartial(partials[name], current, pageExists, year).replace(/\n$/, "");
+    if (current === "/") {
+      if (name === "header") {
+        // The homepage has one primary free-AAI action; account creation stays ordinary navigation.
+        body = body.replace('class="btn btn-gold btn-sm ms-xl-1"', 'class="nav-link"');
+        body = body.replace('<li class="nav-item"><a class="nav-link" href="/courses/">', '<li class="nav-item"><a class="nav-link" href="/courses/aai-junior-executive/model-question-sets/">Free AAI Finance</a></li>\n                        <li class="nav-item"><a class="nav-link" href="/courses/">');
+        body = body.replace(/^[ \t]*<li class="nav-item"><a class="nav-link" href="\/(?:mock-tests|library)\/">.*<\/li>\n/gm, "");
+      } else {
+      }
+      body = body.replace('>Courses</a>', '>All Courses</a>');
+    }
     out = out.replace(re, (_, open, close) => `${open}${body}${close.startsWith("\n") ? close : `\n${close}`}`);
   }
   return out;

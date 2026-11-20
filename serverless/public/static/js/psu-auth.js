@@ -105,10 +105,21 @@
     return tok.data.token;
   }
 
+  // D50-6: an owner's unsaved form drafts (sessionStorage, this tab only) never outlive the login.
+  function clearDrafts() {
+    try {
+      for (let i = sessionStorage.length - 1; i >= 0; i -= 1) {
+        const key = sessionStorage.key(i);
+        if (key && key.startsWith("psu.draft.")) sessionStorage.removeItem(key);
+      }
+    } catch { /* storage blocked: nothing was stored */ }
+  }
+
   function toSessionConflict() {
     localStorage.removeItem(NONCE_KEY);
     localStorage.removeItem(OWNER_KEY);
     clearJwt();
+    clearDrafts();
     window.location.replace("/accounts/login/?error=session_conflict"); // D17 route
   }
 
@@ -175,6 +186,7 @@
       localStorage.removeItem(NONCE_KEY);
       localStorage.removeItem(OWNER_KEY);
       clearJwt();
+      clearDrafts();
       await authApi("sign-out", { body: {} });
     },
 
@@ -196,9 +208,23 @@
       return owner;
     },
 
-    // Where a successful sign-in goes: the owner CMS for an owner, the student dashboard for everyone else.
+    // Where a successful sign-in goes: the owner CMS for an owner; the profile form for a student who has not completed
+    // it yet (D63: Google sign-up, and existing students with missing answers); the student dashboard otherwise.
     async homeAfterSignIn() {
-      return (await PSU.isOwner()) ? "/admin/" : "/dashboard/";
+      if (await PSU.isOwner()) return "/admin/";
+      return (await PSU.profileRequired()) ? "/accounts/complete-profile/" : "/dashboard/";
+    },
+
+    // D63/D67: does the server say this student still has to complete the profile form (any answer, or only the PIN
+    // added by 0029 — "pinCodeRequired" is separate so the D66 pages never loop on it)? Any failure answers "no", so a
+    // missing or unreachable RPC never blocks sign-in or study access; the dashboard asks again.
+    async profileRequired() {
+      try {
+        const p = await PSU.rpc("my_student_profile");
+        return Boolean(p && (p.required || p.pinCodeRequired));
+      } catch {
+        return false;
+      }
     },
 
     // Protected read through the Neon Data API (ordinary read, never via a Worker: D18.2).
@@ -265,6 +291,7 @@
     localStorage.removeItem(NONCE_KEY);
     localStorage.removeItem(OWNER_KEY);
     clearJwt();
+    clearDrafts();
     window.location.replace(reason ? `/accounts/login/?error=${reason}` : "/accounts/login/");
     return null;
   }

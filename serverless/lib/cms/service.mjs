@@ -368,7 +368,12 @@ export function createCmsService({ identity, db, r2, randomUUID = () => crypto.r
     async updateHomepage(request, slot, raw) {
       await owner(request);
       const e = homepageEdit(slot, raw);
-      return db.updateHomepage(slot, e.version, e.fields);
+      const saved = await db.updateHomepage(slot, e.version, e.fields);
+      // Before 0022 (or after its rollback) the database ignores heroText and still answers 200: never report that as saved.
+      if ('heroText' in e.fields && !(saved && typeof saved === 'object' && 'heroText' in saved)) {
+        throw new CmsError('BANNER_TEXT_UNAVAILABLE', 503, 'Banner text cannot be saved yet. Nothing changed on the homepage.');
+      }
+      return saved;
     },
     /** Same path as a course thumbnail: bytes checked, stored under a new server key, recorded; removed if refused. */
     async setHomepageImage(request, slot, raw, file) {

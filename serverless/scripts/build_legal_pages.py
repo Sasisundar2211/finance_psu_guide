@@ -19,18 +19,27 @@ from pypdf import PdfReader
 
 ROOT = Path(__file__).resolve().parent.parent
 LEGAL = ROOT / "design" / "client-assets" / "legal"
-# pdf: (route, title, sub-headings, meta description). The descriptions are the D47 SEO text (e77cbc2), kept here so a
-# re-run reproduces the published pages, head tags included.
 PAGES = {
     "Finance_PSU_Guide_Privacy_Policy.pdf": ("privacy-policy", "Privacy Policy",
-        ["Account Information", "Contact Information", "Purchase and Transaction Information", "Payment Information"],
-        "How Finance PSU Guide collects, uses, discloses, stores and protects information when you use financepsuguide.com."),
-    "Finance_PSU_Guide_Terms_and_Conditions_Final.pdf": ("terms-and-conditions", "Terms & Conditions", [],
-        "The Terms & Conditions that govern access to and use of financepsuguide.com, including study materials, "
-        "digital products, courses and services."),
-    "Finance_PSU_Guide_Refund_Cancellation_Policy.pdf": ("refund-policy", "Refund & Cancellation Policy", [],
-        "Finance PSU Guide's Refund & Cancellation Policy: refund eligibility, how to request a refund, and cancellation "
-        "of orders."),
+        ["Account Information", "Contact Information", "Purchase and Transaction Information", "Payment Information"]),
+    "Finance_PSU_Guide_Terms_and_Conditions_Final.pdf": ("terms-and-conditions", "Terms & Conditions", []),
+    "Finance_PSU_Guide_Refund_Cancellation_Policy.pdf": ("refund-policy", "Refund & Cancellation Policy", []),
+}
+# Owner-approved amendments to a PDF's text (D67-7): the amendment file holds the supplied wording verbatim ("### " marks
+# a sub-heading); it is inserted after the anchor line and the "Last Updated" line is replaced. The PDF itself stays the
+# original client document. A missing anchor or date line stops the build, so a new PDF can never drop an amendment.
+AMENDMENTS = {
+    "Finance_PSU_Guide_Privacy_Policy.pdf": [{
+        "file": "Finance_PSU_Guide_Privacy_Policy.amendment-2026-11-14.md",   # PIN Code section supplied by the owner
+        "after": "Passwords should be stored using appropriate security measures and should not be stored in plain text.",
+        "date": ("Last Updated: 3 October 2026", "Last Updated: 14 November 2026"),   # owner decision, 14 Nov 2026
+    }],
+}
+# Head tags the published pages carry (D47: favicon, description, canonical); the descriptions are the committed ones.
+DESCRIPTIONS = {
+    "privacy-policy": "How Finance PSU Guide collects, uses, discloses, stores and protects information when you use financepsuguide.com.",
+    "terms-and-conditions": "The Terms & Conditions that govern access to and use of financepsuguide.com, including study materials, digital products, courses and services.",
+    "refund-policy": "Finance PSU Guide's Refund & Cancellation Policy: refund eligibility, how to request a refund, and cancellation of orders.",
 }
 RUNNING_HEADER = re.compile(r"^Finance PSU Guide \| .+$")
 SECTION = re.compile(r"^\d{1,2}\. \S")
@@ -81,7 +90,7 @@ def blocks(lines, subheads):
     return out
 
 
-def render(route, title, blks, description):
+def render(route, title, blks):
     body, in_list = [], False
     for kind, text in blks:
         if kind != "li" and in_list:
@@ -109,13 +118,14 @@ def render(route, title, blks, description):
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <title>{html.escape(title)} — Finance PSU Guide</title>
-    <meta name="description" content="{html.escape(description, quote=False)}">
+    <meta name="description" content="{html.escape(DESCRIPTIONS[route], quote=False).replace('"', "&quot;")}">
     <link rel="canonical" href="https://financepsuguide.com/{route}/">
     <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
-          crossorigin="anonymous">
+          href="/static/vendor/bootstrap-5.3.3/bootstrap.min.css"
+          integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH">
+    <link rel="preload" as="font" type="font/woff2" href="/static/fonts/poppins-latin-600-normal.woff2" crossorigin>
     <link rel="stylesheet" href="/static/css/site.css">
+    <script src="/static/js/ux.js"></script>
 </head>
 <body class="d-flex flex-column min-vh-100" data-page="legal">
 <!-- psu:header -->
@@ -143,14 +153,30 @@ def render(route, title, blks, description):
 """
 
 
+def amend(lines, subheads, name):
+    for a in AMENDMENTS.get(name, []):
+        old, new = a["date"]
+        if lines.count(a["after"]) != 1 or lines.count(old) != 1:
+            raise SystemExit(f"{name}: amendment {a['file']} no longer matches the PDF (anchor or date line not found once)")
+        add = []
+        for raw in (LEGAL / a["file"]).read_text(encoding="utf-8").splitlines():
+            if raw.startswith("### "):
+                subheads = [*subheads, raw[4:].strip()]; add.append(raw[4:].strip())
+            elif raw.strip():
+                add.append(raw.strip())
+        i = lines.index(a["after"]) + 1
+        lines = [new if x == old else x for x in lines[:i] + add + lines[i:]]
+    return lines, subheads
+
+
 def main():
-    for name, (route, title, subheads, description) in PAGES.items():
+    for name, (route, title, subheads) in PAGES.items():
         pdf = LEGAL / name
-        lines = extract(pdf)
+        lines, subheads = amend(extract(pdf), subheads, name)
         (LEGAL / name.replace(".pdf", ".txt")).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
         target = ROOT / "public" / route / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(render(route, title, blocks(lines, subheads), description), encoding="utf-8", newline="\n")
+        target.write_text(render(route, title, blocks(lines, subheads)), encoding="utf-8", newline="\n")
         print(f"{name} → /{route}/ ({len(lines)} source lines)")
 
 

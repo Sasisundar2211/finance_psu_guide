@@ -2,7 +2,8 @@
 // only; every owner operation is authorised again by the Worker and the database, so hiding
 // or showing tabs here is presentation, never authorisation.
 import { ApiError, createApi, createLocks } from './model.js';
-import { banner, button, clear, formMessage, node, setBusy } from './ui/common.js';
+import { banner, button, clear, formMessage, node, notify, setBusy, toastRegion } from './ui/common.js';
+import { commandMenu } from './ui/command-menu.js';
 
 const TABS = ['courses', 'resources', 'papers', 'practice', 'mocks', 'blog', 'announcements', 'homepage', 'students', 'analytics'];
 const view = document.getElementById('view');
@@ -19,7 +20,8 @@ const ctx = {
   },
   /**
    * Run one form/button action: one request at a time per key, controls disabled meanwhile,
-   * the outcome shown next to the form. `fn` returns the success message (or throws).
+   * the outcome shown next to the form. `fn` returns the success message, or { message, undo } where `undo` reverses
+   * the action and returns its own message (or throws).
    */
   async submit(target, key, fn) {
     const form = target.tagName === 'FORM' ? target : target.closest('form');
@@ -27,10 +29,12 @@ const ctx = {
       setBusy(target, true);
       if (form) formMessage(form, 'Working…', 'info');
       try {
-        const message = await fn();
-        // A successful action usually re-renders its screen; if its form is gone, confirm on the banner.
-        if (form && form.isConnected) formMessage(form, message || 'Saved.', 'success');
-        else banner(message || 'Saved.', 'success');
+        const result = await fn();
+        const message = (typeof result === 'string' ? result : result?.message) || 'Saved.';
+        const undo = result?.undo;
+        // A successful action usually re-renders its screen; if its form is gone, confirm with a notification.
+        if (form && form.isConnected) formMessage(form, message, 'success');
+        if (undo || !form || !form.isConnected) notify(message, undo ? { action: { label: result.undoLabel || 'Undo', run: () => ctx.runUndo(key, undo) } } : {});
         ctx.dirty = false;
         return true;
       } catch (err) {
@@ -45,18 +49,44 @@ const ctx = {
     });
     return out.skipped ? false : out.value;
   },
+  /**
+   * Reverse a just-finished action. The server still authorises it; a refusal is reported, never hidden. An undo reads
+   * the row's current version first, so a status change made elsewhere meanwhile is overwritten, by the owner's own click.
+   */
+  async runUndo(key, undo) {
+    const out = await ctx.locks.run(key, async () => {
+      try {
+        notify(await undo() || 'Undone.');
+      } catch (err) {
+        notify(err instanceof ApiError ? err.message : 'Could not undo. Reload and check.', { kind: 'danger', timeout: 20000 });
+      }
+    });
+    if (out.skipped) notify('Another change to this item is still running. Nothing was undone.', { kind: 'danger', timeout: 20000 });
+  },
+  /** Redraw whichever tab is open now, from fresh data (an undo may outlive the screen that offered it). */
+  async rerender() {
+    await ctx.refresh();
+    await show(location.hash.slice(1));
+  },
 };
 
 view.addEventListener('input', () => { ctx.dirty = true; });
+
+// A slow tab must not draw over the one chosen after it: each render gets its own host, and only the newest stays in #view.
+let showing = 0;
 
 async function show(tab) {
   if (!TABS.includes(tab)) tab = 'courses';
   if (ctx.dirty && !window.confirm('You have unsaved changes on this screen. Leave without saving?')) return;
   ctx.dirty = false;
+  showing += 1;
+  const mine = showing;
   for (const b of tabs.querySelectorAll('[data-tab]')) {
     const on = b.dataset.tab === tab;
     b.classList.toggle('active', on);
     b.setAttribute('aria-current', on ? 'page' : 'false');
+    // The tab row scrolls on narrow screens: keep the current tab visible (no page scroll, no animation).
+    if (on && b.scrollIntoView) b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   if (location.hash !== `#${tab}`) history.replaceState(null, '', `#${tab}`);
   clear(view).append(node('p', 'text-body-secondary', 'Loading…'));
@@ -67,13 +97,16 @@ async function show(tab) {
     // A missing module means the section is not built yet; any other failure is a defect and
     // must be visible to the developer (console), not disguised as "not built".
     console.error('owner page: could not load section', tab, err);
-    clear(view).append(node('div', 'alert alert-secondary', 'This section is not available in this development slice.'));
+    if (mine === showing) clear(view).append(node('div', 'alert alert-secondary', 'This section is not available in this development slice.'));
     return;
   }
+  if (mine !== showing) return;
+  const host = node('div');
+  clear(view).append(host);
   try {
-    await mod.render(ctx, clear(view));
+    await mod.render(ctx, host);
   } catch (err) {
-    clear(view).append(node('div', 'alert alert-danger',
+    if (mine === showing) clear(host).append(node('div', 'alert alert-danger',
       err instanceof ApiError ? err.message : 'This section could not be loaded. Reload the page to try again.'));
   }
 }
@@ -105,6 +138,17 @@ async function boot() {
   }
   banner('', 'info');
   tabs.hidden = false;
+  toastRegion();
+  commandMenu(tabs, [
+    ...[...tabs.querySelectorAll('[data-tab]')].map((b) => ({ label: `Go to ${b.textContent}`, run: () => show(b.dataset.tab) })),
+    ...[['New course', 'courses'], ['New blog post', 'blog'], ['New announcement', 'announcements']].map(([label, tab]) => ({
+      label,
+      run: async () => {
+        await show(tab);
+        view.querySelector('form input:not([type=hidden]), form textarea')?.focus();
+      },
+    })),
+  ]);
   tabs.addEventListener('click', (e) => {
     const b = e.target.closest('[data-tab]');
     if (b) show(b.dataset.tab);

@@ -5,9 +5,14 @@
 import { endOfDayIso, formatPaise, validateAccessChange } from '../model.js';
 import { badge, button, clear, confirmAction, field, formatDate, node, showErrors, values } from './common.js';
 
-const SOURCE = { 'owner-grant': 'Owner grant', payment: 'Payment', 'dev-grant': 'Development grant' };
-const FILTERS = [['all', 'All students'], ['verified', 'Verified students'], ['today', 'New registrations today']];
+const SOURCE = { 'owner-grant': 'Owner grant', payment: 'Payment', 'free-registered': 'Free for registered users', 'dev-grant': 'Development grant' };
+const FILTERS = [['all', 'All students'], ['verified', 'Verified students'], ['today', 'New registrations today'], ['phone-verified', 'Verified phones']];
 const ORDER_STATUS = { verified: 'Paid (verified)', pending: 'Pending', created: 'Checkout started', failed: 'Failed' };
+// D63 profile answers (codes from migration 0028; the same lists as /accounts/complete-profile/).
+export const QUALIFICATION = { CA: 'Chartered Accountant (CA)', CMA: 'Cost and Management Accountant (CMA)', CS: 'Company Secretary (CS)',
+  MBA_FINANCE: 'MBA (Finance)', MCOM: 'M.Com', BCOM: 'B.Com', PURSUING: 'Pursuing CA / CMA / CS', OTHER: 'Other' };
+export const REFERRAL = { GOOGLE: 'Google search', YOUTUBE: 'YouTube', INSTAGRAM: 'Instagram', TELEGRAM: 'Telegram',
+  WHATSAPP: 'WhatsApp', LINKEDIN: 'LinkedIn', FRIEND: 'Friend or colleague', OTHER: 'Other' };
 let current = null; // selected student id
 
 export async function render(ctx, view) {
@@ -81,16 +86,62 @@ export async function render(ctx, view) {
     const li = node('li', 'list-group-item d-flex justify-content-between align-items-center gap-2 flex-wrap');
     li.dataset.studentId = s.id;
     const info = node('div');
-    const top = node('div', 'fw-semibold text-break', s.name || 'Name not provided');
+    const top = node('div', 'fw-semibold text-break', s.fullName || s.name || 'Name not provided');
     top.append(' ', s.emailVerified ? badge('Verified', 'success') : badge('Not verified', 'secondary'));
     if (s.isOwner) top.append(' ', badge('Owner', 'dark'));
-    info.append(top, node('div', 'small text-break', s.email),
-      node('div', 'small text-body-secondary', `${s.phone ? `${s.phone} · ` : ''}Registered ${formatDate(s.createdAt)}`));
+    else if (!s.profileComplete) top.append(' ', badge('Profile incomplete', 'warning'));
+    const meta = node('div', 'small text-body-secondary');
+    // D69: the profile mobile is NOT an encrypted token. The list receives a masked value
+    // by design; an audited owner-only detail request reveals the full E.164 number.
+    // Older accounts may have no collected mobile at all — say so explicitly.
+    if (s.mobile) meta.append(phoneReveal(s, 'mobile', 'Mobile No.'), ' · ');
+    else if (!s.isOwner) meta.append(node('span', '', 'Mobile No.: Not provided yet'), ' · ');
+    // The obsolete phone-auth field is distinct from the D63 student-profile mobile.
+    // Only show it for legacy accounts that actually have a value.
+    if (s.phone && !s.mobile) meta.append(phoneReveal(s, 'phone', 'Legacy phone'), ' · ');
+    meta.append(`Registered ${formatDate(s.createdAt)}`);
+    info.append(top, node('div', 'small text-break', s.email), meta);
+    if (s.profileComplete) {
+      info.append(node('div', 'small text-body-secondary', `${QUALIFICATION[s.qualification] || s.qualification} · Heard via ${REFERRAL[s.referralSource] || s.referralSource}`));
+    }
+    if (!s.isOwner) {
+      info.append(node('div', 'small text-body-secondary', s.pinCode ? `PIN Code ${s.pinCode}` : 'PIN Code not provided yet'));
+    }
     const acts = node('div', 'd-flex gap-2');
     acts.append(button('View details', () => { current = s.id; showDetails(); }, 'outline-primary'),
       button('View access', () => { current = s.id; profile.hidden = true; showStudent(); }));
     li.append(info, acts);
     return li;
+  }
+
+  // The list carries only the database-masked number. "Reveal number" fetches the student record, which the server
+  // returns only to an owner and audits as a view (actor, time, student); nothing full is cached or kept in the list.
+  // key: 'mobile' (the D63 profile answer) or 'phone' (the auth schema's number, D35/D57).
+  // name: the visible label; it says "(masked)" only while the masked value is shown.
+  function phoneReveal(s, key, name) {
+    const who = s.fullName || s.name || s.email;
+    const wrap = node('span', 'd-inline-flex align-items-center gap-2 flex-wrap');
+    const lab = node('span', '', `${name} (masked):`);
+    const num = node('span', 'font-monospace', s[key]);
+    const reveal = button('Reveal number', async () => {
+      reveal.disabled = true;
+      reveal.textContent = 'Revealing…';
+      try {
+        const d = await ctx.api.studentDetail(s.id);
+        if (!d[key]) throw new Error('No phone number is recorded for this student.');
+        num.textContent = d[key];
+        lab.textContent = `${name}:`;
+        reveal.replaceWith(copyButton(d[key], who));
+      } catch (err) {
+        reveal.disabled = false;
+        reveal.textContent = 'Reveal number';
+        wrap.append(node('span', 'text-danger', err.message || 'Could not reveal this number.'));
+      }
+    }, 'link', 'sm');
+    reveal.classList.add('p-0', 'align-baseline');
+    reveal.setAttribute('aria-label', `Reveal the full mobile number of ${who}`);
+    wrap.append(lab, num, reveal);
+    return wrap;
   }
 
   // Read-only student record (D44). Missing values are said plainly; nothing is inferred.
@@ -116,17 +167,32 @@ export async function render(ctx, view) {
       dl.append(node('dt', 'col-sm-4 col-lg-3 fw-normal text-body-secondary', label), dd);
     };
     const verified = (v) => (v ? badge('Verified', 'success') : badge('Not verified', 'secondary'));
-    row('Full name', d.name || 'Not provided');
+    row('Full name', d.fullName || d.name || 'Not provided');
     row('Username', d.username || 'Not provided');
     row('E-mail', d.email);
     row('E-mail verification', verified(d.emailVerified));
-    row('Phone', !d.phoneRecorded ? 'Not recorded' : d.phone || 'Not provided');
-    row('Phone verification', d.phoneRecorded && d.phone && typeof d.phoneVerified === 'boolean' ? verified(d.phoneVerified) : 'Not recorded');
+    if (d.mobile) {
+      const mobile = node('span', 'd-inline-flex align-items-center gap-2 flex-wrap');
+      mobile.append(node('span', 'font-monospace', d.mobile), copyButton(d.mobile, d.fullName || d.name || d.email),
+        node('span', 'small text-body-secondary', 'Not verified by SMS'));
+      row('Mobile No.', mobile);
+    } else row('Mobile No.', 'Not provided yet — the student has not supplied a mobile number in the profile form.');
+    row('Qualification', QUALIFICATION[d.qualification] || d.qualification || 'Not provided yet');
+    row('How did you hear about us?', REFERRAL[d.referralSource] || d.referralSource || 'Not provided yet');
+    row('PIN Code', d.pinCode || 'Not provided yet');
+    row('Profile completed', d.profileCompletedAt ? formatDate(d.profileCompletedAt) : 'Not completed yet');
+    // Do not show a second 'Phone: Not recorded' row from the retired phone-auth
+    // schema: it looks like the actual profile mobile is missing or encrypted.
+    if (d.phoneRecorded && d.phone) {
+      const phone = node('span', 'd-inline-flex align-items-center gap-2 flex-wrap');
+      phone.append(node('span', 'font-monospace', d.phone), copyButton(d.phone, d.name || d.email));
+      row('Legacy phone', phone);
+      row('Legacy phone verification', typeof d.phoneVerified === 'boolean' ? verified(d.phoneVerified) : 'Not recorded');
+    }
     row('Registered', formatDate(d.registeredAt));
     row('Last sign-in', d.lastSignInAt ? formatDate(d.lastSignInAt) : 'Not recorded');
     row('Account status', d.suspended ? `Suspended${d.suspendedUntil ? ` until ${formatDate(d.suspendedUntil)}` : ''}`
       : d.isOwner ? 'Active (owner account)' : 'Active');
-    row('Course progress', 'Not recorded');
     const status = (e) => (e.active ? badge('Active', 'success') : badge(e.revokedAt ? 'Revoked' : 'Expired', 'secondary'));
     profile.replaceChildren(head, dl,
       table('Course access', ['Course', 'Source', 'Granted', 'Ends', 'Status'], d.courses, 'No course access.', (e) => [
@@ -318,4 +384,25 @@ export async function render(ctx, view) {
 
   await load();
   if (current) await showStudent();
+}
+
+// Copies a revealed number; the result is announced to screen readers. The number itself is never logged.
+function copyButton(phone, who) {
+  const status = node('span', 'visually-hidden');
+  status.setAttribute('role', 'status');
+  const b = button('Copy number', async () => {
+    try {
+      await navigator.clipboard.writeText(phone);
+      b.textContent = 'Copied';
+      status.textContent = 'Number copied to the clipboard.';
+    } catch {
+      b.textContent = 'Copy failed';
+      status.textContent = 'Could not copy. Select the number and copy it manually.';
+    }
+    setTimeout(() => { b.textContent = 'Copy number'; }, 2000);
+  });
+  b.setAttribute('aria-label', `Copy the mobile number of ${who}`);
+  const wrap = node('span');
+  wrap.append(b, status);
+  return wrap;
 }

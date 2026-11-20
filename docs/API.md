@@ -1,5 +1,11 @@
 # API.md — Finance PSU Learning Platform
 
+> **Current contract and deployment state (9 November 2026):** [PRODUCTION-STATUS-20261109.md](PRODUCTION-STATUS-20261109.md) takes precedence over historical Django/Supabase/runtime examples and stale availability statements below. It distinguishes actual production from unaccepted release candidates, the score-tracking cancellation, the new current-page printing permission, and provider/backup/approval gaps. See [HANDOVER-ACCEPTANCE.md](HANDOVER-ACCEPTANCE.md) for requirement-by-requirement evidence.
+
+
+> **Client scope amendment — 9 November 2026:** Score tracking is cancelled permanently. Student score history, progress dashboards, performance analytics, historical marks reports, improvement charts and score-tracking API/roadmap commitments are withdrawn. Automatic mock-test scoring is not advertised as available. Historical implementation descriptions below are not current or future product commitments. Retain existing student records and protected legacy data/functions pending separately approved database retirement; preserve payments, entitlements, security audits and reconciliation. See DECISIONS.md, “Score tracking cancellation”.
+
+
 > **Phase 9 Amendment (DECISIONS.md D18–D30):** the transport for every endpoint below changes to Supabase RPC/RLS, Cloudflare Worker endpoints, or static pages. **§10 is authoritative for the new API surface.** §1–§9 remain the behavioral contract (sequences, idempotency, lock-first, response semantics), and they document the Django reference implementation.
 
 This is primarily a server-rendered Django application (Bootstrap + lightweight JS per REQ-WEB-06), not a JSON SPA backend. The endpoints below are the subset that need a request/response contract because they're called via JS (AJAX) rather than rendered as a full page: payment, autosave, and PDF access. Everything else (course listing, blog, dashboard) is standard Django views/templates and isn't enumerated as "API".
@@ -288,3 +294,13 @@ Django's built-in admin site (`django.contrib.admin`) is the confirmed, final in
   - `GET /api/admin/homepage` — the five slots with `version`.
   - `PATCH /api/admin/homepage/<slot>` — `{ version, title?, subtitle?, availability?, imageAlt?, image: null? }`; null/empty = original; `image: null` restores the original artwork. The banner accepts image fields only.
   - `POST /api/admin/homepage/<slot>/image` — multipart `metadata = { version, imageAlt }`, `file` = JPEG/PNG/WebP ≤ 2 MB (checked by content). Stored in private R2; served by `GET /api/thumbs/<imageId>` only while a slot uses it.
+
+### 10.9 Free courses (new — D56, migration 0023)
+
+`GET /api/courses` gains `freeForRegistered` (boolean) on each course. No new route: access is an ordinary entitlement, so every existing authorization path applies. Creating or restoring a live price plan on a free course answers `422 FREE_COURSE_NO_PLAN`.
+
+### 10.11 Payment reconciliation (new — D59, migration 0025)
+
+- `POST /api/checkout/reconcile` `{orderId}` (signed-in student, same origin) → `200 {status: "verified" | "pending" | "nothing_to_check"}`. Checks only that student's own order awaiting payment, at least 15 s old, with Razorpay. 403 cross-site, 401/409 session, 422 bad id, 503 payments off.
+- `POST /api/razorpay/reconcile` (`Authorization: Bearer <RECONCILE_TOKEN>`) → `200 {checked, outcomes}`. 401 wrong token; 503 when no token of 32+ characters is configured.
+- Both grant only through `cms_payment_captured`. Nothing the browser sends reaches the grant.

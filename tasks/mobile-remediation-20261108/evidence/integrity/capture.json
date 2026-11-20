@@ -1,0 +1,69 @@
+{
+  "candidate": "54542d46dc6425f47a68e80e5110544450d0c768",
+  "local_equals_git": true,
+  "responses": {
+    "immutable": {
+      "url": "https://3b933555.finance-psu-guide.pages.dev/",
+      "status": 200,
+      "headers": {
+        "date": "Sun, 08 Nov 2026 16:46:06 GMT",
+        "content-type": "text/html; charset=utf-8",
+        "content-length": "24621",
+        "connection": "close",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=0, must-revalidate",
+        "etag": "\"82eaf0a9f6335563c985e42ee43c5521\"",
+        "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://ep-odd-hill-azmr9yq0.apirest.c-3.ap-southeast-1.aws.neon.tech; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "x-robots-tag": "noindex",
+        "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=YAoesMkE70cF%2FwdrmWT3vuJGCMvTqfBm5fZ%2FmPY0PF7dxenH0BXgd1CWgvVcCbQxppWmkfsq1hRDgs15JSAceGuAwDEb2Q3qLGE45PtwIGZPvEnGRepuOPu8PX9ChNCU47skg9DclIJ%2FwD4AQQdDGR66kZ%2FB1Do%3D\"}]}",
+        "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "server": "cloudflare",
+        "cf-ray": "a5760d45b8f42982-HYD",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      },
+      "raw_sha256": "29ee4deada22192db1cb9ffbed8931ad575470b79274823d7fa4849c659a1773",
+      "established_normalized_sha256": "29ee4deada22192db1cb9ffbed8931ad575470b79274823d7fa4849c659a1773",
+      "equals_git": true,
+      "normalizer": "cloudflare email obfuscation reversed: 0 link(s), 0 script tag(s)",
+      "diff_bytes": 0
+    },
+    "custom": {
+      "url": "https://financepsuguide.com/",
+      "status": 200,
+      "headers": {
+        "date": "Sun, 08 Nov 2026 16:46:07 GMT",
+        "content-type": "text/html; charset=utf-8",
+        "transfer-encoding": "chunked",
+        "connection": "close",
+        "x-frame-options": "DENY",
+        "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=sVrBihJFkPX11IB0Fj5tD6MNSppngA8TVfQB%2F6RVRXllYiC%2FjXDx7C1QY3%2BCw4oy8v%2FS2jXc6TOKoU%2BvEdG3eZCropgEY1671VEfb%2BIfii0TG4075XhYlYU7HybiK92%2BQvmAvWrU\"}]}",
+        "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+        "access-control-allow-origin": "*",
+        "cache-control": "public, max-age=0, must-revalidate",
+        "strict-transport-security": "max-age=2592000",
+        "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://ep-odd-hill-azmr9yq0.apirest.c-3.ap-southeast-1.aws.neon.tech; img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "referrer-policy": "strict-origin-when-cross-origin",
+        "x-content-type-options": "nosniff",
+        "server-timing": "cfEdge;dur=32,cfOrigin;dur=53",
+        "server": "cloudflare",
+        "cf-cache-status": "DYNAMIC",
+        "cf-ray": "a5760d4dad024a32-MRS",
+        "alt-svc": "h3=\":443\"; ma=86400"
+      },
+      "raw_sha256": "dabb7469c27c1879c51c73324af0afac1966ebc87e04362c201a0e2896228e5b",
+      "established_normalized_sha256": "1568ab75f93438674707e06fb8e01b06447abbdcf168f78f93a7034bcd61763b",
+      "equals_git": false,
+      "normalizer": "cloudflare email obfuscation reversed: 1 link(s), 1 script tag(s)",
+      "diff_bytes": 599
+    }
+  },
+  "git_sha256": "29ee4deada22192db1cb9ffbed8931ad575470b79274823d7fa4849c659a1773",
+  "local_sha256": "29ee4deada22192db1cb9ffbed8931ad575470b79274823d7fa4849c659a1773",
+  "diagnostic_only_exact_observed_beacon_removed_equals_git": true,
+  "acceptance_normalizer_removes_beacon": false
+}

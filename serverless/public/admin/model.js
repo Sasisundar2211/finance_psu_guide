@@ -87,6 +87,12 @@ export function paperMeta(values) {
   };
 }
 
+/** Commands whose label holds every typed word, in their listed order (D50-5). */
+export function commandMatches(commands, query) {
+  const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  return commands.filter((c) => words.every((w) => c.label.toLowerCase().includes(w)));
+}
+
 /** Rights confirmation shared by publish / replace / restore. */
 export function rightsPayload(values) {
   return {
@@ -337,25 +343,26 @@ export function announcementPayload(v) {
   return { errors: e, payload: { title, kind: v.kind, shortMessage: message, linkUrl: link, priority, startsAt, expiresAt } };
 }
 
-// Homepage hero image and module cards (D48, migration 0021). These are the SHIPPED values in public/index.html
+// Homepage hero text + image (D48, D51, migrations 0021-0022) and module cards. These are the SHIPPED values in public/index.html
 // (test/admin-model.test.js keeps them in step); an empty field restores them. Links are fixed per card.
 export const HOMEPAGE_SLOTS = Object.freeze([
-  { slot: 'hero', label: 'Banner (top of the homepage)', image: '/static/img/site/homepage-banner-1536.jpg',
-    size: '2048 × 768 pixels (wide banner)' },
-  { slot: 'previous-papers', label: 'Previous Papers card', title: '130+ Previous Papers',
-    subtitle: 'Past PSU finance exam papers, organised by PSU. Upcoming collection.', availability: 'coming-soon',
+  { slot: 'hero', label: 'Banner (top of the homepage)', image: '/static/img/site/hero-art-full-800.jpg',
+    size: '2048 × 768 pixels (the full original banner)',
+    text: Object.freeze({'line1': 'Pass Your PSU Finance', 'line2': 'Exam Faster.', 'tag1': 'Structured, topic-wise question sets', 'tag2': 'for exam-focused PSU finance', 'tag3': 'preparation, with WhatsApp help.', 'feature1': 'Structured study resources', 'feature2': 'Chapter-wise practice question PDFs', 'feature3': 'Exam-focused preparation', 'feature4': 'WhatsApp assistance'}) },
+  { slot: 'model-question-sets', label: 'Model Question Sets card', title: 'Model Question Sets',
+    subtitle: 'Published AAI Finance question-set PDFs. Free for registered students.', availability: 'available',
+    image: '/static/img/site/model-question-sets-960.jpg', link: '/model-question-sets/', size: '1672 × 941 pixels' },
+  { slot: 'previous-papers', label: 'Previous Papers card', title: 'Previous Papers',
+    subtitle: 'Upcoming collection. Not available yet; no publication date announced.', availability: 'coming-soon',
     image: '/static/img/site/previous-papers-960.jpg', link: '/library/#previous-papers', size: '1672 × 941 pixels' },
   { slot: 'study-material', label: 'Study Material card', title: 'Study Material',
-    subtitle: 'Topic-wise notes, summaries and mind maps for every subject.', availability: 'coming-soon',
+    subtitle: 'Upcoming notes and revision resources. Not available yet.', availability: 'coming-soon',
     image: '/static/img/site/study-bundle-960.jpg', link: '/library/', size: '1672 × 941 pixels' },
-  { slot: 'model-question-sets', label: 'Model Question Sets card', title: 'Model Question Sets',
-    subtitle: 'Exam-wise model question sets, starting with AAI Junior Executive.', availability: 'available',
-    image: '/static/img/site/model-question-sets-960.jpg', link: '/model-question-sets/', size: '1672 × 941 pixels' },
   { slot: 'mock-tests', label: 'Mock Tests card', title: 'Mock Tests',
-    subtitle: 'Timed mock tests in the real exam pattern.', availability: 'coming-soon',
+    subtitle: 'Upcoming interactive tests. No timed mock tests are currently published.', availability: 'coming-soon',
     image: '/static/img/site/mock-tests-960.jpg', link: '/mock-tests/', size: '1672 × 941 pixels' },
 ]);
-export const AVAILABILITY = Object.freeze({ 'coming-soon': 'Coming Soon (not a link)', available: 'Available (opens the module)' });
+export const AVAILABILITY = Object.freeze({ 'coming-soon': 'Coming Soon (not a link)', available: 'Available Now (opens the module)' });
 
 /** Card text + status. '' = the shipped wording / status (sent as null). */
 export function homepagePayload(v) {
@@ -366,6 +373,18 @@ export function homepagePayload(v) {
   need(e, 'subtitle', subtitle.length <= 200, 'Short text: up to 200 characters (leave empty for the original).');
   need(e, 'availability', v.availability === '' || Object.hasOwn(AVAILABILITY, v.availability), 'Choose a status.');
   return { errors: e, payload: { title: title || null, subtitle: subtitle || null, availability: v.availability || null } };
+}
+
+/** Banner text (D51): every place optional, '' = the shipped wording. No text left = null, which restores them all. */
+export function heroTextPayload(v) {
+  const e = {};
+  const heroText = {};
+  for (const place of Object.keys(HOMEPAGE_SLOTS[0].text)) {
+    const value = trimmed(v[place]);
+    need(e, place, value.length <= 40, 'Up to 40 characters (leave empty for the original).');
+    if (value) heroText[place] = value;
+  }
+  return { errors: e, payload: { heroText: Object.keys(heroText).length ? heroText : null } };
 }
 
 /** Image replacement: a JPEG/PNG/WebP of at most 2 MB and its description for screen readers. */

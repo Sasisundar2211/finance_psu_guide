@@ -1,0 +1,8 @@
+{
+  "all_approved_main_text_segments_retained": true,
+  "original_segment_count": 81,
+  "new_supplemental_segments": [
+    "Original client artwork includes planned resources and historic contact details. Current availability is described below; use the WhatsApp support link in the footer."
+  ],
+  "method": "Normalized main text nodes; only decorative arrows ignored. Original wording is a multiset subset after image captions/status repositioning."
+}

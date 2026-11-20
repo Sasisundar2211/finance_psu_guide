@@ -19,7 +19,8 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/jav
 const mode = { role: 'owner', fail: false, razorpay: 'up', analytics: 'off' };  // analytics: D38-3 switch
 const fresh = () => ({ courses: [], subjects: [], chapters: [], assets: [], objects: [], students: [
   { id: randomUUID(), email: 'student.one@example.com', name: 'Student One', emailVerified: true, createdAt: new Date().toISOString(), access: [],
-    phone: '+919000000001' },
+    phone: '+919000000001',
+    profile: { fullName: 'Student One', mobile: '+919812345678', qualification: 'CA', referralSource: 'YOUTUBE', completedAt: new Date().toISOString() } },
   { id: randomUUID(), email: 'unverified.two@example.com', name: '', emailVerified: false,
     createdAt: new Date(Date.now() - 3 * 86_400_000).toISOString(), access: [], phone: null },
 ] });
@@ -197,6 +198,12 @@ createServer(async (req, res) => {
       const v = await body(req);  // like the Worker: malformed ids → 422 (the page then waits for the server)
       if (!/^order_\w+$/.test(v.razorpayOrderId || '') || !/^pay_\w+$/.test(v.razorpayPaymentId || '')) return send(res, 422, { error: 'INVALID_INPUT' });
       return send(res, 200, { signatureValid: v.razorpaySignature === 'valid-ui-mock' });
+    }
+    // D59 fake of POST /api/checkout/reconcile: the real Worker asks Razorpay; this fake never grants, the page keeps polling.
+    if (url.pathname === '/api/checkout/reconcile' && req.method === 'POST') {
+      const v = await body(req);
+      if (!/^[0-9a-f-]{36}$/i.test(v.orderId || '')) return send(res, 422, { error: 'INVALID_INPUT' });
+      return send(res, 200, { status: 'pending' });
     }
     if (url.pathname === '/__mock/pay') return send(res, 200, { paid: student.pay(url.searchParams.get('order'), db, () => new Date().toISOString()) });
     if (url.pathname === '/__mock/short-attempts') { db.durationOverrideSeconds = Number(url.searchParams.get('seconds') || 20); return send(res, 200, { ok: true }); }

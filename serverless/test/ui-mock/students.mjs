@@ -1,4 +1,8 @@
 // LOCAL UI TEST TOOL ONLY: student search / access routes of the fake owner API.
+// D63 (0028): list rows carry the profile answers with the mobile masked like app_private.cms_mask_phone.
+const listProfile = (pr) => ({ fullName: pr?.fullName ?? null, qualification: pr?.qualification ?? null,
+  referralSource: pr?.referralSource ?? null, pinCode: pr?.pinCode ?? null, profileComplete: Boolean(pr?.completedAt),
+  mobile: pr?.mobile ? '•'.repeat(pr.mobile.length - 4) + pr.mobile.slice(-4) : null });
 export async function handle({ res, M, p, b, db, send, fail, now, url }) {
   let r;
   if (M === 'GET' && p === '/students') {
@@ -21,7 +25,7 @@ export async function handle({ res, M, p, b, db, send, fail, now, url }) {
       .sort((a, z) => z.createdAt.localeCompare(a.createdAt));
     return send(res, 200, { filter, offset, limit: 25, total: all.length, items: all.slice(offset, offset + 25)
       .map((s) => ({ id: s.id, email: s.email, name: s.name || null, phone: s.phone, emailVerified: s.emailVerified,
-        createdAt: s.createdAt, isOwner: false })) });
+        createdAt: s.createdAt, isOwner: false, ...listProfile(s.profile) })) });
   }
   if ((r = p.match(/^\/students\/([^/]+)\/details$/)) && M === 'GET') {
     const s = db.students.find((x) => x.id === r[1]);
@@ -29,6 +33,9 @@ export async function handle({ res, M, p, b, db, send, fail, now, url }) {
     return send(res, 200, { id: s.id, email: s.email, name: s.name || null, username: null, emailVerified: s.emailVerified,
       phoneRecorded: true, phone: s.phone, phoneVerified: s.phone ? false : null, registeredAt: s.createdAt,
       lastSignInAt: null, suspended: false, suspendedUntil: null, isOwner: false,
+      fullName: s.profile?.fullName ?? null, mobile: s.profile?.mobile ?? null, qualification: s.profile?.qualification ?? null,
+      referralSource: s.profile?.referralSource ?? null, pinCode: s.profile?.pinCode ?? null,
+      profileCompletedAt: s.profile?.completedAt ?? null,
       courses: s.access.map((e) => ({ ...e, courseTitle: db.courses.find((c) => c.id === e.courseId)?.title,
         active: !e.revokedAt && (!e.expiresAt || Date.parse(e.expiresAt) > Date.now()) })),
       mocks: [], orders: [] });

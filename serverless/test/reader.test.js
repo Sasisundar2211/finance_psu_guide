@@ -13,6 +13,7 @@ const ID = "44444444-4444-4444-8444-444444444444";
 
 function element() {
   const n = {
+    replaceChildren(...kids) { n.kids = kids; },
     disabled: false, hidden: false, className: "", textContent: "", style: {}, attrs: {}, handlers: {},
     clientWidth: 800, width: 0, height: 0,
     addEventListener(type, fn) { n.handlers[type] = fn; },
@@ -22,17 +23,18 @@ function element() {
   return n;
 }
 
-async function runReader(search, respond) {
+async function runReader(search, respond, getTextContent, { withoutText = false, renderPromise } = {}) {
   const ids = ["pdf-viewer", "pdf-stage", "pdf-canvas", "pdf-status", "pdf-prev", "pdf-next", "pdf-zoom-out",
-    "pdf-zoom-in", "pdf-fullscreen", "pdf-page-num", "pdf-page-count"];
+    "pdf-zoom-in", "pdf-fullscreen", "pdf-page-num", "pdf-page-count", "pdf-text", "pdf-print"];
   const els = Object.fromEntries(ids.map((id) => [id, element()]));
+  if (withoutText) delete els["pdf-text"];
   const fetched = [];
   const docs = [];
   const pdfjsLib = {
     GlobalWorkerOptions: {},
     getDocument(args) {
       docs.push(args);
-      const page = { getViewport: ({ scale }) => ({ width: 600 * scale, height: 800 * scale }), render: () => ({ promise: Promise.resolve() }) };
+      const page = { getViewport: ({ scale }) => ({ width: 600 * scale, height: 800 * scale }), render: () => ({ promise: renderPromise || Promise.resolve() }), getTextContent: getTextContent || (async () => ({ items: [] })) };
       return { promise: Promise.resolve({ numPages: 2, getPage: async () => page }) };
     },
   };
@@ -45,25 +47,25 @@ async function runReader(search, respond) {
   const ctx = {
     window, globalThis: null, URLSearchParams, Uint8Array,
     URL: { createObjectURL: (b) => { blobUrls.push(b); return "blob:x"; } },
-    document: { getElementById: (id) => els[id], addEventListener(type, fn) { docHandlers[type] = fn; }, fullscreenElement: null },
+    document: { getElementById: (id) => els[id], createElement: () => ({ textContent: "" }), addEventListener(type, fn) { docHandlers[type] = fn; }, fullscreenElement: null },
   };
   ctx.globalThis = { pdfjsLib };
   ctx.pdfjsLib = pdfjsLib;
   vm.runInContext(readerSrc, vm.createContext(ctx));
   await window.PSUReader.ready;
+  await new Promise((resolve) => setTimeout(resolve, 0)); // start() does not wait for the first page to finish drawing
   return { els, fetched, docs, blobUrls, window, pdfjsLib, docHandlers };
 }
 const pdf = () => new Response(new Uint8Array([37, 80, 68, 70]), { status: 200 });
 
 describe("reader page", () => {
-  it("D43: page, zoom and fullscreen controls; no print or download control, link or handler", () => {
-    for (const id of ["pdf-prev", "pdf-next", "pdf-zoom-in", "pdf-zoom-out", "pdf-fullscreen"]) {
+  it("Page, zoom, fullscreen and current-page print controls; no PDF download path", () => {
+    for (const id of ["pdf-prev", "pdf-next", "pdf-zoom-in", "pdf-zoom-out", "pdf-fullscreen", "pdf-print"]) {
       expect(readerHtml).toContain(`id="${id}"`);
     }
-    expect(readerHtml).not.toContain('id="pdf-print"');
-    expect(readerHtml).not.toMatch(/<button[^>]*>\s*Print\s*</i);
+    expect(readerHtml).toContain('id="pdf-print" disabled>Print current page</button>');
     expect(readerHtml).not.toMatch(/download/i);
-    expect(readerSrc).not.toMatch(/createObjectURL|\.download\b|location\.href\s*=|window\.print|\bprint\(\)/);
+    expect(readerSrc).not.toMatch(/createObjectURL|\.download\b|location\.href\s*=/);
   });
 
   it("loads the pinned, unmodified PDF.js files", () => {
@@ -89,6 +91,31 @@ describe("reader page", () => {
 });
 
 describe("reader.js", () => {
+  const words = (r) => r.els["pdf-text"].kids.map((k) => k.textContent);
+  it("D53-6: gives screen readers the current page's words, as text, line by line", async () => {
+    const r = await runReader(`?id=${ID}`, pdf, async () => ({ items: [{ str: "<b>Income", hasEOL: false }, { str: " Tax</b>", hasEOL: true }, { str: "Chapter 1", hasEOL: true }] }));
+    expect(words(r)).toEqual(["<b>Income Tax</b>", "Chapter 1"]);
+    expect(r.fetched).toEqual([`/api/assets/${ID}/pdf`]);
+  });
+  it("D53-6: a scanned page says it has no text, and a failed text read does not break the page", async () => {
+    const none = await runReader(`?id=${ID}`, pdf);
+    expect(words(none)[0]).toMatch(/no readable text/);
+    const broken = await runReader(`?id=${ID}`, pdf, async () => { throw new Error("x"); });
+    expect(words(broken)[0]).toMatch(/no readable text/);
+    expect(broken.els["pdf-status"].hidden).toBe(true);
+  });
+  it("D53-6: a page whose text region is missing still draws, for pages cached across a rollback", async () => {
+    const r = await runReader(`?id=${ID}`, pdf, async () => ({ items: [{ str: "x", hasEOL: true }] }), { withoutText: true });
+    expect(r.els["pdf-status"].hidden).toBe(true);
+  });
+  it("D53-6: a failed draw leaves no words from an earlier page, and the scrolling page view can be reached by keyboard", async () => {
+    expect(readerSrc.indexOf("pageText?.replaceChildren(); // never")).toBeLessThan(readerSrc.indexOf("await page.render("));
+    expect(readerHtml).toMatch(/id="pdf-stage"[^>]*tabindex="0"/);
+  });
+  it("D53-6: adds no download, blob URL or innerHTML path", () => {
+    expect(readerSrc).not.toMatch(/innerHTML|createObjectURL/);
+    expect(readerHtml).toMatch(/<div id="pdf-text" class="visually-hidden d-print-none" role="region" aria-label="Text of this page">/);
+  });
   it("student: ONE authorized GET of the PDF route; PDF.js gets bytes, never a URL", async () => {
     const r = await runReader(`?id=${ID}`, pdf);
     expect(r.fetched).toEqual([`/api/assets/${ID}/pdf`]);
@@ -114,15 +141,15 @@ describe("reader.js", () => {
     expect(r.window.printed).toBeUndefined();
   });
 
-  it("D43: Ctrl/⌘+P, Ctrl/⌘+S and the canvas context menu are refused; other keys are untouched", async () => {
+  it("Printing shortcuts are allowed; Save and canvas context-menu deterrence remain", async () => {
     const r = await runReader(`?id=${ID}`, pdf);
     const press = (init) => {
       const e = { ...init, prevented: false, preventDefault() { e.prevented = true; } };
       r.docHandlers.keydown(e);
       return e.prevented;
     };
-    expect(press({ key: "p", ctrlKey: true })).toBe(true);
-    expect(press({ key: "P", metaKey: true })).toBe(true);
+    expect(press({ key: "p", ctrlKey: true })).toBe(false);
+    expect(press({ key: "P", metaKey: true })).toBe(false);
     expect(press({ key: "s", ctrlKey: true })).toBe(true);
     for (const e of [{ key: "p" }, { key: "ArrowRight" }, { key: "Tab" }, { key: "c", ctrlKey: true }, { key: "p", ctrlKey: true, altKey: true }]) {
       expect(press(e), JSON.stringify(e)).toBe(false);
@@ -260,19 +287,36 @@ describe("library", () => {
   });
 });
 
-// D43 (supersedes D15 / P5): printing study material is not offered. The print stylesheet leaves the rendered
-// page and the controls out of any printout; only the notice prints.
-describe("reader print policy (D43)", () => {
+// Client checklist 2026-11-09 supersedes only D43's print restriction.
+describe("authorized current-page printing", () => {
   const css = read("static/css/site.css").toString("utf8");
-  const print = css.slice(css.indexOf("@media print"), css.indexOf("\n}\n", css.indexOf("@media print")) + 2);
-  it("hides everything in the viewer except the notice when printing", () => {
-    expect((css.match(/@media print/g) || []).length).toBe(1);
-    expect(print).toMatch(/body\[data-page="reader"\] #pdf-viewer > :not\(\.reader-print-notice\) \{ display: none !important; \}/);
-    expect(readerHtml).toContain('<p class="reader-print-notice d-none d-print-block">Printing is not available for study material.</p>');
-    expect(readerHtml.indexOf('id="pdf-viewer"')).toBeLessThan(readerHtml.indexOf("reader-print-notice"));
-    expect(readerHtml.indexOf('id="pdf-viewer"')).toBeLessThan(readerHtml.indexOf('<canvas id="pdf-canvas"'));
+  it("prints only after the authorized canvas is ready, without another fetch or object URL", async () => {
+    const r = await runReader(`?id=${ID}`, pdf);
+    expect(r.els["pdf-print"].disabled).toBe(false);
+    r.els["pdf-print"].handlers.click();
+    expect(r.window.printed).toBe(true);
+    expect(r.fetched).toEqual([`/api/assets/${ID}/pdf`]);
+    expect(r.blobUrls).toEqual([]);
   });
-  it("no P5 print-layout rules remain (they fitted the page onto one printed sheet)", () => {
-    expect(print).not.toMatch(/max-height: 97vh|break-inside: avoid/);
+  it("cannot print while the page is rendering or after authorization failure", async () => {
+    let finish;
+    const gate = new Promise(resolve => { finish = resolve; });
+    const r = await runReader(`?id=${ID}`, pdf, undefined, { renderPromise: gate });
+    expect(r.els["pdf-print"].disabled).toBe(true);
+    r.els["pdf-print"].handlers.click();
+    expect(r.window.printed).toBeUndefined();
+    finish();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(r.els["pdf-print"].disabled).toBe(false);
+    const denied = await runReader(`?id=${ID}`, () => new Response("", { status: 403 }));
+    denied.els["pdf-print"].handlers.click();
+    expect(denied.window.printed).toBeUndefined();
+  });
+  it("keeps the canvas printable and removes chrome, controls and the old blocking notice", () => {
+    expect(css).not.toContain('#pdf-viewer > :not(.reader-print-notice)');
+    expect(css).toContain('body[data-page="reader"] #pdf-canvas { width: 100% !important; max-width: 100%; height: auto !important; }');
+    expect(css).toContain('body[data-page="reader"] > header');
+    expect(readerHtml).not.toContain('Printing is not available');
+    expect(readerHtml).toContain('pdf-toolbar d-print-none');
   });
 });

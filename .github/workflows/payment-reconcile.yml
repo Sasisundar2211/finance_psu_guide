@@ -1,0 +1,38 @@
+# D59: every 15 minutes, ask the site to reconcile orders that have awaited payment for 10 minutes to 7 days, least recently checked first, 10 per run. The site checks each
+# with Razorpay's Payments API and grants only through the same database step as the webhook. This job holds no Razorpay key and
+# sees no payment data: it sends one bearer token and prints only the counts the site returns.
+# Needs repository variable RECONCILE_URL (https://financepsuguide.com/api/razorpay/reconcile) and secret RECONCILE_TOKEN, the same
+# value as the Pages secret RECONCILE_TOKEN (48+ random characters). Until both exist the job reports "not configured" and passes.
+name: payment-reconcile
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: payment-reconcile
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - name: Reconcile orders awaiting payment
+        env:
+          URL: ${{ vars.RECONCILE_URL }}
+          TOKEN: ${{ secrets.RECONCILE_TOKEN }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$TOKEN" ]; then echo "::warning title=Payment reconciliation is not running::set RECONCILE_URL and RECONCILE_TOKEN"; exit 0; fi
+          case "$URL" in https://*/api/razorpay/reconcile) ;; *) echo "RECONCILE_URL must be https://<site>/api/razorpay/reconcile"; exit 1;; esac
+          code=$(curl -sS -o out.json -w '%{http_code}' -m 90 -X POST -H "Authorization: Bearer $TOKEN" "$URL")
+          echo "HTTP $code: $(cat out.json)"
+          [ "$code" = 200 ] || exit 1
+          bash .github/scripts/reconcile-alert.sh out.json

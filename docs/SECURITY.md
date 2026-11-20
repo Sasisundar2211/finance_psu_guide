@@ -1,5 +1,8 @@
 # SECURITY.md — Finance PSU Learning Platform
 
+> **Current contract and deployment state (9 November 2026):** [PRODUCTION-STATUS-20261109.md](PRODUCTION-STATUS-20261109.md) takes precedence over historical Django/Supabase/runtime examples and stale availability statements below. It distinguishes actual production from unaccepted release candidates, the score-tracking cancellation, the new current-page printing permission, and provider/backup/approval gaps. See [HANDOVER-ACCEPTANCE.md](HANDOVER-ACCEPTANCE.md) for requirement-by-requirement evidence.
+
+
 > **Phase 9 Amendment (DECISIONS.md D18–D30):** **§11 is authoritative for the new architecture.**
 > - §1–§3 and §8 describe Django/OCI mechanisms of the reference implementation and are superseded as production controls.
 > - §4–§7 and §9 carry forward in substance.
@@ -291,3 +294,12 @@ The approved stack doc names Brevo for "transactional email... payment receipts,
 - [ ] Previous papers are unlistable and unreadable by students while the access tier is Open. Provenance columns are never client-readable.
 - [ ] A restore rehearsal from the nightly backup has passed (D26).
 - [ ] The final admin workflow is decided and client-operable (D25). Usage/quota alerts are visible to the client (D30).
+
+### 11.9 Student profile data (REQ-ACC-05; D63, D67)
+
+- **Who can read or write.** A student reads and writes only their own `profiles` answers, only through `my_student_profile()` / `complete_my_profile()` (SECURITY DEFINER in `app_private`, pinned `search_path`, `EXECUTE` granted to `authenticated` only, current session only per D20). No direct table access; `anonymous` and `psu_worker` cannot execute them. Owners read the answers only through the owner directory functions behind `cms_actor(…, owner)`; opening a student record writes an audit row.
+- **Validation.** The browser checks every field for usability; the server re-validates every field and the table repeats the checks, so a crafted Data API call cannot store a malformed mobile or PIN. The e-mail is never accepted from the browser.
+- **Minimisation.** Mobile is masked in the owner list and shown in full only in the audited record. The PIN Code (D67) is shown in both, unmasked: it identifies a postal area, not a person. It is not verified, looked up or sent to any external service.
+- **Retention.** The 0028/0029 down migrations refuse to drop saved answers (D28); deletion needs a client-confirmed retention decision.
+- **Not an access control.** The profile prompt is a routing step; course, PDF and payment authorization are unchanged and server-side.
+

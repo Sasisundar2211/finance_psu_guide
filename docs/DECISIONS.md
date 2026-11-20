@@ -1,5 +1,8 @@
 # DECISIONS.md — Finance PSU Learning Platform
 
+> **Current contract and deployment state (9 November 2026):** [PRODUCTION-STATUS-20261109.md](PRODUCTION-STATUS-20261109.md) takes precedence over historical Django/Supabase/runtime examples and stale availability statements below. It distinguishes actual production from unaccepted release candidates, the score-tracking cancellation, the new current-page printing permission, and provider/backup/approval gaps. See [HANDOVER-ACCEPTANCE.md](HANDOVER-ACCEPTANCE.md) for requirement-by-requirement evidence.
+
+
 ## D1 — Which technology stack document is authoritative — *[Runtime choice superseded by D18; document-authority ruling still in force]*
 
 **Context:** Three technical-stack documents exist in the client's Google Drive:
@@ -998,3 +1001,175 @@ Copy change only; amends the button wording of D41-5 ("View Questions") and of t
 |---|---|---|
 | D49-1 | Every link into the in-page reader (Study Materials list, course-filtered library, Model Question Sets cards) reads **Read on Website**. The target, the "Course access required" badge for documents the session may not open, and the disabled "Not yet available" cards are unchanged. | `pages.js` |
 | D49-2 | **No access change.** The reader keeps D11.4/D43: one authorized GET per open, PDF.js from memory, no Download or Print control, print shortcuts refused. The label is wording, not a security boundary: every open is authorized server-side (`/api/assets/<id>/pdf`; anonymous 401, no entitlement or draft 404). | `reader.js`, `functions/api/assets` |
+
+## D50 — Public and owner UX features [Owner directive, 2026-10-26 and 2026-10-31; mechanisms = Resolved implementation choices]
+
+Implements `tasks/d50-ux-audit-2026-10-27.md` from the deployed D48 commit `a13a1d0`, not by merging `feat/d50-ux`, which carries unrelated backup, security and dependency changes. Item-by-item status: `tasks/d50-requirements-status-2026-10-31.md`. No migration, no Worker or API change, no new dependency, CSP unchanged.
+
+| # | Rule | Where |
+|---|---|---|
+| D50-1 | **One sync script from the shared header** (`ux.js`) applies theme and text size before first paint and exposes `window.PSUUX`. Every page works without it. | `partials/header.html`, `static/js/ux.js` |
+| D50-2 | **Light only until the client approves the dark look** (owner decision, 2026-10-31): the toggle stays hidden and `DARK_MODE_ENABLED` is false, so a stored choice is ignored. Once approved, dark is a visitor's explicit choice stored on the device; the system setting never switches it, and the PDF page stays on white. Before the flag is flipped, the D51 hero and header logo need dark treatment: their navy text is literal and would sit on a dark ground. | `ux.js`, `site.css` |
+| D50-3 | **Stale-while-revalidate for exactly four public paths** (`/api/catalog`, `/api/courses`, `/api/mock-tests`, `/api/blog`), in sessionStorage, for at most 10 minutes, always followed by a server read. Session-specific answers (`readable`, entitlements), PDFs and owner data are never stored. No service worker, no Cache Storage. | `ux.js`, `pages.js`, `learn.js` |
+| D50-4 | **Recently viewed ships switched off** until the client approves it. When on it holds public course and article titles only, on the device, through an allow-list of paths. | `ux.js` |
+| D50-5 | **The command menu navigates only.** Every action still passes its own screen, confirmation and server authorisation. | `admin/ui/command-menu.js` |
+| D50-6 | **Owner form drafts live in sessionStorage**, this tab only, never localStorage; files and passwords are left out; sign-out and forced session exits clear them; a draft is offered, never applied silently. | `admin/ui/common.js`, `psu-auth.js` |
+| D50-7 | **One shared notification** with polite status, alert for errors, no focus theft, a pause on hover or focus, and a Dismiss button. Undo exists only where the server can reverse the action: blog and announcement status, course status, and archive, whose action says "Restore as unpublished" because that is what the server does. Undoing a first publish returns the item to unpublished but it can no longer be deleted (the server keeps first publication; the message says so). An undo reads the current version first, so it overwrites a status change made elsewhere meanwhile. Permanent delete and resource unpublish (republishing needs the rights confirmation) have no Undo. | `admin/ui/common.js`, `admin/app.js` |
+| D50-8 | **Optimistic display only for blog and announcement status,** marked "(saving…)" and rolled back on refusal. Never for money, access, plans or course publication. | `admin/ui/blog.js`, `announcements.js` |
+| D50-9 | **Not built, by decision:** public pre-rendering (item 6: edge rendering conflicts with D18's "Workers never for ordinary reads" and a build snapshot needs database access at build, so skeletons plus D50-3 stand in until the client chooses) and the FAQ (item 17: no client text exists; none is invented). Phone OTP autofill stays N/A while phone login is off (D35). View transitions (item 7) are withheld: Chrome raised page errors on redirects during load. | — |
+
+## D51 — Homepage hero as real HTML with owner-editable text [Owner directive, 2026-10-31; mechanisms = Resolved implementation choices]
+
+Amends D48-2 ("the banner takes an image only") and D48-3 for the hero only. The client's approved **Homepage Banner** (`Finance PSU Guide_ Homepage Banner.png`, D42-1) is rebuilt with the same composition, wording, colours and hierarchy, but its words are page text. Awaiting the client's screenshot acceptance; layout-equivalent, not pixel-identical (the site fonts (Poppins for headings, D52), gold darkened for contrast).
+
+| # | Rule | Where |
+|---|---|---|
+| D51-1 | **Text is real.** One `h1`, the tag line and the four highlights are text in nine fixed places (`line1`, `line2`, `tag1`–`tag3`, `feature1`–`feature4`), each at most 40 characters. An empty place keeps the shipped wording. No new sections, links, layouts or scripts. | `index.html`, `home-content.js`, `validation.mjs` |
+| D51-2 | **Storage.** Additive `cms.homepage_slots.hero_text`, on the hero slot only, re-validated in SQL. The five fixed slots, `hero_image_only`, the owner gate, version lock and audit row are unchanged. | `0022_homepage_hero_text.sql` |
+| D51-3 | **Picture.** Only the banner's text-free right side is delivered, as a described image; an owner upload replaces that picture and should carry no words. This is the one exception to "artwork is never cropped". | `optimize_client_images.py`, `site.css` |
+| D51-4 | **Not copied from the other artwork.** `Finance PSU Guide Hero Banner.png` is an unused alternative. Its phone number, statistics ("5000+ MCQs", "500+ Memory Maps", "100+ Mock Tests") and website line are not on the approved banner and are not added. | — |
+| D51-5 | **Release.** Requires its own release after D48: 0022 first (old code ignores `heroText`), then the application, each with separate authorization. Before it, confirm the hero slot has no owner image: an image with words in it would repeat the banner text. Rollback: Pages instant rollback; `db/rollback/0022_homepage_hero_text.down.sql`. | deployment plan |
+
+## D52 — Premium visual system drawn from the approved banner [Owner directive, 2026-10-31; mechanisms = Resolved implementation choices]
+
+Visual only. No access, price, entitlement, payment, API or copy rule changes. The client's approval of the look is still required before release.
+
+| # | Rule | Where |
+|---|---|---|
+| D52-1 | **Source.** Palette, type and signature all come from the approved Homepage Banner (D42-1): navy and gold tokens stay; the banner's waves and gold curve appear in the page header, sign-in pages and footer. No new brand, palette or claim. | `static/css/site.css` |
+| D52-2 | **Type.** Poppins 600 and 700, latin subset, self-hosted under SIL OFL 1.1 (`@fontsource/poppins` 5.2.7), for headings, buttons and the brand. Body text stays on the system stack. No font CDN and no CSP change. | `static/fonts/` |
+| D52-3 | **Logo.** The site header uses the banner's book-and-bars mark. The favicon stays as D47-4 decided. | `partials/header.html` |
+| D52-4 | **Motion.** Hover lift, a once-only hero arrival and a loading pulse, transform and opacity only, all off under `prefers-reduced-motion`. | `static/css/site.css` |
+| D52-5 | **Release.** Ships with D51 after migration 0022, under its own authorization. | `tasks/handover-2026-10-31/` |
+
+## D53 — Site-wide dark mode, premium components, performance and load-test scope [Owner directive, 2026-11-01; mechanisms = Resolved implementation choices]
+
+The owner calls this release "D52". It is recorded as D53 because D52 above already names the premium visual system that shipped with D51.
+
+| # | Decision | Where |
+|---|---|---|
+| D53-1 | **Dark mode.** Complete across public, signed-in and owner pages, from the banner's navy and gold. The client's photograph stays, dimmed. A PDF page stays white. Light remains the default; dark applies only when a visitor chooses it. The owner confirms client approval of the premium UI and site-wide light and dark themes (2026-11-02), which satisfies D50-2: `DARK_MODE_ENABLED` is `true`. | `static/css/site.css`, `static/js/ux.js` |
+| D53-2 | **Components.** One finish for alerts, cards, badges, lists, tables, pagination, progress bars and menus, using banner colours only. | `static/css/site.css` |
+| D53-3 | **Performance.** Measured first: pages were already fast, repeat visits re-checked every file. Fonts and images are cached for a week and styles and scripts for five minutes, in public static folders only; pages, `/api` and PDFs are unchanged (SECURITY.md §9). The heading font is preloaded. Phones no longer preload the hero photograph, which sits below the fold there. | `scripts/build-config.mjs`, `public/**/*.html` |
+| D53-4 | **Load testing.** Local contract runs only. A capacity run needs the separate Cloudflare account, budget and Neon clearance in `capacity-plan-5000.md`, because a test on the client's Free account would spend production's shared daily quota. No capacity figure is claimed (D27), and no numeric pass mark is asserted (D7). | `serverless/loadtest/` |
+| D53-5 | **Release.** No production deployment and no migration without a separate guarded authorization. | `tasks/handover-2026-10-31/` |
+| D53-6 | **Reader for screen readers.** The current page's words are placed in a visually hidden region, as text, after the same authorized fetch. One page at a time; no new route, no download or print control. A page with no extractable text says so. | `static/js/reader.js` |
+| D53-7 | **Bootstrap from this site.** A/B tests showed first paint waiting on the third-party CSS. Byte-identical 5.3.3 files, same integrity hashes, and `cdn.jsdelivr.net` removed from the CSP, which makes it stricter. | `static/vendor/bootstrap-5.3.3/` |
+| D53-8 | **Launch gate.** Production-scale launch stays blocked until signed-in load tests meet explicit reliability and latency targets. Proposed targets are the capacity plan's §5, restated in `tasks/handover-2026-10-31/d53-load-test.md`; they bind once the client approves them (D7). | `tasks/handover-2026-10-31/` |
+
+## D54 — Remember which session a cookie belongs to [PROPOSED, not approved, not released]
+
+Load tests found managed Neon Auth answering 429 on `get-session` near 1-2 calls per second, and every protected Worker request makes that call. `app_private.cms_actor` already checks on every request that the session row exists, is unexpired, is the active session and matches the nonce. So for rows that exist, `get-session` per request mainly maps a signed cookie to its ids, which does not change. Invalidation that leaves the row in place, such as rotating Neon Auth's secret, takes up to 10 minutes per isolate: revoke by deleting `neon_auth.session` rows. Requests without a session cookie no longer call upstream. This remembers that mapping for 10 minutes per isolate, as a SHA-256 of the cookie. The checkout routes and the sign-in path are not changed. Fails closed. Needs its own review, its own release and the owner's decision.
+
+## D55 — Client palette and animated hero [Client decision, 2026-11-02, issue #27]
+
+| # | Rule | Where |
+|---|---|---|
+| D55-1 | Palette: white `#F9F9F9`, blue `#004E72`, orange `#FF6E42`, navy `#092634`. Every other colour is a tint or contrast variant of these. Supersedes the navy and gold of D52 and D53. The PDF page stays true white. | `static/css/site.css` |
+| D55-2 | Orange is never text on the page ground (2.9:1 with white): orange backgrounds carry navy text (5.6:1) and orange text uses `--psu-accent-ink` (5.2:1). Danger and success have their own tokens because Bootstrap's stock values fall below 4.5:1 on `#F9F9F9`. *[Resolved implementation choice]* | same |
+| D55-3 | Hero: navy ground in both themes, two decorative glows drifting by `transform` only, off under reduced motion. The nine owner-editable text places (D51) are unchanged. Button labels are fixed in the page, not owner-editable. | `index.html`, `site.css` |
+| D55-4 | The client's hero photograph still contains its original gold curve. It is dimmed, not repainted; the owner can replace it through the existing homepage slot. No "Free AAI" call to action ships until the free entitlement does. | `index.html` |
+
+## D56 — Free AAI access for every signed-up user [Client decision, 2026-11-02, issue #27]
+
+| # | Rule | Where |
+|---|---|---|
+| D56-1 | **Scope.** The free offering is the one course titled "AAI Finance Course Bundle". On production on 2026-11-02 that is 28 chapters and 28 `MCQ_PDF` files, 26 published and 2 draft with rights pending, plus 0 mocks and 0 practice questions. Drafts stay unreadable until the owner publishes them. Anything the owner later links to this course is free too. | `0023` |
+| D56-2 | **Mechanism.** An ordinary permanent `cms.entitlements` row, source `free-registered`. New accounts get it when their profile is created, which needs a verified session claim; existing profiles are backfilled. Read, practice, mock and My Courses rules are unchanged. PDFs stay private and presigned. | `0023` |
+| D56-3 | **Revocation.** The owner's per-student revoke applies, and neither the migration nor the trigger grants a revoked row again. Paid and owner rows are left as they are. | `0023` |
+| D56-4 | **No checkout.** A live price plan on a free course is refused by a trigger, so no order can exist for it. Payment functions are unchanged. | `0023` |
+| D56-5 | **Owner analytics.** "With course access" now counts every registered account that holds this row, not paying students. *[Recorded effect, not changed]* | `0017` |
+
+## D57 — Owner-only verified-phone directory [Client decision, 2026-11-02, issue #27]
+
+| # | Rule | Where |
+|---|---|---|
+| D57-1 | The owner's Students tab gains "Verified phones": accounts with a verified number, owner-only and paginated. Each view, and every directory search (a search also matches the phone field), is audited without the search text. | `0024`, `students.js` |
+| D57-2 | Every directory row carries a masked number (last four digits), built in the database. A full number comes only from the existing audited student record. A malformed value is hidden. | `0024` |
+| D57-3 | Numbers stay in Neon Auth's tables; none are copied. While the phone plugin is off (production and development, 2026-11-02) the list is empty. The field names follow D44's reading of the plugin and have not been seen on a real plugin schema. | `0024` |
+| D57-4 | **Phone OTP remains off.** D35-5 stands: MSG91 account, DLT sender and template, and enabling Neon Auth's plugin are client inputs. The sign-in and link forms stay hidden and the send path fails closed until real delivery has been verified on a real phone. | `wrangler.toml`, `accounts/login`, `dashboard` |
+
+## D60 — Restore the D53 blue-and-white look [Owner directive, 2026-11-05; visual only]
+
+| # | Rule | Where |
+|---|---|---|
+| D60-1 | **Supersedes D55's palette and hero.** The palette returns to D52/D53: navy `#0B1F3A`, blue `#1A3F86`, white and warm off-white, with the D53 gold kept for the primary call to action only. No orange or coral token remains. Dark mode is D53's blue-family dark theme. | `static/css/site.css`, favicons |
+| D60-2 | **Hero.** The image-led D51/D53 hero returns: the approved banner photograph on the light ground, the nine owner-editable text places unchanged, no drifting glows. D56's calls to action and their routes stay; only their styling returns to D53 (gold primary, outline secondary). *[Resolved implementation choice]* | `index.html` |
+| D60-3 | **Base.** Built on D56 `c89aa40`, the last guarded release, so D56's free AAI access, which the 2026-11-05 interactive-hero deploy `d961010` (built on D54) left out of production, is served again. That interactive hero is not carried forward. No Worker, SQL, auth, payment or configuration change. | release tooling |
+
+## D61 — Per-IP OTP send limit; owner "Reveal number" in the directory [Owner directive, 2026-11-06; no schema change]
+
+| # | Rule | Where |
+|---|---|---|
+| D61-1 | Every `phone-number/send-otp` is counted **per client IP first** (`CF-Connecting-IP`, HMAC key `d32:sms-ip:v1:`, 20/hour, 50/day, the `d32_sms_hit` maxima), **then per number** (D35-4, unchanged). IP refused → 429, the number is not counted, nothing is forwarded. No client IP or any limiter failure → 503. Reuses the 0014 counter; no migration. Carrier-grade NAT can share one IP; raise the limits if real users hit 429. | `lib/auth-proxy.js`, `lib/d32.js` |
+| D61-2 | The directory still lists only the database-masked number (D57). A per-row **Reveal number** loads the existing owner-only student record (`cms_student_detail`, `cms_actor(..., true)`, audited as `view` with actor, time and student; `private, no-store`). The record and the revealed row offer an accessible **Copy number** (announced through `role="status"`). Nothing is logged or stored in the browser. | `public/admin/ui/students.js` |
+| D61-3 | **Not in D61, pending owner review:** a directory-wide "show all full numbers" switch and server-side sorting change `cms_student_list` (a new migration), and phone-first sign-up is not offered by Neon Auth (its Phone Number plugin is sign-in only). Phone OTP sign-in stays hidden and fail-closed (D35-5) until MSG91 delivery is verified. | — |
+
+## D63 — Google sign-up with a required profile; phone OTP cancelled [Client directive, 2026-11-12; supersedes the D62 proposal]
+
+| # | Rule | Where |
+|---|---|---|
+| D63-1 | **Phone OTP sign-up and sign-in are cancelled.** No Auth0, MSG91/SMS OTP, Worker-issued token or D62 migration 0026 is built, merged or deployed. The D62 branch and proposal are obsolete. The existing D35 phone forms stay hidden and fail closed. | — |
+| D63-2 | Sign-up is the existing Neon Auth Google flow ("Sign up with Google", D19/D31.1); email/password sign-up, login and password reset are unchanged (REQ-ACC-01/04). | `accounts/signup`, `psu-auth.js` |
+| D63-3 | After any sign-in, a student whose profile is not complete is sent to `/accounts/complete-profile/` before the dashboard: **Full Name** (required, prefilled from the Google name, editable), **Email** (read-only, the verified sign-in address, never accepted from the browser), **Mobile No.** (required 10-digit Indian mobile, stored as +91…, **not verified by OTP** and labelled so), **Qualification** and **How did you hear about us?** (required dropdowns). Owners are never asked. Existing students are asked on their next sign-in or dashboard visit; no account, entitlement, order or session changes. | `0028`, `pages.js`, `complete-profile` |
+| D63-4 | Answers live in `public.profiles` (the one identity-adjacent table D19 allows), written only through `complete_my_profile()` and read through `my_student_profile()`: SECURITY DEFINER in `app_private`, current session only (D20), own row only. The server re-validates every field; the table repeats the checks. | `0028` |
+| D63-5 | The owner directory shows the five answers with the mobile **masked** (D57); the full mobile is in the audited student record, with Reveal/Copy (D61-2). Search also matches the profile name and mobile and stays audited. | `0028`, `students.js` |
+| D63-6 | *[Retained implementation choice, pending client confirmation]* Qualification: CA, CMA, CS, MBA (Finance), M.Com, B.Com, Pursuing CA/CMA/CS, Other. How did you hear: Google search, YouTube, Instagram, Telegram, WhatsApp, LinkedIn, Friend or colleague, Other. Changing a list needs a migration; one test keeps the database, form and owner page in step. | `0028`, `test/profile-completion.test.js` |
+| D63-7 | The prompt is a routing gate, not an access control: course access, PDFs and payments stay authorized exactly as before (server-side). If the profile RPC is unavailable, sign-in still reaches the dashboard. Rollback: promoting the previous Pages deployment is enough (old pages never call the new RPCs). The 0028 down migration refuses to run once any answer exists (D28). | `psu-auth.js`, `0028.down` |
+
+## D64 — Premium homepage: hero art layer, chapter panel, subjects cards [Client directive, 2026-11-12; visual only]
+
+| # | Rule | Where |
+|---|---|---|
+| D64-1 | **Hero.** Supersedes D60-2's light ground. The approved banner stays the real `<img>` (LCP preload, alt text and the owner's CMS banner swap are unchanged). It becomes a full-bleed art layer under a navy gradient that is solid behind the text column and opens onto the banner's photograph on the right. The banner's own baked-in text is covered by the gradient by design (client direction). Headline white and gold; gold CTA with depth; the four editable feature places become glass chips. Text, places, links and CTA are unchanged. | `static/css/home-mobile.css` |
+| D64-2 | **Study Chapter by Chapter.** A navy panel. The artwork is shown **in full** as a framed banner (its text stays legible; nothing is cropped or blurred). The three steps become numbered cards. A real CTA is added (the existing "Try Free AAI Question Sets" text and route), because the artwork's "Start Your Preparation" button is only pixels. | `index.html`, `home-mobile.css` |
+| D64-3 | **After Four Tools.** The page alternates dark hero → light tools → dark chapter panel → light subjects, with a gold hairline; the two subject groups become elevated cards (dark-theme variants included). | `home-mobile.css` |
+| D64-4 | D60 palette (navy, blue, white, gold for the primary CTA) is kept. No Worker, SQL, auth, payment, PDF or configuration change. | — |
+
+## D65 — UI refinement: restrained homepage, one button language, admin canvas [Client directive, 2026-11-13; visual only; supersedes D64's effects]
+
+| # | Rule | Where |
+|---|---|---|
+| D65-1 | **Hero.** Solid navy text column; the banner `<img>` (owner-swappable LCP image, unchanged bytes) is an artwork layer on the right from 1024px behind one plain scrim, and a square books-and-desk band after the CTA below 1024px. No live text sits on the banner's own lettering. D64's glass chips, glowing CTA, radial light and entrance animation are removed. | `home-mobile.css` |
+| D65-2 | **Chapter section.** Neutral surface; artwork shown whole in a plain bordered frame; the three steps are a numbered sequence (the order is real information); one gold CTA (D64-2). **Four Tools:** each card's link sits at its foot. **Subjects:** plain bordered cards. | `home-mobile.css` |
+| D65-3 | **Buttons.** No glow shadows; 44px minimum (36px for dense `btn-sm`, 24px floor for inline link-buttons); pressed `scale(.98)` (none under reduced motion); 3px gold focus outline; disabled shows `not-allowed`. Destructive actions keep their existing `btn-danger`/confirmation. Header gold rule and CTA band are flat. | `site.css` |
+| D65-4 | **Admin.** Cause of the cramped layout: Bootstrap `.container` caps (1140px at 1366, 1320px at 1920), ten tabs wrapping to 2–6 rows, an always-rendered empty panel, and an unstyled empty editor pane. Fix: a 100rem canvas with proportional gutters; tabs on one row that scrolls inside itself when needed, with the current tab kept in view; empty panels collapse; the empty editor pane is a placeholder. No role, action or data path changes. | `site.css`, `admin/app.js` |
+
+## D67 — PIN Code on the student profile form [Client directive, 2026-11-13; GitHub issue #47; extends D63]
+
+| # | Rule | Where |
+|---|---|---|
+| D67-1 | The D63 profile form gains **PIN Code**: required, a six-digit Indian postal PIN whose first digit is 1–9 (`^[1-9][0-9]{5}$`; Indian PINs never start with 0, so `012345` is refused, owner decision 2026-11-13). Stored as `text` in `public.profiles.pin_code`, never as a number. Spaces are ignored; there is no length cap on the input, so a mistyped seventh digit is refused rather than silently truncated into another PIN. Numeric keyboard on mobile (`inputmode="numeric"`, `autocomplete="postal-code"`). No address lookup, location service or OTP. | `0029`, `complete-profile`, `pages.js` |
+| D67-2 | Validated in the browser and again by the server (`complete_my_profile` 5-argument overload, own row, current session, row lock) and by a table CHECK. Nothing is saved unless every field, the PIN included, is valid. | `0029` |
+| D67-3 | **Backward compatible during release.** 0029 is additive (one nullable column, one new function overload, replaced read/owner bodies). `my_student_profile().required` keeps its D63 meaning and the 4-argument save is untouched, so the D66 pages keep working on a migrated database and an application rollback to D66 needs no database rollback. A separate `pinCodeRequired` flag drives the new pages. Order: **migrate, then deploy**. | `0029`, `psu-auth.js` |
+| D67-4 | Existing students are asked only for the missing PIN on their next sign-in or dashboard visit; their other answers are prefilled and kept, and no account, entitlement, order or session changes. Owners are never asked. Like D63-7, this is a routing gate, not an access control. | `psu-auth.js`, `pages.js` |
+| D67-5 | The owner directory list and the audited student record show the PIN behind the existing owner check; opening the record is audited as before (D57). The PIN is not masked (it identifies a postal area, not a person) and is not a search key. | `0029`, `students.js` |
+| D67-6 | The 0029 down migration refuses once any PIN exists (D28) and otherwise restores the exact 0028 bodies; migration 0028 itself is unchanged. | `0029.down` |
+| D67-7 | *[Closed 2026-11-14 — owner-approved text]* The owner supplied the "Collection and Use of Postal PIN Code" subsection verbatim (`design/client-assets/legal/Finance_PSU_Guide_Privacy_Policy.amendment-2026-11-14.md`) and decided its placement (section 1, after Account Information) and the new date ("Last Updated: 14 November 2026"). `scripts/build_legal_pages.py` applies it to the extracted PDF text; the PDF remains the original 3 October document until the client supplies a revised PDF. The generator now also emits the published head tags (favicon, description, canonical), which it previously dropped. | `privacy-policy`, `build_legal_pages.py` |
+
+## D68 — Owner daily analytics export: CSV and print-ready PDF [Client directive, 2026-11-13; extends REQ-ANALYTICS-01; no schema or Worker change]
+
+| # | Rule | Where |
+|---|---|---|
+| D68-1 | The Analytics tab offers **Download CSV** and **Save as PDF** for the selected range (Today — now the default — Yesterday, 7 days, 30 days, custom). Both are built in the owner's browser from the one owner-only aggregate response already shown on screen (`GET /api/admin/analytics`, D38-11); no new endpoint, no raw events. | `admin/ui/analytics.js` |
+| D68-2 | One row set feeds both files, so they always carry the same figures. Contents are aggregates only: no student identity, contact, PIN, review or feedback text. Demographic groups under 5 stay suppressed by the database (D38-10); the export states only how many groups were hidden. Missing figures are "—", uncollected event metrics "Not collected"; nothing is invented. | `analytics.js`, `test/analytics-export.test.js` |
+| D68-3 | CSV: UTF-8 with BOM, CRLF, RFC 4180 quoting; any cell beginning with `=`, `+`, `-`, `@`, tab or CR (after optional whitespace) is prefixed with `'` (OWASP CSV injection). | `analytics.js` |
+| D68-4 | PDF uses the browser's own print → **Save as PDF** destination with an A4 print stylesheet; no PDF library, CDN or server rendering. The print-only report is removed after printing so a later Ctrl+P never prints stale data. | `site.css`, `analytics.js` |
+| D68-5 | Access is unchanged: the data comes only from the owner-authorized endpoint; students receive 403 and anonymous visitors 401. | `functions/api/admin/*` |
+
+## Score tracking cancellation [Client directive, 2026-11-09]
+
+Supersedes score/progress tracking portions of REQ-DASH-01, REQ-MOCK-01/04/05 and any earlier roadmap or API proposal. No student score history, progress dashboards, performance analytics, historical marks reports, improvement charts or future score-tracking commitments. Do not advertise automatic mock-test scoring as available. Retain unrelated student records, historical attempts and scores, course entitlements, payment transactions, security audits and reconciliation logs. This directive authorizes interface and copy removal, not destructive data/schema removal. Existing server-side authorization, deadline locks and legacy integrity protections remain. No replacement tracking feature is requested.
+
+## D59 — Reconcile captured payments that no webhook delivered [Owner decision, 2026-11-03, issue #29; amends D11.1]
+
+| # | Rule | Where |
+|---|---|---|
+| D59-1 | **Amends D11.1.** A paid grant now comes from either the verified `payment.captured` webhook **or** an authenticated server-to-server read of the order's payments from Razorpay's Payments API, using the key secret. Both go through the unchanged `cms_payment_captured`, which locks the order and checks `status == "captured"`, the Razorpay order, the amount and the currency in one transaction. **Browser callbacks still never grant.** | `lib/razorpay-reconcile.js`, `0025` |
+| D59-2 | **Own order.** While a page waits (about 15, 45 and 90 s in), it may ask the server to check the signed-in student's own order. The page sends the order id only, never a payment, amount or result. The server checks only an order of that student, awaiting payment, at least 15 s old. | `POST /api/checkout/reconcile` |
+| D59-3 | **Sweep.** A scheduled job calls a bearer-token endpoint every 15 minutes, which checks orders awaiting payment for 10 minutes to 7 days, least recently checked first, 10 per run, five at a time. A student's own order is checked at most once per 30 s. Without a configured token of 32 or more characters it refuses (503). | `POST /api/razorpay/reconcile`, `payment-reconcile.yml` |
+| D59-4 | A webhook arriving after reconciliation answers `duplicate`. A second captured payment on a settled order answers `anomaly` and grants nothing. Logs carry outcome words and HTTP statuses only. | `0011`, `razorpay-reconcile.js` |
+| D59-5 | Order creation failures now log Razorpay's HTTP status and error code (no ids, amounts, keys or bodies), so a bad key can be told from an outage. | `lib/checkout.js` |
+## Final checklist reconciliation [Client directive, 2026-11-09]
+
+Printing is permitted for authorized reader content, superseding D43-1/2 only for printing. Pending implementation prints the current displayed page with an explicit label; native browser Print is no longer intercepted. No normal Download button, source URL, extra fetch or weakened server authorization. Score tracking remains cancelled, while separate mock-test workflows and their historical records/integrity controls are retained. Shared copy may claim only verified published AAI PDFs; other resources retain Coming Soon labels. This decision does not authorize deployment, schemas, identity cutover, analytics settings, paid plans, LIVE or new dependencies.

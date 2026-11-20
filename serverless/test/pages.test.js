@@ -12,6 +12,8 @@ function input(name, value) {
 }
 
 function load(page, forms, psu, search = "", extra = {}) {
+  // The real PSU always has profileRequired (D63); unless a test says otherwise the student's profile is complete.
+  if (psu && !psu.profileRequired) psu.profileRequired = async () => false;
   const made = [];
   const make = (tag) => {
     const n = { tag, children: [], dataset: {}, attrs: {}, className: "", textContent: "", href: "",

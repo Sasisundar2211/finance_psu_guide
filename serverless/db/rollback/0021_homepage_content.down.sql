@@ -9,6 +9,9 @@ BEGIN
     IF to_regclass('cms.homepage_slots') IS NULL THEN
         RAISE EXCEPTION '0021 is not applied here; nothing to roll back';
     END IF;
+    IF to_regprocedure('app_private.cms_valid_hero_text(jsonb)') IS NOT NULL THEN
+        RAISE EXCEPTION '0022 is applied; roll it back first (0021 would drop the banner text)';
+    END IF;
 END $$;
 
 CREATE OR REPLACE FUNCTION app_private.cms_public_image(p_image uuid)

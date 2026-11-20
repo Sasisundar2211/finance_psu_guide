@@ -557,6 +557,11 @@ describe("owner student directory and details (D44)", () => {
     expect(all.params("cms_student_list").slice(3)).toEqual(["all", null, 0]);   // defaults
   });
 
+  it("accepts the verified-phone filter (D57)", async () => {
+    const t = setup();
+    expect((await t.send("/api/admin/student-directory?filter=phone-verified")).status).toBe(200);
+  });
+
   it.each([
     ["filter=everyone"], ["q=a"], [`q=${"x".repeat(255)}`], ["offset=-1"], ["offset=1.5"], ["offset=100001"], ["offset=abc"],
   ])("bad input %s → 422 before any directory query", async (qs) => {

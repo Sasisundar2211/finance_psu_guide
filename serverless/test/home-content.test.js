@@ -69,7 +69,7 @@ function parse(html) {
     const n = new Node(tag);
     for (const [, k, v] of attrs.matchAll(/([a-zA-Z_:][\w:.-]*)(?:="([^"]*)")?/g)) n.attrs.set(k, v ?? "");
     stack.at(-1).append(n);
-    if (!VOID.has(tag.toLowerCase())) stack.push(n);
+    if (!VOID.has(tag.toLowerCase()) && !attrs.endsWith("/")) stack.push(n);
   }
   return root;
 }
@@ -109,8 +109,8 @@ describe("homepage owner changes (D48)", () => {
     const c = card(doc, "previous-papers");
     expect([c.tagName, c.getAttribute("href"), c.className]).toEqual(["A", "/library/#previous-papers", "promo-link"]);
     expect(c.querySelector(".promo-badge").className).toBe("badge promo-badge promo-badge-live");
-    expect(c.querySelector(".promo-badge").textContent).toBe("Available");
-    expect(c.querySelector(".promo-cta").textContent).toBe("Explore 130+ Previous Papers →");
+    expect(c.querySelector(".promo-badge").textContent).toBe("Available Now");
+    expect(c.querySelector(".promo-cta").textContent).toBe("Explore Previous Papers →");
     expect(c.querySelector(".promo-cta span").getAttribute("aria-hidden")).toBe("true");
     expect(c.querySelector("picture img").getAttribute("src")).toBe("/static/img/site/previous-papers-960.jpg");
     expect(doc.querySelectorAll(".promo-card").length).toBe(4);
@@ -144,7 +144,16 @@ describe("homepage owner changes (D48)", () => {
   it("over-long or blank text is ignored (the shipped wording stays)", () => {
     const c = card(run({ "study-material": { title: "x".repeat(61), subtitle: "  " } }), "study-material");
     expect(c.querySelector(".promo-title").textContent).toBe("Study Material");
-    expect(c.querySelector(".promo-sub").textContent).toMatch(/^Topic-wise notes/);
+    expect(c.querySelector(".promo-sub").textContent).toMatch(/^Upcoming notes/);
+  });
+
+  it("required original artwork stays visible across availability changes; owner image fields still work", () => {
+    for (const slot of ["model-question-sets", "previous-papers", "study-material", "mock-tests"]) {
+      expect(card(homepage(), slot).querySelector("picture").hasAttribute("hidden")).toBe(false);
+      expect(card(run({ [slot]: { availability: "available" } }), slot).querySelector("picture").hasAttribute("hidden")).toBe(false);
+      expect(card(run({ [slot]: { availability: "coming-soon" } }), slot).querySelector("picture").hasAttribute("hidden")).toBe(false);
+      expect(card(run({ [slot]: { imageId: ID, imageAlt: "Approved replacement" } }), slot).querySelector("picture").hasAttribute("hidden")).toBe(false);
+    }
   });
 
   it("card artwork: responsive defaults removed, owner image + description, marked for the fixed shape", () => {
@@ -161,18 +170,79 @@ describe("homepage owner changes (D48)", () => {
     }
   });
 
+  it("D51 hero text: only the fixed places change, set as text; unknown or oversized values are ignored", () => {
+    const place = (doc, k) => doc.querySelector(`.home-hero [data-hero-text="${k}"]`).childNodes.join("");
+    const doc = run({ hero: { heroText: { line1: "Your Path to", feature4: "<img src=x onerror=alert(1)>", tag9: "x", line2: "y".repeat(41), tag1: 7 } } });
+    expect(place(doc, "line1")).toBe("Your Path to");
+    expect(place(doc, "feature4")).toBe("<img src=x onerror=alert(1)>");   // text, not markup
+    expect(doc.querySelectorAll(".home-hero-features img")).toHaveLength(0);
+    expect(place(doc, "line2")).toBe("Exam Faster.");
+    expect(place(doc, "tag1")).toBe("Structured, topic-wise question sets");
+    for (const bad of [null, "x", [], 3]) expect(snapshot(run({ hero: { heroText: bad } }))).toBe(snapshot(homepage()));
+  });
+
   it("hero: swapped only after the new banner has loaded; a failed load keeps the shipped banner", () => {
     const probes = [];
     class Image { constructor() { probes.push(this); } }
     const doc = run({ hero: { imageId: ID, imageAlt: "New banner" } }, { image: Image });
     const img = doc.querySelector(".home-hero picture img");
-    expect(img.getAttribute("src")).toBe("/static/img/site/homepage-banner-1536.jpg");   // not yet loaded
+    expect(img.getAttribute("src")).toBe("/static/img/site/hero-art-full-800.jpg");   // not yet loaded
     expect(probes[0].src).toBe(`/api/thumbs/${ID}`);
     probes[0].onload();
     expect([img.getAttribute("src"), img.getAttribute("alt")]).toEqual([`/api/thumbs/${ID}`, "New banner"]);
     expect(doc.querySelectorAll(".home-hero source")).toHaveLength(0);
     // a banner that never loads: nothing changes
     const kept = run({ hero: { imageId: ID, imageAlt: "x" } }, { image: class { } });
-    expect(kept.querySelector(".home-hero picture img").getAttribute("src")).toBe("/static/img/site/homepage-banner-1536.jpg");
+    expect(kept.querySelector(".home-hero picture img").getAttribute("src")).toBe("/static/img/site/hero-art-full-800.jpg");
+  });
+});
+
+describe("returning visitors paint the last owner hero text first (D51 review, first-render flash)", () => {
+  const store = (init) => { const m = new Map(init ? [["psu.heroText.sixSections", init]] : []); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k), has: (k) => m.has(k), get: (k) => m.get(k) }; };
+  const boot = (saved) => { const doc = homepage(); const window = { localStorage: store(saved) }; vm.runInNewContext(src, { window, document: doc, Object, Array, String, JSON }); return { doc, window }; };
+  const line1 = (doc) => doc.querySelector('.home-hero [data-hero-text="line1"]').textContent;
+  const SHIPPED = line1(homepage());
+
+  it("a first visit has nothing saved and keeps the shipped wording", () => {
+    expect(line1(boot().doc)).toBe(SHIPPED);
+  });
+  it("a returning visitor sees the saved text before any server answer; a failed answer leaves it", () => {
+    expect(line1(boot(JSON.stringify({ line1: "Saved words" })).doc)).toBe("Saved words");
+  });
+  it("the server always wins and updates the saved copy", () => {
+    const { doc, window } = boot(JSON.stringify({ line1: "Old words" }));
+    window.PSUHomeContent.apply(doc, { hero: { heroText: { line1: "New words" } } });
+    expect(line1(doc)).toBe("New words");
+    expect(JSON.parse(window.localStorage.get("psu.heroText.sixSections")).line1).toBe("New words");
+  });
+  it("once the owner restores the original, the shipped wording returns and the copy is removed", () => {
+    const { doc, window } = boot(JSON.stringify({ line1: "Old words" }));
+    window.PSUHomeContent.apply(doc, {});
+    expect(line1(doc)).toBe(SHIPPED);
+    expect(window.localStorage.has("psu.heroText.sixSections")).toBe(false);
+  });
+  it("a corrupt or hostile saved copy changes nothing and never becomes markup", () => {
+    expect(line1(boot("{nope").doc)).toBe(SHIPPED);
+    expect(line1(boot("[1,2]").doc)).toBe(SHIPPED);
+    const { doc } = boot(JSON.stringify({ line1: "<b>x</b>", nav: "y" }));
+    expect(line1(doc)).toBe("<b>x</b>");
+    expect(doc.querySelector('.home-hero [data-hero-text="line1"]').childNodes.every((c) => typeof c === "string")).toBe(true);
+  });
+  it("blocked site data (reading localStorage throws) still applies every owner change", () => {
+    const doc = homepage();
+    const window = { get localStorage() { throw new Error("SecurityError"); } };
+    vm.runInNewContext(src, { window, document: doc, Object, Array, String, JSON });
+    window.PSUHomeContent.apply(doc, { hero: { heroText: { line1: "Owner words" } } });
+    expect(line1(doc)).toBe("Owner words");
+  });
+  it("ignores cached D60 wording when the text places change meaning", () => {
+    const doc = homepage();
+    const window = { localStorage: { getItem: (key) => key === "psu.heroText" ? JSON.stringify({ line1: "Your Guide to" }) : null } };
+    vm.runInNewContext(src, { window, document: doc, Object, Array, String, JSON });
+    expect(line1(doc)).toBe("Pass Your PSU Finance");
+  });
+
+  it("keeps session, price and PDF data out of the saved copy: hero words only", () => {
+    expect(src.match(/localStorage\.setItem\(SAVED_HERO, JSON\.stringify\(heroText\)\)/g)).toHaveLength(1);
   });
 });

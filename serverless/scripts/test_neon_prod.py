@@ -94,7 +94,7 @@ class Base(unittest.TestCase):
         self.write_manifest()
         self.p = [mock.patch.object(neon_prod, "MIGRATIONS", self.mig),
                   mock.patch.object(neon_prod, "dev_identity", lambda: ("proj-dev", "ep-twilight-voice-b3jjivst")),
-                  mock.patch.object(neon_prod, "REPO", Path(self.tmp) / "repo")]
+                  mock.patch.object(neon_prod, "REPO", Path(self.tmp).resolve() / "repo")]  # the guard resolves paths (macOS /var -> /private/var)
         for x in self.p:
             x.start()
         self.addCleanup(lambda: [x.stop() for x in self.p])

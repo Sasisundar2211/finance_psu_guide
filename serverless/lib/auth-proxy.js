@@ -19,7 +19,7 @@
 // e-mails are not counted and go to Neon unchanged; Google sign-in is never counted.
 import {
   D32_COOKIE, accountKey, deviceKey, handoffCookie, newDeviceId, normaliseEmail, nowSec, readCookie,
-  smsKey, validUserId, verifyDeviceCookie,
+  smsIpKey, smsKey, validUserId, verifyDeviceCookie,
 } from "./d32.js";
 import { phoneAllowed, smsLimits } from "./sms.js";
 
@@ -241,16 +241,22 @@ async function resetThroughD32(request, env, path, d32) {
   return relayResponse(upstream);
 }
 
-// D35-4: every OTP send is a paid SMS — counted per number (HMAC key, rolling limits) BEFORE forwarding.
-// Numbers outside E.164 / the allowed countries are refused here, uncounted. Any limiter failure → 503.
+// D35-4: every OTP send is a paid SMS — counted per client IP, then per number (HMAC keys, rolling limits)
+// BEFORE forwarding. IP first, so one client cannot spend many numbers' quotas. Numbers outside E.164 / the
+// allowed countries are refused here, uncounted. No client IP or any limiter failure → 503 (fail closed).
+// shortcut: carrier-grade NAT shares one IP across many phones; raise SMS_IP_LIMITS if real users hit 429.
+const SMS_IP_LIMITS = Object.freeze({ resend: 1, perHour: 20, perDay: 50 });
 async function smsThroughD32(request, env, path, d32) {
   const { text, data } = await readJson(request);
   if (!phoneAllowed(data?.phoneNumber, env)) return json(400, { code: "INVALID_PHONE_NUMBER" });
-  if (!d32 || !env.D32_KEY_SECRET) return limiterUnavailable(path);
+  const ip = request.headers.get("cf-connecting-ip");
+  if (!d32 || !env.D32_KEY_SECRET || !ip) return limiterUnavailable(path);
   const { resend, perHour, perDay } = smsLimits(env);
   let verdict;
   try {
-    verdict = verdictOf(await d32.smsHit(await smsKey(env, data.phoneNumber), resend, perHour, perDay), 86_400);
+    const { resend: r, perHour: h, perDay: d } = SMS_IP_LIMITS;
+    verdict = verdictOf(await d32.smsHit(await smsIpKey(env, ip), r, h, d), 86_400);
+    if (verdict?.allowed) verdict = verdictOf(await d32.smsHit(await smsKey(env, data.phoneNumber), resend, perHour, perDay), 86_400);
   } catch {
     return limiterUnavailable(path);
   }

@@ -22,3 +22,50 @@ describe("owner page modules", () => {
     expect(src).not.toMatch(/\.innerHTML\s*=|insertAdjacentHTML|outerHTML\s*=/);
   });
 });
+
+// D57 follow-up: "Reveal number" in the directory. The list only ever holds the database-masked number; the full one
+// comes solely from the owner-only, audited student record (cms_student_detail via /details, no-store).
+describe("owner directory: reveal and copy a student's number", () => {
+  const src = readFileSync(new URL("../public/admin/ui/students.js", import.meta.url), "utf8");
+  const reveal = src.slice(src.indexOf("function phoneReveal("), src.indexOf("// Read-only student record"));
+
+  it("reveal fetches the audited student record, nothing else", () => {
+    expect(reveal).toContain("ctx.api.studentDetail(s.id)");
+    expect(reveal.match(/ctx\.api\.\w+/g)).toEqual(["ctx.api.studentDetail"]);
+    expect(src).toContain("studentDetail");
+  });
+
+  // key is 'phone' (auth schema, D57) or 'mobile' (D63 profile answer); both are masked in the list.
+  it("the row shows the masked list value until the reveal succeeds", () => {
+    expect(reveal).toContain("node('span', 'font-monospace', s[key])");
+    expect(reveal).toContain("num.textContent = d[key]");
+    expect(src).toContain("phoneReveal(s, 'mobile', 'Mobile No.')");
+    expect(src).toContain("phoneReveal(s, 'phone', 'Legacy phone')");
+  });
+
+  // D69 (P0): the owner register must never present a masked value as missing, nor a full value as masked.
+  it("labels say '(masked)' only while masked, and 'Not provided yet' when there is no mobile", () => {
+    expect(reveal).toContain("node('span', '', `${name} (masked):`)");
+    expect(reveal).toContain("lab.textContent = `${name}:`");          // after reveal: full number, no '(masked)'
+    expect(src).toContain("'Mobile No.: Not provided yet'");
+    expect(src).toContain("row('Mobile No.', 'Not provided yet");
+  });
+
+  it("the retired phone-auth field never adds a 'Phone: Not recorded' row; it appears only when it has a value", () => {
+    expect(src).not.toMatch(/row\('Phone'/);
+    expect(src).not.toContain("row('Phone verification'");
+    expect(src).toContain("if (d.phoneRecorded && d.phone) {");
+    expect(src).toContain("if (s.phone && !s.mobile)");
+  });
+
+  it("controls are named buttons and the copy result is announced", () => {
+    expect(reveal).toContain("aria-label', `Reveal the full mobile number of ${who}`");
+    expect(src).toContain("aria-label', `Copy the mobile number of ${who}`");
+    expect(src).toContain("setAttribute('role', 'status')");
+    expect(src).toContain("navigator.clipboard.writeText(phone)");
+  });
+
+  it("never logs or stores a number in the browser", () => {
+    expect(src).not.toMatch(/console\.|localStorage|sessionStorage|indexedDB/);
+  });
+});

@@ -138,6 +138,19 @@ export function rpc(name, args, db, now = () => new Date().toISOString()) {
       return { body: { orderId: o.orderId, status: o.status, targetType: o.targetType, targetId: o.targetId, title: o.title } };
     }
     case 'my_profile': return { body: [{ username: 'student_one', email: me.email }] };
+    // D63/D67 (0028/0029): own profile form. "required" ignores the PIN (D66 contract); "pinCodeRequired" is separate.
+    case 'my_student_profile': {
+      const pr = me.profile || {};
+      return { body: { fullName: pr.fullName ?? me.name ?? null, email: me.email, mobile: pr.mobile ?? null,
+        qualification: pr.qualification ?? null, referralSource: pr.referralSource ?? null, pinCode: pr.pinCode ?? null,
+        completedAt: pr.completedAt ?? null, required: !pr.completedAt, pinCodeRequired: !pr.pinCode } };
+    }
+    case 'complete_my_profile': {
+      if (!/^[1-9][0-9]{5}$/.test(args.p_pin_code ?? '')) return { body: 'invalid_pin_code' };
+      me.profile = { ...me.profile, fullName: args.p_full_name, mobile: args.p_mobile, qualification: args.p_qualification,
+        referralSource: args.p_referral, pinCode: args.p_pin_code, completedAt: me.profile?.completedAt || now() };
+      return { body: 'ok' };
+    }
     case 'my_courses': return { body: me.access.filter(active).map((e) => {
       const c = db.courses.find((x) => x.id === e.courseId);
       return { id: c.id, title: c.title, examTag: '', grantedAt: e.grantedAt, expiresAt: e.expiresAt ?? null, assetIds: [] };
