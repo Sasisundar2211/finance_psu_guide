@@ -849,7 +849,8 @@ body:is([data-page="courses"], [data-page="library"], [data-page="mock-tests"]) 
    course, mock-test and article cards are flat tinted surfaces (no outline, no resting shadow). */
 .lib-read { display: inline-flex; align-items: center; gap: .5rem; }
 .lib-read-kind { font-weight: 600; color: var(--psu-text); }
-.lib-item-actions:has(.lib-read) { flex-direction: column; align-items: flex-start; }
+.lib-item-actions:has(.lib-read) { display: grid; width: 100%; gap: .5rem 1.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+.lib-read { justify-content: space-between; }
 @media (min-width: 992px) {
     .course-feature:not(:has(> .course-feature-art)) .course-topics { grid-column: auto; }
     .course-feature:not(:has(> .course-feature-art)) .course-topics ol { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
