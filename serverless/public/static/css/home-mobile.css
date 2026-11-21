@@ -146,11 +146,9 @@ body[data-page="home"] .promo-cta { margin-top: auto; padding-top: 8px; }
     body[data-page="home"] .home-hero-bar > .container > .home-hero-note { max-width: 34rem; }
 }
 
-/* D71 (owner request 2026-11-20): the approved two hero lines stay two lines at every width; three hero actions
-   (gold primary first); flat tints in place of outlines; the package checklist sits beside the client's artwork. */
+/* D71 (owner request 2026-11-20): the approved two hero lines stay two lines at every width; one gold hero action
+   plus a "Browse Courses" text link; flat tints in place of outlines; the package checklist sits beside the client's artwork. */
 body[data-page="home"] .home-hero-line1, body[data-page="home"] .home-hero-line2 { white-space: nowrap; }
-body[data-page="home"] .home-hero .home-hero-btn { --bs-btn-color: #fff; --bs-btn-border-color: rgba(255, 255, 255, .75); --bs-btn-hover-color: #0b1f3a; --bs-btn-hover-bg: #fff; --bs-btn-hover-border-color: #fff;
-    --bs-btn-active-color: #0b1f3a; --bs-btn-active-bg: #e6edf7; --bs-btn-active-border-color: #e6edf7; border-width: 2px; }
 body[data-page="home"] .package-title { text-wrap: balance; }
 @media (max-width: 575.98px) { body[data-page="home"] .package-title { font-size: 1.3125rem; } }
 @media (min-width: 768px) {

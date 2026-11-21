@@ -261,11 +261,20 @@ describe("homepage modules (D43)", () => {
 
   it("keeps the hero banner and its calls to action", () => {
     expect(home).toContain('<section class="home-hero" aria-labelledby="hero-heading">');
-    for (const a of ['href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets', 'href="/courses/">Browse Courses', 'href="/accounts/signup/">Create Free Account', 'href="/accounts/login/">Log in']) expect(home).toContain(a);
-    // D71: the gold free action comes first and is the only gold button in the hero.
+    for (const a of ['href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets', 'href="/courses/">Browse Courses', 'href="/accounts/login/">Log in']) expect(home).toContain(a);
+    // D71 (owner, 2026-11-21): the free sets are the hero's only button; Browse Courses is a text link; no hero signup.
     const actions = home.slice(home.indexOf('class="d-flex flex-wrap align-items-center gap-3 home-actions"'), home.indexOf('class="home-hero-note'));
-    expect(actions.match(/btn-gold/g)).toHaveLength(1);
-    expect(actions.indexOf("btn-gold")).toBeLessThan(actions.indexOf("Browse Courses"));
+    expect(actions.match(/class="btn\b/g)).toHaveLength(1);
+    expect(actions).toContain('<a class="btn btn-gold btn-lg" href="/courses/aai-junior-executive/model-question-sets/">');
+    expect(actions).toContain('<a class="home-secondary" href="/courses/">Browse Courses');
+    expect(actions).not.toContain("/accounts/signup/");
+  });
+
+  it("D71: the closing band has one gold signup button plus the WhatsApp link", () => {
+    const cta = home.slice(home.indexOf('<section class="home-cta"'), home.indexOf("</section>", home.indexOf('<section class="home-cta"')));
+    expect(cta.match(/<a\b/g)).toHaveLength(2);
+    expect(cta).toContain('<a class="btn btn-gold btn-lg" href="/accounts/signup/">Create Your Free Account</a>');
+    expect(cta).toContain('href="https://wa.me/919010397696"');
   });
 
   it("D51: the hero's words are real text in fixed editable places, in the approved banner's order", () => {
@@ -341,8 +350,7 @@ describe("six-section homepage revision", () => {
     for (const link of [
       'href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets',
       'href="/courses/">Browse Courses', 'href="/courses/">View Available Courses',
-      'href="/accounts/signup/">Create Your Free Account', 'href="/courses/">Explore Courses',
-      'href="/mock-tests/">Mock Tests (Coming Soon)']) expect(home).toContain(link);
+      'href="/accounts/signup/">Create Your Free Account']) expect(home).toContain(link);
     expect(home).toContain('https://wa.me/919010397696');
     expect(home).toContain('Free AAI question sets for registered students. No payment required.');
     expect(home).toContain('No paid courses or prices are available yet.');
