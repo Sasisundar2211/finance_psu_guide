@@ -297,7 +297,7 @@ describe("library", () => {
     expect(t.made.filter((n) => n.className === "lib-item")).toHaveLength(3);
     expect(texts.filter((x) => x === "Coming soon")).toHaveLength(0);
     expect(texts.filter((x) => /^Coming soon for /.test(x))).toEqual(["Coming soon for Model Question Sets"]);
-    expect(texts).toContain("Not published yet: study material, summary, mind map.");
+    expect(texts).toContain("Not published yet: study material, summaries, mind maps.");   // D71 naming
     expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Read on Website")).toHaveLength(3);
     expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Practice MCQs")).toHaveLength(3);
   });

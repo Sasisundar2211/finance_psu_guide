@@ -129,11 +129,11 @@
   // Content categories, in this order, each counted by the server from PUBLISHED rows only (0016; drafts never
   // appear). notesPdfs falls back to studyPdfs for a pre-0016 catalogue. A category with no rows is not shown.
   const categories = (k) => [
-    [k.mcqPdfs, "chapter-wise MCQ e-book"], [k.practiceQuestions, "practice MCQ"],
+    [k.mcqPdfs, "question set"], [k.practiceQuestions, "practice MCQ"],
     [k.notesPdfs ?? k.studyPdfs, "study material / notes PDF", "study materials / notes PDFs"],
     [k.mocks, "mock test"], [k.previousPapers, "previous paper"],
   ].filter(([n]) => n > 0);
-  // "28 chapter-wise MCQ e-books · 2 mock tests"; nothing published yet → "30 topics".
+  // "28 question sets · 2 mock tests"; nothing published yet → "30 topics".
   function contentLine(k) {
     const parts = categories(k).map(([n, one, many]) => plural(n, one, many));
     if (!parts.length && k.chapters) parts.push(plural(k.chapters, "topic"));
@@ -201,7 +201,7 @@
   }
 
   // D71: the catalogue shows each course at full width: its own cover, what it holds, and every topic that has a
-  // published e-book, so a single course never sits alone in a corner of an empty grid.
+  // published question set, so a single course never sits alone in a corner of an empty grid.
   function courseFeature(c) {
     const card = el("article", "course-feature");
     card.dataset.courseId = c.id;
@@ -236,7 +236,7 @@
     const published = chapters.filter((ch) => (ch.mcqPdfs || 0) + (ch.resources || 0) > 0);
     if (published.length) {
       const topics = el("div", "course-topics");
-      topics.append(el("h3", "", published.length === 1 ? "1 topic with a published e-book" : `${published.length} topics with a published e-book`));
+      topics.append(el("h3", "", published.length === 1 ? "1 topic with a published question set" : `${published.length} topics with a published question set`));
       const ol = el("ol");
       for (const ch of published) ol.append(el("li", "", topicLabel(ch.title)));
       topics.append(ol);
@@ -614,7 +614,7 @@
     const text = el("div");
     const h = el("h2", "", "No mock tests are published yet");
     h.id = "mock-empty-heading";
-    text.append(h, el("p", "", "Timed mock tests are being prepared. Until they open, the free AAI Finance question sets let you practise chapter by chapter in the website reader."));
+    text.append(h, el("p", "", "Timed mock tests are being prepared. Until they open, the free AAI Finance question sets let you practise topic by topic in the website reader."));
     const bar = el("div", "mock-empty-actions");
     bar.append(link("/courses/aai-junior-executive/model-question-sets/", "Try Free AAI Question Sets", "btn btn-gold"),
       safeLink("https://wa.me/919010397696", "Ask on WhatsApp", "btn btn-outline-primary"));
@@ -711,7 +711,7 @@
         for (const ch of s.chapters || []) {
           const bits = [];
           const mcq = ch.mcqPdfs || 0;
-          if (mcq) bits.push(plural(mcq, "MCQ e-book"));
+          if (mcq) bits.push(plural(mcq, "question set"));
           if (ch.resources > mcq) bits.push(plural(ch.resources - mcq, "study material"));
           if (ch.practiceQuestions) bits.push(plural(ch.practiceQuestions, "practice MCQ"));
           ul.append(el("li", "", `${ch.title}${bits.length ? ` (${bits.join(", ")})` : ""}`));

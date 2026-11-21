@@ -348,7 +348,7 @@ export function announcementPayload(v) {
 export const HOMEPAGE_SLOTS = Object.freeze([
   { slot: 'hero', label: 'Banner (top of the homepage)', image: '/static/img/site/hero-art-full-800.jpg',
     size: '2048 × 768 pixels (the full original banner)',
-    text: Object.freeze({'line1': 'Pass Your PSU Finance', 'line2': 'Exam Faster.', 'tag1': 'Structured, topic-wise question sets', 'tag2': 'for exam-focused PSU finance', 'tag3': 'preparation, with WhatsApp help.', 'feature1': 'Structured study resources', 'feature2': 'Chapter-wise practice question PDFs', 'feature3': 'Exam-focused preparation', 'feature4': 'WhatsApp assistance'}) },
+    text: Object.freeze({'line1': 'Pass Your PSU Finance', 'line2': 'Exam Faster.', 'tag1': 'Structured, topic-wise question sets', 'tag2': 'for exam-focused PSU finance', 'tag3': 'preparation, with WhatsApp help.', 'feature1': 'Structured study resources', 'feature2': 'Topic-wise practice question sets', 'feature3': 'Exam-focused preparation', 'feature4': 'WhatsApp assistance'}) },
   { slot: 'model-question-sets', label: 'Model Question Sets card', title: 'Model Question Sets',
     subtitle: 'Published AAI Finance question-set PDFs. Free for registered students.', availability: 'available',
     image: '/static/img/site/model-question-sets-960.jpg', link: '/model-question-sets/', size: '1672 × 941 pixels' },

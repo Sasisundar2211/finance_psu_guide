@@ -401,7 +401,8 @@
   // CURRENT session.
   // Chapter-wise MCQ e-books (RC6.2), Study Material, Summary and Mind Map are the chapter resources; Other is
   // listed only when present. Interactive practice is linked per chapter (REQ-COURSE-05).
-  const STUDY_KINDS = [["MCQ_PDF", "Chapter-wise MCQ e-book"], ["STUDY_PDF", "Study material"], ["SUMMARY_PDF", "Summary"], ["MIND_MAP_PDF", "Mind map"]];
+  // D71: [kind, label, plural used in "Not published yet: …"].
+  const STUDY_KINDS = [["MCQ_PDF", "Question set", "question sets"], ["STUDY_PDF", "Study material", "study material"], ["SUMMARY_PDF", "Summary", "summaries"], ["MIND_MAP_PDF", "Mind map", "mind maps"]];
   const EXTRA_KINDS = [["OTHER_PDF", "Other"]];
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -641,7 +642,7 @@
         list.append(li);
       }
       s.append(list);
-      const missing = STUDY_KINDS.filter(([k]) => !ready.some(([, c]) => c.items.some((a) => a.kind === k))).map(([, l]) => l.toLowerCase());
+      const missing = STUDY_KINDS.filter(([k]) => !ready.some(([, c]) => c.items.some((a) => a.kind === k))).map(([, , plural]) => plural);
       if (missing.length || waiting.length) {
         const soon = el("details", "lib-soon");
         soon.append(el("summary", "", `Coming soon for ${subject}`));
@@ -653,11 +654,11 @@
     }
     const later = [];
     for (const [kind, title, id] of [
-      ["PAPER_PDF", "Previous question papers", "previous-papers"],
+      ["PAPER_PDF", "Previous papers", "previous-papers"],
       ["MODEL_PDF", "Model questions", "model-questions"],
     ]) {
       const found = assets.filter((a) => a.kind === kind);
-      if (!found.length) { later.push([title, id]); continue; }
+      if (!found.length) { if (kind !== "MODEL_PDF") later.push([title, id]); continue; }   // D71: "Model questions" read as the Model Question Sets
       const s = el("section", "lib-subject");
       s.id = id;   // D48: /library/#previous-papers
       s.append(el("h2", "", title));

@@ -117,7 +117,7 @@ a { text-underline-offset: .18em; }
 @media (max-width: 1199.98px) {
     .site-nav .navbar-collapse { border-top: 1px solid var(--psu-border); margin-top: .6rem; padding-top: .5rem; max-height: calc(100vh - 5rem); overflow-y: auto; }
     .site-nav .nav-link { display: flex; align-items: center; min-height: 2.75rem; }
-    .site-nav .nav-link.active { background: var(--psu-gold-soft); box-shadow: inset 3px 0 0 var(--psu-gold); border-radius: 0 .5rem .5rem 0; }
+    .site-nav .nav-link.active { background: var(--psu-gold-soft); box-shadow: none; border-radius: .5rem; }   /* D71: tint + weight, no side stripe */
     .site-nav .nav-actions { border-top: 1px solid var(--psu-border); margin-top: .35rem; padding-top: .35rem; }
     .site-nav .nav-actions .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 2.75rem; margin: .35rem 0 .25rem; }
 }
@@ -299,8 +299,6 @@ a { text-underline-offset: .18em; }
 .home-hero-features li { display: flex; flex-direction: column; align-items: center; gap: .4rem; color: var(--hero-navy); font-size: .92rem; line-height: 1.25; text-align: center; }
 .home-hero-icon { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: #e4eef8; }
 .home-hero-wave { display: none; }
-.home-hero-art .home-hero-img { aspect-ratio: 16 / 10; object-fit: cover; object-position: center 60%; }
-.home-hero-art .home-hero-img[data-cms-image] { object-fit: contain; }
 @media (min-width: 576px) { .home-hero-features { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 44rem; } }
 @media (min-width: 1200px) {
     .home-hero-stage { display: flex; position: relative; overflow: hidden; min-height: min(37.5vw, 45rem); }
@@ -318,11 +316,6 @@ a { text-underline-offset: .18em; }
     .home-hero-features li { font-size: min(1.15vw, 1.15rem); }
     .home-hero-icon { width: min(4.8vw, 5.5rem); height: min(4.8vw, 5.5rem); }
     .home-hero-icon svg { width: 62%; height: 62%; }
-    .home-hero-art { position: absolute; z-index: 1; top: 0; right: 0; bottom: 0; width: min(46.97vw, 56.4rem); }
-    .home-hero-art picture { display: block; height: 100%; }
-    .home-hero-art .home-hero-img { aspect-ratio: auto; height: 100%; object-position: right center;
-        -webkit-mask-image: linear-gradient(to right, transparent, #000 10%); mask-image: linear-gradient(to right, transparent, #000 10%); }
-    .home-hero-art .home-hero-img[data-cms-image] { -webkit-mask-image: none; mask-image: none; }
     .home-hero-wave { display: block; position: absolute; z-index: 0; left: 0; bottom: 0; width: 45%; height: 31%; }
     .home-hero-wave-light { fill: #cfe0f1; }
     .home-hero-wave-navy { fill: #1d5ea3; }
@@ -618,12 +611,10 @@ summary { cursor: pointer; }
 [data-bs-theme="dark"] .home-hero { --hero-paper: #16233a; --hero-gold: #f2c14e; --hero-navy: #eaf0f9; }
 [data-bs-theme="dark"] .home-hero-features [data-hero-text] { background: rgba(22, 35, 58, .88); }
 [data-bs-theme="dark"] .home-hero-icon { background: #24375a; }
-[data-bs-theme="dark"] .home-hero-art .home-hero-img:not([data-cms-image]) { filter: brightness(.78); }
 @media (min-width: 1200px) {
     [data-bs-theme="dark"] .home-hero-stage::before { background-image: radial-gradient(circle, #4d6a92 1.5px, transparent 2px); }
     [data-bs-theme="dark"] .home-hero-wave-light { fill: #223a5e; }
     [data-bs-theme="dark"] .home-hero-wave-navy { fill: #17457c; }
-    [data-bs-theme="dark"] .home-hero-art .home-hero-img:not([data-cms-image]) { -webkit-mask-image: linear-gradient(to right, transparent, #000 26%); mask-image: linear-gradient(to right, transparent, #000 26%); }
 }
 [data-bs-theme="dark"] .pagination { --bs-pagination-bg: #16233a; --bs-pagination-active-bg: #24375a; --bs-pagination-active-border-color: #5f7fb8; }
 [data-bs-theme="dark"] .dropdown-menu { --bs-dropdown-bg: #16233a; --bs-dropdown-link-active-bg: #24375a; }
@@ -876,3 +867,10 @@ body:is([data-page="courses"], [data-page="library"], [data-page="mock-tests"]) 
 .course-coverage li::marker { color: var(--psu-gold-ink); }
 .course-coverage p:last-child { margin-bottom: 0; }
 [data-bs-theme="dark"] .course-coverage li::marker { color: var(--psu-gold); }
+
+/* D71 polish: no word left alone on a line. Running text wraps "pretty"; short items (topic names, card and caption
+   text, one-line notes) balance their lines. Headings already balance (above). */
+p, li, dd, figcaption, summary, blockquote { text-wrap: pretty; }
+li, figcaption, .promo-sub, .lead-sm, .course-free, .course-topics-note, .home-hero-note { text-wrap: balance; }
+/* The address is one unbreakable word: where its column is too narrow for "Email: address", the address takes its own line. */
+@media (min-width: 768px) and (max-width: 991.98px) { .site-footer a[href^="mailto:"] { display: block; } }
