@@ -113,12 +113,22 @@ describe("homepage: client artwork", () => {
   it("distinguishes selected published finance topics from proposed aptitude syllabus areas", () => {
     const section = home.slice(home.indexOf('id="subjects-heading"'), home.indexOf('id="package-heading"'));
     for (const topic of ["Subjects in Our Chapter-Wise MCQ E-Book", "Professional Knowledge", "General Aptitude", "Financial Accounting", "Cost Accounting", "Corporate Accounting", "Financial Management", "Taxation", "Auditing", "Business Laws", "English Language", "Reasoning", "Quantitative Aptitude", "GK / GS", "Current Affairs"]) expect(section).toContain(topic);
-    expect(section).toContain("Planned — not yet included in the e-book:");
-    expect(section).toContain("Corporate Accounting — planned; not in the e-book yet");
-    expect(section).toContain("are on the syllabus but are not in the e-book yet");
+    // D71 (owner, 2026-11-21): the homepage splits Available now / Planned; Corporate Accounting and the aptitude areas
+    // sit under Planned, and every per-subject caveat moved verbatim to /courses/#coverage.
+    const [available, planned] = section.split('class="subject-group subject-group-planned"');
+    expect(available).toContain("<h3>Available now</h3>");
+    expect(available).toContain("Professional Knowledge, selected topics:");
+    expect(available).not.toMatch(/Corporate Accounting|English Language/);
+    expect(planned).toContain("<h3>Planned</h3>");
+    for (const later of ["Corporate Accounting", "General Aptitude", "Current Affairs"]) expect(planned).toContain(later);
+    expect(section).toContain('href="/courses/#coverage">What each subject covers');
     expect(section).not.toMatch(/Every Subject Covered/);
-    expect(section).toContain("other tax coverage is not verified");
     expect(section).not.toContain("etc.");
+    const coverage = readFileSync(join(pub, "courses/index.html"), "utf8");
+    const moved = coverage.slice(coverage.indexOf('id="coverage"'), coverage.indexOf("</section>", coverage.indexOf('id="coverage"')));
+    for (const caveat of ["Planned — not yet included in the e-book:", "Corporate Accounting — planned; not in the e-book yet",
+      "are on the syllabus but are not in the e-book yet", "other tax coverage is not verified",
+      "Financial Accounting — selected PDF topics, including bank reconciliation and final accounts"]) expect(moved, caveat).toContain(caveat);
   });
 });
 
@@ -363,7 +373,8 @@ describe("six-section homepage revision", () => {
     expect(home).toContain('Free AAI question sets for registered students. No payment required.');
     expect(home).toContain('No paid courses or prices are available yet.');
     expect(home).not.toContain('View Courses and Prices'); // no prices are configured
-    expect(home).toContain('Planned — not yet included in the e-book:');
+    expect(home).toContain('Not yet included in the e-book:');   // D71: the full caveats are on /courses/#coverage
+    expect(home).toContain('<figcaption>The phone number in this artwork is out of date. Message us through the WhatsApp link in the footer.</figcaption>');
     expect(home).toContain('Coming soon: summary notes and instant answer explanations.');
     expect(home).toContain('they are not an interactive or scored test');
     expect(home).not.toMatch(/30 seconds|Track Your Score</);

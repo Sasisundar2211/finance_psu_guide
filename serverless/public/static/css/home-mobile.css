@@ -214,3 +214,22 @@ body[data-page="home"] .home-next .promo-title { font-size: 1.125rem; }
     body[data-page="home"] .reader-peek-topics li, body[data-page="home"] .reader-peek-topics li:nth-child(n + 7) { display: block; margin-bottom: 8px; line-height: 1.45; }
     body[data-page="home"] .reader-peek-more { display: none; }
 }
+
+/* D71 adapt (owner, 2026-11-21): a shorter phone page. Subjects split into Available now and Planned as short wrapping
+   lists (the per-subject caveats live on /courses/#coverage); the three steps carry their order as numerals. */
+body[data-page="home"] .subject-split .subject-group { padding: 24px; }
+body[data-page="home"] .subject-group h3 { margin-bottom: 4px; }
+body[data-page="home"] .subject-lead { margin: 0 0 12px; color: var(--bs-secondary-color); }
+body[data-page="home"] .subject-list { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; list-style: none; columns: auto; }
+body[data-page="home"] .subject-list li { position: relative; margin: 0; padding: 0 0 0 16px; }
+body[data-page="home"] .subject-list li::before { content: ""; position: absolute; left: 0; top: .7em; width: 6px; height: 6px; border-radius: 50%; background: var(--psu-gold); }
+body[data-page="home"] .subject-group-planned .subject-list li::before { background: none; box-shadow: inset 0 0 0 1.5px var(--bs-secondary-color); }
+body[data-page="home"] .home-points { counter-reset: step; }
+body[data-page="home"] .home-points li { counter-increment: step; padding: 20px; }
+body[data-page="home"] .home-points li::before { content: counter(step); flex: 0 0 auto; min-width: 1.25em; font-family: var(--psu-display); font-size: 1.75rem;
+    line-height: 1; font-weight: 700; color: var(--psu-gold-ink); }
+html[data-bs-theme="dark"] body[data-page="home"] .home-points li::before { color: var(--psu-gold); }
+@media (max-width: 575.98px) {
+    body[data-page="home"] .reader-peek-page { padding: 12px; }
+    body[data-page="home"] .reader-peek-paper { padding: 20px; }
+}

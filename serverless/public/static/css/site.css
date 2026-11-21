@@ -866,3 +866,13 @@ body:is([data-page="courses"], [data-page="library"], [data-page="mock-tests"]) 
 /* A subject with one readable topic uses the full row; mock-test labels stay at a readable 14px. */
 @media (min-width: 992px) { .lib-items { grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); } }
 .product-card .badge { font-size: .875rem; }
+
+/* D71: the AAI coverage details moved here from the homepage (Courses → #coverage). */
+.course-coverage { margin-top: 3rem; padding: 1.5rem; background: var(--psu-tint); border-radius: var(--psu-radius); scroll-margin-top: 5rem; }
+.course-coverage h2 { font-size: clamp(1.25rem, 1.1rem + .6vw, 1.5rem); text-wrap: balance; }
+.course-coverage h3 { font-size: 1.125rem; margin-top: 1.25rem; }
+.course-coverage ul { padding-left: 1.15rem; margin-bottom: 0; }
+.course-coverage li { padding-block: .25rem; }
+.course-coverage li::marker { color: var(--psu-gold-ink); }
+.course-coverage p:last-child { margin-bottom: 0; }
+[data-bs-theme="dark"] .course-coverage li::marker { color: var(--psu-gold); }

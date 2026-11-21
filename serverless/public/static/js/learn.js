@@ -652,6 +652,8 @@
         return show("danger", loadError(err));
       }
       recentlyViewed(root);
+      // D71: the homepage links to #coverage, below the list drawn after load, so the browser could not scroll there itself.
+      if (window.location.hash === "#coverage") document.getElementById("coverage")?.scrollIntoView();
     },
 
     // ---- REQ-WEB-04: course details
