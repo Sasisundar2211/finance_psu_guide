@@ -98,9 +98,10 @@ body[data-page="home"] .home-hero-note a, body[data-page="home"] .home-hero .hom
 body[data-page="home"] .home-hero :is(a, button):focus-visible { outline-color: #f2c14e; }
 /* Phone and tablet: the banner is a band of its photograph (books, desk), shown after the call to action. */
 body[data-page="home"] .home-hero-art { position: relative; z-index: 0; width: 100%; max-width: 76rem; margin: 24px auto 0; padding-inline: 24px; }
-body[data-page="home"] .home-hero-art picture { display: block; border-radius: 12px; overflow: hidden; }
+body[data-page="home"] .home-hero-art picture { display: block; }   /* square corners: no pixel of the banner is clipped */
+/* D71: the client banner is shown whole at its own 2048:768 shape, never cropped, masked or dimmed. */
 body[data-page="home"] .home-hero-art .home-hero-img,
-body[data-page="home"] .home-hero-art .home-hero-img[data-cms-image] { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; object-position: 100% center; }
+body[data-page="home"] .home-hero-art .home-hero-img[data-cms-image] { width: 100%; height: auto; aspect-ratio: 2048 / 768; object-fit: contain; object-position: center; filter: none; -webkit-mask-image: none; mask-image: none; }
 body[data-page="home"] .home-hero-capabilities { padding-top: 24px; }
 body[data-page="home"] .home-hero-features { gap: 10px; }
 body[data-page="home"] .home-hero-features li { flex-direction: row; align-items: flex-start; gap: 10px; color: #e6edf7; font-size: 1rem; line-height: 1.5; }
@@ -129,20 +130,20 @@ body[data-page="home"] .promo-cta { margin-top: auto; padding-top: 8px; }
     body[data-page="home"] .home-points { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     body[data-page="home"] .home-points li { flex-direction: column; }
 }
-/* Desktop: solid navy text column; the banner's photograph fills the right, behind one plain scrim that hides its lettering. */
+/* Desktop (D71): the words lead in a navy band (headline, summary and actions on the left, the four points beside them),
+   and the client banner closes the hero whole, at the page's full measure. One grid: 24px gutters, a 76rem measure. */
 @media (min-width: 1024px) {
-    body[data-page="home"] .home-hero { min-height: 560px; padding-bottom: 48px; }
-    body[data-page="home"] .home-hero-art { position: absolute; inset: 0 0 0 auto; z-index: -1; width: 62%; max-width: none; margin: 0; padding: 0; }
-    body[data-page="home"] .home-hero-art picture { height: 100%; border-radius: 0; }
-    body[data-page="home"] .home-hero-art .home-hero-img,
-    body[data-page="home"] .home-hero-art .home-hero-img[data-cms-image] { height: 100%; aspect-ratio: auto; object-position: right center; }
-    body[data-page="home"] .home-hero-art::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-        background: linear-gradient(90deg, #0b1f3a 0%, #0b1f3a 22%, rgba(11, 31, 58, 0) 58%); }
-    body[data-page="home"] .home-hero-content { padding-top: 72px; }
-    body[data-page="home"] .home-hero-content > *, body[data-page="home"] .home-hero-bar > .container > *,
-    body[data-page="home"] .home-hero-capabilities > * { max-width: 30rem; }
+    body[data-page="home"] .home-hero { display: grid; padding-block: 72px 56px;
+        grid-template-columns: minmax(24px, 1fr) minmax(0, 46rem) minmax(0, 27rem) minmax(24px, 1fr); align-items: start; }
+    body[data-page="home"] .home-hero-content, body[data-page="home"] .home-hero-bar > .container,
+    body[data-page="home"] .home-hero-capabilities { max-width: none; width: auto; margin: 0; padding-inline: 0; }
+    body[data-page="home"] .home-hero-content { grid-column: 2; grid-row: 1; padding: 0; }
+    body[data-page="home"] .home-hero-bar { grid-column: 2; grid-row: 2; padding-block: 24px 0; }
+    body[data-page="home"] .home-hero-capabilities { grid-column: 3; grid-row: 1 / span 2; align-self: center; padding: 0 0 0 48px; }
+    body[data-page="home"] .home-hero-art { grid-column: 2 / 4; grid-row: 3; position: static; width: auto; max-width: none; margin: 56px 0 0; padding: 0; }
+    body[data-page="home"] .home-hero-art picture { height: auto; }
+    body[data-page="home"] .home-hero-features { grid-template-columns: minmax(0, 1fr); gap: 16px; }
     body[data-page="home"] .home-hero-bar > .container > .home-hero-note { max-width: 34rem; }
-    body[data-page="home"] .home-hero-features { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* D71 (owner request 2026-11-20): the approved two hero lines stay two lines at every width; three hero actions
@@ -164,3 +165,7 @@ body[data-page="home"] .package-title { text-wrap: balance; }
     body[data-page="home"] .home-hero-content > .home-hero-title { max-width: none; }
     body[data-page="home"] .home-hero-bar > .container > .home-actions { max-width: 46rem; flex-wrap: nowrap; }
 }
+/* The banner band shares the text's edges at every Bootstrap container width below the desktop grid. */
+@media (min-width: 576px) and (max-width: 1023.98px) { body[data-page="home"] .home-hero-art { max-width: 540px; } }
+@media (min-width: 768px) and (max-width: 1023.98px) { body[data-page="home"] .home-hero-art { max-width: 720px; } }
+@media (min-width: 992px) and (max-width: 1023.98px) { body[data-page="home"] .home-hero-art { max-width: 960px; } }
