@@ -167,3 +167,51 @@ body[data-page="home"] .package-title { text-wrap: balance; }
 @media (min-width: 576px) and (max-width: 1023.98px) { body[data-page="home"] .home-hero-art { max-width: 540px; } }
 @media (min-width: 768px) and (max-width: 1023.98px) { body[data-page="home"] .home-hero-art { max-width: 720px; } }
 @media (min-width: 992px) and (max-width: 1023.98px) { body[data-page="home"] .home-hero-art { max-width: 960px; } }
+
+/* D71 distill (owner, 2026-11-21): Model Question Sets is the one feature, its card beside a look at the website reader
+   holding the published topics; the three upcoming modules fold into a compact "Coming next" row with their artwork
+   whole at a smaller size. The four owner-editable cards (D48) keep their markup. */
+body[data-page="home"] .promo-grid.home-feature { grid-template-columns: minmax(0, 1fr); }
+body[data-page="home"] .home-feature > .promo-card { display: grid; gap: 24px; }
+body[data-page="home"] .home-feature .promo-link { max-width: 46rem; }
+body[data-page="home"] .home-feature .promo-title { font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2rem); line-height: 1.25; text-wrap: balance; }
+body[data-page="home"] .promo-count { font-weight: 600; color: var(--bs-body-color); }
+body[data-page="home"] .home-feature .promo-cta { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 48px;
+    margin-top: 16px; padding: 12px 24px; border-radius: .5rem; background: var(--psu-gold); color: var(--psu-navy); font-weight: 600; }
+body[data-page="home"] .home-feature a.promo-link:hover .promo-cta { background: var(--psu-gold-hover); text-decoration: none; }
+body[data-page="home"] .reader-peek { margin: 0; display: flex; flex-direction: column; min-width: 0; }
+body[data-page="home"] .reader-peek[hidden] { display: none; }
+body[data-page="home"] .reader-peek-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; background: var(--bs-tertiary-bg);
+    border: 1px solid var(--bs-border-color); border-radius: 8px 8px 0 0; user-select: none; }
+body[data-page="home"] .reader-peek-bar span { padding: 4px 12px; border: 1px solid var(--bs-border-color); border-radius: 6px;
+    background: var(--bs-body-bg); color: var(--bs-body-color); font-size: .875rem; font-weight: 600; }
+body[data-page="home"] .reader-peek-page { flex: 1; padding: 24px; background: #e9ecef; border: 1px solid var(--bs-border-color); border-top: 0;
+    border-radius: 0 0 8px 8px; }
+body[data-page="home"] .reader-peek-paper { height: 100%; padding: 32px; background: #fff; color: #0b1f3a; box-shadow: 0 2px 10px rgba(11, 31, 58, .14); }
+body[data-page="home"] .reader-peek-topics { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-size: 1rem; line-height: 1.5; }
+body[data-page="home"] .reader-peek-topics li { font-weight: 600; break-inside: avoid; }
+body[data-page="home"] .reader-peek-topics li:nth-child(n + 7) { display: none; }
+html[data-bs-theme="dark"] body[data-page="home"] .home-feature .promo-cta { color: #0b1f3a; }
+body[data-page="home"] .reader-peek-more { margin: 16px 0 0; color: #3a4a63; }
+body[data-page="home"] .reader-peek figcaption { margin-top: 12px; font-size: 1rem; color: var(--bs-secondary-color); }
+html[data-bs-theme="dark"] body[data-page="home"] .reader-peek-page { background: #1c2636; }
+body[data-page="home"] .home-next-heading { margin: 56px 0 16px; font-size: clamp(1.25rem, 1.1rem + .5vw, 1.5rem); }
+body[data-page="home"] .promo-grid.home-next { gap: 16px; }
+body[data-page="home"] .home-next .promo-link > .promo-badge { padding: 12px 16px 0; }
+body[data-page="home"] .home-next .promo-body { padding: 12px 16px 16px; }
+body[data-page="home"] .home-next .promo-title { font-size: 1.125rem; }
+@media (max-width: 767.98px) {
+    body[data-page="home"] .home-next .promo-link { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        grid-template-areas: "pic badge" "pic body"; grid-template-rows: auto 1fr; }
+    body[data-page="home"] .home-next .promo-link > picture { grid-area: pic; align-self: center; margin: 12px 0 12px 12px; }
+    body[data-page="home"] .home-next .promo-link > .promo-badge { grid-area: badge; }
+    body[data-page="home"] .home-next .promo-body { grid-area: body; padding-top: 4px; }
+}
+@media (min-width: 768px) { body[data-page="home"] .promo-grid.home-next { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 992px) {
+    body[data-page="home"] .home-feature > .promo-card:has(> .reader-peek:not([hidden])) { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 32px; align-items: start; }
+    body[data-page="home"] .home-feature > .promo-card:has(> .reader-peek:not([hidden])) .promo-link { max-width: none; height: auto; }
+    body[data-page="home"] .reader-peek-topics { display: block; column-count: 2; column-gap: 32px; }
+    body[data-page="home"] .reader-peek-topics li, body[data-page="home"] .reader-peek-topics li:nth-child(n + 7) { display: block; margin-bottom: 8px; line-height: 1.45; }
+    body[data-page="home"] .reader-peek-more { display: none; }
+}

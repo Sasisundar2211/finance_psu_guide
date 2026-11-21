@@ -23,7 +23,7 @@
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH">
     <link rel="preload" as="font" type="font/woff2" href="/static/fonts/poppins-latin-600-normal.woff2" crossorigin>
     <link rel="stylesheet" href="/static/css/site.css">
-    <link rel="stylesheet" href="/static/css/home-mobile.css?v=f6dedf2f13a5">
+    <link rel="stylesheet" href="/static/css/home-mobile.css?v=bf264822603e">
     <script src="/static/js/ux.js"></script>
 </head>
 <body class="d-flex flex-column min-vh-100" data-page="home">
@@ -130,27 +130,38 @@
                         <h2 id="offer-heading">Four Tools Built for PSU Finance Papers</h2>
                     </div>
                 </div>
-                <ul class="promo-grid promo-grid-4" aria-label="Learning modules">
+                <ul class="promo-grid home-feature" aria-label="Available now">
                     <li class="promo-card">
                         <a class="promo-link" href="/model-question-sets/" data-module="model-question-sets">
                             <span class="badge promo-badge promo-badge-live">Available Now</span>
                             <picture>
-                                <source type="image/webp" srcset="/static/img/site/model-question-sets-480.webp 480w, /static/img/site/model-question-sets-960.webp 960w, /static/img/site/model-question-sets-1440.webp 1440w" sizes="(min-width: 1216px) calc((76rem - 64px) / 2), (min-width: 768px) calc((100vw - 64px) / 2), calc(100vw - 48px)">
+                                <source type="image/webp" srcset="/static/img/site/model-question-sets-480.webp 480w, /static/img/site/model-question-sets-960.webp 960w, /static/img/site/model-question-sets-1440.webp 1440w" sizes="(min-width: 1216px) calc((76rem - 48px) * .45), (min-width: 992px) 45vw, calc(100vw - 48px)">
                                 <img class="site-img" src="/static/img/site/model-question-sets-960.jpg" width="1672" height="941" loading="lazy" decoding="async"
                                      alt="Client-supplied model question-set artwork with PSU-themed books; published AAI PDFs are described below">
                             </picture>
                             <span class="promo-body">
                                 <span class="promo-title">Model Question Sets</span>
                                 <span class="promo-sub">Published AAI Finance question-set PDFs. Free for registered students.</span>
+                                <span class="promo-count" data-topic-count hidden></span>
                                 <span class="promo-cta">Explore Model Question Sets <span aria-hidden="true">&rarr;</span></span>
                             </span>
                         </a>
+                        <figure class="reader-peek" data-reader-peek hidden>
+                            <div class="reader-peek-bar" aria-hidden="true"><span>Previous</span><span>Next</span><span>Zoom out</span><span>Zoom in</span><span>Fullscreen</span></div>
+                            <div class="reader-peek-page">
+                                <div class="reader-peek-paper"><ol class="reader-peek-topics"></ol></div>
+                            </div>
+                            <figcaption>The website reader, with the AAI Finance topics published so far.</figcaption>
+                        </figure>
                     </li>
+                </ul>
+                <h3 class="home-next-heading" id="next-heading">Coming next</h3>
+                <ul class="promo-grid home-next" aria-labelledby="next-heading">
                     <li class="promo-card">
                         <div class="promo-link promo-soon" data-module="previous-papers">
                             <span class="badge promo-badge promo-badge-soon">Coming Soon</span>
                             <picture>
-                                <source type="image/webp" srcset="/static/img/site/previous-papers-480.webp 480w, /static/img/site/previous-papers-960.webp 960w, /static/img/site/previous-papers-1440.webp 1440w" sizes="(min-width: 1216px) calc((76rem - 64px) / 2), (min-width: 768px) calc((100vw - 64px) / 2), calc(100vw - 48px)">
+                                <source type="image/webp" srcset="/static/img/site/previous-papers-480.webp 480w, /static/img/site/previous-papers-960.webp 960w, /static/img/site/previous-papers-1440.webp 1440w" sizes="(min-width: 1216px) calc((76rem - 64px) / 3), (min-width: 768px) calc((100vw - 112px) / 3), 40vw">
                                 <img class="site-img" src="/static/img/site/previous-papers-960.jpg" width="1672" height="941" loading="lazy" decoding="async"
                                      alt="Client artwork for the upcoming Previous Papers collection; illustrated counts are not a published inventory">
                             </picture>
@@ -164,7 +175,7 @@
                         <div class="promo-link promo-soon" data-module="study-material">
                             <span class="badge promo-badge promo-badge-soon">Coming Soon</span>
                             <picture>
-                                <source type="image/webp" srcset="/static/img/site/study-bundle-480.webp 480w, /static/img/site/study-bundle-960.webp 960w, /static/img/site/study-bundle-1440.webp 1440w" sizes="(min-width: 1216px) calc((76rem - 64px) / 2), (min-width: 768px) calc((100vw - 64px) / 2), calc(100vw - 48px)">
+                                <source type="image/webp" srcset="/static/img/site/study-bundle-480.webp 480w, /static/img/site/study-bundle-960.webp 960w, /static/img/site/study-bundle-1440.webp 1440w" sizes="(min-width: 1216px) calc((76rem - 64px) / 3), (min-width: 768px) calc((100vw - 112px) / 3), 40vw">
                                 <img class="site-img" src="/static/img/site/study-bundle-960.jpg" width="1672" height="941" loading="lazy" decoding="async"
                                      alt="Client artwork for upcoming study material showing finance subject books and revision resources">
                             </picture>
@@ -178,7 +189,7 @@
                         <div class="promo-link promo-soon" data-module="mock-tests">
                             <span class="badge promo-badge promo-badge-soon">Coming Soon</span>
                             <picture>
-                                <source type="image/webp" srcset="/static/img/site/mock-tests-480.webp 480w, /static/img/site/mock-tests-960.webp 960w, /static/img/site/mock-tests-1440.webp 1440w" sizes="(min-width: 1216px) calc((76rem - 64px) / 2), (min-width: 768px) calc((100vw - 64px) / 2), calc(100vw - 48px)">
+                                <source type="image/webp" srcset="/static/img/site/mock-tests-480.webp 480w, /static/img/site/mock-tests-960.webp 960w, /static/img/site/mock-tests-1440.webp 1440w" sizes="(min-width: 1216px) calc((76rem - 64px) / 3), (min-width: 768px) calc((100vw - 112px) / 3), 40vw">
                                 <img class="site-img" src="/static/img/site/mock-tests-960.jpg" width="1672" height="941" loading="lazy" decoding="async"
                                      alt="Client artwork for upcoming mock tests; the pictured test interface is illustrative, not a live feature">
                             </picture>

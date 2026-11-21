@@ -298,6 +298,14 @@ describe("homepage modules (D43)", () => {
     expect(home.match(/Four Tools Built for PSU Finance Papers/g)).toHaveLength(1);
     expect(titles).toEqual(["Model Question Sets", "Previous Papers", "Study Material", "Mock Tests"]);
     expect(modules.match(/<li class="promo-card">/g)).toHaveLength(4);
+    // D71 (owner, 2026-11-21): Model Question Sets is the one feature; the three upcoming modules follow, in order,
+    // in a "Coming next" row.
+    const feature = modules.slice(modules.indexOf('class="promo-grid home-feature"'), modules.indexOf('class="home-next-heading"'));
+    const row = modules.slice(modules.indexOf('class="promo-grid home-next"'));
+    expect(feature.match(/data-module="([\w-]+)"/g)).toEqual(['data-module="model-question-sets"']);
+    expect(modules).toContain('<h3 class="home-next-heading" id="next-heading">Coming next</h3>');
+    expect([...row.matchAll(/data-module="([\w-]+)"/g)].map((m) => m[1])).toEqual(["previous-papers", "study-material", "mock-tests"]);
+    expect(feature).toContain('<figure class="reader-peek" data-reader-peek hidden>');   // filled from /api/catalog
     for (const [name, slug] of [["previous-papers", "previous-papers"], ["study-material", "study-bundle"],
       ["model-question-sets", "model-question-sets"], ["mock-tests", "mock-tests"]]) {
       expect(card(name), name).toContain(`src="/static/img/site/${slug}-960.jpg" width="1672" height="941"`);

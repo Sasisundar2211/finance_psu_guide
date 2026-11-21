@@ -340,7 +340,6 @@ a { text-underline-offset: .18em; }
 @media (min-width: 768px) { .promo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* D42/D43 homepage modules: four equal cards in one row on wide screens. Coming-soon cards are not links (no hover
    lift); the one available module carries a gold "Available" label. Status labels use the brand navy and gold. */
-@media (min-width: 1200px) { .promo-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .promo-soon, .promo-soon:hover { transform: none; background: var(--psu-tint); cursor: default; }
 .promo-badge { align-self: flex-start; margin-top: .45rem; font-weight: 650; }
 .promo-badge-soon { background: var(--psu-navy); color: #fff; }

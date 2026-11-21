@@ -180,6 +180,26 @@
     return m ? `${m[1]} (${m[2].replace(/\s+[—–-]\s+/g, ": ")})` : String(title || "");
   }
 
+  // D71: the Model Question Sets feature carries the live number of published topics and a look at the reader holding
+  // the first of them. Topics come from the public catalogue (titles only); with no catalogue both stay hidden, and
+  // nothing is shown once the owner marks the module Coming Soon (the card is then no longer a link).
+  function readerPeek(assets) {
+    const link = document.querySelector('.home-feature a[data-module="model-question-sets"]');
+    const peek = document.querySelector("[data-reader-peek]");
+    if (!link || !peek || !Array.isArray(assets)) return;
+    const topics = [...new Map(assets.filter((a) => a && a.kind === "MCQ_PDF" && a.chapterId)
+      .map((a) => [a.chapterId, a.chapterTitle || a.title])).values()];
+    if (!topics.length) return;
+    const n = topics.length;
+    const count = link.querySelector("[data-topic-count]");
+    if (count) { count.textContent = `${n} ${n === 1 ? "topic" : "topics"} published so far.`; count.hidden = false; }
+    // Every topic is listed; below 992px the stylesheet shows the first six and the "more" line instead.
+    const ol = peek.querySelector(".reader-peek-topics");
+    for (const t of topics) ol.append(el("li", "", topicLabel(t)));
+    if (n > 6) ol.after(el("p", "reader-peek-more", `and ${n - 6} more ${n - 6 === 1 ? "topic" : "topics"}`));
+    peek.hidden = false;
+  }
+
   // D71: the catalogue shows each course at full width: its own cover, what it holds, and every topic that has a
   // published e-book, so a single course never sits alone in a corner of an empty grid.
   function courseFeature(c) {
@@ -954,11 +974,13 @@
     // D48: one /api/home read carries the announcements AND the owner's hero/card changes (home-content.js); a
     // failure leaves the shipped homepage as it is.
     async home() {
-      const [home, posts] = await Promise.all([
+      const [home, posts, catalog] = await Promise.all([
         api.publicJson("/api/home").catch(() => null),
-        api.blog().catch(() => [])]);
+        api.blog().catch(() => []),
+        api.publicJson("/api/catalog").catch(() => null)]);
       const ann = home && Array.isArray(home.announcements) ? home.announcements : [];
       if (home && window.PSUHomeContent) window.PSUHomeContent.apply(document, home.homepage);
+      readerPeek(catalog);
       announcementStrip(ann);
       const fill = (id, items, render, cls) => {
         const box = document.getElementById(id);
