@@ -871,6 +871,6 @@ body:is([data-page="courses"], [data-page="library"], [data-page="mock-tests"]) 
 /* D71 polish: no word left alone on a line. Running text wraps "pretty"; short items (topic names, card and caption
    text, one-line notes) balance their lines. Headings already balance (above). */
 p, li, dd, figcaption, summary, blockquote { text-wrap: pretty; }
-li, figcaption, .promo-sub, .lead-sm, .course-free, .course-topics-note, .home-hero-note { text-wrap: balance; }
+li, figcaption, .promo-sub, .course-free, .course-topics-note, .home-hero-note { text-wrap: balance; }
 /* The address is one unbreakable word: where its column is too narrow for "Email: address", the address takes its own line. */
 @media (min-width: 768px) and (max-width: 991.98px) { .site-footer a[href^="mailto:"] { display: block; } }
