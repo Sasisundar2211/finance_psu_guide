@@ -621,7 +621,7 @@
       s.append(el("h2", "", subject));
       const ready = [...chapters].filter(([, c]) => c.items.length);
       const waiting = [...chapters].filter(([, c]) => !c.items.length);
-      s.append(el("p", "lib-count", ready.length === 1 ? "1 topic you can read now." : `${ready.length} topics you can read now.`));
+      if (ready.length) s.append(el("p", "lib-count", ready.length === 1 ? "1 topic you can read now." : `${ready.length} topics you can read now.`));
       const list = el("ul", "lib-items");
       list.setAttribute("aria-label", subject);
       for (const [chapterId, { chapter, items }] of ready) {
@@ -641,13 +641,25 @@
         li.append(el("span", "lib-item-title", label), actions);
         list.append(li);
       }
-      s.append(list);
+      if (ready.length) s.append(list);
       const missing = STUDY_KINDS.filter(([k]) => !ready.some(([, c]) => c.items.some((a) => a.kind === k))).map(([, , plural]) => plural);
       if (missing.length || waiting.length) {
         const soon = el("details", "lib-soon");
         soon.append(el("summary", "", `Coming soon for ${subject}`));
         if (missing.length) soon.append(el("p", "", `Not published yet: ${missing.join(", ")}.`));
-        if (waiting.length) soon.append(el("p", "", `Topics still being prepared: ${waiting.map(([, c]) => topicLabel(c.chapter)).join(", ")}.`));
+        // REQ-COURSE-05: a topic with no document yet keeps its practice link; the fold starts open when it is all there is.
+        if (waiting.length) {
+          const rows = el("ul", "lib-waiting");
+          for (const [chapterId, c] of waiting) {
+            const label = topicLabel(c.chapter);
+            const li = el("li");
+            li.dataset.chapterId = chapterId;
+            li.append(el("span", "", label), practiceLink(chapterId, label));
+            rows.append(li);
+          }
+          soon.append(el("p", "", "Topics still being prepared:"), rows);
+        }
+        soon.open = !ready.length;
         s.append(soon);
       }
       root.append(s);

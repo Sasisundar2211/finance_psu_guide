@@ -133,3 +133,11 @@ describe("D53 dark mode, components and caching", () => {
     expect(rules.find(([path]) => path === "/static/js/*")[1]).toBe("public, max-age=300");
   });
 });
+
+describe("D71 page grid", () => {
+  it("leaves the owner admin's container alone (its tab bar is offset by the gutter)", () => {
+    const rules = read("static/css/site.css").match(/^.*\.container \{ (?:--bs-gutter-x|max-width)[^}]*\}/gm);
+    expect(rules).toHaveLength(2);
+    for (const r of rules) expect(r).toContain(':where(body:not([data-page="admin"])) .container');
+  });
+});
