@@ -1215,10 +1215,11 @@ Tests: `serverless/test/design-system.test.js` pins the `100vw` sizes and the D7
 
 ## D73 — Homepage hero polish on D72 [Owner decision, 2026-11-23 (unslop audit, polish mode); builds on D72; frontend only; mechanisms = Resolved implementation choices]
 
-Applied on branch `design/hero-polish-d73-20261123` (from D72 `71d6f96`), to ship after D72. Three CSS values in `home-mobile.css` plus its content version in `index.html`; nothing is removed. The client banner, the hero copy, both actions, the note and the four points are unchanged; no Worker, `lib/`, database, migration, authentication, payment or reader (D70) change; `RAZORPAY_ALLOW_LIVE` stays `"false"`.
+Applied on branch `design/hero-polish-d73-20261123` (from D72 `71d6f96`), to ship after D72. Homepage only: `index.html`, `home-mobile.css`, the topic-count function in `learn.js`, two homepage tests and this record. In the hero nothing is removed: the client banner, the hero copy, both actions, the note and the four points are unchanged; the only removal is the reader look beside the Model Question Sets card (D73-4); no Worker, `lib/`, database, migration, authentication, payment or reader (D70) change; `RAZORPAY_ALLOW_LIVE` stays `"false"`.
 
 | # | Rule | Where |
 |---|---|---|
 | D73-1 | **Hero headline at weight 600** (was 700), the other self-hosted Poppins weight, so no new font file. | `home-mobile.css` |
 | D73-2 | **Gold only where it means the outcome.** The gold stays on the one action and the "Exam Faster." line; the four point markers become navy-grey `#8fa3c0` and the hero link underlines white at 50%. Focus rings stay gold. | `home-mobile.css` |
 | D73-3 | **4px grid.** The phone gap between the four points is 8px (was 10px). | `home-mobile.css` |
+| D73-4 | **No reader look beside Model Question Sets (supersedes D71-3's "drawn look at the website reader" only).** The figure listing the published topics is removed with its CSS. The card keeps its live count of published topics from `/api/catalog` (`learn.js` `topicCount`, which replaces `readerPeek`; no payment, session, entitlement or PDF line changes). From 992px the one feature card takes the full measure: the client's artwork whole on the left (7/12, `sizes` updated to match), its text centred on the right, so no empty column is left. Phones and tablets keep the one-column card. | `index.html`, `home-mobile.css`, `learn.js`, `test/home-content.test.js`, `test/site-content.test.js` |

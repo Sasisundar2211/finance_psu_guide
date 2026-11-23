@@ -316,7 +316,8 @@ describe("homepage modules (D43)", () => {
     expect(feature.match(/data-module="([\w-]+)"/g)).toEqual(['data-module="model-question-sets"']);
     expect(modules).toContain('<h3 class="home-next-heading" id="next-heading">Coming next</h3>');
     expect([...row.matchAll(/data-module="([\w-]+)"/g)].map((m) => m[1])).toEqual(["previous-papers", "study-material", "mock-tests"]);
-    expect(feature).toContain('<figure class="reader-peek" data-reader-peek hidden>');   // filled from /api/catalog
+    expect(feature).toContain('<span class="promo-count" data-topic-count hidden></span>');   // filled from /api/catalog
+    expect(home).not.toMatch(/reader-peek|data-reader-peek/);   // D73: the reader look beside the card is removed
     for (const [name, slug] of [["previous-papers", "previous-papers"], ["study-material", "study-bundle"],
       ["model-question-sets", "model-question-sets"], ["mock-tests", "mock-tests"]]) {
       expect(card(name), name).toContain(`src="/static/img/site/${slug}-960.jpg" width="1672" height="941"`);
