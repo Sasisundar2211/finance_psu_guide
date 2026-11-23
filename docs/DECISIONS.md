@@ -1212,3 +1212,13 @@ Applied on branch `design/hero-unified-bg-20261123` (from `main` 8ace7e7) and re
 | D72-4 | **Motion unchanged.** The hero entrance animation still runs only under `prefers-reduced-motion: no-preference`. | `site.css` (unchanged) |
 
 Tests: `serverless/test/design-system.test.js` pins the `100vw` sizes and the D72 scrim/whole-banner rules; `site-content.test.js` pins the stylesheet content version.
+
+## D73 — Homepage hero polish on D72 [Owner decision, 2026-11-23 (unslop audit, polish mode); builds on D72; frontend only; mechanisms = Resolved implementation choices]
+
+Applied on branch `design/hero-polish-d73-20261123` (from D72 `71d6f96`), to ship after D72. Three CSS values in `home-mobile.css` plus its content version in `index.html`; nothing is removed. The client banner, the hero copy, both actions, the note and the four points are unchanged; no Worker, `lib/`, database, migration, authentication, payment or reader (D70) change; `RAZORPAY_ALLOW_LIVE` stays `"false"`.
+
+| # | Rule | Where |
+|---|---|---|
+| D73-1 | **Hero headline at weight 600** (was 700), the other self-hosted Poppins weight, so no new font file. | `home-mobile.css` |
+| D73-2 | **Gold only where it means the outcome.** The gold stays on the one action and the "Exam Faster." line; the four point markers become navy-grey `#8fa3c0` and the hero link underlines white at 50%. Focus rings stay gold. | `home-mobile.css` |
+| D73-3 | **4px grid.** The phone gap between the four points is 8px (was 10px). | `home-mobile.css` |
