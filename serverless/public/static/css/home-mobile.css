@@ -75,7 +75,7 @@ body[data-page="home"] .home-cta p a { display: inline-flex; align-items: center
     body[data-page="home"] .section { padding-block: 64px; }
     body[data-page="home"] .promo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (min-width: 1200px) {
+@media (min-width: 1240px) {
     body[data-page="home"] .home-hero-content { padding-block: 64px; }
     body[data-page="home"] .home-hero-bar { padding-block: 24px 32px; }
 }
@@ -130,21 +130,6 @@ body[data-page="home"] .promo-cta { margin-top: auto; padding-top: 8px; }
     body[data-page="home"] .home-points { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     body[data-page="home"] .home-points li { flex-direction: column; }
 }
-/* Desktop (D71): the words lead in a navy band (headline, summary and actions on the left, the four points beside them),
-   and the client banner closes the hero whole, at the page's full measure. One grid: 24px gutters, a 76rem measure. */
-@media (min-width: 1024px) {
-    body[data-page="home"] .home-hero { display: grid; padding-block: 72px 56px;
-        grid-template-columns: minmax(24px, 1fr) minmax(0, 46rem) minmax(0, 27rem) minmax(24px, 1fr); align-items: start; }
-    body[data-page="home"] .home-hero-content, body[data-page="home"] .home-hero-bar > .container,
-    body[data-page="home"] .home-hero-capabilities { max-width: none; width: auto; margin: 0; padding-inline: 0; }
-    body[data-page="home"] .home-hero-content { grid-column: 2; grid-row: 1; padding: 0; }
-    body[data-page="home"] .home-hero-bar { grid-column: 2; grid-row: 2; padding-block: 24px 0; }
-    body[data-page="home"] .home-hero-capabilities { grid-column: 3; grid-row: 1 / span 2; align-self: center; padding: 0 0 0 48px; }
-    body[data-page="home"] .home-hero-art { grid-column: 2 / 4; grid-row: 3; position: static; width: auto; max-width: none; margin: 56px 0 0; padding: 0; }
-    body[data-page="home"] .home-hero-art picture { height: auto; }
-    body[data-page="home"] .home-hero-features { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-    body[data-page="home"] .home-hero-bar > .container > .home-hero-note { max-width: 34rem; }
-}
 
 /* D71 (owner request 2026-11-20): the approved two hero lines stay two lines at every width; one gold hero action
    plus a "Browse Courses" text link; flat tints in place of outlines; the package checklist sits beside the client's artwork. */
@@ -163,10 +148,6 @@ body[data-page="home"] .package-title { text-wrap: balance; }
     body[data-page="home"] .home-hero-content > .home-hero-title { max-width: none; }
     body[data-page="home"] .home-hero-bar > .container > .home-actions { max-width: 46rem; flex-wrap: nowrap; }
 }
-/* The banner band shares the text's edges at every Bootstrap container width below the desktop grid. */
-@media (min-width: 576px) and (max-width: 1023.98px) { body[data-page="home"] .home-hero-art { max-width: 540px; } }
-@media (min-width: 768px) and (max-width: 1023.98px) { body[data-page="home"] .home-hero-art { max-width: 720px; } }
-@media (min-width: 992px) and (max-width: 1023.98px) { body[data-page="home"] .home-hero-art { max-width: 960px; } }
 
 /* D71 distill (owner, 2026-11-21): Model Question Sets is the one feature, its card beside a look at the website reader
    holding the published topics; the three upcoming modules fold into a compact "Coming next" row with their artwork
@@ -232,4 +213,30 @@ html[data-bs-theme="dark"] body[data-page="home"] .home-points li::before { colo
 @media (max-width: 575.98px) {
     body[data-page="home"] .reader-peek-page { padding: 12px; }
     body[data-page="home"] .reader-peek-paper { padding: 20px; }
+}
+
+/* D72 (owner, 2026-11-23): one unified hero. The client banner keeps its whole 2048:768 shape at every width.
+   Until the words fit inside the banner's own height: the navy words sit flush on top of the full-bleed banner (no gap,
+   no card edge). Wide screens: the banner is the hero's own picture, in flow (so the hero is never shorter than it and
+   nothing is cropped), under one left-to-right navy scrim that covers the banner's lettering and leaves its books and
+   desk clear. */
+body[data-page="home"] .home-hero { padding-bottom: 0; }
+body[data-page="home"] .home-hero-capabilities { order: 3; padding-block: 24px 40px; }
+body[data-page="home"] .home-hero-art { order: 4; max-width: none; margin: 0; padding: 0; }
+body[data-page="home"] .home-hero-features { max-width: 46rem; }
+@media (min-width: 1240px) {
+    body[data-page="home"] .home-hero { display: grid; padding: 0; align-items: start;
+        grid-template-columns: minmax(24px, 1fr) minmax(0, 38rem) minmax(0, 38rem) minmax(24px, 1fr);
+        grid-template-rows: minmax(32px, 1fr) auto auto auto minmax(32px, 1fr); }
+    body[data-page="home"] .home-hero::after { content: ""; grid-area: 1 / 1 / -1 / -1; align-self: stretch; z-index: 1; pointer-events: none;
+        background: linear-gradient(90deg, #0b1f3a 0%, #0b1f3a 52%, rgba(11, 31, 58, .55) 58%, rgba(11, 31, 58, 0) 68%); }
+    body[data-page="home"] .home-hero-art { grid-area: 1 / 1 / -1 / -1; z-index: 0; align-self: center; width: 100%; }
+    body[data-page="home"] .home-hero-content, body[data-page="home"] .home-hero-bar, body[data-page="home"] .home-hero-capabilities {
+        grid-column: 2; z-index: 2; position: relative; width: auto; max-width: none; margin: 0; padding-inline: 0 32px; }
+    body[data-page="home"] .home-hero-bar > .container { max-width: none; padding: 0; }
+    body[data-page="home"] .home-hero-content { grid-row: 2; padding: 0; }
+    body[data-page="home"] .home-hero-bar { grid-row: 3; padding-block: 24px 0; }
+    body[data-page="home"] .home-hero-capabilities { grid-row: 4; padding-block: 24px 0; }
+    body[data-page="home"] .home-hero-features { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; width: auto; }
+    body[data-page="home"] .home-hero-title { font-size: min(3.2vw, 3rem); }
 }

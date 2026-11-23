@@ -74,14 +74,22 @@ describe("hero geometry rules (D51 review: clipped at 1920 px and wider)", () =>
   it("owner text can never widen the page", () => {
     expect(css).toMatch(/\[data-hero-text\] \{ overflow-wrap: break-word; min-width: 0; max-width: 100%; \}/);
   });
-  it("full original banner sizes match its uncropped content width, preload and source alike", () => {
+  it("full original banner sizes match its uncropped full-bleed width (D72), preload and source alike", () => {
     const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
     const preload = html.match(/<link rel="preload" as="image"[^>]*imagesizes="([^"]+)"/)[1];
     const source = html.match(/<source type="image\/webp" srcset="[^"]*hero-art-[^"]*" sizes="([^"]+)"/)[1];
-    expect(preload).toBe("(min-width: 1216px) calc(76rem - 48px), calc(100vw - 48px)");
+    expect(preload).toBe("100vw");
     expect(source).toBe(preload);
     expect(html).toContain('width="2048" height="768"');
     expect(html).not.toMatch(/\b100\+|\b500\+|\b5000\+/);
+  });
+  it("D72: the unified hero keeps the banner whole and puts its navy scrim on the hero, never on the image", () => {
+    const home = readFileSync(new URL("../public/static/css/home-mobile.css", import.meta.url), "utf8");
+    const d72 = home.slice(home.indexOf("/* D72"));
+    expect(d72).toMatch(/\.home-hero::after \{[^}]*grid-area: 1 \/ 1 \/ -1 \/ -1;[^}]*linear-gradient\(90deg, #0b1f3a 0%/);
+    expect(d72).toMatch(/\.home-hero-art \{ grid-area: 1 \/ 1 \/ -1 \/ -1;[^}]*width: 100%;/);
+    expect(home).toContain("aspect-ratio: 2048 / 768; object-fit: contain;");
+    expect(home).not.toMatch(/home-hero-img[^{]*\{[^}]*(object-fit: cover|clip-path|mask-image: linear|filter: brightness)/);
   });
 });
 
