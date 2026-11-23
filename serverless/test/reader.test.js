@@ -191,7 +191,7 @@ describe("reader.js", () => {
 });
 
 // Library: subject → chapter grouping (F4), reader links (F2), access labels (F3).
-function runLibrary({ catalog, readable, nonce = "n-1", search = "", myCourses = [] }) {
+function runLibrary({ catalog, readable, nonce = "n-1", search = "", myCourses = [], courses = null }) {
   const made = [];
   const make = (tag) => {
     const n = { tag, children: [], dataset: {}, attrs: {}, className: "", textContent: "", href: "",
@@ -210,7 +210,7 @@ function runLibrary({ catalog, readable, nonce = "n-1", search = "", myCourses =
   const ctx = {
     window: { location: { search }, PSU: psu }, PSU: psu, URLSearchParams, Response,
     localStorage: { getItem: (k) => store.get(k) ?? null },
-    fetch: async () => new Response(JSON.stringify(catalog)),
+    fetch: async (url) => new Response(JSON.stringify(courses && url === "/api/courses" ? { courses } : catalog)),
     // Like a real document, querySelectorAll exists (the library page has no password toggles).
     document: { body: { dataset: { page: "library" } }, querySelector: (s) => (s === "#library" ? root : make("div")),
       querySelectorAll: () => [], createElement: make },
@@ -280,6 +280,43 @@ describe("library", () => {
       expect(t.rpcCalls).toEqual([]);
       expect(openLinks(t)).toHaveLength(2);
     }
+  });
+
+  // D71: one row per readable topic; topics that share a number stay distinct; unpublished kinds are folded into
+  // one "Coming soon" line per subject instead of a row under every topic.
+  it("labels topics as 'Topic N (Title)' and folds what is not published yet once per subject", async () => {
+    const mqs = [
+      { id: "m1", kind: "MCQ_PDF", title: "Auditing", chapterId: "t4a", chapterTitle: "Topic 4 — Auditing", subjectTitle: "Model Question Sets" },
+      { id: "m2", kind: "MCQ_PDF", title: "Overheads", chapterId: "t4b", chapterTitle: "Topic 4 — Overheads", subjectTitle: "Model Question Sets" },
+      { id: "m3", kind: "MCQ_PDF", title: "Auditor", chapterId: "t5", chapterTitle: "Topic 5 — Companies Act — Auditor", subjectTitle: "Model Question Sets" },
+    ];
+    const t = runLibrary({ catalog: mqs, readable: ["m1", "m2", "m3"] });
+    await t.done;
+    const texts = t.made.map((n) => n.textContent);
+    for (const label of ["Topic 4 (Auditing)", "Topic 4 (Overheads)", "Topic 5 (Companies Act: Auditor)"]) expect(texts).toContain(label);
+    expect(t.made.filter((n) => n.className === "lib-item")).toHaveLength(3);
+    expect(texts.filter((x) => x === "Coming soon")).toHaveLength(0);
+    expect(texts.filter((x) => /^Coming soon for /.test(x))).toEqual(["Coming soon for Model Question Sets"]);
+    expect(texts).toContain("Not published yet: study material, summaries, mind maps.");   // D71 naming
+    expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Read on Website")).toHaveLength(3);
+    expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Practice MCQs")).toHaveLength(3);
+  });
+
+  // REQ-COURSE-05: practice is linked per chapter of the course, whether or not the chapter has a document yet.
+  it.each([["beside a topic with a document", true], ["as the subject's only topic", false]])("a course topic without a document keeps its practice link (%s)", async (_, withDocument) => {
+    const subjects = [{ title: "Financial Accounting", chapters: [...(withDocument ? [{ id: "c1", title: "Partnership" }] : []), { id: "c9", title: "Topic 9 — BRS" }] }];
+    const t = runLibrary({ catalog, readable: ["a1", "a2"], search: `?course=${C1}`,
+      myCourses: [{ id: C1, title: "Course A", assetIds: withDocument ? ["a1", "a2"] : [] }], courses: [{ id: C1, subjects }] });
+    await t.done;
+    const row = t.made.find((n) => n.tag === "li" && n.dataset.chapterId === "c9");
+    expect(row, "the topic is listed").toBeTruthy();
+    const all = (n) => [n, ...n.children.flatMap((c) => (typeof c === "string" ? [] : all(c)))];
+    const link = all(row).find((n) => n.tag === "a");
+    expect([link.textContent, link.href]).toEqual(["Practice MCQs", "/library/practice/?chapter=c9"]);
+    expect(all(row).map((n) => n.textContent)).toContain("Topic 9 (BRS)");
+    // nothing readable in the subject: no "0 topics" line, and the fold is open so the practice link is in view
+    expect(t.made.some((n) => /^0 topics/.test(n.textContent))).toBe(false);
+    expect(Boolean(t.made.find((n) => n.className === "lib-soon").open)).toBe(!withDocument);
   });
 
   it("signed-out visitors: no access lookup (no login redirect from a public page), reader links", async () => {

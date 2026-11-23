@@ -128,6 +128,9 @@
       const o = overrides[slot];
       if (o && typeof o === "object" && !Array.isArray(o)) useCard(doc, slot, o);
     }
+    // D71: the row is headed "Coming next" only while all of it is still coming; an owner-opened module makes it untrue.
+    const next = doc.querySelector(".home-next-heading");
+    if (next && doc.querySelector(".home-next a.promo-link")) next.textContent = "More modules";
   }
 
   if (typeof document !== "undefined") savedHero(document);

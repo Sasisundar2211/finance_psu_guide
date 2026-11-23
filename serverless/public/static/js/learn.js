@@ -129,11 +129,11 @@
   // Content categories, in this order, each counted by the server from PUBLISHED rows only (0016; drafts never
   // appear). notesPdfs falls back to studyPdfs for a pre-0016 catalogue. A category with no rows is not shown.
   const categories = (k) => [
-    [k.mcqPdfs, "chapter-wise MCQ e-book"], [k.practiceQuestions, "practice MCQ"],
+    [k.mcqPdfs, "question set"], [k.practiceQuestions, "practice MCQ"],
     [k.notesPdfs ?? k.studyPdfs, "study material / notes PDF", "study materials / notes PDFs"],
     [k.mocks, "mock test"], [k.previousPapers, "previous paper"],
   ].filter(([n]) => n > 0);
-  // "28 chapter-wise MCQ e-books · 2 mock tests"; nothing published yet → "30 topics".
+  // "28 question sets · 2 mock tests"; nothing published yet → "30 topics".
   function contentLine(k) {
     const parts = categories(k).map(([n, one, many]) => plural(n, one, many));
     if (!parts.length && k.chapters) parts.push(plural(k.chapters, "topic"));
@@ -171,6 +171,79 @@
     if (best) bar.append(link(`/courses/detail/?id=${encodeURIComponent(c.id)}#access`, "Enroll", "btn btn-primary btn-sm"));
     body.append(bar);
     card.append(body);
+    return card;
+  }
+
+  // D71: "Topic 4 — Auditing" reads as "Topic 4 (Auditing)".
+  function topicLabel(title) {
+    const m = /^(Topic\s+\d+)\s+[—–-]\s+(.+)$/.exec(String(title || ""));
+    return m ? `${m[1]} (${m[2].replace(/\s+[—–-]\s+/g, ": ")})` : String(title || "");
+  }
+
+  // D71: the Model Question Sets feature carries the live number of published topics and a look at the reader holding
+  // the first of them. Topics come from the public catalogue (titles only); with no catalogue both stay hidden, and
+  // nothing is shown once the owner marks the module Coming Soon (the card is then no longer a link).
+  function readerPeek(assets) {
+    const link = document.querySelector('.home-feature a[data-module="model-question-sets"]');
+    const peek = document.querySelector("[data-reader-peek]");
+    if (!link || !peek || !Array.isArray(assets)) return;
+    const topics = [...new Map(assets.filter((a) => a && a.kind === "MCQ_PDF" && a.chapterId)
+      .map((a) => [a.chapterId, a.chapterTitle || a.title])).values()];
+    if (!topics.length) return;
+    const n = topics.length;
+    const count = link.querySelector("[data-topic-count]");
+    if (count) { count.textContent = `${n} ${n === 1 ? "topic" : "topics"} published so far.`; count.hidden = false; }
+    // Every topic is listed; below 992px the stylesheet shows the first six and the "more" line instead.
+    const ol = peek.querySelector(".reader-peek-topics");
+    for (const t of topics) ol.append(el("li", "", topicLabel(t)));
+    if (n > 6) ol.after(el("p", "reader-peek-more", `and ${n - 6} more ${n - 6 === 1 ? "topic" : "topics"}`));
+    peek.hidden = false;
+  }
+
+  // D71: the catalogue shows each course at full width: its own cover, what it holds, and every topic that has a
+  // published question set, so a single course never sits alone in a corner of an empty grid.
+  function courseFeature(c) {
+    const card = el("article", "course-feature");
+    card.dataset.courseId = c.id;
+    const art = el("div", "course-feature-art");
+    if (c.thumbnailId) {
+      const img = el("img");
+      img.src = `/api/thumbs/${encodeURIComponent(c.thumbnailId)}`;
+      img.alt = "";
+      img.width = 1600;
+      img.height = 900;
+      img.decoding = "async";
+      art.append(img);
+      card.append(art);
+    }
+    const body = el("div", "course-feature-body");
+    body.append(el("h2", "", c.title));
+    const blurb = shortText(c.description, 260);
+    if (blurb) body.append(el("p", "", blurb));
+    const facts = [c.examTag, contentLine(c.counts || {})].filter(Boolean).join(" · ");
+    if (facts) body.append(el("p", "course-facts", facts));
+    if (c.freeForRegistered) body.append(el("p", "course-free", "Free with a registered account. No payment required."));
+    if (!c.freeForRegistered) body.append(offerBlock(c.plans));
+    const best = cheapestPlan(c.plans);
+    if (best) body.append(el("p", "mb-3", `Access for ${validity(best.validityDays)}`));
+    const bar = el("div", "course-actions");
+    bar.append(link(`/courses/detail/?id=${encodeURIComponent(c.id)}`, "View course details", "btn btn-gold"));
+    if (best) bar.append(link(`/courses/detail/?id=${encodeURIComponent(c.id)}#access`, "Enroll", "btn btn-primary"));
+    else if (c.freeForRegistered && !signedIn()) bar.append(link("/accounts/signup/", "Create Free Account", "btn btn-outline-primary"));
+    body.append(bar);
+    card.append(body);
+    const chapters = (c.subjects || []).flatMap((sub) => sub.chapters || []);
+    const published = chapters.filter((ch) => (ch.mcqPdfs || 0) + (ch.resources || 0) > 0);
+    if (published.length) {
+      const topics = el("div", "course-topics");
+      topics.append(el("h3", "", published.length === 1 ? "1 topic with a published question set" : `${published.length} topics with a published question set`));
+      const ol = el("ol");
+      for (const ch of published) ol.append(el("li", "", topicLabel(ch.title)));
+      topics.append(ol);
+      const rest = chapters.length - published.length;
+      if (rest > 0) topics.append(el("p", "course-topics-note", rest === 1 ? "1 more topic on the outline is being prepared." : `${rest} more topics on the outline are being prepared.`));
+      card.append(topics);
+    }
     return card;
   }
 
@@ -534,6 +607,35 @@
     }
   }
 
+  // D71: no mock test is published yet. Say so plainly, and offer what is available today.
+  function mockEmpty() {
+    const box = el("section", "mock-empty");
+    box.setAttribute("aria-labelledby", "mock-empty-heading");
+    const text = el("div");
+    const h = el("h2", "", "No mock tests are published yet");
+    h.id = "mock-empty-heading";
+    text.append(h, el("p", "", "Timed mock tests are being prepared. Until they open, the free AAI Finance question sets let you practise topic by topic in the website reader."));
+    const bar = el("div", "mock-empty-actions");
+    bar.append(link("/courses/aai-junior-executive/model-question-sets/", "Try Free AAI Question Sets", "btn btn-gold"),
+      safeLink("https://wa.me/919010397696", "Ask on WhatsApp", "btn btn-outline-primary"));
+    text.append(bar);
+    const pic = el("picture");
+    const src = el("source");
+    src.type = "image/webp";
+    src.srcset = "/static/img/site/mock-tests-480.webp 480w, /static/img/site/mock-tests-960.webp 960w";
+    src.sizes = "(min-width: 992px) 40vw, calc(100vw - 40px)";
+    const img = el("img");
+    img.src = "/static/img/site/mock-tests-960.jpg";
+    img.width = 1672;
+    img.height = 941;
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.alt = "Client artwork for upcoming mock tests; the pictured test interface is illustrative, not a live feature";
+    pic.append(src, img);
+    box.append(text, pic);
+    return box;
+  }
+
   const pages = {
     // ---- REQ-WEB-03: course catalogue
     async courses() {
@@ -541,8 +643,8 @@
       const draw = (courses, again) => {
         if (again) root.replaceChildren();
         if (!courses.length) return root.append(el("p", "empty-state", "Courses are being prepared. Please check back soon."));
-        root.append(cardGrid(courses, (c) => courseCard(c)));
-        return window.PSUUX?.listFilter(root, { items: ".row > div", label: "Search courses", titleOf: cardTitle });
+        for (const c of courses) root.append(courseFeature(c));
+        return window.PSUUX?.listFilter(root, { items: "article.course-feature", label: "Search courses", titleOf: (n) => n.querySelector("h2")?.textContent || n.textContent });
       };
       try {
         await swr("/api/courses", api.courses, draw);
@@ -550,6 +652,8 @@
         return show("danger", loadError(err));
       }
       recentlyViewed(root);
+      // D71: the homepage links to #coverage, below the list drawn after load, so the browser could not scroll there itself.
+      if (window.location.hash === "#coverage") document.getElementById("coverage")?.scrollIntoView();
     },
 
     // ---- REQ-WEB-04: course details
@@ -607,7 +711,7 @@
         for (const ch of s.chapters || []) {
           const bits = [];
           const mcq = ch.mcqPdfs || 0;
-          if (mcq) bits.push(plural(mcq, "MCQ e-book"));
+          if (mcq) bits.push(plural(mcq, "question set"));
           if (ch.resources > mcq) bits.push(plural(ch.resources - mcq, "study material"));
           if (ch.practiceQuestions) bits.push(plural(ch.practiceQuestions, "practice MCQ"));
           ul.append(el("li", "", `${ch.title}${bits.length ? ` (${bits.join(", ")})` : ""}`));
@@ -671,7 +775,7 @@
       const root = $("#mocks");
       const draw = (mocks, again) => {
         if (again) root.replaceChildren();
-        if (!mocks.length) return root.append(el("p", "empty-state", "Mock tests are being prepared. Please check back soon."));
+        if (!mocks.length) return root.append(mockEmpty());
         root.append(cardGrid(mocks, (m) => mockCard(m), "col-md-6"));
         return window.PSUUX?.listFilter(root, { items: ".row > div", label: "Search mock tests", titleOf: cardTitle });
       };
@@ -872,11 +976,13 @@
     // D48: one /api/home read carries the announcements AND the owner's hero/card changes (home-content.js); a
     // failure leaves the shipped homepage as it is.
     async home() {
-      const [home, posts] = await Promise.all([
+      const [home, posts, catalog] = await Promise.all([
         api.publicJson("/api/home").catch(() => null),
-        api.blog().catch(() => [])]);
+        api.blog().catch(() => []),
+        api.publicJson("/api/catalog").catch(() => null)]);
       const ann = home && Array.isArray(home.announcements) ? home.announcements : [];
       if (home && window.PSUHomeContent) window.PSUHomeContent.apply(document, home.homepage);
+      readerPeek(catalog);
       announcementStrip(ann);
       const fill = (id, items, render, cls) => {
         const box = document.getElementById(id);

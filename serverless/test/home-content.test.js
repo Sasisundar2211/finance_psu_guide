@@ -76,7 +76,9 @@ function parse(html) {
 
 function homepage() {
   const hero = page.slice(page.indexOf('<section class="home-hero"'), page.indexOf("</section>") + 10);
-  const grid = page.slice(page.indexOf('<ul class="promo-grid'), page.indexOf("</ul>", page.indexOf('<ul class="promo-grid')) + 5);
+  // D71: the feature list, the "Coming next" heading and the row: the whole module block.
+  const start = page.indexOf('<ul class="promo-grid');
+  const grid = page.slice(start, page.indexOf("</ul>", page.indexOf('<ul class="promo-grid home-next"')) + 5);
   const doc = parse(hero + grid);
   doc.createElement = (tag) => new Node(tag);
   return doc;
@@ -246,3 +248,50 @@ describe("returning visitors paint the last owner hero text first (D51 review, f
     expect(src.match(/localStorage\.setItem\(SAVED_HERO, JSON\.stringify\(heroText\)\)/g)).toHaveLength(1);
   });
 });
+
+describe("D71: the Coming next row heading stays true", () => {
+  const heading = (doc) => doc.querySelector(".home-next-heading").textContent;
+  it("reads Coming next as shipped and while every row module is still coming", () => {
+    expect(heading(homepage())).toBe("Coming next");
+    expect(heading(run({ "mock-tests": { title: "Timed Mocks" } }))).toBe("Coming next");
+  });
+  it("becomes More modules once the owner opens one of them", () => {
+    expect(heading(run({ "mock-tests": { availability: "available" } }))).toBe("More modules");
+  });
+});
+
+// D71: the Model Question Sets feature's live topic count and reader look, from the public catalogue.
+describe("D71: reader peek on the homepage feature", () => {
+  const learn = readFileSync(new URL("../public/static/js/learn.js", import.meta.url), "utf8");
+  const grab = (name) => { const i = learn.indexOf(`  function ${name}(`); return learn.slice(i, learn.indexOf("\n  }\n", i) + 4); };
+  function peekWith(assets, { linked = true } = {}) {
+    const mk = () => ({ kids: [], hidden: true, textContent: "", className: "", append(...k) { this.kids.push(...k); }, after(n) { this.next = n; } });
+    const count = mk(), ol = mk(), peek = { hidden: true, querySelector: () => ol }, link = { querySelector: () => count };
+    const document = { createElement: mk, querySelector: (sel) => (sel.includes("model-question-sets") ? (linked ? link : null) : peek) };
+    vm.runInNewContext(`${grab("el")}${grab("topicLabel")}${grab("readerPeek")}readerPeek(assets);`, { document, assets, Map, Array, String });
+    return { count, ol, peek };
+  }
+  const topic = (n, chapterId = `c${n}`, kind = "MCQ_PDF") => ({ kind, chapterId, chapterTitle: `Topic ${n} — Name ${n}`, title: `Topic ${n} — Name ${n}` });
+
+  it("counts distinct published topics, lists them as the library labels them, and says how many more past six", () => {
+    const assets = [...Array(8)].map((_, i) => topic(i + 1));
+    assets.push(topic(1, "c1"), topic(30, "c30", "PAPER_PDF"));   // a second document of a topic; another kind
+    const { count, ol, peek } = peekWith(assets);
+    expect(count.textContent).toBe("8 topics published so far.");
+    expect([count.hidden, peek.hidden]).toEqual([false, false]);
+    expect(ol.kids.map((k) => k.textContent)).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((n) => `Topic ${n} (Name ${n})`));
+    expect(ol.next.textContent).toBe("and 2 more topics");
+  });
+  it("one topic: singular wording and no 'more' line", () => {
+    const { count, ol } = peekWith([topic(3)]);
+    expect(count.textContent).toBe("1 topic published so far.");
+    expect(ol.next).toBeUndefined();
+  });
+  it("no catalogue, no question sets, or the module marked Coming Soon: everything stays hidden", () => {
+    for (const [assets, opts] of [[null, {}], [[], {}], [[topic(1, "c1", "PAPER_PDF")], {}], [[topic(1)], { linked: false }]]) {
+      const { count, peek, ol } = peekWith(assets, opts);
+      expect([count.hidden, peek.hidden, ol.kids.length]).toEqual([true, true, 0]);
+    }
+  });
+});
+
