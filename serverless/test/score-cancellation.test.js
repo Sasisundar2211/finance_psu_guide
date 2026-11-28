@@ -37,3 +37,16 @@ describe("client cancellation of score tracking", () => {
     expect(read("admin/ui/students.js")).not.toContain("row('Course progress'");
   });
 });
+
+// 2026-11-28 audit: the server rounds remainingSeconds up and the client starts its clock after the response, so a submit fired
+// at local 0 always reached mock_submit after deadline_at and its answers were dropped. The auto-submit must fire early.
+describe("mock auto-submit lands before the server deadline", () => {
+  it("auto-submits a few seconds before the local clock reaches 0, after the final checkpoint", () => {
+    const auto = Number(/const AUTO_SUBMIT_S = (\d+);/.exec(source)?.[1]);
+    const final = Number(/const FINAL_CHECKPOINT_S = (\d+);/.exec(source)?.[1]);
+    expect(auto).toBeGreaterThanOrEqual(2);
+    expect(auto).toBeLessThan(final);
+    expect(source).toContain("if (s <= AUTO_SUBMIT_S) submit();");
+    expect(source).not.toContain("if (s === 0) submit();");
+  });
+});

@@ -33,7 +33,8 @@ export function razorpayConfig(env) {
   const keyId = String(env.RAZORPAY_KEY_ID || "");
   const keySecret = String(env.RAZORPAY_KEY_SECRET || "");
   if (!keyId || !keySecret) return null;
-  if (!keyId.startsWith("rzp_test_") && env.RAZORPAY_ALLOW_LIVE !== "true") return null;
+  if (keyId.startsWith("rzp_test_")) return { keyId, keySecret };
+  if (!keyId.startsWith("rzp_live_") || env.RAZORPAY_ALLOW_LIVE !== "true") return null;   // anything else fails closed
   return { keyId, keySecret };
 }
 
