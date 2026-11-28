@@ -1144,6 +1144,9 @@
 
   const CHECKPOINT_MS = 120_000;
   const FINAL_CHECKPOINT_S = 15;
+  // The local clock runs up to ~1 s + a round trip behind the server deadline (ceil + response latency); submitting this
+  // early keeps answers given in the last seconds, which the server would otherwise ignore as late.
+  const AUTO_SUBMIT_S = 3;
 
   async function runAttempt(a) {
     const key = `attempt:${a.attemptId}`;
@@ -1254,7 +1257,7 @@
       const s = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       clock.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")} left`;
       if (s <= FINAL_CHECKPOINT_S && !finalSent) { finalSent = true; checkpoint(); }
-      if (s === 0) submit();  // the server decides what counts; it never scores late answers
+      if (s <= AUTO_SUBMIT_S) submit();  // the server decides what counts; it never scores late answers
     }
     const ticker = setInterval(tick, 1000);
     const saver = setInterval(() => checkpoint(), CHECKPOINT_MS);

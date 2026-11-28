@@ -17,6 +17,7 @@ export const UPLOAD_MAX_BODY_BYTES = PDF_MAX_BYTES + 1024 * 1024;
 export const PUBLIC_CATALOG_CACHE = 'public, max-age=30, s-maxage=60';
 
 const ID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
+const UUID_RE = new RegExp(`^${ID}$`, 'i');
 const SLOT = '(hero|previous-papers|study-material|model-question-sets|mock-tests)';
 
 // A create handler's answer (201). Lists are plain arrays, so a status is never smuggled in one.
@@ -36,7 +37,8 @@ export function createCmsHttp(cms, deps = {}) {
     if (declared !== null && !(/^\d{1,12}$/.test(declared) && Number(declared) <= UPLOAD_MAX_BODY_BYTES)) {
       throw new CmsError('INVALID_PDF', 413, 'PDF is empty or exceeds the initial 15 MB limit');
     }
-    const form = await request.formData();
+    let form;
+    try { form = await request.formData(); } catch { throw new CmsError('INVALID_INPUT', 422, 'Malformed multipart upload'); }
     let metadata;
     try { metadata = JSON.parse(form.get('metadata')); } catch { throw new CmsError('INVALID_INPUT', 422, 'Invalid metadata JSON'); }
     return { metadata, file: form.get('file') };
@@ -163,7 +165,7 @@ export function createCmsHttp(cms, deps = {}) {
       if (method === 'GET' && path === '/api/home') return await cachedPublic(request, deps, () => cms.publicHome());
       if (method === 'GET' && path === '/api/reviews') {
         const course = url.searchParams.get('course') || '';
-        return await cachedPublic(request, deps, () => cms.publicReviews(course));
+        return await cachedPublic(request, deps, () => cms.publicReviews(course), UUID_RE.test(course) ? `?course=${course.toLowerCase()}` : '');
       }
       // D38-2/3: opted-in visitor beacon. Refused unless collection is switched on; no IP, no user agent read.
       if (method === 'POST' && path === '/api/analytics/collect') {
@@ -218,9 +220,10 @@ function re(path) {
  * cookies and headers never split or personalise it). A failure is never cached. `deps.cache`
  * is injectable for tests; in Workers it is `caches.default` (effective on a custom domain).
  */
-async function cachedPublic(request, deps, produce) {
+async function cachedPublic(request, deps, produce, keyQuery = '') {
   const url = new URL(request.url);
-  const key = new Request(`${url.origin}${url.pathname}`, { method: 'GET' });
+  // keyQuery: the one validated parameter that selects different content (reviews per course); nothing else splits the key.
+  const key = new Request(`${url.origin}${url.pathname}${keyQuery}`, { method: 'GET' });
   const cache = deps.cache ?? globalThis.caches?.default;
   if (cache) {
     const hit = await cache.match(key);

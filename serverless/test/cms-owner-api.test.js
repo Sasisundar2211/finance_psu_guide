@@ -599,3 +599,33 @@ describe("owner student directory and details (D44)", () => {
     }
   });
 });
+
+describe("2026-11-28 audit regressions", () => {
+  const RC1 = "11111111-1111-4111-8111-111111111111", RC2 = "22222222-2222-4222-8222-222222222222";
+  function memoryCache() {
+    const store = new Map();
+    return { store, match: async (req) => store.get(req.url)?.clone(), put: async (req, res) => { store.set(req.url, res.clone()); } };
+  }
+
+  it("GET /api/reviews is cached per course: course B never receives course A's reviews", async () => {
+    const cache = memoryCache();
+    const t = setup({ cache, results: { cms_public_reviews: (p) => [{ course: p[0] }] } });
+    expect(await (await t.send(`/api/reviews?course=${RC1}`, { nonce: null })).json()).toEqual([{ course: RC1 }]);
+    const b = await t.send(`/api/reviews?course=${RC2}`, { nonce: null });
+    expect(b.headers.get("x-psu-cache")).not.toBe("hit");
+    expect(await b.json()).toEqual([{ course: RC2 }]);
+    expect((await t.send(`/api/reviews?course=${RC1}`, { nonce: null })).headers.get("x-psu-cache")).toBe("hit");
+  });
+
+  it("a multipart upload with no boundary is a 422, not a 500", async () => {
+    const t = setup();
+    const res = await t.send("/api/admin/resources", { method: "POST", type: "multipart/form-data", body: "garbage" });
+    expect(res.status).toBe(422);
+  });
+
+  it.each(["22007", "22008", "22003"])("SQLSTATE %s (impossible date / out-of-range number) maps to 422", (code) => {
+    const e = mapDbError(dbErr(code, 'date/time field value out of range: "2030-02-30"'));
+    expect([e.code, e.status]).toEqual(["INVALID_INPUT", 422]);
+    expect(e.message).not.toMatch(/2030|SQL/);
+  });
+});

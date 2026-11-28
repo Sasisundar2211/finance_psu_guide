@@ -82,6 +82,10 @@ describe("create-order: refusals before any database call", () => {
     expect(t.calls).toEqual([]);
   });
 
+  it.each(["rzp_ABC", "key_live_ABC", "RZP_LIVE_ABC", "x"])("RAZORPAY_ALLOW_LIVE=true with a key that is neither rzp_test_ nor rzp_live_ (%j) fails closed", (keyId) => {
+    expect(razorpayConfig({ ...ENV, RAZORPAY_KEY_ID: keyId, RAZORPAY_ALLOW_LIVE: "true" })).toBeNull();
+  });
+
   it("a TEST key is unaffected by RAZORPAY_ALLOW_LIVE=false", () => {
     expect(razorpayConfig({ ...ENV, RAZORPAY_ALLOW_LIVE: "false" })).not.toBeNull();
   });

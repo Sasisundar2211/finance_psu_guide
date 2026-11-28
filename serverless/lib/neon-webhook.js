@@ -51,7 +51,9 @@ export async function verifySignature(raw, headers, env, fetchJwks) {
   const key = await keyFor(kid, env, fetchJwks);
   if (!key) return false;
   const input = `${parts[0]}.${b64url(enc.encode(`${ts}.${b64url(enc.encode(raw))}`))}`;
-  return crypto.subtle.verify({ name: "Ed25519" }, key, fromB64url(parts[2]), enc.encode(input));
+  let sigBytes;
+  try { sigBytes = fromB64url(parts[2]); } catch { return false; }
+  return crypto.subtle.verify({ name: "Ed25519" }, key, sigBytes, enc.encode(input));
 }
 
 export async function handleNeonWebhook(request, env, { fetchJwks = defaultFetchJwks, sms, log = (o) => console.log(JSON.stringify(o)) } = {}) {
@@ -74,8 +76,8 @@ export async function handleNeonWebhook(request, env, { fetchJwks = defaultFetch
   } catch {
     return reply(400, { error: "invalid_json" });
   }
-  if (body.event_type !== "send.otp") {
-    log({ event: "neon_webhook", type: String(body.event_type).slice(0, 40), outcome: "ignored" });
+  if (body?.event_type !== "send.otp") {
+    log({ event: "neon_webhook", type: String(body?.event_type).slice(0, 40), outcome: "ignored" });
     return reply(200);
   }
   const data = body.event_data || {};
