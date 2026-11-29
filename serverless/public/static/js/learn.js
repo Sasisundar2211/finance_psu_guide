@@ -930,16 +930,19 @@
     // longer homepage sections (the four static module cards replace them); their pages are unchanged.
     // D48: one /api/home read carries the announcements AND the owner's hero/card changes (home-content.js); a
     // failure leaves the shipped homepage as it is. D75: the four module cards follow the published catalogue and mock
-    // tests (counts, Coming Soon ↔ Available Now) unless the owner set a status; a list that fails to load changes nothing.
+    // tests (counts, Coming Soon ↔ Available Now) unless the owner set a status, and the package section follows them and
+    // the courses on sale; a list that fails to load changes nothing. `?.`: an older cached home-content.js (scripts are
+    // cached 5 min, separately) simply gets no counts.
     async home() {
-      const [home, posts, catalog, mocks] = await Promise.all([
+      const [home, posts, catalog, mocks, courses] = await Promise.all([
         api.publicJson("/api/home").catch(() => null),
         api.blog().catch(() => []),
         api.publicJson("/api/catalog").catch(() => null),
-        api.publicJson("/api/mock-tests").then((d) => (d && Array.isArray(d.mocks) ? d.mocks : null)).catch(() => null)]);
+        api.publicJson("/api/mock-tests").then((d) => (d && Array.isArray(d.mocks) ? d.mocks : null)).catch(() => null),
+        api.publicJson("/api/courses").then((d) => (d && Array.isArray(d.courses) ? d.courses : null)).catch(() => null)]);
       const ann = home && Array.isArray(home.announcements) ? home.announcements : [];
       const content = window.PSUHomeContent;
-      if (content) content.apply(document, home ? home.homepage : null, content.pillarCounts(catalog, mocks));
+      if (content) content.apply(document, home ? home.homepage : null, content.pillarCounts?.(catalog, mocks, courses));
       window.PSUUX?.announcementBar(ann);
       const fill = (id, items, render, cls) => {
         const box = document.getElementById(id);

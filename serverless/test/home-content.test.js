@@ -1,5 +1,6 @@
 // D48: public/static/js/home-content.js applied to the REAL homepage markup (public/index.html hero + module grid).
 // A tiny parser + DOM shim (no jsdom in this project) is enough for the few selectors the script uses.
+import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { describe, expect, it } from "vitest";
@@ -44,6 +45,7 @@ class Node {
     if (tag && this.tagName !== tag.toUpperCase()) return false;
     for (const [, cls] of simple.matchAll(/\.([\w-]+)/g)) if (!this.className.split(/\s+/).includes(cls)) return false;
     for (const [, k, v] of simple.matchAll(/\[([\w-]+)="([^"]*)"\]/g)) if (this.getAttribute(k) !== v) return false;
+    for (const [, k] of simple.matchAll(/\[([\w-]+)\]/g)) if (!this.hasAttribute(k)) return false;
     return true;
   }
   querySelectorAll(selector) {
@@ -79,7 +81,9 @@ function homepage() {
   // D71: the feature list, the "Coming next" heading and the row: the whole module block.
   const start = page.indexOf('<ul class="promo-grid');
   const grid = page.slice(start, page.indexOf("</ul>", page.indexOf('<ul class="promo-grid home-next"')) + 5);
-  const doc = parse(hero + grid);
+  const pkgStart = page.indexOf('<section class="section section-tint" aria-labelledby="package-heading"');
+  const pkg = page.slice(pkgStart, page.indexOf("</section>", pkgStart) + 10);   // D75: the package section follows the cards
+  const doc = parse(hero + grid + pkg);
   doc.createElement = (tag) => new Node(tag);
   return doc;
 }
@@ -273,10 +277,12 @@ describe("D75: module cards follow published content", () => {
     const catalog = [asset("PAPER_PDF", "p1"), asset("PAPER_PDF", "p2"), asset("SUMMARY_PDF", "a"), asset("MIND_MAP_PDF", "a"),
       asset("STUDY_PDF", "b"), asset("MCQ_PDF", "c1"), asset("MCQ_PDF", "c1"), asset("MCQ_PDF", "c2"), asset("MODEL_PDF", "x"), null, "junk"];
     expect({ ...load().pillarCounts(catalog, [{ id: 1 }, { id: 2 }, { id: 3 }]) })
-      .toEqual({ "previous-papers": 2, "study-material": 3, "model-question-sets": 2, "mock-tests": 3 });
-    expect({ ...load().pillarCounts(null, null) })
-      .toEqual({ "previous-papers": null, "study-material": null, "model-question-sets": null, "mock-tests": null });
-    expect(load().pillarCounts([], [])).toEqual(none);
+      .toEqual({ "previous-papers": 2, "study-material": 3, "model-question-sets": 2, "mock-tests": 3, paid: null });
+    expect({ ...load().pillarCounts(null, null, null) })
+      .toEqual({ "previous-papers": null, "study-material": null, "model-question-sets": null, "mock-tests": null, paid: null });
+    expect(load().pillarCounts([], [], [])).toEqual({ ...none, paid: { n: 0, fromPaise: null } });
+    const courses = [{ plans: [] }, { plans: [{ pricePaise: 499900 }, { pricePaise: 299900 }] }, { plans: [{ pricePaise: 0 }] }, null, { plans: [{ pricePaise: 100 }] }];
+    expect(load().pillarCounts([], [], courses).paid).toEqual({ n: 2, fromPaise: 100 });
   });
 
   it("no counts, or every list unread, leaves the shipped markup exactly", () => {
@@ -344,7 +350,44 @@ describe("D75: module cards follow published content", () => {
   it("learn.js reads the catalogue and the published mock tests and hands the counts to the cards", () => {
     const learn = readFileSync(new URL("../public/static/js/learn.js", import.meta.url), "utf8");
     expect(learn).toContain('api.publicJson("/api/mock-tests").then((d) => (d && Array.isArray(d.mocks) ? d.mocks : null)).catch(() => null)');
-    expect(learn).toContain("content.apply(document, home ? home.homepage : null, content.pillarCounts(catalog, mocks));");
+    expect(learn).toContain('api.publicJson("/api/courses").then((d) => (d && Array.isArray(d.courses) ? d.courses : null)).catch(() => null)');
+    expect(learn).toContain("content.apply(document, home ? home.homepage : null, content.pillarCounts?.(catalog, mocks, courses));");
     expect(learn).not.toMatch(/function topicCount|readerPeek|reader-peek/);
+  });
+
+  describe("the package section follows the cards and the courses on sale", () => {
+    const soon = (doc) => doc.querySelector(".package-list-soon").querySelectorAll("li").map((li) => li.getAttribute("data-module"));
+    const now = (doc) => doc.querySelector(".package-list-now").querySelectorAll("li").map((li) => li.textContent);
+    const note = (doc) => doc.querySelector("[data-paid-note]").textContent;
+    it("shipped: three modules coming next and no paid course", () => {
+      const doc = homepage();
+      expect([soon(doc), note(doc)]).toEqual([["study-material", "previous-papers", "mock-tests"], "No paid courses or prices are available yet."]);
+    });
+    it("a published module moves to Available now; the Coming next heading hides once nothing is left", () => {
+      let doc = run(null, { counts: { ...none, "model-question-sets": 26, "previous-papers": 1 } });
+      expect(soon(doc)).toEqual(["study-material", "mock-tests"]);
+      expect(now(doc).at(-1)).toBe("Previous papers");
+      expect(doc.querySelector(".package-next-heading").getAttribute("hidden")).toBeNull();
+      doc = run(null, { counts: { "model-question-sets": 1, "previous-papers": 1, "study-material": 1, "mock-tests": 1 } });
+      expect(soon(doc)).toEqual([]);
+      expect([doc.querySelector(".package-list-soon").getAttribute("hidden"), doc.querySelector(".package-next-heading").getAttribute("hidden")]).toEqual(["", ""]);
+    });
+    it("the owner's Coming Soon keeps the module in Coming next; the owner's Available moves it", () => {
+      expect(soon(run({ "mock-tests": { availability: "coming-soon" } }, { counts: { ...none, "mock-tests": 3 } }))).toContain("mock-tests");
+      expect(soon(run({ "mock-tests": { availability: "available" } }))).not.toContain("mock-tests");
+    });
+    it("a course on sale replaces the no-paid-courses line with the count and lowest price; unread or none keeps it", () => {
+      expect(note(run(null, { counts: { ...none, paid: { n: 1, fromPaise: 499900 } } }))).toBe("1 paid course is on sale now, from ₹4,999.");
+      expect(note(run(null, { counts: { ...none, paid: { n: 3, fromPaise: 99950 } } }))).toBe("3 paid courses are on sale now, from ₹999.5.");
+      for (const paid of [null, { n: 0, fromPaise: null }]) expect(note(run(null, { counts: { ...none, paid } }))).toBe("No paid courses or prices are available yet.");
+    });
+    it("an older cached home-content.js (production 7be2922) accepts the new call: no counts, no error", () => {
+      const old = execSync("git show 7be2922:serverless/public/static/js/home-content.js", { cwd: new URL("..", import.meta.url).pathname }).toString();
+      const window = {};
+      vm.runInNewContext(old, { window, Object, Array, String });
+      expect(window.PSUHomeContent.pillarCounts).toBeUndefined();
+      const doc = homepage();
+      expect(() => window.PSUHomeContent.apply(doc, {}, window.PSUHomeContent.pillarCounts?.([], [], []))).not.toThrow();
+    });
   });
 });

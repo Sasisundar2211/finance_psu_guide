@@ -122,14 +122,47 @@
   }
 
   // D75: published totals per card. A list that could not be read gives null for its cards, which then stay as shipped.
-  function pillarCounts(catalog, mocks) {
+  function pillarCounts(catalog, mocks, courses) {
     const assets = Array.isArray(catalog) ? catalog.filter((a) => a && typeof a === "object") : null;
     return {
       "previous-papers": assets && assets.filter((a) => a.kind === "PAPER_PDF").length,
       "study-material": assets && assets.filter((a) => STUDY_KINDS.has(a.kind)).length,
       "model-question-sets": assets && new Set(assets.filter((a) => a.kind === "MCQ_PDF" && a.chapterId).map((a) => a.chapterId)).size,
       "mock-tests": Array.isArray(mocks) ? mocks.length : null,
+      paid: paidCourses(courses),
     };
+  }
+
+  // D75: published courses with an on-sale plan above ₹0 (/api/courses lists on-sale plans only): how many and the
+  // lowest price. null when the list could not be read.
+  function paidCourses(courses) {
+    if (!Array.isArray(courses)) return null;
+    const prices = (c) => (c && Array.isArray(c.plans) ? c.plans : []).map((p) => p && p.pricePaise).filter((n) => Number.isInteger(n) && n > 0);
+    const paid = courses.filter((c) => prices(c).length);
+    return { n: paid.length, fromPaise: paid.length ? Math.min(...paid.flatMap(prices)) : null };
+  }
+
+  // D75: the package section follows the cards. A module whose card is open moves from "Coming next" to "Available now"
+  // (the heading hides once nothing is left), and the paid-course line states what is actually on sale.
+  function usePackage(doc, paid) {
+    const now = doc.querySelector(".package-list-now");
+    const soon = doc.querySelector(".package-list-soon");
+    if (now && soon) {
+      for (const li of soon.querySelectorAll("li[data-module]")) {
+        const card = doc.querySelector(`.promo-card [data-module="${li.getAttribute("data-module")}"]`);
+        if (card && card.tagName === "A") now.append(li);
+      }
+      if (!soon.querySelector("li")) {
+        soon.setAttribute("hidden", "");
+        const heading = doc.querySelector(".package-next-heading");
+        if (heading) heading.setAttribute("hidden", "");
+      }
+    }
+    const note = doc.querySelector("[data-paid-note]");
+    if (note && paid && paid.n > 0) {
+      const from = `₹${(paid.fromPaise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+      note.textContent = `${paid.n} paid ${paid.n === 1 ? "course is" : "courses are"} on sale now, from ${from}.`;
+    }
   }
 
   // D75: an owner-chosen status (Admin → Homepage) wins; otherwise the card is Available Now while anything is published.
@@ -197,6 +230,7 @@
     // D71: the row is headed "Coming next" only while all of it is still coming; an owner-opened module makes it untrue.
     const next = doc.querySelector(".home-next-heading");
     if (next && doc.querySelector(".home-next a.promo-link")) next.textContent = "More modules";
+    usePackage(doc, counts && typeof counts === "object" ? counts.paid : null);
   }
 
   if (typeof document !== "undefined") savedHero(document);
