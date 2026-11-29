@@ -263,7 +263,7 @@ a { text-underline-offset: .18em; }
        Best-effort: it cannot stop screenshots or OS-level capture. */
     body[data-page="reader"] #pdf-viewer > :not(.reader-print-notice) { display: none !important; }
     body[data-page="reader"] #pdf-canvas { display: none !important; }
-    .back-to-top, .reading-progress, .reading-bar, .reading-toc, .list-tools, .toast-region { display: none !important; }
+    .back-to-top, .reading-progress, .reading-bar, .reading-toc, .list-tools, .toast-region, .rcp-launcher, .rcp-panel { display: none !important; }
 }
 
 /* ---------- Home (client artwork; client UI directive 2026-10-04) ---------- */
@@ -486,6 +486,42 @@ h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { text-wrap: balance; }
 .back-to-top[hidden] { display: none; }
 body:has(.analytics-banner:not([hidden])) .back-to-top { display: none; }
 
+/* D74-1 Web Receptionist (receptionist.js): launcher bottom-right, back to top moves above it; the panel fits 320px. */
+body:has(.rcp-launcher) .back-to-top { bottom: 4.25rem; }
+.rcp-launcher { position: fixed; right: 1rem; bottom: 1rem; z-index: 1035; min-height: 2.75rem; padding: .5rem 1.1rem; border: 2px solid var(--psu-gold); border-radius: 999px;
+    background: #0b1f3a; color: #fff; font-weight: 600; box-shadow: var(--psu-shadow); }
+.rcp-launcher:hover { background: #14305a; }
+.rcp-launcher:focus-visible, .rcp-close:focus-visible, .rcp-chip:focus-visible { outline: 3px solid var(--psu-gold); outline-offset: 2px; }
+body:has(.analytics-banner:not([hidden])) :is(.rcp-launcher, .rcp-panel) { display: none; }
+.rcp-panel { position: fixed; right: 1rem; bottom: 4.25rem; z-index: 1036; display: flex; flex-direction: column; width: min(23rem, calc(100vw - 2rem));
+    max-height: min(34rem, calc(100dvh - 5.5rem)); background: var(--bs-body-bg); color: var(--bs-body-color); border: 1px solid var(--psu-border);
+    border-radius: var(--psu-radius); box-shadow: var(--psu-shadow-hover); overflow: hidden; }
+.rcp-panel[hidden] { display: none; }
+.rcp-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem .6rem .6rem 1rem; background: #0b1f3a; color: #fff; }
+.rcp-title { margin: 0; font-size: 1rem; font-weight: 600; color: #fff; }
+.rcp-close { min-width: 2.75rem; min-height: 2.75rem; border: 0; border-radius: .5rem; background: transparent; color: #fff; font-size: 1.5rem; line-height: 1; }
+.rcp-close:hover { background: #14305a; }
+.rcp-body { flex: 1 1 auto; overflow-y: auto; padding: .75rem 1rem; font-size: .92rem; }
+.rcp-intro { margin-bottom: .6rem; color: var(--psu-muted); }
+.rcp-chips { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .75rem; }
+.rcp-chip { width: 100%; min-height: 2.75rem; padding: .45rem .75rem; text-align: left; border: 1px solid var(--psu-border); border-radius: .6rem;
+    background: var(--psu-surface); color: var(--psu-text); }
+.rcp-chip:hover { border-color: var(--psu-blue); }
+.rcp-log { display: flex; flex-direction: column; gap: .5rem; }
+.rcp-log:not(:empty) { margin-bottom: .75rem; }
+.rcp-msg { margin: 0; padding: .5rem .7rem; border-radius: .7rem; overflow-wrap: anywhere; }
+.rcp-you { align-self: flex-end; max-width: 85%; background: var(--psu-blue-soft); color: var(--psu-text); }
+.rcp-bot { align-self: flex-start; max-width: 100%; background: var(--psu-surface); border: 1px solid var(--psu-border); }
+.rcp-topics { margin: 0 0 .25rem; padding-left: 1.1rem; }
+.rcp-link { display: inline-block; padding-block: .2rem; color: var(--psu-blue); font-weight: 600; }
+.rcp-wa { display: block; margin-top: .35rem; color: #146c43; }
+[data-bs-theme="dark"] .rcp-wa { color: #75b798; }
+.rcp-where { color: var(--psu-muted); }
+.rcp-label { display: block; margin-bottom: .25rem; font-weight: 600; }
+.rcp-row { display: flex; gap: .5rem; }
+.rcp-row .form-control { min-width: 0; min-height: 2.75rem; }
+.rcp-foot { padding: .6rem 1rem .9rem; border-top: 1px solid var(--psu-border); }
+
 /* WhatsApp button and the plans table: AA contrast on the card ground (axe, seeded course page). */
 .btn-outline-success { --bs-btn-color: #146c43; --bs-btn-border-color: #146c43; --bs-btn-hover-bg: #146c43; --bs-btn-hover-border-color: #146c43; --bs-btn-active-bg: #0f5132; --bs-btn-active-border-color: #0f5132; }
 [data-bs-theme="dark"] .btn-outline-success { --bs-btn-color: #75d9a7; --bs-btn-border-color: #75d9a7; --bs-btn-hover-color: #0b1424; --bs-btn-hover-bg: #75d9a7; --bs-btn-hover-border-color: #75d9a7; --bs-btn-active-color: #0b1424; --bs-btn-active-bg: #75d9a7; --bs-btn-active-border-color: #75d9a7; }
@@ -656,6 +692,8 @@ summary { cursor: pointer; }
    .container stopped at 1140px on a 1366px screen); tabs stay on one line and scroll inside their own row only
    when they do not fit; an empty panel takes no space; the course editor's empty pane reads as a placeholder. */
 body[data-page="admin"] main > .page-header > .container, body[data-page="admin"] main > .page-body { max-width: 100rem; padding-inline: clamp(1rem, 3vw, 2.5rem); }
+/* D74-5: the shared header, announcement bar and footer use the same box as the wide owner workspace, so every edge lines up. */
+body[data-page="admin"] :is(.site-nav, .announce-strip, .site-footer) > .container { max-width: 100rem; padding-inline: clamp(1rem, 3vw, 2.5rem); }
 body[data-page="admin"] #tabs { flex-wrap: nowrap !important; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin;
     padding-bottom: .375rem; border-bottom: 1px solid var(--psu-border); }
 body[data-page="admin"] #tabs > * { flex: none; white-space: nowrap; }
@@ -719,20 +757,7 @@ body[data-page="admin"] .table-responsive { overflow-x: auto; }
 
 @media (prefers-reduced-motion: no-preference) {
     @keyframes psu-hero-in { from { opacity: 0; transform: translateY(24px); } }
-    @keyframes psu-fade-in { from { opacity: 0; } }
-    .home-hero-title > span, .home-hero-summary, .home-actions > *, .home-hero-note, .home-hero-features > li { animation: psu-hero-in .7s var(--psu-ease) backwards; }
-    .home-hero-title > .home-hero-line2 { animation-delay: .08s; }
-    .home-hero-summary { animation-delay: .16s; }
-    .home-actions > :nth-child(1) { animation-delay: .24s; }
-    .home-actions > :nth-child(2) { animation-delay: .31s; }
-    .home-actions > :nth-child(3) { animation-delay: .38s; }
-    .home-hero-note { animation-delay: .44s; }
-    .home-hero-features > li:nth-child(1) { animation-delay: .5s; }
-    .home-hero-features > li:nth-child(2) { animation-delay: .56s; }
-    .home-hero-features > li:nth-child(3) { animation-delay: .62s; }
-    .home-hero-features > li:nth-child(4) { animation-delay: .68s; }
-    /* The banner itself fades in whole: never scaled, cropped or moved inside its frame. */
-    .home-hero-art { animation: psu-fade-in 1.1s ease-out .1s backwards; }
+    /* D74-2: no hero entrance animation (client preference); the hero paints still and whole. */
     .btn:hover:not(:disabled) { transform: translateY(-1px); }
 }
 @media (prefers-reduced-motion: reduce) { .btn, .home-secondary, .promo-link { transition: none; } }

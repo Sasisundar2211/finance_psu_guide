@@ -17,23 +17,23 @@
     <meta property="og:image" content="https://financepsuguide.com/static/img/site/hero-art-full-800.jpg">
     <meta property="og:image:alt" content="Original Finance PSU Guide homepage banner">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="preload" as="image" type="image/webp" imagesrcset="/static/img/site/hero-art-full-480.webp 480w, /static/img/site/hero-art-full-800.webp 800w, /static/img/site/hero-art-full-962.webp 962w, /static/img/site/hero-art-full-1440.webp 1440w, /static/img/site/hero-art-full-2048.webp 2048w" imagesizes="(min-width: 1216px) calc(76rem - 48px), calc(100vw - 48px)" media="(min-width: 768px)">
+    <link rel="preload" as="image" type="image/webp" imagesrcset="/static/img/site/hero-art-full-480.webp 480w, /static/img/site/hero-art-full-800.webp 800w, /static/img/site/hero-art-full-962.webp 962w, /static/img/site/hero-art-full-1440.webp 1440w, /static/img/site/hero-art-full-2048.webp 2048w" imagesizes="100vw" media="(min-width: 768px)">
     <link rel="stylesheet"
           href="/static/vendor/bootstrap-5.3.3/bootstrap.min.css"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH">
     <link rel="preload" as="font" type="font/woff2" href="/static/fonts/poppins-latin-600-normal.woff2" crossorigin>
     <link rel="stylesheet" href="/static/css/site.css">
-    <link rel="stylesheet" href="/static/css/home-mobile.css?v=973836b88315">
+    <link rel="stylesheet" href="/static/css/home-mobile.css?v=a8d4cfefaeae">
     <script src="/static/js/ux.js"></script>
 </head>
 <body class="d-flex flex-column min-vh-100" data-page="home">
     <!-- Mobile-first adaptation: retained client navy/gold, Poppins and supplied artwork; one primary free-AAI CTA. -->
-    <!-- D36-1 exam-update strip: filled from /api/announcements by learn.js; stays hidden when there is none. -->
+<!-- psu:header -->
+    <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
+    <!-- D36-1, D74-3 announcement bar: the owner's published announcements (ux.js); stays hidden when there is none. -->
     <aside id="announce-strip" class="announce-strip" aria-label="Latest exam updates" aria-live="polite" hidden>
         <div class="container"><p class="mb-0" data-slot></p></div>
     </aside>
-<!-- psu:header -->
-    <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
     <header>
         <nav class="navbar navbar-expand-xl site-nav sticky-top" aria-label="Main navigation">
             <div class="container">
@@ -81,7 +81,7 @@
             <svg class="home-hero-wave" viewBox="0 0 600 170" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="home-hero-wave-light" d="M0 0c50 12 75 90 130 108 95 30 200-14 310 6 60 12 115 34 160 56H0Z"/><path class="home-hero-wave-navy" d="M0 4c45 14 65 88 118 108 70 26 150-6 225 6 45 8 85 28 120 52H0Z"/><path class="home-hero-wave-gold" d="M0 58c60 24 130 84 225 112"/></svg>
             <div class="home-hero-art">
                 <picture>
-                    <source type="image/webp" srcset="/static/img/site/hero-art-full-480.webp 480w, /static/img/site/hero-art-full-800.webp 800w, /static/img/site/hero-art-full-962.webp 962w, /static/img/site/hero-art-full-1440.webp 1440w, /static/img/site/hero-art-full-2048.webp 2048w" sizes="(min-width: 1216px) calc(76rem - 48px), calc(100vw - 48px)">
+                    <source type="image/webp" srcset="/static/img/site/hero-art-full-480.webp 480w, /static/img/site/hero-art-full-800.webp 800w, /static/img/site/hero-art-full-962.webp 962w, /static/img/site/hero-art-full-1440.webp 1440w, /static/img/site/hero-art-full-2048.webp 2048w" sizes="100vw">
                     <img class="home-hero-img" src="/static/img/site/hero-art-full-800.jpg" width="2048" height="768" loading="eager" fetchpriority="high" decoding="async"
                          alt="Original Finance PSU Guide homepage banner with the client logo, PSU finance career message and Accounting, Taxation, Cost Accounting and Law books">
                 </picture>
@@ -95,10 +95,10 @@
                 <div class="container">
                     <div id="message" class="alert" role="status" hidden></div>
                     <div class="d-flex flex-wrap align-items-center gap-3 home-actions">
-                        <a class="btn btn-gold btn-lg" href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets</a>
+                        <a class="btn btn-gold btn-lg" href="/courses/aai-junior-executive/model-question-sets/">Try Free Model Question Sets</a>
                         <a class="home-secondary" href="/courses/">Browse Courses <span aria-hidden="true">&rarr;</span></a>
                     </div>
-                    <p class="home-hero-note mt-2 mb-0">Free AAI question sets for registered students. No payment required. Already registered? <a href="/accounts/login/">Log in</a>.</p>
+                    <p class="home-hero-note mt-2 mb-0">Free model question sets for registered students. No payment required. Already registered? <a href="/accounts/login/">Log in</a>.</p>
                 </div>
             </div>
             <div class="container home-hero-capabilities">
@@ -135,7 +135,7 @@
                         <a class="promo-link" href="/model-question-sets/" data-module="model-question-sets">
                             <span class="badge promo-badge promo-badge-live">Available Now</span>
                             <picture>
-                                <source type="image/webp" srcset="/static/img/site/model-question-sets-480.webp 480w, /static/img/site/model-question-sets-960.webp 960w, /static/img/site/model-question-sets-1440.webp 1440w" sizes="(min-width: 1216px) calc((76rem - 48px) * .45), (min-width: 992px) 45vw, calc(100vw - 48px)">
+                                <source type="image/webp" srcset="/static/img/site/model-question-sets-480.webp 480w, /static/img/site/model-question-sets-960.webp 960w, /static/img/site/model-question-sets-1440.webp 1440w" sizes="(min-width: 1216px) calc((76rem - 48px) * .58), (min-width: 992px) 58vw, calc(100vw - 48px)">
                                 <img class="site-img" src="/static/img/site/model-question-sets-960.jpg" width="1672" height="941" loading="lazy" decoding="async"
                                      alt="Client-supplied model question-set artwork with PSU-themed books; published AAI PDFs are described below">
                             </picture>
@@ -146,13 +146,6 @@
                                 <span class="promo-cta">Explore Model Question Sets <span aria-hidden="true">&rarr;</span></span>
                             </span>
                         </a>
-                        <figure class="reader-peek" data-reader-peek hidden>
-                            <div class="reader-peek-bar" aria-hidden="true"><span>Previous</span><span>Next</span><span>Zoom out</span><span>Zoom in</span><span>Fullscreen</span></div>
-                            <div class="reader-peek-page">
-                                <div class="reader-peek-paper"><ol class="reader-peek-topics"></ol></div>
-                            </div>
-                            <figcaption>The website reader, with the AAI Finance topics published so far.</figcaption>
-                        </figure>
                     </li>
                 </ul>
                 <h3 class="home-next-heading" id="next-heading">Coming next</h3>
@@ -216,7 +209,7 @@
                     <li>Read at your own pace in the website reader and come back to any topic during revision.</li>
                 </ol>
                 <p class="mt-3 mb-0">Coming next: study material (notes, summaries and mind maps), previous papers and mock tests. Today's question sets are PDFs you read in the website reader; they are not an interactive or scored test.</p>
-                <div class="home-why-cta"><a class="btn btn-gold btn-lg" href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets</a></div>
+                <div class="home-why-cta"><a class="btn btn-gold btn-lg" href="/courses/aai-junior-executive/model-question-sets/">Try Free Model Question Sets</a></div>
             </div>
         </section>
 
@@ -354,6 +347,7 @@
     <script src="/static/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"
             integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"></script>
     <script src="/static/js/analytics.js" defer></script>
+    <script src="/static/js/receptionist.js" defer></script>
 <!-- /psu:footer -->
     <script src="/static/js/config.js"></script>
     <script src="/static/js/psu-auth.js"></script>

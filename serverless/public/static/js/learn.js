@@ -180,24 +180,16 @@
     return m ? `${m[1]} (${m[2].replace(/\s+[—–-]\s+/g, ": ")})` : String(title || "");
   }
 
-  // D71: the Model Question Sets feature carries the live number of published topics and a look at the reader holding
-  // the first of them. Topics come from the public catalogue (titles only); with no catalogue both stay hidden, and
-  // nothing is shown once the owner marks the module Coming Soon (the card is then no longer a link).
-  function readerPeek(assets) {
+  // D71/D73: the Model Question Sets feature carries the live number of published topics, from the public catalogue
+  // (distinct topics with a question set). With no catalogue it stays hidden, and nothing is shown once the owner marks
+  // the module Coming Soon (the card is then no longer a link).
+  function topicCount(assets) {
     const link = document.querySelector('.home-feature a[data-module="model-question-sets"]');
-    const peek = document.querySelector("[data-reader-peek]");
-    if (!link || !peek || !Array.isArray(assets)) return;
-    const topics = [...new Map(assets.filter((a) => a && a.kind === "MCQ_PDF" && a.chapterId)
-      .map((a) => [a.chapterId, a.chapterTitle || a.title])).values()];
-    if (!topics.length) return;
-    const n = topics.length;
-    const count = link.querySelector("[data-topic-count]");
-    if (count) { count.textContent = `${n} ${n === 1 ? "topic" : "topics"} published so far.`; count.hidden = false; }
-    // Every topic is listed; below 992px the stylesheet shows the first six and the "more" line instead.
-    const ol = peek.querySelector(".reader-peek-topics");
-    for (const t of topics) ol.append(el("li", "", topicLabel(t)));
-    if (n > 6) ol.after(el("p", "reader-peek-more", `and ${n - 6} more ${n - 6 === 1 ? "topic" : "topics"}`));
-    peek.hidden = false;
+    const count = link && link.querySelector("[data-topic-count]");
+    if (!count || !Array.isArray(assets)) return;
+    const n = new Set(assets.filter((a) => a && a.kind === "MCQ_PDF" && a.chapterId).map((a) => a.chapterId)).size;
+    if (!n) return;
+    count.textContent = `${n} ${n === 1 ? "topic" : "topics"} published so far.`; count.hidden = false;
   }
 
   // D71: the catalogue shows each course at full width: its own cover, what it holds, and every topic that has a
@@ -413,8 +405,8 @@
     return s;
   }
 
-  // ---- D36-1 announcement strip (homepage, above the header). Highest priority first; rotates through up to
-  // 5 every 6 s, pauses on hover/focus, never rotates under prefers-reduced-motion; hidden when none.
+  // ---- D36-1 announcement kinds (homepage update list). D74-3: the top announcement bar itself is ux.js
+  // (every page); this file only hands it the homepage copy.
   const KIND = {
     exam_update: { label: "Exam update", cls: "text-bg-warning" }, course: { label: "Course", cls: "text-bg-primary" },
     mock_test: { label: "Mock test", cls: "text-bg-info" }, result: { label: "Result", cls: "text-bg-success" },
@@ -427,31 +419,6 @@
     const a = link(href, text, cls);
     if (href.startsWith("https://")) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
     return a;
-  }
-  function announcementStrip(items) {
-    const strip = document.getElementById("announce-strip");
-    if (!strip || !items.length) return;
-    const slot = strip.querySelector("[data-slot]");
-    const draw = (a) => {
-      slot.replaceChildren();
-      slot.append(el("span", `badge ${KIND[a.kind] ? KIND[a.kind].cls : "text-bg-secondary"} me-2`, KIND[a.kind] ? KIND[a.kind].label : "Update"));
-      slot.append(a.linkUrl ? safeLink(a.linkUrl, a.title, "announce-title") : el("span", "announce-title", a.title));
-      slot.append(el("span", "announce-msg ms-2", a.shortMessage));
-      slot.dataset.announcementId = a.id;
-    };
-    let i = 0;
-    draw(items[0]);
-    strip.hidden = false;
-    const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (items.length < 2 || still) return;
-    let paused = false;
-    for (const ev of ["mouseenter", "focusin"]) strip.addEventListener(ev, () => { paused = true; });
-    for (const ev of ["mouseleave", "focusout"]) strip.addEventListener(ev, () => { paused = false; });
-    setInterval(() => {
-      if (paused) return;
-      i = (i + 1) % items.length;
-      draw(items[i]);
-    }, 6000);
   }
 
   // `buy`: (plan, button, statusBox) → starts checkout for that plan; omitted → price list only.
@@ -982,8 +949,8 @@
         api.publicJson("/api/catalog").catch(() => null)]);
       const ann = home && Array.isArray(home.announcements) ? home.announcements : [];
       if (home && window.PSUHomeContent) window.PSUHomeContent.apply(document, home.homepage);
-      readerPeek(catalog);
-      announcementStrip(ann);
+      topicCount(catalog);
+      window.PSUUX?.announcementBar(ann);
       const fill = (id, items, render, cls) => {
         const box = document.getElementById(id);
         if (!box || !items.length) return;

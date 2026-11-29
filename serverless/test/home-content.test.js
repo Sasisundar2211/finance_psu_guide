@@ -260,38 +260,35 @@ describe("D71: the Coming next row heading stays true", () => {
   });
 });
 
-// D71: the Model Question Sets feature's live topic count and reader look, from the public catalogue.
-describe("D71: reader peek on the homepage feature", () => {
+// D71/D73: the Model Question Sets feature's live topic count, from the public catalogue (D73 removed the reader look).
+describe("D73: topic count on the homepage feature", () => {
   const learn = readFileSync(new URL("../public/static/js/learn.js", import.meta.url), "utf8");
   const grab = (name) => { const i = learn.indexOf(`  function ${name}(`); return learn.slice(i, learn.indexOf("\n  }\n", i) + 4); };
-  function peekWith(assets, { linked = true } = {}) {
-    const mk = () => ({ kids: [], hidden: true, textContent: "", className: "", append(...k) { this.kids.push(...k); }, after(n) { this.next = n; } });
-    const count = mk(), ol = mk(), peek = { hidden: true, querySelector: () => ol }, link = { querySelector: () => count };
-    const document = { createElement: mk, querySelector: (sel) => (sel.includes("model-question-sets") ? (linked ? link : null) : peek) };
-    vm.runInNewContext(`${grab("el")}${grab("topicLabel")}${grab("readerPeek")}readerPeek(assets);`, { document, assets, Map, Array, String });
-    return { count, ol, peek };
+  function countWith(assets, { linked = true } = {}) {
+    const count = { hidden: true, textContent: "" }, link = { querySelector: () => count };
+    const document = { querySelector: () => (linked ? link : null) };
+    vm.runInNewContext(`${grab("topicCount")}topicCount(assets);`, { document, assets, Set, Array });
+    return count;
   }
   const topic = (n, chapterId = `c${n}`, kind = "MCQ_PDF") => ({ kind, chapterId, chapterTitle: `Topic ${n} — Name ${n}`, title: `Topic ${n} — Name ${n}` });
 
-  it("counts distinct published topics, lists them as the library labels them, and says how many more past six", () => {
+  it("counts distinct published topics only", () => {
     const assets = [...Array(8)].map((_, i) => topic(i + 1));
     assets.push(topic(1, "c1"), topic(30, "c30", "PAPER_PDF"));   // a second document of a topic; another kind
-    const { count, ol, peek } = peekWith(assets);
-    expect(count.textContent).toBe("8 topics published so far.");
-    expect([count.hidden, peek.hidden]).toEqual([false, false]);
-    expect(ol.kids.map((k) => k.textContent)).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((n) => `Topic ${n} (Name ${n})`));
-    expect(ol.next.textContent).toBe("and 2 more topics");
+    const count = countWith(assets);
+    expect([count.textContent, count.hidden]).toEqual(["8 topics published so far.", false]);
   });
-  it("one topic: singular wording and no 'more' line", () => {
-    const { count, ol } = peekWith([topic(3)]);
-    expect(count.textContent).toBe("1 topic published so far.");
-    expect(ol.next).toBeUndefined();
+  it("one topic: singular wording", () => {
+    expect(countWith([topic(3)]).textContent).toBe("1 topic published so far.");
   });
-  it("no catalogue, no question sets, or the module marked Coming Soon: everything stays hidden", () => {
+  it("no catalogue, no question sets, or the module marked Coming Soon: the count stays hidden", () => {
     for (const [assets, opts] of [[null, {}], [[], {}], [[topic(1, "c1", "PAPER_PDF")], {}], [[topic(1)], { linked: false }]]) {
-      const { count, peek, ol } = peekWith(assets, opts);
-      expect([count.hidden, peek.hidden, ol.kids.length]).toEqual([true, true, 0]);
+      const count = countWith(assets, opts);
+      expect([count.hidden, count.textContent]).toEqual([true, ""]);
     }
+  });
+  it("the reader look is gone from the page and its script", () => {
+    expect(learn).not.toMatch(/readerPeek|reader-peek/);
   });
 });
 

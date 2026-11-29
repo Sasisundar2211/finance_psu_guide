@@ -303,12 +303,65 @@
     return Array.isArray(list) ? list.filter((r) => r && RECENT_PATH_RE.test(r.path) && typeof r.title === "string") : [];
   }
 
-  window.PSUUX = { announce, swr, listFilter, enhanceReading, readingMinutes, matches, rememberRecent, recentItems, recentEnabled: RECENTLY_VIEWED_ENABLED };
+  // ---- D36-1, D74-3 announcement bar: the owner's published announcements in one strip at the very top of every
+  // page (shared header). The homepage passes the copy it already read from /api/home; other pages read
+  // /api/announcements. Highest priority first; rotates through up to 5 every 6 s, pauses on hover/focus, never
+  // rotates under reduced motion; stays hidden when there is none or the read fails. Not filled on a timed attempt.
+  const KIND = Object.freeze({
+    exam_update: { label: "Exam update", cls: "text-bg-warning" }, course: { label: "Course", cls: "text-bg-primary" },
+    mock_test: { label: "Mock test", cls: "text-bg-info" }, result: { label: "Result", cls: "text-bg-success" },
+    important: { label: "Important", cls: "text-bg-danger" }, general: { label: "Update", cls: "text-bg-secondary" },
+  });
+  // Only a site path ("/x", never "//host") or an https URL becomes a link (the server enforces the same rule).
+  function safeLink(href, text, cls = "") {
+    const ok = /^\/(?![/\\])/.test(href) || /^https:\/\/[^\s/]/.test(href);
+    if (!ok) return make("span", cls, text);
+    const a = make("a", cls, text);
+    a.href = href;
+    if (href.startsWith("https://")) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
+    return a;
+  }
+  function announcementBar(items) {
+    const strip = document.getElementById("announce-strip");
+    if (!strip || strip.dataset.drawn || !Array.isArray(items) || !items.length) return;
+    strip.dataset.drawn = "1";
+    const slot = strip.querySelector("[data-slot]");
+    const draw = (a) => {
+      const kind = KIND[a.kind] || KIND.general;
+      slot.replaceChildren(make("span", `badge ${kind.cls} me-2`, kind.label),
+        a.linkUrl ? safeLink(a.linkUrl, a.title, "announce-title") : make("span", "announce-title", a.title),
+        make("span", "announce-msg ms-2", a.shortMessage));
+      slot.dataset.announcementId = a.id;
+    };
+    let i = 0;
+    draw(items[0]);
+    strip.hidden = false;
+    if (items.length < 2 || prefersReducedMotion()) return;
+    let paused = false;
+    for (const ev of ["mouseenter", "focusin"]) strip.addEventListener(ev, () => { paused = true; });
+    for (const ev of ["mouseleave", "focusout"]) strip.addEventListener(ev, () => { paused = false; });
+    setInterval(() => {
+      if (paused) return;
+      i = (i + 1) % items.length;
+      draw(items[i]);
+    }, 6000);
+  }
+  function loadAnnouncements() {
+    const page = document.body.dataset.page;
+    if (page === "home" || page === "mock-attempt" || !document.getElementById("announce-strip")) return;
+    fetch("/api/announcements", { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : null)).then((d) => announcementBar(d && d.announcements))   // { announcements: [...] }
+      .catch(() => { /* no bar: the page works as before */ });
+  }
+
+  window.PSUUX = { announce, swr, listFilter, enhanceReading, readingMinutes, matches, rememberRecent, recentItems, recentEnabled: RECENTLY_VIEWED_ENABLED,
+    announcementKinds: KIND, safeLink, announcementBar };
 
   function ready() {
     themeToggle();
     backToTop();
     enhanceReading(document.querySelector("article.legal"));
+    loadAnnouncements();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready);
   else ready();

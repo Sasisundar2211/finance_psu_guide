@@ -138,6 +138,7 @@ async function boot() {
   }
   banner('', 'info');
   tabs.hidden = false;
+  document.getElementById('pillar-guide').hidden = false;
   toastRegion();
   commandMenu(tabs, [
     ...[...tabs.querySelectorAll('[data-tab]')].map((b) => ({ label: `Go to ${b.textContent}`, run: () => show(b.dataset.tab) })),
