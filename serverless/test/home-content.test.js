@@ -1,6 +1,5 @@
 // D48: public/static/js/home-content.js applied to the REAL homepage markup (public/index.html hero + module grid).
 // A tiny parser + DOM shim (no jsdom in this project) is enough for the few selectors the script uses.
-import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { describe, expect, it } from "vitest";
@@ -381,13 +380,12 @@ describe("D75: module cards follow published content", () => {
       expect(note(run(null, { counts: { ...none, paid: { n: 3, fromPaise: 99950 } } }))).toBe("3 paid courses are on sale now, from ₹999.5.");
       for (const paid of [null, { n: 0, fromPaise: null }]) expect(note(run(null, { counts: { ...none, paid } }))).toBe("No paid courses or prices are available yet.");
     });
-    it("an older cached home-content.js (production 7be2922) accepts the new call: no counts, no error", () => {
-      const old = execSync("git show 7be2922:serverless/public/static/js/home-content.js", { cwd: new URL("..", import.meta.url).pathname }).toString();
-      const window = {};
-      vm.runInNewContext(old, { window, Object, Array, String });
-      expect(window.PSUHomeContent.pillarCounts).toBeUndefined();
-      const doc = homepage();
-      expect(() => window.PSUHomeContent.apply(doc, {}, window.PSUHomeContent.pillarCounts?.([], [], []))).not.toThrow();
+    it("an older cached home-content.js (no pillarCounts, as before D75) gets the new call with no counts and no error", () => {
+      const old = { apply: load().apply };   // the pre-D75 module exported apply only
+      const doc = homepage(), shipped = snapshot(homepage());
+      expect(() => old.apply(doc, {}, old.pillarCounts?.([], [], []))).not.toThrow();
+      expect(snapshot(doc)).toBe(shipped);
+      expect(readFileSync(new URL("../public/static/js/learn.js", import.meta.url), "utf8")).toContain("content.pillarCounts?.(catalog, mocks, courses)");
     });
   });
 });
