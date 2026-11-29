@@ -272,7 +272,7 @@ describe("homepage modules (D43)", () => {
 
   it("keeps the hero banner and its calls to action", () => {
     expect(home).toContain('<section class="home-hero" aria-labelledby="hero-heading">');
-    for (const a of ['href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets', 'href="/courses/">Browse Courses', 'href="/accounts/login/">Log in']) expect(home).toContain(a);
+    for (const a of ['href="/courses/aai-junior-executive/model-question-sets/">Try Free Model Question Sets', 'href="/courses/">Browse Courses', 'href="/accounts/login/">Log in']) expect(home).toContain(a);
     // D71 (owner, 2026-11-21): the free sets are the hero's only button; Browse Courses is a text link; no hero signup.
     const actions = home.slice(home.indexOf('class="d-flex flex-wrap align-items-center gap-3 home-actions"'), home.indexOf('class="home-hero-note'));
     expect(actions.match(/class="btn\b/g)).toHaveLength(1);
@@ -368,11 +368,11 @@ describe("six-section homepage revision", () => {
   });
   it("uses the approved free/signup/course/support destinations and qualifies incomplete coverage", () => {
     for (const link of [
-      'href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets',
+      'href="/courses/aai-junior-executive/model-question-sets/">Try Free Model Question Sets',
       'href="/courses/">Browse Courses', 'href="/courses/">View Available Courses',
       'href="/accounts/signup/">Create Your Free Account']) expect(home).toContain(link);
     expect(home).toContain('https://wa.me/919010397696');
-    expect(home).toContain('Free AAI question sets for registered students. No payment required.');
+    expect(home).toContain('Free model question sets for registered students. No payment required.');
     expect(home).toContain('No paid courses or prices are available yet.');
     expect(home).not.toContain('View Courses and Prices'); // no prices are configured
     expect(home).toContain('<p class="subject-lead">No question sets yet:</p>');   // D71: the full caveats are on /courses/#coverage

@@ -144,7 +144,10 @@ describe("D53 dark mode, components and caching", () => {
 
 describe("D71 page grid", () => {
   it("leaves the owner admin's container alone (its tab bar is offset by the gutter)", () => {
-    const rules = read("static/css/site.css").match(/^.*\.container \{ (?:--bs-gutter-x|max-width)[^}]*\}/gm);
+    // D74-5: the owner page's shared header/bar/footer take its workspace box; that rule sets no gutter and no <main> box.
+    const shell = 'body[data-page="admin"] :is(.site-nav, .announce-strip, .site-footer) > .container {';
+    const rules = read("static/css/site.css").match(/^.*\.container \{ (?:--bs-gutter-x|max-width)[^}]*\}/gm).filter((r) => !r.startsWith(shell));
+    expect(read("static/css/site.css").match(/^body\[data-page="admin"\] :is\(\.site-nav[^\n]*$/m)[0]).not.toContain("--bs-gutter-x");
     expect(rules).toHaveLength(2);
     for (const r of rules) expect(r).toContain(':where(body:not([data-page="admin"])) .container');
   });

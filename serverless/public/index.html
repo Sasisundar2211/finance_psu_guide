@@ -28,12 +28,12 @@
 </head>
 <body class="d-flex flex-column min-vh-100" data-page="home">
     <!-- Mobile-first adaptation: retained client navy/gold, Poppins and supplied artwork; one primary free-AAI CTA. -->
-    <!-- D36-1 exam-update strip: filled from /api/announcements by learn.js; stays hidden when there is none. -->
+<!-- psu:header -->
+    <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
+    <!-- D36-1, D74-3 announcement bar: the owner's published announcements (ux.js); stays hidden when there is none. -->
     <aside id="announce-strip" class="announce-strip" aria-label="Latest exam updates" aria-live="polite" hidden>
         <div class="container"><p class="mb-0" data-slot></p></div>
     </aside>
-<!-- psu:header -->
-    <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
     <header>
         <nav class="navbar navbar-expand-xl site-nav sticky-top" aria-label="Main navigation">
             <div class="container">
@@ -95,10 +95,10 @@
                 <div class="container">
                     <div id="message" class="alert" role="status" hidden></div>
                     <div class="d-flex flex-wrap align-items-center gap-3 home-actions">
-                        <a class="btn btn-gold btn-lg" href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets</a>
+                        <a class="btn btn-gold btn-lg" href="/courses/aai-junior-executive/model-question-sets/">Try Free Model Question Sets</a>
                         <a class="home-secondary" href="/courses/">Browse Courses <span aria-hidden="true">&rarr;</span></a>
                     </div>
-                    <p class="home-hero-note mt-2 mb-0">Free AAI question sets for registered students. No payment required. Already registered? <a href="/accounts/login/">Log in</a>.</p>
+                    <p class="home-hero-note mt-2 mb-0">Free model question sets for registered students. No payment required. Already registered? <a href="/accounts/login/">Log in</a>.</p>
                 </div>
             </div>
             <div class="container home-hero-capabilities">
@@ -209,7 +209,7 @@
                     <li>Read at your own pace in the website reader and come back to any topic during revision.</li>
                 </ol>
                 <p class="mt-3 mb-0">Coming next: study material (notes, summaries and mind maps), previous papers and mock tests. Today's question sets are PDFs you read in the website reader; they are not an interactive or scored test.</p>
-                <div class="home-why-cta"><a class="btn btn-gold btn-lg" href="/courses/aai-junior-executive/model-question-sets/">Try Free AAI Question Sets</a></div>
+                <div class="home-why-cta"><a class="btn btn-gold btn-lg" href="/courses/aai-junior-executive/model-question-sets/">Try Free Model Question Sets</a></div>
             </div>
         </section>
 
@@ -347,6 +347,7 @@
     <script src="/static/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"
             integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"></script>
     <script src="/static/js/analytics.js" defer></script>
+    <script src="/static/js/receptionist.js" defer></script>
 <!-- /psu:footer -->
     <script src="/static/js/config.js"></script>
     <script src="/static/js/psu-auth.js"></script>

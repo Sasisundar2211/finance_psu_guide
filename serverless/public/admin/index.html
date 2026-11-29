@@ -17,6 +17,10 @@
 <body class="d-flex flex-column min-vh-100" data-page="admin">
 <!-- psu:header -->
     <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
+    <!-- D36-1, D74-3 announcement bar: the owner's published announcements (ux.js); stays hidden when there is none. -->
+    <aside id="announce-strip" class="announce-strip" aria-label="Latest exam updates" aria-live="polite" hidden>
+        <div class="container"><p class="mb-0" data-slot></p></div>
+    </aside>
     <header>
         <nav class="navbar navbar-expand-xl site-nav sticky-top" aria-label="Main navigation">
             <div class="container">
@@ -79,6 +83,17 @@
                 <button class="nav-link" type="button" data-tab="students">Students</button>
                 <button class="nav-link" type="button" data-tab="analytics">Analytics</button>
             </nav>
+            <!-- D74-4: where each of the four client sections (I–IV) is managed; shown with the tabs to the owner. -->
+            <details id="pillar-guide" class="pillar-guide mb-4" hidden>
+                <summary>Where the four site sections are managed</summary>
+                <ol class="pillar-list" type="I">
+                    <li><strong>Previous Papers</strong> (one flat list of exam papers): <em>Previous papers</em> tab. Upload each paper with its company, role or exam and year.</li>
+                    <li><strong>Study Material</strong> (topic-wise): <em>Courses</em> tab for the subject and its topics (chapters), then <em>Study resources</em> tab for each topic&rsquo;s <strong>Summary</strong>, <strong>Mind Map</strong>, Study Material / Notes and MCQ PDFs. Topic MCQ questions answered on the site go in <em>Practice MCQs</em>.</li>
+                    <li><strong>Model Question Sets</strong> (exam-wise, for example AAI, NMDC, BHEL): <em>Courses</em> tab &rsaquo; <em>Add subject</em> with &ldquo;This is a Model Question Sets examination folder&rdquo; ticked and the examination name typed (one folder per exam); name its topics &ldquo;Topic 1 &mdash; Title&rdquo;; then upload each topic&rsquo;s question-set PDF in <em>Study resources</em> as type &ldquo;Chapter-wise MCQ e-book&rdquo;.</li>
+                    <li><strong>Mock Tests</strong> (timed): <em>Mock tests</em> tab. Set the duration, questions and rules, then publish.</li>
+                </ol>
+                <p class="small text-body-secondary mb-0">Nothing appears on the site until you publish it.</p>
+            </details>
             <div id="view" aria-live="polite"></div>
         </div>
     </main>
@@ -127,6 +142,7 @@
     <script src="/static/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"
             integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"></script>
     <script src="/static/js/analytics.js" defer></script>
+    <script src="/static/js/receptionist.js" defer></script>
 <!-- /psu:footer -->
     <script src="/static/js/config.js"></script>
     <script src="/static/js/psu-auth.js"></script>

@@ -18,6 +18,10 @@
 <body class="d-flex flex-column min-vh-100" data-page="model-question-set-exams">
 <!-- psu:header -->
     <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
+    <!-- D36-1, D74-3 announcement bar: the owner's published announcements (ux.js); stays hidden when there is none. -->
+    <aside id="announce-strip" class="announce-strip" aria-label="Latest exam updates" aria-live="polite" hidden>
+        <div class="container"><p class="mb-0" data-slot></p></div>
+    </aside>
     <header>
         <nav class="navbar navbar-expand-xl site-nav sticky-top" aria-label="Main navigation">
             <div class="container">
@@ -122,6 +126,7 @@
     <script src="/static/vendor/bootstrap-5.3.3/bootstrap.bundle.min.js"
             integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"></script>
     <script src="/static/js/analytics.js" defer></script>
+    <script src="/static/js/receptionist.js" defer></script>
 <!-- /psu:footer -->
     <script src="/static/js/config.js"></script>
     <script src="/static/js/psu-auth.js"></script>
