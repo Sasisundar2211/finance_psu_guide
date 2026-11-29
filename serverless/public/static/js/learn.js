@@ -180,18 +180,6 @@
     return m ? `${m[1]} (${m[2].replace(/\s+[—–-]\s+/g, ": ")})` : String(title || "");
   }
 
-  // D71/D73: the Model Question Sets feature carries the live number of published topics, from the public catalogue
-  // (distinct topics with a question set). With no catalogue it stays hidden, and nothing is shown once the owner marks
-  // the module Coming Soon (the card is then no longer a link).
-  function topicCount(assets) {
-    const link = document.querySelector('.home-feature a[data-module="model-question-sets"]');
-    const count = link && link.querySelector("[data-topic-count]");
-    if (!count || !Array.isArray(assets)) return;
-    const n = new Set(assets.filter((a) => a && a.kind === "MCQ_PDF" && a.chapterId).map((a) => a.chapterId)).size;
-    if (!n) return;
-    count.textContent = `${n} ${n === 1 ? "topic" : "topics"} published so far.`; count.hidden = false;
-  }
-
   // D71: the catalogue shows each course at full width: its own cover, what it holds, and every topic that has a
   // published question set, so a single course never sits alone in a corner of an empty grid.
   function courseFeature(c) {
@@ -941,15 +929,17 @@
     // hidden when the server has nothing to show. D42: popular courses, mock tests and practice modules are no
     // longer homepage sections (the four static module cards replace them); their pages are unchanged.
     // D48: one /api/home read carries the announcements AND the owner's hero/card changes (home-content.js); a
-    // failure leaves the shipped homepage as it is.
+    // failure leaves the shipped homepage as it is. D75: the four module cards follow the published catalogue and mock
+    // tests (counts, Coming Soon ↔ Available Now) unless the owner set a status; a list that fails to load changes nothing.
     async home() {
-      const [home, posts, catalog] = await Promise.all([
+      const [home, posts, catalog, mocks] = await Promise.all([
         api.publicJson("/api/home").catch(() => null),
         api.blog().catch(() => []),
-        api.publicJson("/api/catalog").catch(() => null)]);
+        api.publicJson("/api/catalog").catch(() => null),
+        api.publicJson("/api/mock-tests").then((d) => (d && Array.isArray(d.mocks) ? d.mocks : null)).catch(() => null)]);
       const ann = home && Array.isArray(home.announcements) ? home.announcements : [];
-      if (home && window.PSUHomeContent) window.PSUHomeContent.apply(document, home.homepage);
-      topicCount(catalog);
+      const content = window.PSUHomeContent;
+      if (content) content.apply(document, home ? home.homepage : null, content.pillarCounts(catalog, mocks));
       window.PSUUX?.announcementBar(ann);
       const fill = (id, items, render, cls) => {
         const box = document.getElementById(id);

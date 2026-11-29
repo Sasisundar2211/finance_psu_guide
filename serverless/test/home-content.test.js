@@ -84,11 +84,14 @@ function homepage() {
   return doc;
 }
 
-function run(overrides, { image } = {}) {
-  const doc = homepage();
+function load(image) {
   const window = {};
-  vm.runInNewContext(src, { window, Image: image, Object, Array, String });
-  window.PSUHomeContent.apply(doc, overrides);
+  vm.runInNewContext(src, { window, Image: image, Object, Array, String, Set, Number });
+  return window.PSUHomeContent;
+}
+function run(overrides, { image, counts } = {}) {
+  const doc = homepage();
+  load(image).apply(doc, overrides, counts);
   return doc;
 }
 
@@ -260,35 +263,88 @@ describe("D71: the Coming next row heading stays true", () => {
   });
 });
 
-// D71/D73: the Model Question Sets feature's live topic count, from the public catalogue (D73 removed the reader look).
-describe("D73: topic count on the homepage feature", () => {
-  const learn = readFileSync(new URL("../public/static/js/learn.js", import.meta.url), "utf8");
-  const grab = (name) => { const i = learn.indexOf(`  function ${name}(`); return learn.slice(i, learn.indexOf("\n  }\n", i) + 4); };
-  function countWith(assets, { linked = true } = {}) {
-    const count = { hidden: true, textContent: "" }, link = { querySelector: () => count };
-    const document = { querySelector: () => (linked ? link : null) };
-    vm.runInNewContext(`${grab("topicCount")}topicCount(assets);`, { document, assets, Set, Array });
-    return count;
-  }
-  const topic = (n, chapterId = `c${n}`, kind = "MCQ_PDF") => ({ kind, chapterId, chapterTitle: `Topic ${n} — Name ${n}`, title: `Topic ${n} — Name ${n}` });
+// D75: the four module cards follow what is published (public catalogue + mock tests) unless the owner set a status.
+describe("D75: module cards follow published content", () => {
+  const asset = (kind, chapterId) => ({ kind, chapterId, title: `${kind} ${chapterId}` });
+  const count = (c) => c.querySelector(".promo-count");
+  const none = { "previous-papers": 0, "study-material": 0, "model-question-sets": 0, "mock-tests": 0 };
 
-  it("counts distinct published topics only", () => {
-    const assets = [...Array(8)].map((_, i) => topic(i + 1));
-    assets.push(topic(1, "c1"), topic(30, "c30", "PAPER_PDF"));   // a second document of a topic; another kind
-    const count = countWith(assets);
-    expect([count.textContent, count.hidden]).toEqual(["8 topics published so far.", false]);
+  it("pillarCounts counts each card's published items; an unread list gives null", () => {
+    const catalog = [asset("PAPER_PDF", "p1"), asset("PAPER_PDF", "p2"), asset("SUMMARY_PDF", "a"), asset("MIND_MAP_PDF", "a"),
+      asset("STUDY_PDF", "b"), asset("MCQ_PDF", "c1"), asset("MCQ_PDF", "c1"), asset("MCQ_PDF", "c2"), asset("MODEL_PDF", "x"), null, "junk"];
+    expect({ ...load().pillarCounts(catalog, [{ id: 1 }, { id: 2 }, { id: 3 }]) })
+      .toEqual({ "previous-papers": 2, "study-material": 3, "model-question-sets": 2, "mock-tests": 3 });
+    expect({ ...load().pillarCounts(null, null) })
+      .toEqual({ "previous-papers": null, "study-material": null, "model-question-sets": null, "mock-tests": null });
+    expect(load().pillarCounts([], [])).toEqual(none);
   });
-  it("one topic: singular wording", () => {
-    expect(countWith([topic(3)]).textContent).toBe("1 topic published so far.");
+
+  it("no counts, or every list unread, leaves the shipped markup exactly", () => {
+    const shipped = snapshot(homepage());
+    expect(snapshot(run(null, { counts: undefined }))).toBe(shipped);
+    expect(snapshot(run(null, { counts: load().pillarCounts(null, null) }))).toBe(shipped);
   });
-  it("no catalogue, no question sets, or the module marked Coming Soon: the count stays hidden", () => {
-    for (const [assets, opts] of [[null, {}], [[], {}], [[topic(1, "c1", "PAPER_PDF")], {}], [[topic(1)], { linked: false }]]) {
-      const count = countWith(assets, opts);
-      expect([count.hidden, count.textContent]).toEqual([true, ""]);
+
+  it("a first published previous paper opens the card: link, Available Now, count, truthful short text", () => {
+    const doc = run(null, { counts: { ...none, "model-question-sets": 26, "previous-papers": 3 } });
+    const c = card(doc, "previous-papers");
+    expect([c.tagName, c.getAttribute("href"), c.className]).toEqual(["A", "/library/#previous-papers", "promo-link"]);
+    expect(c.querySelector(".promo-badge").textContent).toBe("Available Now");
+    expect([count(c).textContent, count(c).getAttribute("hidden")]).toEqual(["3 previous papers published.", null]);
+    expect(c.querySelector(".promo-sub").textContent).toBe("Previous PSU Finance papers, open in the library.");
+    expect(c.querySelector(".promo-cta").textContent).toBe("Explore Previous Papers →");
+    expect(doc.querySelector(".home-next-heading").textContent).toBe("More modules");
+  });
+
+  it.each([["study-material", 1, "1 study resource published.", "/library/"], ["mock-tests", 1, "1 mock test published.", "/mock-tests/"],
+    ["mock-tests", 4, "4 mock tests published.", "/mock-tests/"]])("%s with %i published → %s", (slot, n, line, href) => {
+    const c = card(run(null, { counts: { ...none, [slot]: n } }), slot);
+    expect([c.getAttribute("href"), count(c).textContent]).toEqual([href, line]);
+  });
+
+  it("Model Question Sets keeps its shipped text and shows the live topic count", () => {
+    const c = card(run(null, { counts: { ...none, "model-question-sets": 26 } }), "model-question-sets");
+    expect([c.tagName, count(c).textContent, count(c).getAttribute("hidden")]).toEqual(["A", "26 topics published so far.", null]);
+    expect(c.querySelector(".promo-sub").textContent).toBe("Published AAI Finance question-set PDFs. Free for registered students.");
+    expect(count(card(run(null, { counts: { ...none, "model-question-sets": 1 } }), "model-question-sets")).textContent).toBe("1 topic published so far.");
+  });
+
+  it("everything unpublished: every card is Coming Soon, no link, no count, no untrue text", () => {
+    const doc = run(null, { counts: none });
+    for (const slot of ["previous-papers", "study-material", "model-question-sets", "mock-tests"]) {
+      const c = card(doc, slot);
+      expect([c.tagName, c.hasAttribute("href"), c.querySelector(".promo-badge").textContent], slot).toEqual(["DIV", false, "Coming Soon"]);
+      expect(c.querySelector(".promo-cta"), slot).toBeNull();
     }
+    const mqs = card(doc, "model-question-sets");
+    expect([mqs.querySelector(".promo-sub").textContent, count(mqs).getAttribute("hidden")]).toEqual(["Not available yet.", ""]);
+    expect(doc.querySelector(".home-next-heading").textContent).toBe("Coming next");
   });
-  it("the reader look is gone from the page and its script", () => {
-    expect(learn).not.toMatch(/readerPeek|reader-peek/);
+
+  it("the owner's status in Admin → Homepage wins over the count, both ways", () => {
+    const closed = card(run({ "previous-papers": { availability: "coming-soon" } }, { counts: { ...none, "previous-papers": 5 } }), "previous-papers");
+    expect([closed.tagName, closed.querySelector(".promo-badge").textContent]).toEqual(["DIV", "Coming Soon"]);
+    const open = card(run({ "mock-tests": { availability: "available" } }, { counts: none }), "mock-tests");
+    expect([open.tagName, open.getAttribute("href"), open.querySelector(".promo-count")]).toEqual(["A", "/mock-tests/", null]);
+    const counted = card(run({ "mock-tests": { availability: "available" } }, { counts: { ...none, "mock-tests": 2 } }), "mock-tests");
+    expect(count(counted).textContent).toBe("2 mock tests published.");
+  });
+
+  it("the owner's own short text and title are kept when the card opens by itself", () => {
+    const c = card(run({ "study-material": { title: "Notes", subtitle: "Owner words." } }, { counts: { ...none, "study-material": 2 } }), "study-material");
+    expect([c.tagName, c.querySelector(".promo-title").textContent, c.querySelector(".promo-sub").textContent]).toEqual(["A", "Notes", "Owner words."]);
+    expect(c.querySelector(".promo-cta").textContent).toBe("Explore Notes →");
+  });
+
+  it("an unreadable /api/home with counts never touches the hero", () => {
+    const hero = (doc) => snapshot({ all: () => doc.querySelector(".home-hero").all() });
+    expect(hero(run(null, { counts: { ...none, "previous-papers": 1 } }))).toBe(hero(homepage()));
+  });
+
+  it("learn.js reads the catalogue and the published mock tests and hands the counts to the cards", () => {
+    const learn = readFileSync(new URL("../public/static/js/learn.js", import.meta.url), "utf8");
+    expect(learn).toContain('api.publicJson("/api/mock-tests").then((d) => (d && Array.isArray(d.mocks) ? d.mocks : null)).catch(() => null)');
+    expect(learn).toContain("content.apply(document, home ? home.homepage : null, content.pillarCounts(catalog, mocks));");
+    expect(learn).not.toMatch(/function topicCount|readerPeek|reader-peek/);
   });
 });
-
