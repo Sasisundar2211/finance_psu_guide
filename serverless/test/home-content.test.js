@@ -268,15 +268,16 @@ describe("D71: the Coming next row heading stays true", () => {
 
 // D75: the four module cards follow what is published (public catalogue + mock tests) unless the owner set a status.
 describe("D75: module cards follow published content", () => {
-  const asset = (kind, chapterId) => ({ kind, chapterId, title: `${kind} ${chapterId}` });
+  const asset = (kind, chapterId, subjectTitle = kind === "MCQ_PDF" ? "Model Question Sets" : "Accounts") => ({ kind, chapterId, subjectTitle, title: `${kind} ${chapterId}` });
   const count = (c) => c.querySelector(".promo-count");
   const none = { "previous-papers": 0, "study-material": 0, "model-question-sets": 0, "mock-tests": 0 };
 
   it("pillarCounts counts each card's published items; an unread list gives null", () => {
     const catalog = [asset("PAPER_PDF", "p1"), asset("PAPER_PDF", "p2"), asset("SUMMARY_PDF", "a"), asset("MIND_MAP_PDF", "a"),
-      asset("STUDY_PDF", "b"), asset("MCQ_PDF", "c1"), asset("MCQ_PDF", "c1"), asset("MCQ_PDF", "c2"), asset("MODEL_PDF", "x"), null, "junk"];
+      asset("STUDY_PDF", "b"), asset("MCQ_PDF", "c1"), asset("MCQ_PDF", "c1"), asset("MCQ_PDF", "c2", "Model Question Sets — NMDC"),
+      asset("MCQ_PDF", "s9", "Accounts"), asset("MODEL_PDF", "x"), null, "junk"];   // D77: an MCQ PDF in a Study Material subject counts there
     expect({ ...load().pillarCounts(catalog, [{ id: 1 }, { id: 2 }, { id: 3 }]) })
-      .toEqual({ "previous-papers": 2, "study-material": 3, "model-question-sets": 2, "mock-tests": 3, paid: null });
+      .toEqual({ "previous-papers": 2, "study-material": 4, "model-question-sets": 2, "mock-tests": 3, paid: null });
     expect({ ...load().pillarCounts(null, null, null) })
       .toEqual({ "previous-papers": null, "study-material": null, "model-question-sets": null, "mock-tests": null, paid: null });
     expect(load().pillarCounts([], [], [])).toEqual({ ...none, paid: { n: 0, fromPaise: null } });
