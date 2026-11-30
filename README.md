@@ -85,5 +85,5 @@ The repository root also keeps the Django/PostgreSQL reference implementation (`
 * [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) — Functional and non-functional requirements baseline
 * [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — System boundaries, caching rules, and Phase 9 serverless topology
 * [`docs/DATA_MODEL.md`](docs/DATA_MODEL.md) — PostgreSQL schema, constraints, and least-privilege roles
-* [`docs/SECURITY.md`](docs/SECURITY.md) — Security controls, secrets handling, backups, and pre-launch checklist
+* [`docs/SECURITY.md`](docs/SECURITY.md) — Authentication, CSP, R2 isolation, payment integrity, and secrets handling
 * [`docs/DECISIONS.md`](docs/DECISIONS.md) — Chronological architectural decision log (D1–D78)
