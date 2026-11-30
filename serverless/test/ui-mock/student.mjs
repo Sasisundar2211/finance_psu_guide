@@ -41,6 +41,9 @@ export function publicRead(p, db) {
       questionCount: m.questions.length, examPattern: m.examPattern || null, highlights: m.highlights || null,
       plans: m.plans.filter((x) => x.onSale && !x.archivedAt).map(({ id, validityDays, pricePaise, originalPricePaise }) => ({ id, validityDays, pricePaise, originalPricePaise: originalPricePaise ?? null })),
       courses: (m.courseIds || []).map((id) => courses.find((c) => c.id === id)).filter(Boolean).map(({ id, title }) => ({ id, title })),
+      // D76-5 (0031): never an archived subject or chapter
+      subject: ((x) => (x && !x.archivedAt ? { id: x.id, title: x.title, sortOrder: x.sortOrder ?? 0 } : null))((db.subjects || []).find((x) => x.id === m.subjectId)),
+      chapter: ((x) => (x && !x.archivedAt ? { id: x.id, title: x.title, sortOrder: x.sortOrder ?? 0 } : null))((db.chapters || []).find((x) => x.id === m.chapterId)),
     })) };
   }
   if (p === '/api/blog') return (db.blog || []).filter((b) => b.status === 'published').map(({ slug, title, excerpt, publishedAt, category }) => ({ slug, title, excerpt, publishedAt, category: category || null }));

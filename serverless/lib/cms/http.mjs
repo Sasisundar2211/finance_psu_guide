@@ -89,10 +89,12 @@ export function createCmsHttp(cms, deps = {}) {
     ['DELETE', re(`/api/admin/practice/${ID}`), (r, m, url) => cms.deletePractice(r, m[1], url.searchParams.get('version'))],
     ['GET', re('/api/admin/mocks'), (r) => cms.mockList(r)],
     ['POST', re('/api/admin/mocks'), async (r) => created(await cms.createMock(r, await body(r)))],
+    ['POST', re('/api/admin/mocks/import'), async (r) => created(await cms.importMock(r, await body(r)))],   // D76-1
     ['GET', re(`/api/admin/mocks/${ID}`), (r, m) => cms.getMock(r, m[1])],
     ['PATCH', re(`/api/admin/mocks/${ID}`), async (r, m) => cms.updateMock(r, m[1], await body(r))],
     ['POST', re(`/api/admin/mocks/${ID}/status`), async (r, m) => cms.setMockStatus(r, m[1], await body(r))],
     ['POST', re(`/api/admin/mocks/${ID}/courses`), async (r, m) => cms.setMockCourses(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/mocks/${ID}/placement`), async (r, m) => cms.setMockPlacement(r, m[1], await body(r))],   // D76-5
     ['POST', re(`/api/admin/mocks/${ID}/release`), async (r, m) => cms.releaseMockResults(r, m[1], await body(r))],
     ['POST', re(`/api/admin/mocks/${ID}/questions`), async (r, m) => created(await cms.addMockQuestion(r, m[1], await body(r)))],
     ['POST', re(`/api/admin/mocks/${ID}/questions/order`), async (r, m) => cms.reorderMockQuestions(r, m[1], await body(r))],
@@ -161,7 +163,8 @@ export function createCmsHttp(cms, deps = {}) {
       if (method === 'GET' && path === '/api/courses') return await cachedPublic(request, deps, () => cms.publicCourses());
       if (method === 'GET' && path === '/api/mock-tests') return await cachedPublic(request, deps, () => cms.publicMocks());
       if (method === 'GET' && path === '/api/blog') return await cachedPublic(request, deps, () => cms.publicBlogList());
-      if (method === 'GET' && path === '/api/announcements') return await cachedPublic(request, deps, () => cms.publicAnnouncements());
+      // D76-3: never cached (no edge copy, no browser copy), so a published notification shows on the next page load.
+      if (method === 'GET' && path === '/api/announcements') return json(await cms.publicAnnouncements());
       if (method === 'GET' && path === '/api/home') return await cachedPublic(request, deps, () => cms.publicHome());
       if (method === 'GET' && path === '/api/reviews') {
         const course = url.searchParams.get('course') || '';

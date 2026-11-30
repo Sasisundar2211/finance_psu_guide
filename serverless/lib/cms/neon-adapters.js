@@ -226,6 +226,8 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     mockList: () => call("cms_mock_list"),
     getMock: (id) => call("cms_admin_mock", [id]),
     createMock: (m) => call("cms_create_mock", [JSON.stringify(m)]),
+    importMock: (m, publish) => call("cms_import_mock", [JSON.stringify(m), publish]),
+    setMockPlacement: (id, subjectId, chapterId) => call("cms_set_mock_placement", [id, subjectId, chapterId]),
     updateMock: (id, version, m) => call("cms_update_mock", [id, version, JSON.stringify(m)]),
     setMockStatus: (id, version, status) => call("cms_set_mock_status", [id, version, status]),
     setMockCourses: (id, ids) => call("cms_set_mock_courses", [id, JSON.stringify(ids)]),
