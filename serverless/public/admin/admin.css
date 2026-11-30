@@ -1,0 +1,132 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: brand · redesign: full
+ * paper: the site's --bs-body-bg / --psu-surface · accent: --psu-blue, --psu-gold as the selection mark · display: Poppins (page title only) · body: system sans
+ * nav: a section rail at 60rem and up, the kept tab scroller below · signature: the publish ledger (one status language on every list) · states: loading, empty, error, full (as the modules draw them)
+ * axes: light/geometric-sans/cool · posture: kept shell · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E3 S4 R4 V3 · weakest: E, the tab modules keep their own markup (tests read it), so the recomposition is the shell, the rail and the shared primitives */
+/* Hallmark · scaffold base.css not imported: its global h1, .container and [data-slot] rules would restyle Bootstrap and the announcement bar; tokens sit at :root because only /admin/ loads this file */
+/* Owner Content Manager (REQ-CMS-01..10): presentation only. site.css keeps the shared header, footer and the
+   admin rules its tests pin; this file overrides them for the owner page and is loaded only by /admin/. */
+
+body[data-page="admin"] { background: var(--color-paper); }
+:root {
+    --color-paper: var(--bs-body-bg);
+    --color-paper-2: var(--psu-surface);
+    --color-ink: var(--psu-text);
+    --color-ink-2: var(--psu-navy);
+    --color-muted: var(--psu-muted);
+    --color-rule: var(--psu-border);
+    --color-accent: var(--psu-blue);
+    --color-mark: var(--psu-gold);
+    --color-focus: var(--psu-blue);
+    --color-foot: var(--psu-navy);
+    --color-foot-ink: #b9c6da;
+    --color-foot-link: #dbe4f2;
+    --color-foot-dark: #070e1a;
+    --font-display: var(--psu-display);
+    --font-body: var(--bs-body-font-family);
+    --text-sm: .875rem; --text-md: 1rem; --text-lg: 1.125rem; --text-xl: 1.266rem; --text-2xl: 1.602rem;
+    --space-xs: .5rem; --space-sm: .75rem; --space-md: 1rem; --space-lg: 1.5rem; --space-xl: 2.5rem;
+    --radius: .5rem;
+    --rail: 14.5rem;
+    --dur-micro: 120ms;
+}
+:root[data-bs-theme="dark"] { --color-foot: var(--color-foot-dark); --color-focus: var(--psu-gold); }
+html, body { overflow-x: clip; }
+html { scrollbar-color: var(--color-muted) var(--color-paper); }
+::selection { background: color-mix(in oklab, var(--color-accent) 22%, transparent); color: var(--color-ink); }
+
+/* Page title: a working header, not a banner. */
+body[data-page="admin"] main > .page-header { background: var(--color-paper); border-bottom: 1px solid var(--color-rule); padding-block: var(--space-lg) var(--space-md); }
+body[data-page="admin"] main > .page-header::before { display: none; }
+body[data-page="admin"] main > .page-header h1 { font-family: var(--font-display); font-size: var(--text-2xl); color: var(--color-ink-2); margin-bottom: .25rem; text-wrap: balance; }
+body[data-page="admin"] main > .page-header .lead-sm { font-size: var(--text-md); color: var(--color-muted); }
+body[data-page="admin"] .page-body { padding-top: var(--space-lg); padding-bottom: var(--space-xl); }
+
+/* The shell: one column until the rail is earned. */
+body[data-page="admin"] .admin-shell { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
+body[data-page="admin"] .admin-rail:has(> #tabs[hidden]) { display: none; }
+body[data-page="admin"] .admin-work { min-width: 0; }
+body[data-page="admin"] #tabs { margin-bottom: 0 !important; }
+
+body[data-page="admin"] #tabs .nav-link { font-family: var(--font-body); font-size: var(--text-md); color: var(--color-ink); border-radius: var(--radius); transition: background-color var(--dur-micro) ease, color var(--dur-micro) ease; }
+body[data-page="admin"] #tabs .nav-link:hover:not(.active) { background: var(--color-paper-2); color: var(--color-ink-2); }
+body[data-page="admin"] #tabs .nav-link:active { background: var(--color-rule); }
+body[data-page="admin"] #tabs .nav-link.active { background: var(--color-paper-2); color: var(--color-ink-2); font-weight: 600; box-shadow: inset 0 -2px 0 var(--color-mark); }
+body[data-page="admin"] #tabs .nav-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; box-shadow: none; }
+
+@media (min-width: 60rem) {
+    body[data-page="admin"] .admin-shell { grid-template-columns: var(--rail) minmax(0, 1fr); gap: var(--space-xl); align-items: start; }
+    body[data-page="admin"] .admin-rail { position: sticky; top: 5.5rem; max-height: calc(100vh - 6.5rem); overflow-y: auto; padding-right: var(--space-md); border-right: 1px solid var(--color-rule); }
+    body[data-page="admin"] #tabs { flex-direction: column; overflow: visible; gap: .125rem !important; margin: 0; padding: 0; border: 0; }
+    body[data-page="admin"] #tabs .nav-link { width: 100%; text-align: left; padding: .5rem .75rem; min-height: 40px; }
+    body[data-page="admin"] #tabs .nav-link.active { box-shadow: inset 3px 0 0 var(--color-mark); }
+    /* Commands (Ctrl K), appended by app.js, heads the rail as the way to jump anywhere. */
+    body[data-page="admin"] #tabs > .btn { order: -1; align-self: stretch; margin: 0 0 var(--space-sm); text-align: left; font-family: var(--font-body); font-weight: 500; color: var(--color-muted); background: var(--color-paper); border-color: var(--color-rule); }
+    body[data-page="admin"] #tabs > .btn:hover { color: var(--color-ink-2); border-color: var(--color-muted); }
+}
+
+/* The four-sections guide: a quiet disclosure above the work. */
+body[data-page="admin"] .pillar-guide { margin-bottom: var(--space-lg) !important; padding: var(--space-sm) var(--space-md); border: 1px solid var(--color-rule); border-radius: var(--radius); background: var(--color-paper-2); }
+body[data-page="admin"] .pillar-guide > summary { cursor: pointer; font-weight: 500; color: var(--color-ink-2); min-height: 32px; display: list-item; }
+body[data-page="admin"] .pillar-guide > summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+body[data-page="admin"] .pillar-guide[open] > summary { margin-bottom: var(--space-xs); }
+
+/* Status line: the session check and page-level messages. */
+body[data-page="admin"] #status { border-radius: var(--radius); margin-bottom: var(--space-lg); }
+
+/* Panels: flat sheets, one rule, one radius; no shadow, no card inside a card. */
+body[data-page="admin"] #view .panel { background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: var(--radius); box-shadow: none; padding: var(--space-lg); }
+body[data-page="admin"] #view .panel + .panel, body[data-page="admin"] #view .panel + form, body[data-page="admin"] #view form + .panel { margin-top: var(--space-lg); }
+body[data-page="admin"] #view .panel .panel { border: 0; border-top: 1px solid var(--color-rule); border-radius: 0; padding: var(--space-md) 0 0; margin-top: var(--space-md); }
+body[data-page="admin"] #view .panel > h2, body[data-page="admin"] #view .panel > summary > h2, body[data-page="admin"] #view h2.h5 { font-family: var(--font-body); font-size: var(--text-xl); font-weight: 600; color: var(--color-ink-2); letter-spacing: 0; margin-bottom: var(--space-md); }
+body[data-page="admin"] #view :is(h3.h5, h3.h6) { font-family: var(--font-body); font-size: var(--text-lg); font-weight: 600; color: var(--color-ink-2); letter-spacing: 0; }
+body[data-page="admin"] #view details.panel > summary { cursor: pointer; font-weight: 600; color: var(--color-ink-2); }
+body[data-page="admin"] #view details.panel > summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+body[data-page="admin"] #view .col-lg-8 > p.text-body-secondary:only-child { border: 1px dashed var(--color-rule); border-radius: var(--radius); background: var(--color-paper-2); }
+
+/* Lists and tables: the ledger. Rows, hairlines, figures in tabular numerals. */
+body[data-page="admin"] #view .list-group { --bs-list-group-border-color: var(--color-rule); --bs-list-group-border-radius: var(--radius); }
+body[data-page="admin"] #view .list-group-item { padding-block: var(--space-sm); }
+body[data-page="admin"] #view .list-group-item > :is(a:not(.btn), .btn-link) { color: var(--color-ink-2); font-weight: 600; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; text-decoration-color: var(--color-rule); }
+body[data-page="admin"] #view .list-group-item > :is(a:not(.btn), .btn-link):hover { text-decoration-color: currentColor; }
+/* The selected row carries the rail's mark, not a solid fill (Bootstrap's .link-light is !important, hence the match). */
+body[data-page="admin"] #view .list-group-item.active { background: var(--color-paper-2); color: var(--color-ink); border-color: var(--color-rule); box-shadow: inset 3px 0 0 var(--color-mark); z-index: 1; }
+body[data-page="admin"] #view .list-group-item.active > .btn-link.link-light { color: var(--color-ink-2) !important; text-decoration-color: currentColor; }
+/* Courses: with the rail beside it, the list column needs more than a third to keep titles on one or two lines. */
+@media (min-width: 992px) {
+    body[data-page="admin"] #view .row > .col-lg-4 { width: 40%; }
+    body[data-page="admin"] #view .row > .col-lg-8 { width: 60%; }
+}
+body[data-page="admin"] #view .table { --bs-table-border-color: var(--color-rule); font-variant-numeric: tabular-nums; }
+body[data-page="admin"] #view .table thead th { font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600; color: var(--color-muted); text-transform: none; letter-spacing: 0; border-bottom-color: var(--color-ink-2); }
+/* Overview figures: a stat row under hairlines, not boxes inside the panel. */
+body[data-page="admin"] #view .kpi-card { border: 0; border-top: 1px solid var(--color-rule); border-radius: 0; background: transparent; padding: var(--space-sm) 0 0; }
+/* Analytics custom range: date fields at their natural width beside the presets. */
+body[data-page="admin"] #view .d-flex > input[type="date"].form-control-sm { width: auto; }
+body[data-page="admin"] #view .kpi-value { font-family: var(--font-body); font-variant-numeric: tabular-nums; color: var(--color-ink-2); }
+
+/* Status labels: one language for publish, verify and profile states. */
+body[data-page="admin"] #view .badge { font-family: var(--font-body); font-size: .8125rem; font-weight: 600; border-radius: var(--radius); padding: .2em .55em; letter-spacing: 0; }
+
+/* Controls: the site's buttons, at tool density; every state visible. */
+body[data-page="admin"] #view .btn { font-family: var(--font-body); font-weight: 600; border-radius: var(--radius); }
+body[data-page="admin"] #view .btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; box-shadow: none; }
+body[data-page="admin"] #view .btn:disabled, body[data-page="admin"] #view .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+body[data-page="admin"] #view :is(.form-control, .form-select) { border-radius: var(--radius); border-color: var(--psu-muted); }
+body[data-page="admin"] #view :is(.form-control, .form-select):disabled { background: var(--color-paper-2); color: var(--color-muted); }
+body[data-page="admin"] #view .form-label { font-weight: 600; color: var(--color-ink); margin-bottom: .25rem; }
+
+/* The shared footer, at tool scale: the same links and policies, one compact band. */
+body[data-page="admin"] .site-footer { background: var(--color-foot); color: var(--color-foot-ink); padding-block: var(--space-lg) var(--space-md); font-size: var(--text-sm); }
+body[data-page="admin"] .site-footer::before { display: none; }
+body[data-page="admin"] .site-footer a { color: var(--color-foot-link); }
+body[data-page="admin"] .site-footer .row { --bs-gutter-y: var(--space-md); }
+body[data-page="admin"] .site-footer h2 { font-family: var(--font-body); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0; text-transform: none; margin-bottom: .25rem; }
+body[data-page="admin"] .site-footer ul { display: flex; flex-wrap: wrap; column-gap: var(--space-md); }
+body[data-page="admin"] .site-footer .footer-tagline { font-size: var(--text-sm); font-weight: 500; letter-spacing: 0; text-transform: none; margin-bottom: .25rem; }
+body[data-page="admin"] .site-footer .footer-brand { font-size: var(--text-md); }
+body[data-page="admin"] .site-footer .footer-bottom { margin-top: var(--space-md); padding-top: var(--space-sm); }
+
+@media (prefers-reduced-motion: reduce) {
+    body[data-page="admin"] #tabs .nav-link { transition: none; }
+}
