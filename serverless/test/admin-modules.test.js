@@ -39,8 +39,23 @@ describe("owner directory: reveal and copy a student's number", () => {
   it("the row shows the masked list value until the reveal succeeds", () => {
     expect(reveal).toContain("node('span', 'font-monospace', s[key])");
     expect(reveal).toContain("num.textContent = d[key]");
-    expect(src).toContain("phoneReveal(s, 'mobile')");
-    expect(src).toContain("phoneReveal(s, 'phone')");
+    expect(src).toContain("phoneReveal(s, 'mobile', 'Mobile No.')");
+    expect(src).toContain("phoneReveal(s, 'phone', 'Legacy phone')");
+  });
+
+  // D69 (P0): the owner register must never present a masked value as missing, nor a full value as masked.
+  it("labels say '(masked)' only while masked, and 'Not provided yet' when there is no mobile", () => {
+    expect(reveal).toContain("node('span', '', `${name} (masked):`)");
+    expect(reveal).toContain("lab.textContent = `${name}:`");          // after reveal: full number, no '(masked)'
+    expect(src).toContain("'Mobile No.: Not provided yet'");
+    expect(src).toContain("row('Mobile No.', 'Not provided yet");
+  });
+
+  it("the retired phone-auth field never adds a 'Phone: Not recorded' row; it appears only when it has a value", () => {
+    expect(src).not.toMatch(/row\('Phone'/);
+    expect(src).not.toContain("row('Phone verification'");
+    expect(src).toContain("if (d.phoneRecorded && d.phone) {");
+    expect(src).toContain("if (s.phone && !s.mobile)");
   });
 
   it("controls are named buttons and the copy result is announced", () => {
