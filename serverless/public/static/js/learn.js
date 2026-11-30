@@ -936,16 +936,18 @@
     // D76-3: the bar and "latest updates" use /api/announcements, which is never cached, so a notification the owner
     // publishes shows on the next load; /api/home (cached ~90 s) still supplies the owner's banner and card changes.
     async home() {
-      const [home, posts, catalog, mocks, courses, fresh] = await Promise.all([
+      // Started first, awaited last: the uncached read never holds up the banner and module cards.
+      const freshRead = api.publicJson("/api/announcements").then((d) => (d && Array.isArray(d.announcements) ? d.announcements : null)).catch(() => null);
+      const [home, posts, catalog, mocks, courses] = await Promise.all([
         api.publicJson("/api/home").catch(() => null),
         api.blog().catch(() => []),
         api.publicJson("/api/catalog").catch(() => null),
         api.publicJson("/api/mock-tests").then((d) => (d && Array.isArray(d.mocks) ? d.mocks : null)).catch(() => null),
-        api.publicJson("/api/courses").then((d) => (d && Array.isArray(d.courses) ? d.courses : null)).catch(() => null),
-        api.publicJson("/api/announcements").then((d) => (d && Array.isArray(d.announcements) ? d.announcements : null)).catch(() => null)]);
-      const ann = fresh || (home && Array.isArray(home.announcements) ? home.announcements : []);
+        api.publicJson("/api/courses").then((d) => (d && Array.isArray(d.courses) ? d.courses : null)).catch(() => null)]);
       const content = window.PSUHomeContent;
       if (content) content.apply(document, home ? home.homepage : null, content.pillarCounts?.(catalog, mocks, courses));
+      const fresh = await freshRead;
+      const ann = fresh || (home && Array.isArray(home.announcements) ? home.announcements : []);
       window.PSUUX?.announcementBar(ann);
       const fill = (id, items, render, cls) => {
         const box = document.getElementById(id);

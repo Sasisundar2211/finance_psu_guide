@@ -114,6 +114,8 @@ describe("D74-3 announcement bar at the very top of every page", () => {
     expect(ux).toMatch(/page === "home" \|\| page === "mock-attempt"/);   // the homepage reads it in learn.js home(): one read per page
     const learn = read("public/static/js/learn.js");
     expect(learn).toContain('api.publicJson("/api/announcements").then((d) => (d && Array.isArray(d.announcements) ? d.announcements : null)).catch(() => null)');
+    // the uncached read never delays the banner and cards: they are applied before it is awaited
+    expect(learn.indexOf("content.apply(document, home ? home.homepage")).toBeLessThan(learn.indexOf("const fresh = await freshRead;"));
     expect(learn).toContain("const ann = fresh || (home && Array.isArray(home.announcements) ? home.announcements : []);");
     expect(learn).toContain("window.PSUUX?.announcementBar(ann);");
     expect(read("public/static/js/learn.js")).not.toContain("function announcementStrip");
