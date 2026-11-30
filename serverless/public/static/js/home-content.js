@@ -14,6 +14,8 @@
   });
   // D75: what each card counts, from the public catalogue (published, cleared items only) and the published mock tests.
   const STUDY_KINDS = new Set(["STUDY_PDF", "SUMMARY_PDF", "MIND_MAP_PDF"]);
+  // The Model Question Sets folders (pages.js MQS_SUBJECT / MQS_EXAM_RE): "Model Question Sets" or "Model Question Sets — <Exam>".
+  const MQS_RE = /^Model Question Sets(?:\s+[—–-]\s+.+)?$/;
   const NOUNS = Object.freeze({
     "previous-papers": ["previous paper", "previous papers", ""],
     "study-material": ["study resource", "study resources", ""],
@@ -126,8 +128,9 @@
     const assets = Array.isArray(catalog) ? catalog.filter((a) => a && typeof a === "object") : null;
     return {
       "previous-papers": assets && assets.filter((a) => a.kind === "PAPER_PDF").length,
-      "study-material": assets && assets.filter((a) => STUDY_KINDS.has(a.kind)).length,
-      "model-question-sets": assets && new Set(assets.filter((a) => a.kind === "MCQ_PDF" && a.chapterId).map((a) => a.chapterId)).size,
+      // D77: an MCQ PDF counts for Study Material unless it sits in a Model Question Sets folder subject.
+      "study-material": assets && assets.filter((a) => STUDY_KINDS.has(a.kind) || (a.kind === "MCQ_PDF" && !MQS_RE.test(a.subjectTitle || ""))).length,
+      "model-question-sets": assets && new Set(assets.filter((a) => a.kind === "MCQ_PDF" && a.chapterId && MQS_RE.test(a.subjectTitle || "")).map((a) => a.chapterId)).size,
       "mock-tests": Array.isArray(mocks) ? mocks.length : null,
       paid: paidCourses(courses),
     };

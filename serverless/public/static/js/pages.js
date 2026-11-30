@@ -582,6 +582,35 @@
     return a;
   }
 
+  // D77 (client, 2026-11-30): inside a Study Material chapter, (a) Summary Notes, (b) MCQs, (c) Mind Maps, in that order and
+  // labelled; (b) holds the chapter's MCQ PDFs and its interactive Practice MCQs link. Study material / notes PDFs sit with
+  // the summary notes; anything else follows as "Other". A group is shown only when it has something.
+  const STUDY_GROUPS = [["(a) Summary Notes", ["SUMMARY_PDF", "STUDY_PDF"]], ["(b) MCQs", ["MCQ_PDF"]], ["(c) Mind Maps", ["MIND_MAP_PDF"]], ["Other", ["OTHER_PDF"]]];
+  // A Model Question Sets folder subject (see MQS_SUBJECT / MQS_EXAM_RE below) keeps its compact topic rows.
+  function isModelSetSubject(title) { return title === "Model Question Sets" || /^Model Question Sets\s+[—–-]\s+.+$/.test(title || ""); }
+  function studyGroups(items, practice, label, readable) {
+    const box = el("div", "lib-groups");
+    for (const [name, kinds] of STUDY_GROUPS) {
+      const docs = kinds.flatMap((k) => items.filter((a) => a.kind === k));
+      const extra = name === "(b) MCQs" && practice ? [practice] : [];
+      if (!docs.length && !extra.length) continue;
+      const group = el("div", "lib-group");
+      group.dataset.group = name.replace(/^\(.\)\s*/, "").toLowerCase().replace(/\s+/g, "-");
+      const actions = el("div", "lib-item-actions");
+      for (const a of docs) {
+        const action = readAction(a, `${name.replace(/^\(.\)\s*/, "")}: ${label}`, readable);
+        if (docs.length === 1) { actions.append(action); continue; }
+        const pair = el("span", "lib-read");
+        pair.append(el("span", "lib-read-kind", a.title || name), action);
+        actions.append(pair);
+      }
+      actions.append(...extra);
+      group.append(el("span", "lib-group-label", name), actions);
+      box.append(group);
+    }
+    return box;
+  }
+
   // `outline`: a course's subjects → chapters (owner order) from /api/courses when the library is
   // opened for one course; otherwise chapters are grouped from the published material itself.
   // D71: each subject lists what can be read now, one row per topic; whatever is not published yet is folded into
@@ -628,6 +657,12 @@
         const label = topicLabel(chapter);
         const li = el("li", "lib-item");
         li.dataset.chapterId = chapterId;
+        const practice = chapterId && chapterId !== "null";
+        if (!isModelSetSubject(subject)) {
+          li.append(el("span", "lib-item-title", label), studyGroups(items, practice ? practiceLink(chapterId, label) : null, label, readable));
+          list.append(li);
+          continue;
+        }
         const actions = el("div", "lib-item-actions");
         // One document: its button alone. Several for one topic: each button sits beside its document's title.
         for (const a of items) {
@@ -637,7 +672,7 @@
           pair.append(el("span", "lib-read-kind", a.title || labelOf[a.kind]), action);
           actions.append(pair);
         }
-        if (chapterId && chapterId !== "null") actions.append(practiceLink(chapterId, label));
+        if (practice) actions.append(practiceLink(chapterId, label));
         li.append(el("span", "lib-item-title", label), actions);
         list.append(li);
       }

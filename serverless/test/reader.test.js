@@ -327,6 +327,33 @@ describe("library", () => {
   });
 });
 
+// D77 (client, 2026-11-30): inside a Study Material chapter, (a) Summary Notes, (b) MCQs (MCQ PDFs + Practice MCQs), (c) Mind Maps.
+describe("D77 Study Material chapter: (a) Summary Notes, (b) MCQs, (c) Mind Maps", () => {
+  const all = (n) => [n, ...n.children.flatMap((c) => (typeof c === "string" ? [] : all(c)))];
+  const doc = (id, kind, title) => ({ id, kind, title, chapterId: "c1", chapterTitle: "Chapter 1", subjectTitle: "Accounts" });
+  const groupsOf = (t, chapterId = "c1") => all(t.made.find((n) => n.tag === "li" && n.dataset.chapterId === chapterId)).filter((n) => n.className === "lib-group")
+    .map((g) => [g.children[0].textContent, all(g).filter((n) => n.tag === "a").map((n) => n.dataset.assetId || n.textContent)]);
+  it("orders and labels the chapter's resources whatever order they were published in", async () => {
+    const t = runLibrary({ catalog: [doc("m1", "MIND_MAP_PDF", "Map"), doc("q1", "MCQ_PDF", "MCQs one"), doc("n1", "STUDY_PDF", "Notes"),
+      doc("s1", "SUMMARY_PDF", "Summary"), doc("q2", "MCQ_PDF", "MCQs two"), doc("o1", "OTHER_PDF", "Extra")], readable: null });
+    await t.done;
+    expect(groupsOf(t)).toEqual([["(a) Summary Notes", ["s1", "n1"]], ["(b) MCQs", ["q1", "q2", "Practice MCQs"]], ["(c) Mind Maps", ["m1"]], ["Other", ["o1"]]]);
+    const a = t.made.find((n) => n.tag === "a" && n.dataset.assetId === "m1");
+    expect(a.attrs["aria-label"]).toBe("Read on Website: Mind Maps: Chapter 1");
+  });
+  it("shows only the groups that have something; (b) carries the Practice MCQs link even with no MCQ PDF", async () => {
+    const t = runLibrary({ catalog: [doc("s1", "SUMMARY_PDF", "Summary")], readable: null });
+    await t.done;
+    expect(groupsOf(t)).toEqual([["(a) Summary Notes", ["s1"]], ["(b) MCQs", ["Practice MCQs"]]]);
+  });
+  it("Model Question Sets folders keep their compact topic rows (no groups)", async () => {
+    const t = runLibrary({ catalog: [{ id: "x1", kind: "MCQ_PDF", title: "Set", chapterId: "t1", chapterTitle: "Topic 1 — Audit", subjectTitle: "Model Question Sets — NMDC" }], readable: null });
+    await t.done;
+    expect(t.made.some((n) => n.className === "lib-group")).toBe(false);
+    expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Practice MCQs")).toHaveLength(1);
+  });
+});
+
 // D43 (supersedes D15 / P5): printing study material is not offered. The print stylesheet leaves the rendered
 // page and the controls out of any printout; only the notice prints.
 // D70 (client mandate 2026-11-20) restores D43 and supersedes the 9 November print permission.

@@ -1269,3 +1269,14 @@ Pillars 1–3, checked 30 Nov 2026 (production read-only; TEST for content produ
 - **Artwork:** the Previous Papers card art says "130+"; the site itself makes no count claim.
 
 Tests: `test/d76-pdf-mcq.test.js` (both layouts and each noise pattern, the scanned refusal, notes, CSV round-trip through `checkImport`); `test/d76-practice-again.test.js`; `test/cms-learn-api.test.js` (the import route: one SQL call, validation before any write; `/api/announcements` no-store and not edge-cached); `test/d74-client-review.test.js` updated for D76-3; `test/d76-mock-groups.test.js` and the placement route tests; `db/tests/test_0031_mock_placement.py` (place, move, clear; archived hidden; delete never blocked; import places atomically; owner only; down/up); `db/tests/test_0030_mock_import.py` (atomic import of 100 questions in order with course link and publish; nothing left by a bad question or unknown course; owner only; a registered student starts, sees answers and starts again three times; down/up). Real-PDF proof (not committed): all 28 client PDFs through the vendored PDF.js in Chrome yield 2,757 questions, all accepted; the 957 with a printed ✓ agree with their stated answer.
+
+## D77 — Study Material chapters: (a) Summary Notes, (b) MCQs, (c) Mind Maps [Client decision, 2026-11-30, answering the D76 Pillar 2 question; frontend only; no database change]
+
+Applied on branch `feat/d77-study-chapter-order-20261130`, on D76 `602783a`. It is released after D76, whose deployment is its rollback target. `RAZORPAY_ALLOW_LIVE` stays `"true"`.
+
+| # | Rule | Where |
+|---|---|---|
+| D77-1 | **Each Study Material chapter lists its resources in the client's order, labelled.**<br>• **(a) Summary Notes:** summary PDFs, then study material / notes PDFs.<br>• **(b) MCQs:** the chapter's MCQ PDFs, then its interactive **Practice MCQs** link.<br>• **(c) Mind Maps.**<br>• **Other:** any other PDF, last.<br>• A group shows only when it has something; (b) always carries the Practice MCQs link. Read buttons are named "<group>: <chapter>" for screen readers.<br>• Model Question Sets folders ("Model Question Sets" / "Model Question Sets — <Exam>") keep their compact topic rows. | `static/js/pages.js`, `static/css/site.css` |
+| D77-2 | **The homepage Study Material card counts Study Material MCQ PDFs** (an `MCQ_PDF` outside a Model Question Sets folder subject), plus summaries, notes and mind maps. The Model Question Sets card now counts only topics in those folders; before, any `MCQ_PDF` topic counted there. On production today both counts are unchanged: 26 Model Question Sets topics, 0 Study Material. | `static/js/home-content.js` |
+
+Tests: `test/reader.test.js` D77 block (order and labels whatever the publish order; only non-empty groups; Practice MCQs in (b); Model Question Sets rows unchanged); `test/home-content.test.js` (a Study Material MCQ PDF and a later exam folder in `pillarCounts`).
