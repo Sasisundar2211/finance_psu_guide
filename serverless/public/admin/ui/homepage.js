@@ -1,5 +1,5 @@
 // Owner page — Homepage tab (D48, D51, migrations 0021-0022): the banner and the four module cards on the homepage.
-// Five fixed places, never created or deleted: change the banner or card wording, switch Coming Soon ↔ Available, replace an
+// Five fixed places, never created or deleted: change the banner or card wording, switch Coming Soon ↔ Available (D75: by default each card follows what is published), replace an
 // image, or restore the original. Changes are live on the homepage within about 90 s (D22.1 edge cache); there is
 // no draft step. Card links are fixed per card; the owner never types a web address here.
 import { AVAILABILITY, HOMEPAGE_SLOTS, heroTextPayload, homepageImagePayload, homepagePayload } from '../model.js';
@@ -37,8 +37,10 @@ export async function render(ctx, view) {
     const head = node('div', 'd-flex flex-wrap align-items-center gap-2 mb-2');
     head.append(node('h3', 'h6 mb-0 me-auto', d.label));
     if (d.slot !== 'hero') {
-      const status = row.availability || d.availability;
-      head.append(badge(status === 'available' ? 'Available Now' : 'Coming Soon', status === 'available' ? 'success' : 'secondary'));
+      // D75: with no status chosen the card follows what is published (Available Now while anything is published).
+      const status = row.availability;
+      head.append(status ? badge(status === 'available' ? 'Available Now (your choice)' : 'Coming Soon (your choice)', status === 'available' ? 'success' : 'secondary')
+        : badge('Automatic: follows published content', 'light'));
     }
     head.append(badge(row.imageId ? 'Your image' : 'Original artwork', 'light'));
     panel.append(head);
@@ -96,9 +98,10 @@ export async function render(ctx, view) {
       field({ label: 'Short text', name: 'subtitle', rows: 2, value: row.subtitle || '', attrs: { maxlength: '200', placeholder: d.subtitle },
         help: `Original: ${d.subtitle}` }),
       field({ label: 'Status', name: 'availability', value: row.availability || '', options: [
-        { value: '', label: `As originally shipped (${d.availability === 'available' ? 'Available' : 'Coming Soon'})` },
+        { value: '', label: 'Automatic (Available Now while anything is published)' },
         ...Object.entries(AVAILABILITY).map(([value, label]) => ({ value, label }))],
-      help: `Available makes the card a link to ${d.link}. Coming Soon shows the card without a link.` }));
+      help: `Automatic opens the card as a link to ${d.link} as soon as you publish something for it, with the live count, `
+        + 'and shows Coming Soon when nothing is published. Choose Available or Coming Soon to fix it yourself.' }));
     const save = node('button', 'btn btn-primary btn-sm', 'Save card');
     save.type = 'submit';
     form.append(save);

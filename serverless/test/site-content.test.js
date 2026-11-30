@@ -380,7 +380,7 @@ describe("six-section homepage revision", () => {
     expect(home).toContain('Coming next: study material (notes, summaries and mind maps), previous papers and mock tests.');
     expect(home).toContain('they are not an interactive or scored test');
     expect(home).not.toMatch(/30 seconds|Track Your Score</);
-    const soon = home.slice(home.indexOf('<h3 class="h6 mt-3">Coming next</h3>'), home.indexOf('No paid courses'));
+    const soon = home.slice(home.indexOf('<h3 class="h6 mt-3 package-next-heading">Coming next</h3>'), home.indexOf('No paid courses'));
     for (const item of ['Study material: notes, summaries and mind maps', 'Previous papers', 'Mock tests']) expect(soon).toContain(item);
     // D71 naming (owner, 2026-11-21): one name for the free PDFs; "e-book", "chapter-wise" and the unoffered
     // "instant answer explanations" are retired from public pages.
