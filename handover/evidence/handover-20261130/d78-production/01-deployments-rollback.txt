@@ -1,0 +1,21 @@
+# READ ONLY production readback, 2026-11-30T16:40:14Z
+ledger: not re-read (production credentials link deleted after deploy); the D78 guard read it READ ONLY at 21:25:39 IST before deploying: applied 28 / pending 0 (see d78/deploy-console.txt, step 1c). D78 adds no migration.
+
+## production deployments
+ a3bf6d0b-05c5-4063-91fb-0d46b55a68fb   983d17a   https://a3bf6d0b.finance-psu-guide.pages.dev 
+ 76539d39-6a89-42cf-9bee-8dc5e5f326a3   92e851c   https://76539d39.finance-psu-guide.pages.dev 
+ 5d87e7c0-99c4-4280-8698-b2df68eb92ba   602783a   https://5d87e7c0.finance-psu-guide.pages.dev 
+ 767cb625-b55d-4cf3-835e-fe2eb72cd9bb   9f49c19   https://767cb625.finance-psu-guide.pages.dev 
+ 1556e2cc-55f2-466a-9e06-55ebb97aadf7   7be2922   https://1556e2cc.finance-psu-guide.pages.dev 
+ c57264d2-d904-4425-a982-496569df0e5c   1efd3ae   https://c57264d2.finance-psu-guide.pages.dev 
+
+## reachability
+a3bf6d0b 200
+76539d39 200
+5d87e7c0 200
+767cb625 200
+1556e2cc 200
+c57264d2 200
+
+## custom domain
+https://financepsuguide.com/ 200 loads home-mobile.css?v=396140b88f8d

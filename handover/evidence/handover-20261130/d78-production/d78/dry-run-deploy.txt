@@ -1,0 +1,21 @@
+[20:16:47] 0 remote CI on 983d17ab8d9b83740e77305f78dd8762d952bf57
+   OK: serverless-ci success, run 46441780256
+[20:16:49] 1 clean worktree at 983d17ab8d9b83740e77305f78dd8762d952bf57, exactly one commit on production 92e851c
+[20:16:49] 1b scope: CSS rules, one grid line, one version stamp
+   OK: site.css additions only; home-mobile.css one grid line; index.html version stamp = content hash 396140b88f8d; LIVE stays on
+[20:16:49] 1c production ledger (READ ONLY): unchanged
+   OK: applied: 28; pending: 0
+[20:16:54] 1d release order
+   OK: production source is 92e851c (D77)
+   rollback target deployment: 76539d39-6a89-42cf-9bee-8dc5e5f326a3
+   OK: rollback target is the pinned D77 deployment
+[20:16:58] 2 LIVE is on and stays on (names and HTTP codes only)
+   OK: 4 core secrets; Razorpay KEY_ID + KEY_SECRET + WEBHOOK_SECRET present together; no SMS; no overrides
+   OK: LIVE checkout configured (401 before sign-in) — RAZORPAY_KEY_ID starts rzp_live_ (value not read)
+[20:17:04] 3 install, test, build for production, collection off
+      Tests  1297 passed (1297)
+   OK: 3 CSPs keep frame-ancestors 'none'; frames only Razorpay Checkout on its two checkout pages
+   OK: built for production
+deploy command: npx wrangler pages deploy public --project-name finance-psu-guide --branch main --commit-hash 983d17ab8d9b83740e77305f78dd8762d952bf57 --commit-message release-D78-20261130 --commit-dirty=true
+rollback: promote deployment 76539d39-6a89-42cf-9bee-8dc5e5f326a3 in Cloudflare Pages (the D77 deployment; LIVE stays on; no database step)
+dry run: nothing deployed

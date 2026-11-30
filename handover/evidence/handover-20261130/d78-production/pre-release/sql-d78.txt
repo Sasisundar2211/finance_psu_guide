@@ -1,0 +1,11 @@
+/Users/taylor/Desktop/finance-psu-handover/d78/serverless/db/tests/test_0015_announcements_public_metadata.py:88: SyntaxWarning: invalid escape sequence '\e'
+  for bad in ("javascript:alert(1)", "http://example.com", "data:text/html,x", "//evil.test", "/\evil.test",
+........................................................................................................................................................................../Users/taylor/Desktop/finance-psu-handover/tools/venv/lib/python3.12/site-packages/psycopg/_connection_base.py:153: ResourceWarning: <psycopg.Connection object at 0x107fbe690> was deleted while still open. Please use 'with' or '.close()' to close the connection properly
+  __warn(
+.....................................................................................................................................................................................................................................................................................................................................................
+----------------------------------------------------------------------
+Ran 511 tests in 66.566s
+
+OK
+
+[R2] steady-state prune (3 expired of 200 003): buffers before 1277, after 7

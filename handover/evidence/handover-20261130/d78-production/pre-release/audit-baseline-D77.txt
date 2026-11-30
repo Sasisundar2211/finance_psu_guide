@@ -1,0 +1,252 @@
+FAIL out     /                             320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   out     /                             375 light h=66
+ok   out     /                             390 light h=66
+ok   out     /                             430 light h=66
+ok   out     /                             768 light h=66
+ok   out     /                             820 light h=66
+ok   out     /                            1024 light h=66
+ok   out     /                            1280 light h=71
+ok   out     /                            1440 light h=71
+ok   out     /                            1920 light h=71
+FAIL out     /courses/                     320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   out     /courses/                     375 light h=66
+ok   out     /courses/                     390 light h=66
+ok   out     /courses/                     430 light h=66
+ok   out     /courses/                     768 light h=66
+ok   out     /courses/                     820 light h=66
+ok   out     /courses/                    1024 light h=66
+ok   out     /courses/                    1280 light h=66
+ok   out     /courses/                    1440 light h=66
+ok   out     /courses/                    1920 light h=66
+FAIL out     /mock-tests/                  320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   out     /mock-tests/                  375 light h=66
+ok   out     /mock-tests/                  390 light h=66
+ok   out     /mock-tests/                  430 light h=66
+ok   out     /mock-tests/                  768 light h=66
+ok   out     /mock-tests/                  820 light h=66
+ok   out     /mock-tests/                 1024 light h=66
+ok   out     /mock-tests/                 1280 light h=66
+ok   out     /mock-tests/                 1440 light h=66
+ok   out     /mock-tests/                 1920 light h=66
+FAIL out     /library/                     320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   out     /library/                     375 light h=66
+ok   out     /library/                     390 light h=66
+ok   out     /library/                     430 light h=66
+ok   out     /library/                     768 light h=66
+ok   out     /library/                     820 light h=66
+ok   out     /library/                    1024 light h=66
+ok   out     /library/                    1280 light h=66
+ok   out     /library/                    1440 light h=66
+ok   out     /library/                    1920 light h=66
+FAIL out     /model-question-sets/         320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   out     /model-question-sets/         375 light h=66
+ok   out     /model-question-sets/         390 light h=66
+ok   out     /model-question-sets/         430 light h=66
+ok   out     /model-question-sets/         768 light h=66
+ok   out     /model-question-sets/         820 light h=66
+ok   out     /model-question-sets/        1024 light h=66
+ok   out     /model-question-sets/        1280 light h=66
+ok   out     /model-question-sets/        1440 light h=66
+ok   out     /model-question-sets/        1920 light h=66
+FAIL out     /blog/                        320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   out     /blog/                        375 light h=66
+ok   out     /blog/                        390 light h=66
+ok   out     /blog/                        430 light h=66
+ok   out     /blog/                        768 light h=66
+ok   out     /blog/                        820 light h=66
+ok   out     /blog/                       1024 light h=66
+ok   out     /blog/                       1280 light h=66
+ok   out     /blog/                       1440 light h=66
+ok   out     /blog/                       1920 light h=66
+FAIL out     /accounts/login/              320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   out     /accounts/login/              375 light h=66
+ok   out     /accounts/login/              390 light h=66
+ok   out     /accounts/login/              430 light h=66
+ok   out     /accounts/login/              768 light h=66
+ok   out     /accounts/login/              820 light h=66
+ok   out     /accounts/login/             1024 light h=66
+ok   out     /accounts/login/             1280 light h=66
+ok   out     /accounts/login/             1440 light h=66
+ok   out     /accounts/login/             1920 light h=66
+FAIL out     /accounts/signup/             320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   out     /accounts/signup/             375 light h=66
+ok   out     /accounts/signup/             390 light h=66
+ok   out     /accounts/signup/             430 light h=66
+ok   out     /accounts/signup/             768 light h=66
+ok   out     /accounts/signup/             820 light h=66
+ok   out     /accounts/signup/            1024 light h=66
+ok   out     /accounts/signup/            1280 light h=66
+ok   out     /accounts/signup/            1440 light h=66
+ok   out     /accounts/signup/            1920 light h=66
+FAIL out     /courses/detail/?id=e4aae2bd  320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   out     /courses/detail/?id=e4aae2bd  375 light h=66
+ok   out     /courses/detail/?id=e4aae2bd  390 light h=66
+ok   out     /courses/detail/?id=e4aae2bd  430 light h=66
+ok   out     /courses/detail/?id=e4aae2bd  768 light h=66
+ok   out     /courses/detail/?id=e4aae2bd  820 light h=66
+ok   out     /courses/detail/?id=e4aae2bd 1024 light h=66
+ok   out     /courses/detail/?id=e4aae2bd 1280 light h=66
+ok   out     /courses/detail/?id=e4aae2bd 1440 light h=66
+ok   out     /courses/detail/?id=e4aae2bd 1920 light h=66
+FAIL student /                             320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   student /                             375 light h=66
+ok   student /                             390 light h=66
+ok   student /                             430 light h=66
+ok   student /                             768 light h=66
+ok   student /                             820 light h=66
+ok   student /                            1024 light h=66
+ok   student /                            1280 light h=71
+FAIL student /                            1440 light outside bar: Log out h=71
+FAIL student /                            1920 light outside bar: Log out h=71
+FAIL student /dashboard/                   320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   student /dashboard/                   375 light h=66
+ok   student /dashboard/                   390 light h=66
+ok   student /dashboard/                   430 light h=66
+ok   student /dashboard/                   768 light h=66
+ok   student /dashboard/                   820 light h=66
+ok   student /dashboard/                  1024 light h=66
+ok   student /dashboard/                  1280 light h=66
+FAIL student /dashboard/                  1440 light outside bar: Log out h=66
+FAIL student /dashboard/                  1920 light outside bar: Log out h=66
+FAIL student /my/courses/                  320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   student /my/courses/                  375 light h=66
+ok   student /my/courses/                  390 light h=66
+ok   student /my/courses/                  430 light h=66
+ok   student /my/courses/                  768 light h=66
+ok   student /my/courses/                  820 light h=66
+ok   student /my/courses/                 1024 light h=66
+ok   student /my/courses/                 1280 light h=66
+FAIL student /my/courses/                 1440 light outside bar: Log out h=66
+FAIL student /my/courses/                 1920 light outside bar: Log out h=66
+FAIL student /my/mock-tests/               320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   student /my/mock-tests/               375 light h=66
+ok   student /my/mock-tests/               390 light h=66
+ok   student /my/mock-tests/               430 light h=66
+ok   student /my/mock-tests/               768 light h=66
+ok   student /my/mock-tests/               820 light h=66
+ok   student /my/mock-tests/              1024 light h=66
+ok   student /my/mock-tests/              1280 light h=66
+FAIL student /my/mock-tests/              1440 light outside bar: Log out h=66
+FAIL student /my/mock-tests/              1920 light outside bar: Log out h=66
+FAIL student /library/                     320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   student /library/                     375 light h=66
+ok   student /library/                     390 light h=66
+ok   student /library/                     430 light h=66
+ok   student /library/                     768 light h=66
+ok   student /library/                     820 light h=66
+ok   student /library/                    1024 light h=66
+ok   student /library/                    1280 light h=66
+FAIL student /library/                    1440 light outside bar: Log out h=66
+FAIL student /library/                    1920 light outside bar: Log out h=66
+FAIL student /mock-tests/                  320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   student /mock-tests/                  375 light h=66
+ok   student /mock-tests/                  390 light h=66
+ok   student /mock-tests/                  430 light h=66
+ok   student /mock-tests/                  768 light h=66
+ok   student /mock-tests/                  820 light h=66
+ok   student /mock-tests/                 1024 light h=66
+ok   student /mock-tests/                 1280 light h=66
+FAIL student /mock-tests/                 1440 light outside bar: Log out h=66
+FAIL student /mock-tests/                 1920 light outside bar: Log out h=66
+FAIL student /courses/                     320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   student /courses/                     375 light h=66
+ok   student /courses/                     390 light h=66
+ok   student /courses/                     430 light h=66
+ok   student /courses/                     768 light h=66
+ok   student /courses/                     820 light h=66
+ok   student /courses/                    1024 light h=66
+ok   student /courses/                    1280 light h=66
+FAIL student /courses/                    1440 light outside bar: Log out h=66
+FAIL student /courses/                    1920 light outside bar: Log out h=66
+FAIL student /courses/detail/?id=e4aae2bd  320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   student /courses/detail/?id=e4aae2bd  375 light h=66
+ok   student /courses/detail/?id=e4aae2bd  390 light h=66
+ok   student /courses/detail/?id=e4aae2bd  430 light h=66
+ok   student /courses/detail/?id=e4aae2bd  768 light h=66
+ok   student /courses/detail/?id=e4aae2bd  820 light h=66
+ok   student /courses/detail/?id=e4aae2bd 1024 light h=66
+ok   student /courses/detail/?id=e4aae2bd 1280 light h=66
+FAIL student /courses/detail/?id=e4aae2bd 1440 light outside bar: Log out h=66
+FAIL student /courses/detail/?id=e4aae2bd 1920 light outside bar: Log out h=66
+FAIL student /mock-tests/detail/?id=e8a84  320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   student /mock-tests/detail/?id=e8a84  375 light h=66
+ok   student /mock-tests/detail/?id=e8a84  390 light h=66
+ok   student /mock-tests/detail/?id=e8a84  430 light h=66
+ok   student /mock-tests/detail/?id=e8a84  768 light h=66
+ok   student /mock-tests/detail/?id=e8a84  820 light h=66
+ok   student /mock-tests/detail/?id=e8a84 1024 light h=66
+ok   student /mock-tests/detail/?id=e8a84 1280 light h=66
+FAIL student /mock-tests/detail/?id=e8a84 1440 light outside bar: Log out h=66
+FAIL student /mock-tests/detail/?id=e8a84 1920 light outside bar: Log out h=66
+FAIL owner   /                             320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   owner   /                             375 light h=66
+ok   owner   /                             390 light h=66
+ok   owner   /                             430 light h=66
+ok   owner   /                             768 light h=66
+ok   owner   /                             820 light h=66
+ok   owner   /                            1024 light h=66
+ok   owner   /                            1280 light h=71
+FAIL owner   /                            1440 light outside bar: Admin outside bar: ◐ outside bar: Log out h=71 OVERFLOW 1471/1440 
+FAIL owner   /                            1920 light outside bar: Admin outside bar: ◐ outside bar: Log out h=71
+FAIL owner   /dashboard/                   320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   owner   /dashboard/                   375 light h=66
+ok   owner   /dashboard/                   390 light h=66
+ok   owner   /dashboard/                   430 light h=66
+ok   owner   /dashboard/                   768 light h=66
+ok   owner   /dashboard/                   820 light h=66
+ok   owner   /dashboard/                  1024 light h=66
+ok   owner   /dashboard/                  1280 light h=66
+FAIL owner   /dashboard/                  1440 light outside bar: Admin outside bar: ◐ outside bar: Log out h=66 OVERFLOW 1470/1440 
+FAIL owner   /dashboard/                  1920 light outside bar: Admin outside bar: ◐ outside bar: Log out h=66
+FAIL owner   /admin/#courses               320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   owner   /admin/#courses               375 light h=66
+ok   owner   /admin/#courses               390 light h=66
+ok   owner   /admin/#courses               430 light h=66
+ok   owner   /admin/#courses               768 light h=66
+ok   owner   /admin/#courses               820 light h=66
+ok   owner   /admin/#courses              1024 light h=66
+ok   owner   /admin/#courses              1280 light h=66
+ok   owner   /admin/#courses              1440 light h=66
+ok   owner   /admin/#courses              1920 light h=66
+FAIL owner   /admin/#mocks                 320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   owner   /admin/#mocks                 375 light h=66
+ok   owner   /admin/#mocks                 390 light h=66
+ok   owner   /admin/#mocks                 430 light h=66
+ok   owner   /admin/#mocks                 768 light h=66
+ok   owner   /admin/#mocks                 820 light h=66
+ok   owner   /admin/#mocks                1024 light h=66
+ok   owner   /admin/#mocks                1280 light h=66
+ok   owner   /admin/#mocks                1440 light h=66
+ok   owner   /admin/#mocks                1920 light h=66
+FAIL owner   /admin/#students              320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   owner   /admin/#students              375 light h=66
+ok   owner   /admin/#students              390 light h=66
+ok   owner   /admin/#students              430 light h=66
+ok   owner   /admin/#students              768 light h=66
+ok   owner   /admin/#students              820 light h=66
+ok   owner   /admin/#students             1024 light h=66
+ok   owner   /admin/#students             1280 light h=66
+ok   owner   /admin/#students             1440 light h=66
+ok   owner   /admin/#students             1920 light h=66
+FAIL owner   /library/                     320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   owner   /library/                     375 light h=66
+ok   owner   /library/                     390 light h=66
+ok   owner   /library/                     430 light h=66
+ok   owner   /library/                     768 light h=66
+ok   owner   /library/                     820 light h=66
+ok   owner   /library/                    1024 light h=66
+ok   owner   /library/                    1280 light h=66
+FAIL owner   /library/                    1440 light outside bar: Admin outside bar: ◐ outside bar: Log out h=66 OVERFLOW 1473/1440 
+FAIL owner   /library/                    1920 light outside bar: Admin outside bar: ◐ outside bar: Log out h=66
+FAIL owner   /courses/                     320 light toggler and brand not on one row brand runs into the toggler h=110
+ok   owner   /courses/                     375 light h=66
+ok   owner   /courses/                     390 light h=66
+ok   owner   /courses/                     430 light h=66
+ok   owner   /courses/                     768 light h=66
+ok   owner   /courses/                     820 light h=66
+ok   owner   /courses/                    1024 light h=66
+ok   owner   /courses/                    1280 light h=66
+FAIL owner   /courses/                    1440 light outside bar: Admin outside bar: ◐ outside bar: Log out h=66 OVERFLOW 1471/1440 
+FAIL owner   /courses/                    1920 light outside bar: Admin outside bar: ◐ outside bar: Log out h=66
+
+250 checks, 51 failing

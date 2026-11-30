@@ -1,0 +1,27 @@
+# Owner's terminal, 30 Nov 2026 (IST), pasted into the session after the deploy. Guard steps 0–3 and the typed confirmation, verbatim.
+# The wrangler output and the probe that followed are in deploy.txt and post-deploy-probe.txt (written by the guard itself).
+$ cd /Users/taylor/Desktop/finance-psu-handover
+$ WT=$PWD/d78 PY=$PWD/tools/venv/bin/python bash tools/d78-release/deploy.sh --deploy
+[21:25:37] 0 remote CI on 983d17ab8d9b83740e77305f78dd8762d952bf57
+   OK: serverless-ci success, run 46442990139
+[21:25:39] 1 clean worktree at 983d17ab8d9b83740e77305f78dd8762d952bf57, exactly one commit on production 92e851c
+[21:25:39] 1b scope: CSS rules, one grid line, one version stamp
+   OK: site.css additions only; home-mobile.css one grid line; index.html version stamp = content hash 396140b88f8d; LIVE stays on
+[21:25:39] 1c production ledger (READ ONLY): unchanged
+   OK: applied: 28; pending: 0
+[21:25:42] 1d release order
+   OK: production source is 92e851c (D77)
+   rollback target deployment: 76539d39-6a89-42cf-9bee-8dc5e5f326a3
+   OK: rollback target is the pinned D77 deployment
+[21:25:49] 2 LIVE is on and stays on (names and HTTP codes only)
+   OK: 4 core secrets; Razorpay KEY_ID + KEY_SECRET + WEBHOOK_SECRET present together; no SMS; no overrides
+   OK: LIVE checkout configured (401 before sign-in) — RAZORPAY_KEY_ID starts rzp_live_ (value not read)
+[21:25:52] 3 install, test, build for production, collection off
+      Tests  1297 passed (1297)
+   OK: 3 CSPs keep frame-ancestors 'none'; frames only Razorpay Checkout on its two checkout pages
+   OK: built for production
+deploy command: npx wrangler pages deploy public --project-name finance-psu-guide --branch main --commit-hash 983d17ab8d9b83740e77305f78dd8762d952bf57 --commit-message release-D78-20261130 --commit-dirty=true
+rollback: promote deployment 76539d39-6a89-42cf-9bee-8dc5e5f326a3 in Cloudflare Pages (the D77 deployment; LIVE stays on; no database step)
+Type exactly 'DEPLOY D78 983d17a TO PRODUCTION': DEPLOY D78 983d17a TO PRODUCTION
+# (wrangler upload -> deploy.txt; probe -> post-deploy-probe.txt, 0 failures in both sections)
+$ rm -f /Users/taylor/Desktop/finance-psu-handover/d78/serverless/.env.neon.production
