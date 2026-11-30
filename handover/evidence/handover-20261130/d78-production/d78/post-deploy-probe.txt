@@ -1,0 +1,34 @@
+PASS OK: LIVE checkout configured (401 before sign-in) — RAZORPAY_KEY_ID starts rzp_live_ (value not read)
+PASS webhook refuses a forged signature (400)
+PASS reconcile sweep refuses without the token (401)
+PASS verify-payment needs a session (401)
+PASS checkout cache-control (private, no-store, max-age=0)
+PASS homepage (200)
+0 failure(s)
+PASS https://a3bf6d0b.finance-psu-guide.pages.dev/static/css/site.css = 983d17a
+PASS https://a3bf6d0b.finance-psu-guide.pages.dev/static/css/home-mobile.css = 983d17a
+PASS https://a3bf6d0b.finance-psu-guide.pages.dev/static/js/pages.js = 983d17a
+PASS https://a3bf6d0b.finance-psu-guide.pages.dev/static/js/home-content.js = 983d17a
+PASS https://a3bf6d0b.finance-psu-guide.pages.dev/admin/ui/pdf-import.js = 983d17a
+PASS https://a3bf6d0b.finance-psu-guide.pages.dev/admin/ui/mock-placement.js = 983d17a
+PASS https://a3bf6d0b.finance-psu-guide.pages.dev/static/js/learn.js = 983d17a
+PASS https://a3bf6d0b.finance-psu-guide.pages.dev/static/js/ux.js = 983d17a
+PASS https://a3bf6d0b.finance-psu-guide.pages.dev/static/js/reader.js = 983d17a
+PASS https://financepsuguide.com/static/css/site.css = 983d17a
+PASS https://financepsuguide.com/static/css/home-mobile.css = 983d17a
+PASS https://financepsuguide.com/static/js/pages.js = 983d17a
+PASS https://financepsuguide.com/static/js/home-content.js = 983d17a
+PASS https://financepsuguide.com/admin/ui/pdf-import.js = 983d17a
+PASS https://financepsuguide.com/admin/ui/mock-placement.js = 983d17a
+PASS https://financepsuguide.com/static/js/learn.js = 983d17a
+PASS https://financepsuguide.com/static/js/ux.js = 983d17a
+PASS https://financepsuguide.com/static/js/reader.js = 983d17a
+PASS /api/announcements never cached
+PASS /api/catalog cache unchanged
+PASS /api/mock-tests cache unchanged
+PASS /api/home cache unchanged
+PASS mock import refuses without a session (401)
+PASS public mock list carries Subject -> Chapter (0031)
+PASS reader page: no print, no download control
+PASS reader print notice present
+0 failure(s)

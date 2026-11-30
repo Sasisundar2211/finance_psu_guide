@@ -1,0 +1,15 @@
+
+ ⛅️ wrangler 4.152.0 (update available 4.169.1)
+───────────────────────────────────────────────
+✨ Compiled Worker successfully
+Uploading... (307/310)
+Uploading... (308/310)
+Uploading... (309/310)
+Uploading... (310/310)
+✨ Success! Uploaded 3 files (307 already uploaded) (2.80 sec)
+
+✨ Uploading _headers
+✨ Uploading Functions bundle
+✨ Uploading _routes.json
+🌎 Deploying...
+✨ Deployment complete! Take a peek over at https://a3bf6d0b.finance-psu-guide.pages.dev
