@@ -59,7 +59,7 @@ export function mapDbError(err) {
     return new CmsError(c, PSU09_INPUT.has(c) ? 422 : 409, PSU09_TEXT[c]);
   }
   if (code === "23505") return new CmsError("CONFLICT", 409, "Already exists");
-  if (code === "23514" || code === "22P02" || code === "23502") return new CmsError("INVALID_INPUT", 422, "Invalid input");
+  if (code === "23514" || code === "22P02" || code === "23502" || code === "22007" || code === "22008" || code === "22003") return new CmsError("INVALID_INPUT", 422, "Invalid input");
   // 0017 (D38): INVALID_EVENT / INVALID_RANGE / INVALID_STATUS raised with SQLSTATE 22023.
   if (code === "22023") return new CmsError(/^[A-Z_]{3,40}$/.test(msg) ? msg : "INVALID_INPUT", 422, "Invalid input");
   return err;

@@ -19,8 +19,8 @@ function signed(body, { ts = Date.now(), kid = KID, key = privateKey, tamper } =
     method: "POST",
     body: tamper ? raw.replace("123456", "654321") : raw,
     headers: { "content-type": "application/json", "x-neon-signature": `${header}..${sig}`,
-      "x-neon-signature-kid": kid, "x-neon-timestamp": String(ts), "x-neon-event-type": body.event_type,
-      "x-neon-event-id": body.event_id },
+      "x-neon-signature-kid": kid, "x-neon-timestamp": String(ts), "x-neon-event-type": String(body?.event_type),
+      "x-neon-event-id": String(body?.event_id) },
   });
 }
 
@@ -137,5 +137,25 @@ describe("send.otp handling (D35-2/D35-4)", () => {
     const text = JSON.stringify(d.log.mock.calls);
     expect(text).not.toContain("123456");
     expect(text).not.toMatch(/98\d{8}/);
+  });
+});
+
+describe("2026-11-28 audit regressions", () => {
+  it("a signature segment that is not decodable base64url (length 1 mod 4) is a 401, not a 503 outage", async () => {
+    const d = deps();
+    const req = signed(otp());
+    const [h] = req.headers.get("x-neon-signature").split("..");
+    const bad = new Request(req, { headers: new Headers(req.headers) });
+    bad.headers.set("x-neon-signature", `${h}..AAAAA`);
+    const res = await handleNeonWebhook(bad, env, d);
+    expect(res.status).toBe(401);
+    expect(d.sms.send).not.toHaveBeenCalled();
+  });
+
+  it("a validly signed JSON null body is acknowledged and ignored, not a crash", async () => {
+    const d = deps();
+    const res = await handleNeonWebhook(signed(null), env, d);
+    expect(res.status).toBe(200);
+    expect(d.sms.send).not.toHaveBeenCalled();
   });
 });
