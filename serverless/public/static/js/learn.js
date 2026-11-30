@@ -933,14 +933,17 @@
     // tests (counts, Coming Soon ↔ Available Now) unless the owner set a status, and the package section follows them and
     // the courses on sale; a list that fails to load changes nothing. `?.`: an older cached home-content.js (scripts are
     // cached 5 min, separately) simply gets no counts.
+    // D76-3: the bar and "latest updates" use /api/announcements, which is never cached, so a notification the owner
+    // publishes shows on the next load; /api/home (cached ~90 s) still supplies the owner's banner and card changes.
     async home() {
-      const [home, posts, catalog, mocks, courses] = await Promise.all([
+      const [home, posts, catalog, mocks, courses, fresh] = await Promise.all([
         api.publicJson("/api/home").catch(() => null),
         api.blog().catch(() => []),
         api.publicJson("/api/catalog").catch(() => null),
         api.publicJson("/api/mock-tests").then((d) => (d && Array.isArray(d.mocks) ? d.mocks : null)).catch(() => null),
-        api.publicJson("/api/courses").then((d) => (d && Array.isArray(d.courses) ? d.courses : null)).catch(() => null)]);
-      const ann = home && Array.isArray(home.announcements) ? home.announcements : [];
+        api.publicJson("/api/courses").then((d) => (d && Array.isArray(d.courses) ? d.courses : null)).catch(() => null),
+        api.publicJson("/api/announcements").then((d) => (d && Array.isArray(d.announcements) ? d.announcements : null)).catch(() => null)]);
+      const ann = fresh || (home && Array.isArray(home.announcements) ? home.announcements : []);
       const content = window.PSUHomeContent;
       if (content) content.apply(document, home ? home.homepage : null, content.pillarCounts?.(catalog, mocks, courses));
       window.PSUUX?.announcementBar(ann);
@@ -1248,20 +1251,53 @@
       r.review.forEach((q, idx) => {
         const item = el("div", "mb-3");
         item.dataset.questionId = q.id;
-        item.append(el("p", "fw-semibold mb-1", `${idx + 1}. ${q.stem}`));
+        // D76-2: each answer marked right or wrong (no score: score tracking stays cancelled, 9 Nov 2026).
+        const answered = q.yourAnswer !== null && q.yourAnswer !== undefined;
+        const verdict = !answered ? ["Not answered", "text-bg-secondary"] : q.yourAnswer === q.correctIndex ? ["Correct", "text-bg-success"] : ["Wrong", "text-bg-danger"];
+        item.dataset.verdict = verdict[0].toLowerCase().replace(" ", "-");
+        const head = el("p", "fw-semibold mb-1", `${idx + 1}. ${q.stem} `);
+        head.append(el("span", `badge ${verdict[1]}`, verdict[0]));
+        item.append(head);
         const ul = el("ul", "list-unstyled mb-1");
         q.options.forEach((o, i) => {
           const mark = i === q.correctIndex ? " ✓ correct" : i === q.yourAnswer ? " ✗ your answer" : "";
           ul.append(el("li", i === q.correctIndex ? "text-success" : i === q.yourAnswer ? "text-danger" : "", `${String.fromCharCode(65 + i)}. ${o}${mark}`));
         });
         item.append(ul);
-        if (q.yourAnswer === null || q.yourAnswer === undefined) item.append(el("p", "small text-body-secondary mb-1", "Not answered."));
         if (q.explanation) item.append(el("p", "small mb-0", q.explanation));
         rev.append(item);
       });
       root.append(rev);
     }
-    root.append(link(`/mock-tests/detail/?id=${encodeURIComponent(r.mock.id)}`, "← Back to the test", "small"));
+    const again = el("div", "d-flex flex-wrap gap-2 align-items-center my-3");
+    root.append(again, link(`/mock-tests/detail/?id=${encodeURIComponent(r.mock.id)}`, "← Back to the test", "small"));
+    practiceAgain(again, r.mock.id);
+  }
+
+  // D76-2: "Practice again" right after a submission, whenever the server would start another attempt (access held, no
+  // attempt running, attempts left; imported practice tests allow unlimited attempts). The server decides on start too.
+  async function practiceAgain(box, mockId) {
+    let d;
+    try { d = await api.rpc("mock_test_detail", { p_mock: mockId }); } catch { return; }
+    if (!d || !d.access || (d.attempts || []).some((a) => a.status === "running")) return;
+    if (d.maxAttempts && d.attemptsUsed >= d.maxAttempts) {
+      box.append(el("p", "small text-body-secondary mb-0", `You have used all ${plural(d.maxAttempts, "attempt")} for this test.`));
+      return;
+    }
+    const b = el("button", "btn btn-primary", "Practice again");
+    b.type = "button";
+    b.dataset.practiceAgain = "";
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      try {
+        const a = await api.rpc("mock_start", { p_mock: mockId });
+        if (a) window.location.assign(`/mock-tests/attempt/?id=${encodeURIComponent(a.attemptId)}`);
+      } catch (err) {
+        b.disabled = false;
+        show("warning", err.reason === "ATTEMPT_LIMIT" ? "You have used all your attempts for this test." : loadError(err));
+      }
+    });
+    box.append(b, el("span", "small text-body-secondary", d.maxAttempts ? `${d.maxAttempts - d.attemptsUsed} left` : "Fresh attempt, unlimited retakes"));
   }
 
   const page = document.body.dataset.page;

@@ -9,6 +9,7 @@ import { badge, button, clear, confirmAction, field, node, showErrors, values } 
 import { renderPlans } from './course-plans.js';
 import { mcqForm } from './mcq-form.js';
 import { importPanel } from './question-import.js';
+import { pdfImportPanel } from './pdf-import.js';
 
 const CLASSES = [{ value: 'exam-wise', label: 'Exam-wise (full paper)' }, { value: 'subject-wise', label: 'Subject-wise' }];
 const STATUS = { draft: ['Unpublished', 'secondary'], published: ['Published', 'success'], archived: ['Archived', 'dark'] };
@@ -56,6 +57,8 @@ export async function render(ctx, view) {
     const create = button('New mock test', () => { selected = null; drawEditor(); }, 'primary');
     listBox.append(ul, node('div', 'mt-2'));
     listBox.lastChild.append(create);
+    // D76-1: a whole test from an MCQ PDF, saved in one transaction.
+    listBox.append(pdfImportPanel(ctx, { courses, done: (m) => { selected = m.id; drawList(); drawEditor(); } }));
   }
 
   function rulesForm(m, onSave) {

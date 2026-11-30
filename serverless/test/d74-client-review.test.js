@@ -109,10 +109,13 @@ describe("D74-3 announcement bar at the very top of every page", () => {
       expect(fetched, page).toEqual([]);
     }
   });
-  it("other pages read /api/announcements; the homepage reuses /api/home; a timed attempt never shows it", () => {
-    expect(ux).toContain('fetch("/api/announcements", { credentials: "same-origin" })');
-    expect(ux).toMatch(/page === "home" \|\| page === "mock-attempt"/);
-    expect(read("public/static/js/learn.js")).toContain("window.PSUUX?.announcementBar(ann);");
+  it("every page reads the never-cached /api/announcements (D76-3: the homepage too); a timed attempt never shows it", () => {
+    expect(ux).toContain('fetch("/api/announcements", { credentials: "same-origin", cache: "no-store" })');
+    expect(ux).toMatch(/page === "home" \|\| page === "mock-attempt"/);   // the homepage reads it in learn.js home(): one read per page
+    const learn = read("public/static/js/learn.js");
+    expect(learn).toContain('api.publicJson("/api/announcements").then((d) => (d && Array.isArray(d.announcements) ? d.announcements : null)).catch(() => null)');
+    expect(learn).toContain("const ann = fresh || (home && Array.isArray(home.announcements) ? home.announcements : []);");
+    expect(learn).toContain("window.PSUUX?.announcementBar(ann);");
     expect(read("public/static/js/learn.js")).not.toContain("function announcementStrip");
   });
 });

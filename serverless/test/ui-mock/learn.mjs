@@ -46,6 +46,14 @@ export function handle({ res, M, p, b, db, send, fail, find, bump, now, randomUU
     db.mocks.push(m);
     return send(res, 201, mockView(m));
   }
+  if (M === 'POST' && p === '/mocks/import') {   // D76-1: all or nothing, like migration 0030
+    const { questions = [], publish, ...rules } = b;
+    if (!questions.length || questions.length > 200) return fail(res, 422, 'INVALID_QUESTIONS', 'Between 1 and 200 questions');
+    const m = { id: randomUUID(), ...rules, status: publish ? 'published' : 'draft', version: 1, plans: [], attemptCount: 0, resultsReleasedAt: null,
+      questions: questions.map((q) => ({ id: randomUUID(), ...q })) };
+    db.mocks.push(m);
+    return send(res, 201, mockView(m));
+  }
   if ((r = p.match(/^\/mocks\/([^/]+)$/))) {
     const m = find(db.mocks, r[1], res); if (!m) return;
     if (M === 'GET') return send(res, 200, mockView(m));

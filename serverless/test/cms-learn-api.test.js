@@ -49,6 +49,7 @@ const OWNER_ROUTES = [
   ["DELETE", `/api/admin/practice/${Q}?version=1`],
   ["GET", "/api/admin/mocks"],
   ["POST", "/api/admin/mocks", RULES],
+  ["POST", "/api/admin/mocks/import", { ...RULES, courseIds: [C], questions: [MCQ], publish: true }],   // D76-1
   ["GET", `/api/admin/mocks/${M}`],
   ["PATCH", `/api/admin/mocks/${M}`, { version: 1, durationMinutes: 45 }],
   ["POST", `/api/admin/mocks/${M}/status`, { version: 1, status: "published" }],
@@ -219,11 +220,12 @@ describe("announcements + optional metadata mapping (D36, migration 0015)", () =
     expect((await u.send(`/api/admin/mocks/${M}/plans`, J("POST", { validityDays: 30, pricePaise: 9900, onSale: true, originalPricePaise: 9900 }))).status).toBe(422);
   });
 
-  it("GET /api/announcements is public, short-cached, needs no session and wraps the list", async () => {
+  it("GET /api/announcements is public, never cached (D76-3: a publish shows at once), needs no session and wraps the list", async () => {
     const t = setup({ results: { cms_public_announcements: [{ id: Q, title: "Exam notified", priority: 90 }] } });
     const res = await t.send("/api/announcements", { nonce: null });
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("public, max-age=30, s-maxage=60");
+    expect(res.headers.get("cache-control")).toBe("private, no-store, max-age=0");
+    expect(res.headers.get("x-psu-cache")).toBeNull();   // never put in the edge cache either
     expect(await res.json()).toEqual({ announcements: [{ id: Q, title: "Exam notified", priority: 90 }] });
     expect(t.fns()).toEqual(["cms_public_announcements"]);
     const empty = setup({ results: { cms_public_announcements: null } });
@@ -266,5 +268,36 @@ describe("public mock-test and blog reads (D22.1)", () => {
   it("GET /api/blog lists published posts", async () => {
     const t = setup({ results: { cms_public_blog_list: [{ slug: "a", title: "A" }] } });
     expect(await (await t.send("/api/blog", { nonce: null })).json()).toEqual([{ slug: "a", title: "A" }]);
+  });
+});
+
+describe("D76-1 POST /api/admin/mocks/import: a whole test in one call (migration 0030)", () => {
+  const body = (over = {}) => ({ ...RULES, maxAttempts: null, solutionVisibility: "on_submit", courseIds: [C], questions: [MCQ, { ...MCQ, stem: "Second" }], publish: true, ...over });
+  it("validates every question like a hand-added one and sends rules, courses, questions and publish in ONE SQL call", async () => {
+    const t = setup({ results: { cms_import_mock: { id: M, status: "published" } } });
+    const res = await t.send("/api/admin/mocks/import", J("POST", body()));
+    expect(res.status).toBe(201);
+    expect(t.fns().filter((f) => f.startsWith("cms_") && f !== "cms_actor")).toEqual(["cms_import_mock"]);
+    const [, , , json, publish] = t.params("cms_import_mock");
+    const sent = JSON.parse(json);
+    expect(publish).toBe(true);
+    expect(sent).toMatchObject({ title: "Mock 1", maxAttempts: null, resultVisibility: "on_submit", solutionVisibility: "on_submit", courseIds: [C] });
+    expect(sent.questions.map((q) => [q.stem, q.correctIndex])).toEqual([["What is goodwill?", 1], ["Second", 1]]);
+    expect(sent).not.toHaveProperty("publish");
+  });
+  it("publish defaults to unpublished; 0 or more than 200 questions, or one invalid question, are refused before any SQL write", async () => {
+    const t = setup({ results: { cms_import_mock: { id: M } } });
+    await t.send("/api/admin/mocks/import", J("POST", body({ publish: "yes" })));
+    expect(t.params("cms_import_mock")[4]).toBe(false);
+    for (const bad of [{ questions: [] }, { questions: Array(201).fill(MCQ) }, { questions: [MCQ, { ...MCQ, correctIndex: 9 }] }, { questions: "x" }]) {
+      const u = setup();
+      const res = await u.send("/api/admin/mocks/import", J("POST", body(bad)));
+      expect(res.status, JSON.stringify(bad).slice(0, 40)).toBe(422);
+      expect(u.fns()).not.toContain("cms_import_mock");
+    }
+  });
+  it("a database refusal (bad course, not owner) comes back as an error and nothing else is called", async () => {
+    const t = setup({ results: { cms_import_mock: dbErr("23503") } });
+    expect((await t.send("/api/admin/mocks/import", J("POST", body()))).status).toBe(404);
   });
 });

@@ -18,6 +18,8 @@ const need = (db, name) => {
   return db[name];
 };
 
+export const MAX_IMPORT_QUESTIONS = 200;
+
 export function learnMethods(owner, db) {
   const call = (name, ...args) => need(db, name)(...args);
   return {
@@ -67,6 +69,17 @@ export function learnMethods(owner, db) {
       await owner(request);
       const s = stateInput(raw, MOCK_STATUSES);
       return call('setMockStatus', uuid(id), s.version, s.value);
+    },
+    // D76-1 (0030): a whole test (rules, course links, questions) in ONE transaction, optionally published. Every question
+    // passes the same validation as one added by hand; the SQL re-checks owner, session and each question.
+    async importMock(request, raw) {
+      await owner(request);
+      const questions = raw && Array.isArray(raw.questions) ? raw.questions : null;
+      if (!questions || questions.length < 1 || questions.length > MAX_IMPORT_QUESTIONS) {
+        throw new CmsError('INVALID_QUESTIONS', 422, `Between 1 and ${MAX_IMPORT_QUESTIONS} questions`);
+      }
+      const { questions: _q, publish, ...rules } = raw;
+      return call('importMock', { ...mockInput(rules), questions: questions.map((q) => mcqInput(q, { kind: 'mock' })) }, publish === true);
     },
     async setMockCourses(request, id, raw) {
       await owner(request);

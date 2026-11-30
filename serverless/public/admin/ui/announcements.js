@@ -1,6 +1,6 @@
 // Owner page — Announcements tab (D36-1, migration 0015): the homepage exam-update strip. Create, edit, schedule,
 // publish/unpublish; delete only a never-published draft. The strip shows published announcements inside their
-// start/end window, highest priority first (at most 5); changes appear within about 90 s (D22.1 edge cache).
+// start/end window, highest priority first (at most 5); changes show on the next page load (D76-3: never cached).
 import { ANNOUNCEMENT_KINDS, announcementPayload, isoToLocal } from '../model.js';
 import { badge, button, clear, confirmAction, draftable, field, formatDate, node, pendingBadge, showErrors, values } from './common.js';
 

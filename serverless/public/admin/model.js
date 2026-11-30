@@ -510,6 +510,8 @@ export function createApi(fetchFn) {
     mockList: () => call('GET', '/api/admin/mocks'),
     getMock: (m) => call('GET', `/api/admin/mocks/${id(m)}`),
     createMock: (b) => call('POST', '/api/admin/mocks', b),
+    importMock: (b) => call('POST', '/api/admin/mocks/import', b),   // D76-1: one transaction (migration 0030)
+    publicCourses: () => call('GET', '/api/courses'),   // D76-1: which courses are free for registered students
     updateMock: (m, b) => call('PATCH', `/api/admin/mocks/${id(m)}`, b),
     setMockStatus: (m, version, status) => call('POST', `/api/admin/mocks/${id(m)}/status`, { version, status }),
     setMockCourses: (m, courseIds) => call('POST', `/api/admin/mocks/${id(m)}/courses`, { courseIds }),

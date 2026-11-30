@@ -349,7 +349,7 @@
   function loadAnnouncements() {
     const page = document.body.dataset.page;
     if (page === "home" || page === "mock-attempt" || !document.getElementById("announce-strip")) return;
-    fetch("/api/announcements", { credentials: "same-origin" })
+    fetch("/api/announcements", { credentials: "same-origin", cache: "no-store" })   // D76-3: always the latest
       .then((r) => (r.ok ? r.json() : null)).then((d) => announcementBar(d && d.announcements))   // { announcements: [...] }
       .catch(() => { /* no bar: the page works as before */ });
   }
