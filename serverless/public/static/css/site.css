@@ -528,6 +528,21 @@ body:has(.analytics-banner:not([hidden])) :is(.rcp-launcher, .rcp-panel) { displ
 /* The signed-in menu with the theme control must still fit one line from 1200 px up. */
 #nav-signout { white-space: nowrap; }
 @media (min-width: 1200px) and (max-width: 1399.98px) { .site-nav .nav-link { padding-inline: .4rem !important; font-size: .925rem; } .site-nav .navbar-nav.me-auto { margin-left: .25rem !important; } .theme-toggle { --bs-btn-padding-x: .4rem; } }
+/* D78: signed in, the bar carries up to ten links plus the theme toggle and Log out. From 1216 px the header container stops at
+   76rem, so a wider screen gives the links no more room: the compact sizing above applies at every desktop width while signed in
+   (signed out, with fewer links, the bar keeps its roomier spacing). Measured: Log out / Admin no longer leave the bar at 1440-1920. */
+@media (min-width: 1400px) {
+    .site-nav:has(.nav-item[data-auth="in"]:not([hidden])) .nav-link { padding-inline: .4rem !important; font-size: .925rem; }
+    .site-nav:has(.nav-item[data-auth="in"]:not([hidden])) .navbar-nav.me-auto { margin-left: .25rem !important; }
+    .site-nav:has(.nav-item[data-auth="in"]:not([hidden])) .theme-toggle { --bs-btn-padding-x: .4rem; }
+}
+/* D78: on the narrowest phones (320-359 px) the brand and the menu button share one row: a smaller mark, tighter gap and text. */
+@media (max-width: 359.98px) {
+    .site-nav .navbar-brand { gap: .4rem; margin-right: .5rem; }
+    .brand-logo { width: 2.1rem; }
+    .brand-text { font-size: .95rem; }
+    .brand-tagline { font-size: .625rem; letter-spacing: .06em; }
+}
 
 .theme-toggle { --bs-btn-color: var(--psu-text); --bs-btn-hover-color: var(--psu-text); --bs-btn-hover-bg: var(--psu-surface); font-size: 1.1rem; line-height: 1; }
 .theme-toggle[hidden] { display: none; }

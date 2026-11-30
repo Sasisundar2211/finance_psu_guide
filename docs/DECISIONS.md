@@ -1280,3 +1280,19 @@ Applied on branch `feat/d77-study-chapter-order-20261130`, on D76 `602783a`. It 
 | D77-2 | **The homepage Study Material card counts Study Material MCQ PDFs** (an `MCQ_PDF` outside a Model Question Sets folder subject), plus summaries, notes and mind maps. The Model Question Sets card now counts only topics in those folders; before, any `MCQ_PDF` topic counted there. On production today both counts are unchanged: 26 Model Question Sets topics, 0 Study Material. | `static/js/home-content.js` |
 
 Tests: `test/reader.test.js` D77 block (order and labels whatever the publish order; only non-empty groups; Practice MCQs in (b); Model Question Sets rows unchanged); `test/home-content.test.js` (a Study Material MCQ PDF and a later exam folder in `pillarCounts`).
+
+## D78 — Signed-in and multi-device alignment [Owner request, 2026-11-30; builds on D77 `92e851c`; CSS only; no database change]
+
+Applied on branch `feat/d78-responsive-signed-in-20261130`, on production D77 `92e851c` (deployment `76539d39`, the rollback target). `RAZORPAY_ALLOW_LIVE` stays `"true"`.
+
+The audit (`tools/d78-release/signed_in_audit.mjs`) covered the site signed out, as a student and as the owner. It ran 24 pages at 320, 375, 390, 430, 768, 820, 1024, 1200, 1240, 1280, 1440 and 1920 px, in light and dark mode. Measured on D77: 51 of 250 light-mode checks failed, all in the shared header. One alignment fault on the homepage hero was found by eye and is now a check. After the fixes, all 600 checks pass. Faults and fixes:
+
+| # | Fault (measured) | Fix | Where |
+|---|---|---|---|
+| D78-1 | **Signed in at 1400 px and wider, the header links left the bar.** Log out (student), or Admin, the theme toggle and Log out (owner), sat outside the header container. At 1440 px with the owner signed in, the page scrolled sideways (≈30 px). Cause: from 1216 px the container stops at 76rem, so wider screens give the links no more room. But the compact link sizing that makes up to ten signed-in links fit applied only at 1200–1399 px. | While signed in (`.site-nav:has(.nav-item[data-auth="in"]:not([hidden]))`), the compact sizing also applies from 1400 px. Signed out, with fewer links, the bar keeps its roomier spacing. | `site.css` |
+| D78-2 | **On 320–359 px phones the menu button wrapped below the brand** on every page and in every state, so the bar was 110 px instead of 66 px. | From 359.98 px down: smaller mark (2.1rem), tighter gap, brand text .95rem and tagline .625rem. Brand and button share one row. | `site.css` |
+| D78-3 | **From 1240 px the homepage hero's words started 24 px left of the brand** and of every other section's edge. The D72 hero grid's middle columns spanned the container's outer 76rem; the header content sits inside the 1.5rem gutters. | The middle columns are 36.5rem each, matching the container's content width; the banner, scrim and breakpoints are unchanged. `home-mobile.css?v=` is re-stamped with its content hash. | `home-mobile.css`, `index.html` |
+
+Unchanged, and checked: no horizontal overflow and 0 axe WCAG 2.2 AA violations at any width or state. The tablet drawer (768–1199 px) keeps brand and button on one row. Header, body and footer share one left and right edge, the owner pages within their own wider box (D74-5). Cards on a row share top and height.
+
+Tests: `test/d78-responsive.test.js` (the compact rule covers every desktop width while signed in; the narrow-phone brand rule; the hero columns equal the container's content width; the CSS version stamp). The browser audit with its before/after logs is recorded with the release.
