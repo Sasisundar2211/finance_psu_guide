@@ -20,6 +20,12 @@ const need = (db, name) => {
 
 export const MAX_IMPORT_QUESTIONS = 200;
 
+// D76-5: a placement id is a UUID, or empty / null for "none". Anything else is refused (never silently dropped).
+export function placementInput({ subjectId, chapterId }) {
+  const one = (v, name) => (v === undefined || v === null || v === '' ? null : uuid(v, name));
+  return { subjectId: one(subjectId, 'subjectId'), chapterId: one(chapterId, 'chapterId') };
+}
+
 export function learnMethods(owner, db) {
   const call = (name, ...args) => need(db, name)(...args);
   return {
@@ -78,8 +84,15 @@ export function learnMethods(owner, db) {
       if (!questions || questions.length < 1 || questions.length > MAX_IMPORT_QUESTIONS) {
         throw new CmsError('INVALID_QUESTIONS', 422, `Between 1 and ${MAX_IMPORT_QUESTIONS} questions`);
       }
-      const { questions: _q, publish, ...rules } = raw;
-      return call('importMock', { ...mockInput(rules), questions: questions.map((q) => mcqInput(q, { kind: 'mock' })) }, publish === true);
+      const { questions: _q, publish, subjectId, chapterId, ...rules } = raw;
+      return call('importMock', { ...mockInput(rules), ...placementInput({ subjectId, chapterId }),
+        questions: questions.map((q) => mcqInput(q, { kind: 'mock' })) }, publish === true);
+    },
+    // D76-5 (0031): Subject -> Chapter placement (both optional; a chapter implies its subject; null clears).
+    async setMockPlacement(request, id, raw) {
+      await owner(request);
+      const p = placementInput(raw || {});
+      return call('setMockPlacement', uuid(id), p.subjectId, p.chapterId);
     },
     async setMockCourses(request, id, raw) {
       await owner(request);

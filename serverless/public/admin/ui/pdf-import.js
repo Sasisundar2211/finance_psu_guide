@@ -7,6 +7,7 @@ import { mockPayload } from '../model.js';
 import { pageLines, parseMcqPages, questionsToCsv } from '../pdf-mcq.js';
 import { checkImport } from '../question-import.js';
 import { badge, button, clear, confirmAction, field, node, notify, showErrors, values } from './common.js';
+import { placementFields } from './mock-placement.js';
 
 const VENDOR = '/static/vendor/pdfjs-6.3.289/';
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -115,6 +116,8 @@ export function pdfImportPanel(ctx, { courses, done }) {
       who.append(w);
     }
     form.append(who);
+    const place = placementFields(ctx.catalog, {}, 'pdfimp');   // D76-5: Subject -> Chapter, saved in the same transaction
+    form.append(node('h3', 'h6', 'Where it appears on Mock Tests'), place.el);
 
     const summary = node('p', 'fw-semibold mb-2');
     summary.setAttribute('aria-live', 'polite');
@@ -163,7 +166,8 @@ export function pdfImportPanel(ctx, { courses, done }) {
       draft.disabled = publish.disabled = true;
       result.textContent = 'Saving…';
       try {
-        const m = await ctx.api.importMock({ ...payload, courseIds, questions: accepted, publish: andPublish });
+        const where = place.read();
+        const m = await ctx.api.importMock({ ...payload, courseIds, subjectId: where.subjectId || null, chapterId: where.chapterId || null, questions: accepted, publish: andPublish });
         const msg = andPublish ? `Published "${m.title}" with ${accepted.length} questions.` : `Saved "${m.title}" (unpublished) with ${accepted.length} questions.`;
         result.textContent = msg;
         notify(msg);

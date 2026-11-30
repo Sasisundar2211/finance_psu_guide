@@ -59,7 +59,7 @@ export function handle({ res, M, p, b, db, send, fail, find, bump, now, randomUU
     if (M === 'GET') return send(res, 200, mockView(m));
     if (M === 'PATCH') { if (!bump(m, b.version, res)) return; const { version: _v, ...rest } = b; Object.assign(m, rest); return send(res, 200, mockView(m)); }
   }
-  if ((r = p.match(/^\/mocks\/([^/]+)\/(status|release|courses|questions|questions\/order|plans)$/))) {
+  if ((r = p.match(/^\/mocks\/([^/]+)\/(status|release|courses|placement|questions|questions\/order|plans)$/))) {
     const m = find(db.mocks, r[1], res); if (!m) return;
     const locked = () => m.attemptCount > 0 && (fail(res, 409, 'MOCK_HAS_ATTEMPTS', 'Students have already taken this test, so its questions, options and answers are locked. You can still fix wording.'), true);
     if (r[2] === 'status') {
@@ -70,6 +70,7 @@ export function handle({ res, M, p, b, db, send, fail, find, bump, now, randomUU
     }
     if (r[2] === 'release') { if (!bump(m, b.version, res)) return; m.resultsReleasedAt = now(); return send(res, 200, mockView(m)); }
     if (r[2] === 'courses') { m.courseIds = b.courseIds; return send(res, 200, mockView(m)); }
+    if (r[2] === 'placement') { m.subjectId = b.subjectId || null; m.chapterId = b.chapterId || null; return send(res, 200, mockView(m)); }   // D76-5
     if (r[2] === 'questions') {
       if (locked()) return;
       const q = { id: randomUUID(), mockId: m.id, ...b };

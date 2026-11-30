@@ -515,6 +515,7 @@ export function createApi(fetchFn) {
     updateMock: (m, b) => call('PATCH', `/api/admin/mocks/${id(m)}`, b),
     setMockStatus: (m, version, status) => call('POST', `/api/admin/mocks/${id(m)}/status`, { version, status }),
     setMockCourses: (m, courseIds) => call('POST', `/api/admin/mocks/${id(m)}/courses`, { courseIds }),
+    setMockPlacement: (m, subjectId, chapterId) => call('POST', `/api/admin/mocks/${id(m)}/placement`, { subjectId, chapterId }),   // D76-5
     releaseMockResults: (m, version) => call('POST', `/api/admin/mocks/${id(m)}/release`, { version }),
     addMockQuestion: (m, b) => call('POST', `/api/admin/mocks/${id(m)}/questions`, b),
     updateMockQuestion: (q, b) => call('PATCH', `/api/admin/mock-questions/${id(q)}`, b),

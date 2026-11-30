@@ -54,6 +54,7 @@ const OWNER_ROUTES = [
   ["PATCH", `/api/admin/mocks/${M}`, { version: 1, durationMinutes: 45 }],
   ["POST", `/api/admin/mocks/${M}/status`, { version: 1, status: "published" }],
   ["POST", `/api/admin/mocks/${M}/courses`, { courseIds: [C] }],
+  ["POST", `/api/admin/mocks/${M}/placement`, { subjectId: C, chapterId: CH }],   // D76-5
   ["POST", `/api/admin/mocks/${M}/release`, { version: 1 }],
   ["POST", `/api/admin/mocks/${M}/questions`, MCQ],
   ["POST", `/api/admin/mocks/${M}/questions/order`, { ids: [Q] }],
@@ -299,5 +300,28 @@ describe("D76-1 POST /api/admin/mocks/import: a whole test in one call (migratio
   it("a database refusal (bad course, not owner) comes back as an error and nothing else is called", async () => {
     const t = setup({ results: { cms_import_mock: dbErr("23503") } });
     expect((await t.send("/api/admin/mocks/import", J("POST", body()))).status).toBe(404);
+  });
+});
+
+describe("D76-5 Subject -> Chapter placement (migration 0031)", () => {
+  it("placement route sends the ids (or null to clear) to cms_set_mock_placement", async () => {
+    const t = setup({ results: { cms_set_mock_placement: { id: M } } });
+    expect((await t.send(`/api/admin/mocks/${M}/placement`, J("POST", { subjectId: C, chapterId: CH }))).status).toBe(200);
+    expect(t.params("cms_set_mock_placement").slice(3)).toEqual([M, C, CH]);
+    const u = setup({ results: { cms_set_mock_placement: { id: M } } });
+    await u.send(`/api/admin/mocks/${M}/placement`, J("POST", { subjectId: "", chapterId: null }));
+    expect(u.params("cms_set_mock_placement").slice(3)).toEqual([M, null, null]);
+  });
+  it("a malformed id is refused, never silently dropped, on the route and on import", async () => {
+    const t = setup();
+    expect((await t.send(`/api/admin/mocks/${M}/placement`, J("POST", { subjectId: "Accounts" }))).status).toBe(422);
+    expect(t.fns()).not.toContain("cms_set_mock_placement");
+    const body = { ...RULES, courseIds: [C], questions: [MCQ], subjectId: C, chapterId: CH };
+    const ok = setup({ results: { cms_import_mock: { id: M } } });
+    await ok.send("/api/admin/mocks/import", J("POST", body));
+    expect(JSON.parse(ok.params("cms_import_mock")[3])).toMatchObject({ subjectId: C, chapterId: CH });
+    const bad = setup();
+    expect((await bad.send("/api/admin/mocks/import", J("POST", { ...body, chapterId: "Chapter 1" }))).status).toBe(422);
+    expect(bad.fns()).not.toContain("cms_import_mock");
   });
 });

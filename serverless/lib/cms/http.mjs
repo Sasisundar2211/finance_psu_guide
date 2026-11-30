@@ -94,6 +94,7 @@ export function createCmsHttp(cms, deps = {}) {
     ['PATCH', re(`/api/admin/mocks/${ID}`), async (r, m) => cms.updateMock(r, m[1], await body(r))],
     ['POST', re(`/api/admin/mocks/${ID}/status`), async (r, m) => cms.setMockStatus(r, m[1], await body(r))],
     ['POST', re(`/api/admin/mocks/${ID}/courses`), async (r, m) => cms.setMockCourses(r, m[1], await body(r))],
+    ['POST', re(`/api/admin/mocks/${ID}/placement`), async (r, m) => cms.setMockPlacement(r, m[1], await body(r))],   // D76-5
     ['POST', re(`/api/admin/mocks/${ID}/release`), async (r, m) => cms.releaseMockResults(r, m[1], await body(r))],
     ['POST', re(`/api/admin/mocks/${ID}/questions`), async (r, m) => created(await cms.addMockQuestion(r, m[1], await body(r)))],
     ['POST', re(`/api/admin/mocks/${ID}/questions/order`), async (r, m) => cms.reorderMockQuestions(r, m[1], await body(r))],

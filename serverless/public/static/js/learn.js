@@ -294,6 +294,26 @@
     before.before(box);
   }
 
+  // D76-5: published tests grouped Subject -> Chapter by sortOrder then title; subject-wide tests first in their subject;
+  // unplaced tests (or ones whose subject is archived: the server sends no subject) last, as "Other".
+  function mockGroups(mocks) {
+    const by = (x, y) => (x.sortOrder ?? 0) - (y.sortOrder ?? 0) || String(x.title).localeCompare(String(y.title));
+    const subjects = new Map();
+    const other = [];
+    for (const m of mocks) {
+      if (!m.subject) { other.push(m); continue; }
+      if (!subjects.has(m.subject.id)) subjects.set(m.subject.id, { subject: m.subject, chapters: new Map() });
+      const key = m.chapter ? m.chapter.id : "";
+      const chapters = subjects.get(m.subject.id).chapters;
+      if (!chapters.has(key)) chapters.set(key, { chapter: m.chapter || null, mocks: [] });
+      chapters.get(key).mocks.push(m);
+    }
+    const out = [...subjects.values()].sort((a, b) => by(a.subject, b.subject)).map((g) => ({ subject: g.subject,
+      chapters: [...g.chapters.values()].sort((a, b) => (a.chapter ? 1 : 0) - (b.chapter ? 1 : 0) || (a.chapter && b.chapter ? by(a.chapter, b.chapter) : 0)) }));
+    if (other.length) out.push({ subject: null, chapters: [{ chapter: null, mocks: other }] });
+    return out;
+  }
+
   function cardGrid(items, render, cls = "col-md-6 col-lg-4") {
     const grid = el("div", "row g-3");
     for (const it of items) {
@@ -731,8 +751,26 @@
       const draw = (mocks, again) => {
         if (again) root.replaceChildren();
         if (!mocks.length) return root.append(mockEmpty());
-        root.append(cardGrid(mocks, (m) => mockCard(m), "col-md-6"));
-        return window.PSUUX?.listFilter(root, { items: ".row > div", label: "Search mock tests", titleOf: cardTitle });
+        // D76-5 (0031): Subject -> Chapter, in the owner's order; unplaced tests under "Other mock tests" at the end. With no
+        // placed test the page stays the plain grid it was.
+        if (!mocks.some((m) => m.subject)) {
+          root.append(cardGrid(mocks, (m) => mockCard(m), "col-md-6"));
+          return window.PSUUX?.listFilter(root, { items: ".row > div", label: "Search mock tests", titleOf: cardTitle });
+        }
+        for (const g of mockGroups(mocks)) {
+          const sec = el("section", "mock-subject mb-4");
+          sec.dataset.subject = g.subject ? g.subject.id : "other";
+          sec.append(el("h2", "h4", g.subject ? g.subject.title : "Other mock tests"));
+          for (const c of g.chapters) {
+            const list = el("div", "mock-chapter mb-3");
+            if (c.chapter || g.chapters.length > 1) sec.append(el("h3", "h6 text-body-secondary mt-3", c.chapter ? c.chapter.title : "Whole subject"));
+            const heading = c.chapter || g.chapters.length > 1 ? "h4" : "h3";
+            list.append(cardGrid(c.mocks, (m) => mockCard(m, heading), "col-md-6"));
+            sec.append(list);
+          }
+          root.append(sec);
+        }
+        return window.PSUUX?.listFilter(root, { items: ".row > div", label: "Search mock tests", groups: [".mock-chapter", ".mock-subject"], titleOf: cardTitle });
       };
       try {
         await swr("/api/mock-tests", api.mocks, draw);

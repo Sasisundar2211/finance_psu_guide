@@ -10,6 +10,7 @@ import { renderPlans } from './course-plans.js';
 import { mcqForm } from './mcq-form.js';
 import { importPanel } from './question-import.js';
 import { pdfImportPanel } from './pdf-import.js';
+import { placementFields, placementLabel } from './mock-placement.js';
 
 const CLASSES = [{ value: 'exam-wise', label: 'Exam-wise (full paper)' }, { value: 'subject-wise', label: 'Subject-wise' }];
 const STATUS = { draft: ['Unpublished', 'secondary'], published: ['Published', 'success'], archived: ['Archived', 'dark'] };
@@ -50,7 +51,7 @@ export async function render(ctx, view) {
       li.dataset.mockId = m.id;
       const info = node('div');
       info.append(node('strong', '', m.title), ' ', badge(...STATUS[m.status]),
-        node('div', 'small text-body-secondary', `${m.questionCount} question${m.questionCount === 1 ? '' : 's'} · ${m.durationMinutes} min · ${m.attemptCount} attempt${m.attemptCount === 1 ? '' : 's'} so far`));
+        node('div', 'small text-body-secondary', `${placementLabel(ctx.catalog, m) || 'Not placed'} · ${m.questionCount} question${m.questionCount === 1 ? '' : 's'} · ${m.durationMinutes} min · ${m.attemptCount} attempt${m.attemptCount === 1 ? '' : 's'} so far`));
       li.append(info, button('Open', () => { selected = m.id; drawEditor(); drawList(); }, 'outline-primary'));
       ul.append(li);
     }
@@ -138,12 +139,29 @@ export async function render(ctx, view) {
         await redraw();
         return 'Rules saved.';
       })); return p; })(),
+      placementPanel(m, redraw),
       questionsPanel(m, redraw),
       renderPlans(ctx, { id: m.id, plans: m.plans }, redraw, {
         create: (id, b) => ctx.api.createMockPlan(id, b),
         update: (id, b) => ctx.api.updateMockPlan(id, b),
         archive: (id, version, archived) => ctx.api.archiveMockPlan(id, version, archived),
       }));
+  }
+
+  // D76-5: Subject -> Chapter placement on /mock-tests/ (migration 0031); saved on its own, no version needed.
+  function placementPanel(m, redraw) {
+    const panel = node('div', 'panel');
+    panel.append(node('h2', 'h5', 'Where it appears'),
+      node('p', 'small text-body-secondary', 'Mock Tests lists tests by subject, then chapter. Subjects and chapters are the ones under Courses.'));
+    const fields = placementFields(ctx.catalog, m, `mp-${m.id}`);
+    const save = button('Save placement', () => ctx.submit(save, `mock-${m.id}`, async () => {
+      const p = fields.read();
+      await ctx.api.setMockPlacement(m.id, p.subjectId || null, p.chapterId || null);
+      await redraw();
+      return 'Placement saved.';
+    }), 'primary');
+    panel.append(fields.el, save);
+    return panel;
   }
 
   function statusPanel(m, redraw) {
