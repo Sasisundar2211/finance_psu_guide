@@ -6,12 +6,13 @@
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <meta name="robots" content="noindex,nofollow">
-    <title>Content Manager — Finance PSU Guide</title>
+    <title>Content Manager | Finance PSU Guide</title>
     <link rel="stylesheet"
           href="/static/vendor/bootstrap-5.3.3/bootstrap.min.css"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH">
     <link rel="preload" as="font" type="font/woff2" href="/static/fonts/poppins-latin-600-normal.woff2" crossorigin>
     <link rel="stylesheet" href="/static/css/site.css">
+    <link rel="stylesheet" href="/admin/admin.css">
     <script src="/static/js/ux.js"></script>
 </head>
 <body class="d-flex flex-column min-vh-100" data-page="admin">
@@ -70,31 +71,37 @@
             </div>
         </header>
         <div class="container page-body">
-            <div id="status" class="alert alert-info" role="status" aria-live="polite">Checking your owner session…</div>
-            <nav id="tabs" class="nav nav-pills flex-wrap gap-1 mb-4" aria-label="Content manager sections" hidden>
-                <button class="nav-link" type="button" data-tab="courses">Courses</button>
-                <button class="nav-link" type="button" data-tab="resources">Study resources</button>
-                <button class="nav-link" type="button" data-tab="papers">Previous papers</button>
-                <button class="nav-link" type="button" data-tab="practice">Practice MCQs</button>
-                <button class="nav-link" type="button" data-tab="mocks">Mock tests</button>
-                <button class="nav-link" type="button" data-tab="blog">Blog</button>
-                <button class="nav-link" type="button" data-tab="announcements">Announcements</button>
-                <button class="nav-link" type="button" data-tab="homepage">Homepage</button>
-                <button class="nav-link" type="button" data-tab="students">Students</button>
-                <button class="nav-link" type="button" data-tab="analytics">Analytics</button>
-            </nav>
-            <!-- D74-4: where each of the four client sections (I–IV) is managed; shown with the tabs to the owner. -->
-            <details id="pillar-guide" class="pillar-guide mb-4" hidden>
-                <summary>Where the four site sections are managed</summary>
-                <ol class="pillar-list" type="I">
-                    <li><strong>Previous Papers</strong> (one flat list of exam papers): <em>Previous papers</em> tab. Upload each paper with its company, role or exam and year.</li>
-                    <li><strong>Study Material</strong> (topic-wise): <em>Courses</em> tab for the subject and its topics (chapters), then <em>Study resources</em> tab for each topic&rsquo;s <strong>Summary</strong>, <strong>Mind Map</strong>, Study Material / Notes and MCQ PDFs. Topic MCQ questions answered on the site go in <em>Practice MCQs</em>.</li>
-                    <li><strong>Model Question Sets</strong> (exam-wise, for example AAI, NMDC, BHEL): <em>Courses</em> tab &rsaquo; <em>Add subject</em> with &ldquo;This is a Model Question Sets examination folder&rdquo; ticked and the examination name typed (one folder per exam); name its topics &ldquo;Topic 1 &mdash; Title&rdquo;; then upload each topic&rsquo;s question-set PDF in <em>Study resources</em> as type &ldquo;Chapter-wise MCQ e-book&rdquo;.</li>
-                    <li><strong>Mock Tests</strong> (timed): <em>Mock tests</em> tab. Set the duration, questions and rules, then publish.</li>
-                </ol>
-                <p class="small text-body-secondary mb-0">Nothing appears on the site until you publish it.</p>
-            </details>
-            <div id="view" aria-live="polite"></div>
+            <div class="admin-shell">
+                <div class="admin-rail">
+                    <nav id="tabs" class="nav nav-pills flex-wrap gap-1 mb-4" aria-label="Content manager sections" hidden>
+                        <button class="nav-link" type="button" data-tab="courses">Courses</button>
+                        <button class="nav-link" type="button" data-tab="resources">Study resources</button>
+                        <button class="nav-link" type="button" data-tab="papers">Previous papers</button>
+                        <button class="nav-link" type="button" data-tab="practice">Practice MCQs</button>
+                        <button class="nav-link" type="button" data-tab="mocks">Mock tests</button>
+                        <button class="nav-link" type="button" data-tab="blog">Blog</button>
+                        <button class="nav-link" type="button" data-tab="announcements">Announcements</button>
+                        <button class="nav-link" type="button" data-tab="homepage">Homepage</button>
+                        <button class="nav-link" type="button" data-tab="students">Students</button>
+                        <button class="nav-link" type="button" data-tab="analytics">Analytics</button>
+                    </nav>
+                </div>
+                <div class="admin-work">
+                    <div id="status" class="alert alert-info" role="status" aria-live="polite">Checking your owner session…</div>
+                    <!-- D74-4: where each of the four client sections (I–IV) is managed; shown with the tabs to the owner. -->
+                    <details id="pillar-guide" class="pillar-guide mb-4" hidden>
+                        <summary>Where the four site sections are managed</summary>
+                        <ol class="pillar-list" type="I">
+                            <li><strong>Previous Papers</strong> (one flat list of exam papers): <em>Previous papers</em> tab. Upload each paper with its company, role or exam and year.</li>
+                            <li><strong>Study Material</strong> (topic-wise): <em>Courses</em> tab for the subject and its topics (chapters), then <em>Study resources</em> tab for each topic&rsquo;s <strong>Summary</strong>, <strong>Mind Map</strong>, Study Material / Notes and MCQ PDFs. Topic MCQ questions answered on the site go in <em>Practice MCQs</em>.</li>
+                            <li><strong>Model Question Sets</strong> (exam-wise, for example AAI, NMDC, BHEL): <em>Courses</em> tab &rsaquo; <em>Add subject</em> with &ldquo;This is a Model Question Sets examination folder&rdquo; ticked and the examination name typed (one folder per exam); name its topics &ldquo;Topic 1 &mdash; Title&rdquo;; then upload each topic&rsquo;s question-set PDF in <em>Study resources</em> as type &ldquo;Chapter-wise MCQ e-book&rdquo;.</li>
+                            <li><strong>Mock Tests</strong> (timed): <em>Mock tests</em> tab. Set the duration, questions and rules, then publish.</li>
+                        </ol>
+                        <p class="small text-body-secondary mb-0">Nothing appears on the site until you publish it.</p>
+                    </details>
+                    <div id="view" aria-live="polite"></div>
+                </div>
+            </div>
         </div>
     </main>
 <!-- psu:footer -->
