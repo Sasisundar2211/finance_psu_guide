@@ -93,8 +93,8 @@ function planRow(ctx, p, redraw, api) {
     const del = button('Delete', () => safeDelete(ctx, {
       target: del, title: `the ${formatValidity(p.validityDays)} plan`,
       what: `This deletes the ${formatPaise(p.pricePaise)} / ${formatValidity(p.validityDays)} plan.`,
-      run: async () => { await api.remove(p.id, p.version); return 'Plan deleted.'; },
-      fallback: { label: 'Remove from sale instead', run: async () => { await api.archive(p.id, p.version, true); return 'Plan removed from sale. Existing orders are kept.'; } },
+      run: async () => { await api.remove(p.id, p.version); await redraw(); return 'Plan deleted.'; },
+      fallback: { label: 'Remove from sale instead', run: async () => { await api.archive(p.id, p.version, true); await redraw(); return 'Plan removed from sale. Existing orders are kept.'; } },
     }), 'outline-danger');
     actions.append(' ', del);
   }
