@@ -58,9 +58,10 @@ preview() { $B js "(async()=>{const r=await PSU.apiFetch('/api/admin/assets/$1/p
 resources() {
   local CH; CH=$(q "SELECT c.id FROM cms.chapters c JOIN cms.subjects s ON s.id=c.subject_id WHERE s.title=%s AND c.title='P1 Chapter One'" "P1 Accounts $TAG")
   load resources
+  $B select 'select[name="subjectId"]' "$(q "SELECT id FROM cms.subjects WHERE title=%s" "P1 Accounts $TAG")" >/dev/null; sleep 2   # D79-1: subject first
   $B select 'select[name="where"]' "$CH" >/dev/null; sleep 2
   upload() { # title kind file
-    $B fill 'input[name="title"]' "$1" >/dev/null
+    $B fill 'xpath=//form[.//button[normalize-space()="Upload as unpublished"]]//input[@name="title"]' "$1" >/dev/null
     $B select 'select[name="kind"]' "$2" >/dev/null
     $B upload 'input[name="file"]' "$3" >/dev/null
     $B click 'xpath=//button[normalize-space()="Upload as unpublished"]' >/dev/null; sleep 6
@@ -226,8 +227,9 @@ owner_recheck() {
   check "$(q "SELECT (e.revoked_at IS NULL)::text FROM cms.entitlements e JOIN neon_auth.\"user\" u ON u.id=e.user_id WHERE lower(u.email)='hardinmr96@gmail.com' AND e.course_id=%s" "$(course_id)")" "true" "DB: student access still active"
   local CH; CH=$(q "SELECT c.id FROM cms.chapters c JOIN cms.subjects s ON s.id=c.subject_id WHERE s.title=%s AND c.title='P1 Chapter One'" "P1 Accounts $TAG")
   load resources
+  $B select 'select[name="subjectId"]' "$(q "SELECT id FROM cms.subjects WHERE title=%s" "P1 Accounts $TAG")" >/dev/null; sleep 2   # D79-1: subject first
   $B select 'select[name="where"]' "$CH" >/dev/null; sleep 2
-  $B fill 'input[name="title"]' "P1 draft $TAG" >/dev/null
+  $B fill 'xpath=//form[.//button[normalize-space()="Upload as unpublished"]]//input[@name="title"]' "P1 draft $TAG" >/dev/null
   $B select 'select[name="kind"]' STUDY_PDF >/dev/null
   $B upload 'input[name="file"]' "$F/summary.pdf" >/dev/null
   $B click 'xpath=//button[normalize-space()="Upload as unpublished"]' >/dev/null; sleep 6

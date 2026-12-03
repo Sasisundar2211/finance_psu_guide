@@ -33,6 +33,7 @@ field() { $B js "document.querySelector('[data-student-details] [data-field=\"$1
 $B click 'xpath=//li[.//div[normalize-space()="unverified.two@example.com"]]//button[normalize-space()="View details"]' >/dev/null; sleep 1
 check "$(field 'Full name')|$(field 'Phone')|$(field 'E-mail verification')|$(field 'Last sign-in')" \
   "Not provided|Not provided|Not verified|Not recorded" "details: missing values said plainly, nothing inferred"
+$B click 'xpath=//button[normalize-space()="Close"]' >/dev/null   # D79-2: the dialog is modal; close it before the next row
 $B click 'xpath=//li[.//div[normalize-space()="student.one@example.com"]]//button[normalize-space()="View details"]' >/dev/null; sleep 1
 check "$(field 'Full name')|$(field 'Phone')|$(field 'Phone verification')|$(field 'E-mail verification')" \
   "Student One|+919000000001|Not verified|Verified" "details: recorded phone shown; a number is not treated as verified"
@@ -57,7 +58,7 @@ check "$($B js "document.querySelector('[data-error=q]').textContent")" "Type at
 $B fill 'input[name="q"]' "student.one" >/dev/null
 $B click 'xpath=//button[normalize-space()="Search"]' >/dev/null; sleep 1
 $B click 'xpath=//button[normalize-space()="View access"]' >/dev/null; sleep 1
-check "$($B js "[...document.querySelectorAll('#view h2')].map(h=>h.textContent).find(t=>t.startsWith('Access for'))")" "Access for student.one@example.com" "student access view"
+check "$($B js "[...document.querySelectorAll('#view h3')].map(h=>h.textContent).find(t=>t.startsWith('Access for'))")" "Access for student.one@example.com" "student access view"
 
 $B click 'xpath=//button[normalize-space()="Grant access"]' >/dev/null
 check "$($B js "['courseId','reason'].map(n=>document.querySelector('[data-error='+n+']').textContent?'y':'n').join('')")" "yy" "grant without course/reason refused"
@@ -80,6 +81,7 @@ $B click 'xpath=//button[normalize-space()="Revoke access"]' >/dev/null; sleep 1
 check "$(access "bool(e[0]['revokedAt']), e[0]['revokeReason']")" "True Refund processed" "revoked with its reason"
 check "$($B js "document.querySelector('#view tbody tr').innerText.includes('Revoked')")" "true" "shown as revoked"
 # Standalone mock-test access (migration 0009): grant, then revoke, each with a reason.
+$B click 'xpath=//button[normalize-space()="Close"]' >/dev/null
 MOCK=$(curl -s -X POST -H 'content-type: application/json' "$M/api/admin/mocks" -d '{"title":"Standalone Mock","classification":"exam-wise","durationMinutes":30,"marksCorrect":1,"negativeMarks":0,"unansweredMarks":0,"maxAttempts":1,"resultVisibility":"on_submit","solutionVisibility":"never","closeAt":null,"courseIds":[]}' | python -c "import json,sys; print(json.load(sys.stdin)['id'])")
 $B click 'xpath=//button[normalize-space()="View access"]' >/dev/null; sleep 1
 $B click 'xpath=//button[normalize-space()="Grant mock access"]' >/dev/null

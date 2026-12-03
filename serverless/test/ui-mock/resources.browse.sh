@@ -23,7 +23,7 @@ $B goto about:blank >/dev/null; $B goto "$M/admin/#resources" >/dev/null; sleep 
 $B select 'select[name="subjectId"]' "$S" >/dev/null; sleep 1
 $B select 'select[name="where"]' "$CH" >/dev/null; sleep 1
 upload() { # title kind file
-  $B fill 'input[name="title"]' "$1" >/dev/null
+  $B fill 'xpath=//form[.//button[normalize-space()="Upload as unpublished"]]//input[@name="title"]' "$1" >/dev/null
   $B select 'select[name="kind"]' "$2" >/dev/null
   $B upload 'input[name="file"]' "$3" >/dev/null
   $B click 'xpath=//button[normalize-space()="Upload as unpublished"]' >/dev/null; sleep 1

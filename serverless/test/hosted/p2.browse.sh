@@ -13,7 +13,7 @@ COURSE="P1 Course $P1TAG"
 STUDENT=hardinmr96@gmail.com
 check() { if [ "$1" = "$2" ]; then echo "ok   $3"; else echo "FAIL $3 (got: $1)"; exit 1; fi; }
 q() { $Q "$@" | tr -d '\r'; }
-load() { $B goto about:blank >/dev/null; $B goto "$APP$1" >/dev/null; sleep "${2:-3}"; }
+load() { $B goto about:blank >/dev/null; $B goto "$APP$1" >/dev/null; sleep "${2:-3}"; $B js "document.querySelector('dialog.announce-popup')?.close(); 1" >/dev/null; }
 msg() { $B js "[...document.querySelectorAll('.form-message')].map(e=>e.textContent).filter(Boolean).pop()||document.getElementById('status').textContent"; }
 noerr() { check "$($B console | grep -i '\[error\]' | grep -v 'Failed to load resource' | grep -v 'Applying inline style violates' | grep -vc 'could not load section' || true)" "0" "$1: no script errors"; }
 setv() { $B js "(()=>{const e=document.querySelector('#view form [name=$1]'); e.value='$2'; e.dispatchEvent(new Event('change',{bubbles:true})); return 1})()" >/dev/null; }
