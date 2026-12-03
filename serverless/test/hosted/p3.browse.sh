@@ -13,7 +13,7 @@ COURSE="P3 Paid Course $TAG"
 MB=${MB:-P2 Standalone Mock 10011913}
 check() { if [ "$1" = "$2" ]; then echo "ok   $3"; else echo "FAIL $3 (got: $1)"; exit 1; fi; }
 q() { $Q "$@" | tr -d '\r'; }
-load() { $B goto about:blank >/dev/null; $B goto "$APP$1" >/dev/null; sleep "${2:-4}"; }
+load() { $B goto about:blank >/dev/null; $B goto "$APP$1" >/dev/null; sleep "${2:-4}"; $B js "document.querySelector('dialog.announce-popup')?.close(); 1" >/dev/null; }
 banner() { $B js "document.getElementById('status').textContent"; }
 noerr() { check "$($B console | grep -i '\[error\]' | grep -v 'Failed to load resource' | grep -v 'Applying inline style violates' | grep -vc 'could not load section' || true)" "0" "$1: no script errors"; }
 cid() { q "SELECT id FROM cms.courses WHERE title=%s" "$COURSE"; }

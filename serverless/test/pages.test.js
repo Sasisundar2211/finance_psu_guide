@@ -606,6 +606,9 @@ describe("Model Set Questions page", () => {
     expect(fetch).toHaveBeenCalledWith("/api/courses", expect.objectContaining({ credentials: "same-origin" }));
     expect(cards(made)).toHaveLength(31);
     expect(kickers(made)).toEqual(SEQUENCE);
+    // D79-4: every card, placeholders included, carries its position 1…31 in its corner (hidden from screen readers).
+    expect(byClass(made, "card-num").map((n) => n.textContent)).toEqual(Array.from({ length: 31 }, (_, i) => String(i + 1)));
+    expect(byClass(made, "card-num").every((n) => n.attrs["aria-hidden"] === "true")).toBe(true);
     const seq = kickers(made);
     expect(seq.indexOf("Topic 10")).toBe(seq.lastIndexOf("Topic 9") + 1);
     expect(seq.indexOf("Topic 11")).toBe(seq.indexOf("Topic 10") + 1);

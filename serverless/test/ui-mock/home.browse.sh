@@ -12,7 +12,7 @@ check() { if [ "$1" = "$2" ]; then echo "ok   $3"; else echo "FAIL $3 (got: $1)"
 api() { curl -s -X "$1" -H 'content-type: application/json' "$M/api/admin$2" ${3:+-d "$3"}; }
 id() { python -c "import json,sys; print(json.load(sys.stdin)['id'])"; }
 st() { curl -s "$M/__mock/state" | python -c "import json,sys; d=json.load(sys.stdin); $1"; }
-open() { $B goto about:blank >/dev/null; $B goto "$M$1" >/dev/null; sleep "${2:-2}"; }
+open() { $B goto about:blank >/dev/null; $B goto "$M$1" >/dev/null; sleep "${2:-2}"; $B js "document.querySelector('dialog.announce-popup')?.close(); 1" >/dev/null; }
 row() { echo "xpath=//li[@data-announcement=\"$1\"]"; }
 RULES='"classification":"exam-wise","durationMinutes":60,"marksCorrect":1,"negativeMarks":0.25,"unansweredMarks":0,"resultVisibility":"on_submit","solutionVisibility":"on_submit","closeAt":null'
 

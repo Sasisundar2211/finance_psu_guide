@@ -22,7 +22,7 @@ COURSE="P1 Course $P1TAG"; SUBJECT="P1 Accounts $P1TAG"
 MOCK="P3C Course Mock $TAG"; PQ="P3C practice $TAG"
 check() { if [ "$1" = "$2" ]; then echo "ok   $3"; else echo "FAIL $3 (got: $1)"; exit 1; fi; }
 q() { $Q "$@" | tr -d '\r'; }
-load() { $B goto about:blank >/dev/null; $B goto "$APP$1" >/dev/null; sleep "${2:-3}"; }
+load() { $B goto about:blank >/dev/null; $B goto "$APP$1" >/dev/null; sleep "${2:-3}"; $B js "document.querySelector('dialog.announce-popup')?.close(); 1" >/dev/null; }
 msg() { $B js "[...document.querySelectorAll('.form-message')].map(e=>e.textContent).filter(Boolean).pop()||document.getElementById('status').textContent"; }
 noerr() { check "$($B console | grep -i '\[error\]' | grep -v 'Failed to load resource' | grep -v 'Applying inline style violates' | grep -vc 'could not load section' || true)" "0" "$1: no script errors"; }
 setv() { $B js "(()=>{const e=document.querySelector('#view form [name=$1]'); e.value='$2'; e.dispatchEvent(new Event('change',{bubbles:true})); return 1})()" >/dev/null; }
@@ -54,9 +54,10 @@ owner_create() {
   check "$(q "SELECT count(*) FROM cms.assets WHERE title LIKE %s" "P3C % $TAG")" "0" "precondition: nothing from this run exists yet"
   # ---- study material, notes, summary, mind map in the course's chapter (inherited through the subject)
   load /admin/#resources
+  $B select 'select[name="subjectId"]' "$(q "SELECT id FROM cms.subjects WHERE title=%s" "$SUBJECT")" >/dev/null; sleep 2   # D79-1: subject first
   $B select 'select[name="where"]' "$(chapter_id)" >/dev/null; sleep 2
   for spec in $RES; do
-    $B fill 'input[name="title"]' "$(T "${spec%%:*}")" >/dev/null
+    $B fill 'xpath=//form[.//button[normalize-space()="Upload as unpublished"]]//input[@name="title"]' "$(T "${spec%%:*}")" >/dev/null
     $B select 'select[name="kind"]' "${spec##*:}" >/dev/null
     $B upload 'input[name="file"]' "$F/${spec%%:*}.pdf" >/dev/null
     $B click 'xpath=//button[normalize-space()="Upload as unpublished"]' >/dev/null; sleep 6
@@ -174,6 +175,7 @@ mock_status() { # draft|published via the owner endpoint the Mocks tab uses
 
 owner_unpublish() {
   load /admin/#resources
+  $B select 'select[name="subjectId"]' "$(q "SELECT id FROM cms.subjects WHERE title=%s" "$SUBJECT")" >/dev/null; sleep 2   # D79-1: subject first
   $B select 'select[name="where"]' "$(chapter_id)" >/dev/null; sleep 2
   $B dialog-accept >/dev/null
   $B click "$(row "$(T notes)")//button[normalize-space()='Unpublish']" >/dev/null; sleep 4
@@ -188,6 +190,7 @@ owner_unpublish() {
 
 owner_republish() {
   load /admin/#resources
+  $B select 'select[name="subjectId"]' "$(q "SELECT id FROM cms.subjects WHERE title=%s" "$SUBJECT")" >/dev/null; sleep 2   # D79-1: subject first
   $B select 'select[name="where"]' "$(chapter_id)" >/dev/null; sleep 2
   publish_row "$(T notes)"
   load /admin/#practice

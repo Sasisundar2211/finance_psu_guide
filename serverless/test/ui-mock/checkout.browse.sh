@@ -11,7 +11,7 @@ check() { if [ "$1" = "$2" ]; then echo "ok   $3"; else echo "FAIL $3 (got: $1)"
 api() { curl -s -X "$1" -H 'content-type: application/json' "$M/api/admin$2" ${3:+-d "$3"}; }
 id() { python -c "import json,sys; print(json.load(sys.stdin)['id'])"; }
 st() { curl -s "$M/__mock/state" | python -c "import json,sys; d=json.load(sys.stdin); $1"; }
-open() { $B goto about:blank >/dev/null; $B goto "$M$1" >/dev/null; sleep "${2:-2}"; }
+open() { $B goto about:blank >/dev/null; $B goto "$M$1" >/dev/null; sleep "${2:-2}"; $B js "document.querySelector('dialog.announce-popup')?.close(); 1" >/dev/null; }
 stub() { $B js "window.__sent=[]; const f=window.fetch; window.fetch=(u,i)=>{ if(String(u).includes('/api/checkout/')) window.__sent.push(i&&i.body); return f(u,i); };
   window.__rzpOn={}; window.Razorpay=function(o){ this.open=()=>{ window.__rzp=o; }; this.on=(e,f)=>{ window.__rzpOn[e]=f; }; }; 1" >/dev/null; }
 box() { $B js "document.querySelector('[data-checkout-status]').textContent"; }

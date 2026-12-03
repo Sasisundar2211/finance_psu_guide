@@ -306,7 +306,7 @@ describe("homepage modules (D43)", () => {
   });
 
   it("exactly four modules in the client's order, each with its supplied artwork", () => {
-    expect(home.match(/Four Tools Built for PSU Finance Papers/g)).toHaveLength(1);
+    expect(home.match(/Four Ways to Prepare for Finance PSU Exams/g)).toHaveLength(1);
     expect(titles).toEqual(["Model Question Sets", "Previous Papers", "Study Material", "Mock Tests"]);
     expect(modules.match(/<li class="promo-card">/g)).toHaveLength(4);
     // D71 (owner, 2026-11-21): Model Question Sets is the one feature; the three upcoming modules follow, in order,
@@ -357,7 +357,7 @@ describe("no print or download controls anywhere students read (D70)", () => {
 // Latest owner editorial brief supersedes Option B; availability remains evidence-based.
 describe("six-section homepage revision", () => {
   it("keeps the six requested headings in order and one exact headline", () => {
-    const headings = ['Pass Your PSU Finance', 'Four Tools Built for PSU Finance Papers',
+    const headings = ['Pass Your PSU Finance', 'Four Ways to Prepare for Finance PSU Exams',
       'Study Topic by Topic.', 'Subjects in the Free AAI Question Sets',
       'What You Get in the Finance PSU Guide Package', 'Start Practicing With a Free Account Today'];
     const positions = headings.map(h => home.indexOf(h));

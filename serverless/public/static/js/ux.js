@@ -321,7 +321,61 @@
     if (href.startsWith("https://")) { a.target = "_blank"; a.rel = "noopener noreferrer"; }
     return a;
   }
+  // ---- D79-3 latest-notification popup: the highest-priority active announcement once, in a centred dialog, until the
+  // visitor closes it. The dismissal is kept on this device per announcement version. The public feed carries no
+  // updated_at (migration 0015), so the version is a hash of every field it does return: an owner edit or a new
+  // announcement shows the popup again; unpublishing and republishing it unchanged does not.
+  const POPUP_KEY = "psu.announcement.dismissed";
+  const POPUP_SKIP = new Set(["admin", "mock-attempt", "reader", "practice"]);   // the owner's tool, timed or focused work
+  function announcementKey(a) {
+    const text = [a.title, a.shortMessage, a.kind, a.linkUrl, a.priority, a.startsAt, a.expiresAt].map((v) => (v == null ? "" : String(v))).join("\u241f");
+    let h = 0x811c9dc5;   // FNV-1a, 32-bit
+    for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+    return `${a.id}:${(h >>> 0).toString(16)}`;
+  }
+  function dismissedKeys() {
+    try { const list = JSON.parse(stored("localStorage", POPUP_KEY) || "[]"); return Array.isArray(list) ? list : []; } catch { return []; }
+  }
+  let popupShown = false;
+  function announcementPopup(items) {
+    if (popupShown || !Array.isArray(items) || POPUP_SKIP.has(document.body.dataset.page)) return;
+    const dismissed = new Set(dismissedKeys());
+    const a = items.find((x) => x && x.id && !dismissed.has(announcementKey(x)));
+    if (!a || typeof HTMLDialogElement !== "function") return;
+    popupShown = true;
+    const kind = KIND[a.kind] || KIND.general;
+    const dialog = make("dialog", "announce-popup");
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-labelledby", "announce-popup-title");
+    dialog.setAttribute("aria-describedby", "announce-popup-msg");
+    const title = make("h2", "h5 announce-popup-title", a.title);
+    title.id = "announce-popup-title";
+    const msg = make("p", "announce-popup-msg", a.shortMessage);
+    msg.id = "announce-popup-msg";
+    const actions = make("div", "announce-popup-actions");
+    if (a.linkUrl) actions.append(safeLink(a.linkUrl, "Read more", "btn btn-primary btn-sm"));
+    const close = make("button", "btn btn-outline-secondary btn-sm", "Close");
+    close.type = "button";
+    close.autofocus = true;
+    actions.append(close);
+    dialog.append(make("span", `badge ${kind.cls} mb-2`, kind.label), title, msg, actions);
+    const before = document.activeElement;
+    close.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (e) => {   // the backdrop: a click outside the box (its own padding is the dialog too)
+      const r = dialog.getBoundingClientRect();
+      if (e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      store("localStorage", POPUP_KEY, JSON.stringify([announcementKey(a), ...dismissedKeys()].slice(0, 20)));
+      dialog.remove();
+      if (before && before !== document.body && before.isConnected) before.focus({ preventScroll: true });
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+  }
   function announcementBar(items) {
+    announcementPopup(items);
     const strip = document.getElementById("announce-strip");
     if (!strip || strip.dataset.drawn || !Array.isArray(items) || !items.length) return;
     strip.dataset.drawn = "1";
@@ -355,7 +409,7 @@
   }
 
   window.PSUUX = { announce, swr, listFilter, enhanceReading, readingMinutes, matches, rememberRecent, recentItems, recentEnabled: RECENTLY_VIEWED_ENABLED,
-    announcementKinds: KIND, safeLink, announcementBar };
+    announcementKinds: KIND, safeLink, announcementBar, announcementKey };
 
   function ready() {
     themeToggle();

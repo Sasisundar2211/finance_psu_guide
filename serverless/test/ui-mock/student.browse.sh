@@ -9,7 +9,7 @@ M=${M:-http://127.0.0.1:8799}
 check() { if [ "$1" = "$2" ]; then echo "ok   $3"; else echo "FAIL $3 (got: $1)"; exit 1; fi; }
 api() { curl -s -X "$1" -H 'content-type: application/json' "$M/api/admin$2" ${3:+-d "$3"}; }
 id() { python -c "import json,sys; print(json.load(sys.stdin)['id'])"; }
-open() { $B goto about:blank >/dev/null; $B goto "$M$1" >/dev/null; sleep "${2:-2}"; }
+open() { $B goto about:blank >/dev/null; $B goto "$M$1" >/dev/null; sleep "${2:-2}"; $B js "document.querySelector('dialog.announce-popup')?.close(); 1" >/dev/null; }
 txt() { $B js "document.querySelector('$1')?.innerText ?? ''"; }
 RULES='"classification":"exam-wise","durationMinutes":30,"marksCorrect":2,"negativeMarks":0.5,"unansweredMarks":0,"resultVisibility":"on_submit","solutionVisibility":"on_submit","closeAt":null'
 Q() { echo "{\"stem\":\"$1\",\"options\":[\"A$1\",\"B$1\",\"C$1\",\"D$1\"],\"correctIndex\":$2,\"explanation\":\"Because $1.\"}"; }
