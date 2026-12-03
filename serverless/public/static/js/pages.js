@@ -839,6 +839,14 @@
   // (a topic with several sets keeps their catalogue order, e.g. Topic 4 Auditing then Overheads). A topic with no
   // published set is a disabled "Not yet available" card in its place, never a link; it disappears by itself once
   // the topic's set is published. Sets without a "Topic N — …" chapter follow, in catalogue order.
+  // D79-4: the position (1, 2, 3 …) of a Model Question Sets card, in its corner; the card's own content is unchanged.
+  // Hidden from screen readers, which already announce "item n of N" for the list.
+  function cardNumber(n) {
+    const badge = el("span", "card-num", String(n));
+    badge.setAttribute("aria-hidden", "true");
+    return badge;
+  }
+
   function renderModelSets(root, sets, readable, chapterTitles = []) {
     if (!sets.length) {
       root.append(el("p", "empty-state", "Model question sets are coming soon."));
@@ -858,12 +866,13 @@
     const max = Math.max(0, ...numbered.map((e) => e.t.n), ...live.keys());
     const grid = el("ul", "card-grid list-unstyled");
     grid.setAttribute("aria-label", "Model question sets");
+    grid.setAttribute("role", "list");   // keeps list semantics (item n of N) where list-style:none drops them
     const add = (kicker, title, foot, unavailable) => {
       const body = el("div", "card-body");
       body.append(el("p", "card-kicker", kicker), el("h2", "h5 card-title", title));
       const card = el("div", unavailable ? "card h-100 opacity-75" : "card h-100");
       if (unavailable) card.setAttribute("aria-disabled", "true");
-      card.append(body, foot);
+      card.append(body, foot, cardNumber(grid.children.length + 1));
       const li = el("li", "col");
       li.append(card);
       grid.append(li);
@@ -944,6 +953,7 @@
     }
     const grid = el("ul", "card-grid list-unstyled");
     grid.setAttribute("aria-label", "Examinations");
+    grid.setAttribute("role", "list");
     for (const { exam, href, count } of folders.values()) {
       const body = el("div", "card-body");
       body.append(el("p", "card-kicker", "Examination"), el("h2", "h5 card-title", `Model Question Sets for ${exam}`),
@@ -953,7 +963,7 @@
       link.href = href;
       foot.append(link);
       const card = el("div", "card h-100");
-      card.append(body, foot);
+      card.append(body, foot, cardNumber(grid.children.length + 1));
       const li = el("li", "col");
       li.append(card);
       grid.append(li);

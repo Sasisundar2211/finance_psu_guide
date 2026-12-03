@@ -30,7 +30,10 @@ export async function render(ctx, view) {
     }
     clear(listBox).append(node('h2', 'h5', `Announcements (${items.length})`),
       node('p', 'small text-body-secondary',
-        'The homepage strip shows published announcements between their start and end time, highest priority first (up to 5).'));
+        'The homepage strip shows published announcements between their start and end time, highest priority first (up to 5).'),
+      node('p', 'small text-body-secondary', 'Site-wide pop-up: publishing an announcement, or saving changes to a published one, '
+        + 'also shows the highest-priority one to every visitor in a pop-up in the middle of the page. A visitor who closes it '
+        + 'does not see it again until you edit it or publish a new announcement.'));
     const ul = node('ul', 'list-group');
     for (const a of items) ul.append(row(a));
     if (!items.length) ul.append(node('li', 'list-group-item text-body-secondary', 'No announcements yet.'));

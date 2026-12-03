@@ -101,7 +101,7 @@ function subjectBlock(ctx, course, s, ids, redraw) {
 }
 
 // F2: a Model Question Sets folder's chapters must be "Topic N — Title" for the public topic cards (D45).
-function addTopicForm(ctx, s, redraw) {
+export function addTopicForm(ctx, s, redraw) {
   const form = node('form', 'd-flex flex-wrap gap-2 align-items-start');
   form.noValidate = true;
   form.append(field({ label: 'Topic number', name: 'number', type: 'number', attrs: { min: '1', max: '999', step: '1' } }),
@@ -127,7 +127,7 @@ function addTopicForm(ctx, s, redraw) {
   return form;
 }
 
-function addChapterForm(ctx, s, redraw) {
+export function addChapterForm(ctx, s, redraw) {
   const form = node('form', 'd-flex gap-2 align-items-start');
   form.noValidate = true;
   const f = field({ label: 'New chapter / topic', name: 'title', attrs: { maxlength: '140' } });

@@ -3,7 +3,7 @@
 // existing access tools ("View access"): grant, change the end date, or revoke — each with a reason, audited.
 // A manual grant is its own source ("owner grant"), never a payment.
 import { endOfDayIso, formatPaise, validateAccessChange } from '../model.js';
-import { badge, button, clear, confirmAction, field, formatDate, node, showErrors, values } from './common.js';
+import { badge, button, clear, confirmAction, field, formatDate, node, showErrors, toastRegion, values } from './common.js';
 
 const SOURCE = { 'owner-grant': 'Owner grant', payment: 'Payment', 'free-registered': 'Free for registered users', 'dev-grant': 'Development grant' };
 const FILTERS = [['all', 'All students'], ['verified', 'Verified students'], ['today', 'New registrations today'], ['phone-verified', 'Verified phones']];
@@ -17,10 +17,40 @@ let current = null; // selected student id
 
 export async function render(ctx, view) {
   const searchBox = node('div', 'panel');
-  const profile = node('div', 'panel');
+  const profile = node('div');
   profile.hidden = true;
-  const detail = node('div', 'panel');
-  view.append(searchBox, profile, detail);
+  const detail = node('div');
+  // D79-2: "View details" and "View access" open in a modal dialog over the list, in the current viewport.
+  const dialog = node('dialog', 'psu-dialog');
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('aria-labelledby', 'student-dialog-title');
+  const dialogHead = node('div', 'psu-dialog-head align-items-center gap-2');
+  const dialogTitle = node('h2', 'h6 mb-0 me-auto', 'Student record');
+  dialogTitle.id = 'student-dialog-title';
+  dialogHead.append(dialogTitle, button('Close', () => dialog.close()));
+  dialog.append(dialogHead, profile, detail);
+  view.append(searchBox, dialog);
+  let opener = null;
+  const openDialog = () => {
+    if (dialog.open) return;
+    opener = document.activeElement;
+    dialog.append(toastRegion());   // the page behind a modal is inert: results and errors must show inside it
+    dialog.showModal();
+  };
+  dialog.addEventListener('click', (e) => {   // a click on the backdrop, outside the dialog box, closes it
+    const r = dialog.getBoundingClientRect();
+    if (e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dialog.close();
+  });
+  dialog.addEventListener('close', () => {   // Close, Escape or the backdrop
+    document.body.append(toastRegion());
+    profile.hidden = true;
+    clear(profile);
+    clear(detail);
+    // The list may have been redrawn meanwhile: fall back to the same student's row.
+    const back = opener && opener.isConnected ? opener : results.querySelector(`[data-student-id="${CSS.escape(current || '')}"] button`);
+    back?.focus();
+  });
 
   // The Analytics tiles open this tab pre-filtered (ctx.studentFilter, read once).
   let filter = FILTERS.some(([k]) => k === ctx.studentFilter) ? ctx.studentFilter : 'all';
@@ -109,7 +139,7 @@ export async function render(ctx, view) {
     }
     const acts = node('div', 'd-flex gap-2');
     acts.append(button('View details', () => { current = s.id; showDetails(); }, 'outline-primary'),
-      button('View access', () => { current = s.id; profile.hidden = true; showStudent(); }));
+      button('View access', () => { current = s.id; showStudent(); }));
     li.append(info, acts);
     return li;
   }
@@ -146,8 +176,10 @@ export async function render(ctx, view) {
 
   // Read-only student record (D44). Missing values are said plainly; nothing is inferred.
   async function showDetails() {
+    clear(detail);
     profile.hidden = false;
     clear(profile).append(node('p', 'text-body-secondary', 'Loading…'));
+    openDialog();
     let d;
     try {
       d = await ctx.api.studentDetail(current);
@@ -156,8 +188,7 @@ export async function render(ctx, view) {
       return;
     }
     const head = node('div', 'd-flex justify-content-between align-items-center gap-2 flex-wrap mb-2');
-    head.append(node('h2', 'h5 mb-0 text-break', `Student details: ${d.name || d.email}`),
-      button('Close', () => { profile.hidden = true; clear(profile); }));
+    head.append(node('h3', 'h5 mb-0 text-break', `Student details: ${d.name || d.email}`));
     const dl = node('dl', 'row mb-3');
     dl.dataset.studentDetails = '';
     const row = (label, value) => {
@@ -215,6 +246,10 @@ export async function render(ctx, view) {
       return box;
     }
     const wrap = node('div', 'table-responsive');
+    // On narrow screens the table scrolls sideways: a keyboard user must be able to reach and scroll it.
+    wrap.tabIndex = 0;
+    wrap.setAttribute('role', 'region');
+    wrap.setAttribute('aria-label', title);
     const t = node('table', 'table table-sm align-middle mb-0');
     const hr = node('tr');
     for (const h of headers) hr.append(node('th', '', h));
@@ -237,7 +272,10 @@ export async function render(ctx, view) {
   }
 
   async function showStudent() {
+    profile.hidden = true;
+    clear(profile);
     clear(detail).append(node('p', 'text-body-secondary', 'Loading…'));
+    openDialog();
     let data;
     try {
       data = await ctx.api.studentAccess(current);
@@ -245,7 +283,7 @@ export async function render(ctx, view) {
       clear(detail).append(node('div', 'alert alert-danger', err.message || 'Could not load this student.'));
       return;
     }
-    clear(detail).append(node('h2', 'h5', `Access for ${data.user.email}`));
+    clear(detail).append(node('h3', 'h5', `Access for ${data.user.email}`));
     if (!data.user.emailVerified) detail.append(node('p', 'small text-warning', 'This e-mail address is not verified yet; the student cannot sign in until it is.'));
     const table = node('table', 'table table-sm align-middle');
     const hr = node('tr');
@@ -262,8 +300,13 @@ export async function render(ctx, view) {
     }
     for (const e of data.courses) body.append(accessRow(e));
     table.append(head, body);
+    const scroll = node('div', 'table-responsive');   // scrolls sideways inside the dialog on narrow screens
+    scroll.tabIndex = 0;
+    scroll.setAttribute('role', 'region');
+    scroll.setAttribute('aria-label', 'Course access');
+    scroll.append(table);
     const mockBox = node('div', 'mt-4');
-    detail.append(table, grantForm(data), mockBox);
+    detail.append(scroll, grantForm(data), mockBox);
     await showMocks(mockBox);
   }
 
@@ -383,7 +426,6 @@ export async function render(ctx, view) {
   }
 
   await load();
-  if (current) await showStudent();
 }
 
 // Copies a revealed number; the result is announced to screen readers. The number itself is never logged.

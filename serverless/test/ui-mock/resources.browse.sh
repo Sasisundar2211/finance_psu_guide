@@ -20,6 +20,7 @@ CH=$(api POST /chapters "{\"subjectId\":\"$S\",\"title\":\"Partnership\"}" | jge
 $B goto "$M/admin/" >/dev/null
 $B js "localStorage.setItem('psu.session','11111111-1111-4111-8111-111111111111'); 1" >/dev/null
 $B goto about:blank >/dev/null; $B goto "$M/admin/#resources" >/dev/null; sleep 1
+$B select 'select[name="subjectId"]' "$S" >/dev/null; sleep 1
 $B select 'select[name="where"]' "$CH" >/dev/null; sleep 1
 upload() { # title kind file
   $B fill 'input[name="title"]' "$1" >/dev/null
