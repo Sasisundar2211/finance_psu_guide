@@ -181,7 +181,7 @@ class RollbackTests(Case):
         self.run_as_owner(DOWN)
         self.assertIsNone(self.row("SELECT to_regprocedure('app_private.cms_delete_course(uuid, uuid, uuid, uuid, bigint)')")[0])
         self.assertNotIn("freeForRegistered", self.fresh(course))
-        self.assertEqual(self.err("cms_delete_node", "chapter", chapter["id"])[0], "23503")   # the pre-0032 raw FK error
+        self.assertEqual(self.err("cms_delete_node", "chapter", chapter["id"])[0], "23001")   # the pre-0032 raw FK error (ON DELETE RESTRICT)
         self.run_as_owner(UP)
         self.assertFalse(self.fresh(course)["freeForRegistered"])
         self.assertEqual(self.err("cms_delete_node", "chapter", chapter["id"]), ("PSU09", "IN_USE"))
