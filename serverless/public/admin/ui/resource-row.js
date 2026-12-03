@@ -1,6 +1,6 @@
 // Owner page — one resource row (Study resources and Previous papers): status, access and actions.
 import { ACCESS_SHORT, stateBadge, typeLabel } from '../model.js';
-import { badge, button, confirmAction, node } from './common.js';
+import { badge, button, confirmAction, node, safeDelete } from './common.js';
 import { editPanel, publishPanel, replacePanel, versionsPanel } from './resource-panels.js';
 
 /**
@@ -98,12 +98,18 @@ export function resourceRow(ctx, a, opts) {
     }));
   }
   if (!a.everPublished && !(a.courseIds || []).length) {
-    bar.append(act('Delete', `Permanently delete "${a.title}" and its file? This cannot be undone.`, async () => {
-      await ctx.api.deleteResource(a.id, a.version);
-      await opts.done();
-      return 'Deleted.';
-    }, 'outline-danger'));
+    // D80: confirmed in a dialog; the server removes the row and then its private file(s) in storage.
+    const del = button('Delete', () => safeDelete(ctx, {
+      target: del, title: `"${a.title}"`,
+      what: 'This permanently deletes the resource and its PDF file from storage.',
+      run: async () => { await ctx.api.deleteResource(a.id, a.version); return 'Deleted, with its file.'; },
+      fallback: { label: 'Archive instead', run: async () => { await ctx.api.archiveResource(a.id, a.version, true); return 'Archived.'; } },
+    }), 'outline-danger');
+    bar.append(del);
   }
   li.append(bar, slot);
+  if (a.everPublished && a.state !== 'archived') {
+    li.append(node('div', 'small text-body-secondary mt-1', 'Published before, so it is kept for students\' records: archive it to hide it instead of deleting.'));
+  }
   return li;
 }

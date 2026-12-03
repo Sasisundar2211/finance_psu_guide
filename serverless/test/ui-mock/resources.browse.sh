@@ -22,14 +22,15 @@ $B js "localStorage.setItem('psu.session','11111111-1111-4111-8111-111111111111'
 $B goto about:blank >/dev/null; $B goto "$M/admin/#resources" >/dev/null; sleep 1
 $B select 'select[name="subjectId"]' "$S" >/dev/null; sleep 1
 $B select 'select[name="where"]' "$CH" >/dev/null; sleep 1
-upload() { # title kind file
-  $B fill 'xpath=//form[.//button[normalize-space()="Upload as unpublished"]]//input[@name="title"]' "$1" >/dev/null
-  $B select 'select[name="kind"]' "$2" >/dev/null
-  $B upload 'input[name="file"]' "$3" >/dev/null
-  $B click 'xpath=//button[normalize-space()="Upload as unpublished"]' >/dev/null; sleep 1
+upload() { # title kind file — D80 batch queue: one file at a time here, each with its own title and category
+  $B upload 'input[name="files"]' "$3" >/dev/null; sleep 1
+  $B fill 'input[name="title-0"]' "$1" >/dev/null
+  $B select 'select[name="kind-0"]' "$2" >/dev/null
+  $B click 'xpath=//button[normalize-space()="Upload all as unpublished"]' >/dev/null; sleep 1
 }
-upload "Wrong file" STUDY_PDF "$F/notes.docx"
-check "$($B js "document.querySelector('[data-error=file]').textContent")" "Choose a PDF file (.pdf)." "non-PDF refused next to the file field"
+$B upload 'input[name="files"]' "$F/notes.docx" >/dev/null; sleep 1
+check "$($B js "document.querySelector('[data-queue-item] .badge').textContent")" "Choose a PDF file (.pdf)." "non-PDF refused on its queue row"
+$B click 'xpath=//li[@data-queue-item]//button[normalize-space()="Remove"]' >/dev/null
 for t in "STUDY_PDF:Partnership notes" "SUMMARY_PDF:Partnership summary" "MIND_MAP_PDF:Partnership mind map"; do upload "${t#*:}" "${t%%:*}" "$F/notes.pdf"; done
 check "$(st | jget "['assets'][2]['kind']")" "MIND_MAP_PDF" "resource type preserved"
 check "$(st | python -c "import json,sys; print(sorted(a['state'] for a in json.load(sys.stdin)['assets']))")" "['draft', 'draft', 'draft']" "uploads start unpublished"
@@ -69,6 +70,7 @@ check "$($B js "!![...document.querySelectorAll('li.list-group-item')].find(l=>l
 $B click "$(row 'Partnership summary')//button[normalize-space()='Archive']" >/dev/null; sleep 1
 check "$(st | jget "['assets'][1]['state']")" "archived" "archived"
 $B click "$(row 'Partnership mind map')//button[normalize-space()='Delete']" >/dev/null; sleep 1
+$B click 'xpath=//dialog[@open]//button[normalize-space()="Delete"]' >/dev/null; sleep 1   # D80 confirmation dialog
 check "$(st | python -c "import json,sys; print(len(json.load(sys.stdin)['assets']))")" "2" "never-published draft deleted"
 check "$($B console | grep -i '\[error\]' | grep -v 'Applying inline style violates' | grep -vc 'Failed to load resource' || true)" "0" "no script errors"
 echo "resources tab: all checks passed"

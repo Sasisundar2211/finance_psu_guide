@@ -42,9 +42,16 @@ const PSU09_TEXT = Object.freeze({
   FREE_COURSE_NO_PLAN: "This course is free for registered users, so it cannot have a price plan.",
   REASON_REQUIRED: "Give a short reason (3–500 characters).",
   INVALID_EXPIRY: "The end date must be in the future.",
+  // D80 safe delete and the Free switch (migration 0032): each refusal says what to do instead.
+  HAS_ORDERS: "Students have placed orders for this, so it is kept for the payment records. Unpublish or archive it instead.",
+  HAS_STUDENTS: "Students have access to this, so it cannot be deleted. Unpublish or archive it instead.",
+  HAS_REVIEWS: "Students have written reviews of this course, so it cannot be deleted. Unpublish or archive it instead.",
+  HAS_ATTEMPTS: "Students have already taken this test, so their results are kept. Unpublish or archive it instead.",
+  FREE_COURSE: "This course is free for every registered student, so it cannot be deleted. Unpublish or archive it instead.",
+  INVALID_FREE: "Choose Free or Paid.",
 });
 const PSU09_INPUT = new Set(["ATTEST_REQUIRED", "INVALID_ORDER", "INVALID_STATUS", "INVALID_KIND",
-  "QUERY_TOO_SHORT", "REASON_REQUIRED", "INVALID_EXPIRY", "INVALID_INPUT", "FREE_COURSE_NO_PLAN"]);
+  "QUERY_TOO_SHORT", "REASON_REQUIRED", "INVALID_EXPIRY", "INVALID_INPUT", "FREE_COURSE_NO_PLAN", "INVALID_FREE"]);
 
 /** Postgres error → CmsError (SQLSTATEs defined by migrations 0003/0008). Unknown → rethrow (500). */
 export function mapDbError(err) {
@@ -193,6 +200,9 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     createPlan: (courseId, plan) => call("cms_create_plan", [courseId, JSON.stringify(plan)]),
     updatePlan: (id, version, plan) => call("cms_update_plan", [id, version, JSON.stringify(plan)]),
     setPlanArchived: (id, version, archived) => call("cms_set_plan_archived", [id, version, archived]),
+    deletePlan: (id, version) => call("cms_delete_plan", [id, version]),
+    deleteCourse: (id, version) => call("cms_delete_course", [id, version]),
+    setCourseFree: (id, version, free) => call("cms_set_course_free", [id, version, free]),
     updateNode: (kind, id, fields) => call("cms_update_node", [kind, id, JSON.stringify(fields)]),
     setNodeArchived: (kind, id, archived) => call("cms_set_node_archived", [kind, id, archived]),
     deleteNode: (kind, id) => call("cms_delete_node", [kind, id]),
@@ -235,6 +245,7 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     addMockQuestion: (mockId, q) => call("cms_add_mock_question", [mockId, JSON.stringify(q)]),
     updateMockQuestion: (id, q) => call("cms_update_mock_question", [id, JSON.stringify(q)]),
     deleteMockQuestion: (id) => call("cms_delete_mock_question", [id]),
+    deleteMock: (id, version) => call("cms_delete_mock", [id, version]),
     reorderMockQuestions: (mockId, ids) => call("cms_reorder_mock_questions", [mockId, JSON.stringify(ids)]),
     createMockPlan: (mockId, plan) => call("cms_create_mock_plan", [mockId, JSON.stringify(plan)]),
     updateMockPlan: (id, version, plan) => call("cms_update_mock_plan", [id, version, JSON.stringify(plan)]),

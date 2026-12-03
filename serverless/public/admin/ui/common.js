@@ -233,6 +233,73 @@ export function confirmAction(message) {
   return window.confirm(message);
 }
 
+/**
+ * D80: an accessible confirmation (native modal <dialog>: Escape, backdrop and Cancel all answer no; focus returns to
+ * the opener). `body` is plain text: say exactly what will be removed. Resolves true only for the confirm button.
+ */
+export function confirmDialog({ title, body, confirmLabel = 'Delete', variant = 'danger' }) {
+  return new Promise((resolve) => {
+    const opener = document.activeElement;
+    const d = node('dialog', 'psu-dialog confirm-dialog');
+    d.setAttribute('role', 'dialog');
+    d.setAttribute('aria-modal', 'true');
+    d.setAttribute('aria-labelledby', 'confirm-dialog-title');
+    d.setAttribute('aria-describedby', 'confirm-dialog-body');
+    const h = node('h2', 'h5', title);
+    h.id = 'confirm-dialog-title';
+    const p = node('p', '', body);
+    p.id = 'confirm-dialog-body';
+    const bar = node('div', 'd-flex flex-wrap gap-2 justify-content-end');
+    let answer = false;
+    const cancel = button('Cancel', () => d.close(), 'outline-secondary', '');
+    const ok = button(confirmLabel, () => { answer = true; d.close(); }, variant, '');
+    bar.append(cancel, ok);
+    d.append(h, p, bar);
+    d.addEventListener('click', (e) => {   // a click on the backdrop (outside the box) is a "no"
+      const r = d.getBoundingClientRect();
+      if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close();
+    });
+    d.addEventListener('close', () => {
+      d.remove();
+      if (opener && opener.isConnected) opener.focus();
+      resolve(answer);
+    });
+    document.body.append(d);
+    d.showModal();
+    cancel.focus();   // the safe answer has focus first
+  });
+}
+
+// Refusals that mean "keep it, hide it instead" (migrations 0008/0015/0032): the owner is offered the fallback.
+const KEEP_CODES = new Set(['HAS_ORDERS', 'HAS_STUDENTS', 'HAS_REVIEWS', 'HAS_ATTEMPTS', 'FREE_COURSE', 'EVER_PUBLISHED', 'ARCHIVE_INSTEAD', 'IN_USE']);
+
+/**
+ * D80 safe delete: confirm in a dialog, delete, and when the server refuses because the item is in use or has history,
+ * say why in plain English and offer the one-click fallback (Unpublish / Archive) instead.
+ * `fallback` = { label, run: async () => message } or null.
+ */
+export async function safeDelete(ctx, { target, title, what, run, fallback = null }) {
+  if (!(await confirmDialog({ title: `Delete ${title}?`, body: `${what} This cannot be undone.` }))) return;
+  try {
+    setBusy(target, true);
+    const message = await run();
+    notify(message || 'Deleted.');
+  } catch (err) {
+    if (!KEEP_CODES.has(err && err.code)) {
+      notify(err.message || 'It could not be deleted.', { kind: 'danger' });
+      return;
+    }
+    if (fallback && (await confirmDialog({ title: `${title} cannot be deleted`, body: `${err.message}`, confirmLabel: fallback.label, variant: 'primary' }))) {
+      try { notify(await fallback.run()); } catch (e) { notify(e.message || 'That did not work.', { kind: 'danger' }); }
+    } else if (!fallback) {
+      notify(err.message, { kind: 'danger' });
+    }
+  } finally {
+    if (target && target.isConnected) setBusy(target, false);
+    await ctx.rerender();
+  }
+}
+
 export function clear(el) {
   el.replaceChildren();
   return el;

@@ -3,9 +3,11 @@
 // students see them (D77): (a) Summary Notes, (b) MCQs, (c) Mind Maps, Other. Edit, publish, replace, reorder,
 // archive, delete a draft. "Course-level documents" holds Other PDFs that are not filed under a chapter.
 // No thumbnail is asked for here: only courses carry one (Courses tab, optional).
-import { ACCESS, RESOURCE_TYPES, examFolderName, moved, resourceMeta, validateResource } from '../model.js';
-import { clear, field, node, showErrors, values } from './common.js';
+import { ACCESS, RESOURCE_TYPES, examFolderName, fileProblem, formatPaise, formatValidity, moved, resourceMeta, validateResource } from '../model.js';
+import { badge, button, clear, field, node, showErrors, values } from './common.js';
+import { pricingPanel } from './courses.js';
 import { addChapterForm, addTopicForm } from './course-outline.js';
+import { renderPlans } from './course-plans.js';
 import { resourceRow } from './resource-row.js';
 
 const COURSE_LEVEL = 'course-level';
@@ -20,6 +22,48 @@ export const groupIndex = (kind) => {
   const i = GROUPS.findIndex((g) => g.kinds.includes(kind));
   return i < 0 ? GROUPS.length - 1 : i;
 };
+
+/**
+ * D80 batch upload, one queue entry per chosen file: title from the file name (without .pdf), and the file checked
+ * here before anything is sent: a .pdf name, at most 15 MB, and the "%PDF-" signature in its first bytes.
+ */
+export async function queueEntry(file) {
+  let problem = fileProblem(file, 'pdf');
+  if (!problem) {
+    const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+    if (String.fromCharCode(...head) !== '%PDF-') problem = 'This is not a PDF file (it does not start like one).';
+  }
+  return { file, title: file.name.replace(/\.pdf$/i, '').trim().slice(0, 140), problem, status: problem ? 'invalid' : 'ready', message: problem || 'Ready' };
+}
+
+/** Upload the ready entries one at a time; a failure is recorded on its entry and the rest still go. */
+export async function runQueue(entries, upload, progress = () => {}) {
+  const todo = entries.filter((e) => e.status === 'ready' || e.status === 'failed');
+  let n = 0;
+  for (const e of todo) {
+    n += 1;
+    progress(`Uploading ${n} of ${todo.length}…`, e);
+    try {
+      await upload(e);
+      e.status = 'saved';
+      e.message = 'Saved';
+    } catch (err) {
+      e.status = 'failed';
+      e.message = (err && err.message) || 'The upload failed.';
+    }
+    progress(null, e);
+  }
+  const saved = todo.filter((e) => e.status === 'saved').length;
+  return { saved, failed: todo.length - saved };
+}
+
+/** D80: a subject's course(s) and price, as one line: "Course name: Free" or "Course name: ₹499 / 180 days". */
+export function priceLine(course) {
+  if (course.freeForRegistered) return `${course.title}: Free`;
+  const live = (course.plans || []).filter((p) => !p.archivedAt);
+  if (!live.length) return `${course.title}: Paid, no price set yet`;
+  return `${course.title}: ${live.map((p) => `${formatPaise(p.pricePaise)} / ${formatValidity(p.validityDays)}`).join(', ')}`;
+}
 
 let subjectId = ''; // selected subject id or COURSE_LEVEL, kept across re-renders
 let where = ''; // selected chapter id or COURSE_LEVEL
@@ -63,6 +107,7 @@ export async function render(ctx, view) {
 
     const s = subjects.find((x) => x.id === subjectId);
     if (!s) return;
+    chooser.append(pricingLine(s));
     const chapters = cat.chapters.filter((c) => c.subjectId === s.id && !c.archivedAt);
     if (where && !chapters.some((c) => c.id === where)) where = '';
     const box = node('div', 'border-top pt-3 mt-3');
@@ -80,6 +125,44 @@ export async function render(ctx, view) {
     };
     box.append(cf, examFolderName(s.title) ? addTopicForm(ctx, s, afterAdd) : addChapterForm(ctx, s, afterAdd));
     chooser.append(box);
+  }
+
+  // D80: which course(s) sell this subject and at what price, with Set / Change Pricing in a dialog.
+  function pricingLine(s) {
+    const box = node('div', 'border-top pt-3 mt-3 subject-pricing');
+    const courses = ctx.catalog.courses.filter((c) => (c.subjectIds || []).includes(s.id));
+    box.append(node('h3', 'h6', 'Course / Plan and price'));
+    if (!courses.length) {
+      box.append(node('p', 'small mb-0', 'Not in a course yet, so students cannot reach it. Add it to a course when you create it, or in the Courses & Pricing tab.'));
+      return box;
+    }
+    for (const c of courses) {
+      const row = node('div', 'd-flex flex-wrap align-items-center gap-2 mb-1');
+      row.append(node('span', '', priceLine(c)), button('Set / Change Pricing', () => pricingDialog(c), 'outline-primary'));
+      box.append(row);
+    }
+    return box;
+  }
+
+  function pricingDialog(c) {
+    const d = node('dialog', 'psu-dialog pricing-dialog');
+    d.setAttribute('aria-labelledby', 'pricing-dialog-title');
+    const h = node('h2', 'h5', `Pricing: ${c.title}`);
+    h.id = 'pricing-dialog-title';
+    const body = node('div');
+    const fill = () => {
+      const now = ctx.catalog.courses.find((x) => x.id === c.id) || c;
+      // The same Free/Paid switch and plan editor as the Courses & Pricing tab; each change redraws in place.
+      clear(body).append(pricingPanel(ctx, now, again), ...(now.freeForRegistered ? [] : [renderPlans(ctx, now, again)]));
+    };
+    const again = async () => { await ctx.refresh(); fill(); };
+    const close = button('Close', () => d.close(), 'outline-secondary', '');
+    d.append(h, body, close);
+    d.addEventListener('close', () => { d.remove(); draw(); });
+    fill();
+    document.body.append(d);
+    d.showModal();
+    close.focus();
   }
 
   function newSubjectForm() {
@@ -118,28 +201,71 @@ export async function render(ctx, view) {
         || GROUPS[groupIndex(x.kind)].kinds.indexOf(x.kind) - GROUPS[groupIndex(y.kind)].kinds.indexOf(y.kind));
     const form = node('form');
     form.noValidate = true;
-    form.append(node('h2', 'h5', 'Upload a material'),
-      node('p', 'small text-body-secondary', 'Uploads start unpublished. Nothing reaches students until you publish.'),
-      field({ label: 'Title', name: 'title', attrs: { maxlength: '140' } }),
-      field({ label: 'Type', name: 'kind', value: types[0].kind,
-        options: types.map((t) => ({ value: t.kind, label: `${GROUPS[groupIndex(t.kind)].label}: ${t.label}` })) }),
-      field({ label: 'Description (optional)', name: 'description', rows: 2, attrs: { maxlength: '2000' } }),
-      field({ label: 'Who can open it once published', name: 'accessPolicy', value: 'entitled', options: ACCESS }),
-      field({ label: 'PDF file (up to 15 MB)', name: 'file', type: 'file', attrs: { accept: 'application/pdf,.pdf' } }));
-    const b = node('button', 'btn btn-primary', 'Upload as unpublished');
+    const typeOptions = types.map((t) => ({ value: t.kind, label: `${GROUPS[groupIndex(t.kind)].label}: ${t.label}` }));
+    const picker = field({ label: 'PDF files (choose one or many, up to 15 MB each)', name: 'files', type: 'file', attrs: { accept: 'application/pdf,.pdf', multiple: '' } });
+    form.append(node('h2', 'h5', 'Upload materials'),
+      node('p', 'small text-body-secondary', 'Choose several PDFs at once. Each gets its own title and category. Uploads start unpublished: nothing reaches students until you publish.'),
+      picker, field({ label: 'Who can open them once published', name: 'accessPolicy', value: 'entitled', options: ACCESS }));
+    const queue = node('ol', 'list-unstyled upload-queue');
+    const progress = node('div', 'small fw-semibold my-2');
+    progress.setAttribute('role', 'status');
+    const b = node('button', 'btn btn-primary', 'Upload all as unpublished');
     b.type = 'submit';
-    form.append(b);
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const v = values(form);
-      v.chapterId = where === COURSE_LEVEL ? '' : where;
-      if (!showErrors(form, validateResource(v, v.file))) return;
-      ctx.submit(form, `res-new-${where}`, async () => {
-        const made = await ctx.api.uploadResource(resourceMeta(v), v.file);
-        form.reset();
-        await redraw();
-        return `Uploaded "${made.title}" (unpublished).`;
+    b.disabled = true;
+    form.append(queue, progress, b);
+    let entries = [];
+    const drawQueue = () => {
+      clear(queue);
+      entries.forEach((e, i) => {
+        const li = node('li', 'border rounded p-2 mb-2');
+        li.dataset.queueItem = String(i);
+        const head = node('div', 'd-flex flex-wrap align-items-center gap-2 mb-1');
+        const color = { ready: 'secondary', saved: 'success', invalid: 'danger', failed: 'danger', uploading: 'info' }[e.status];
+        const st = badge(e.status === 'uploading' ? 'Uploading…' : e.message, color);
+        head.append(node('span', 'small text-break me-auto', e.file.name), st);
+        if (e.status !== 'saved' && e.status !== 'uploading') {
+          head.append(button('Remove', () => { entries.splice(i, 1); drawQueue(); }, 'outline-secondary'));
+        }
+        li.append(head);
+        if (e.status !== 'saved' && e.status !== 'invalid') {
+          const t = field({ label: `Title for ${e.file.name}`, name: `title-${i}`, value: e.title, attrs: { maxlength: '140' } });
+          t.querySelector('input').addEventListener('input', (ev) => { e.title = ev.target.value; });
+          const k = field({ label: 'Category', name: `kind-${i}`, value: e.kind, options: typeOptions });
+          k.querySelector('select').addEventListener('change', (ev) => { e.kind = ev.target.value; });
+          li.append(t, k);
+        }
+        queue.append(li);
       });
+      b.disabled = !entries.some((e) => e.status === 'ready' || e.status === 'failed');
+    };
+    picker.querySelector('input').addEventListener('change', async (ev) => {
+      const files = [...(ev.target.files || [])];
+      const added = await Promise.all(files.map(queueEntry));
+      for (const e of added) e.kind = types[0].kind;
+      entries = [...entries.filter((e) => e.status !== 'saved'), ...added];
+      ev.target.value = '';
+      progress.textContent = '';
+      drawQueue();
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { accessPolicy } = values(form);
+      const chapterId = where === COURSE_LEVEL ? '' : where;
+      const bad = new Set();   // a blank title is caught here, per file, before anything is sent; that file waits
+      for (const x of entries) {
+        if (x.status !== 'ready' && x.status !== 'failed') continue;
+        const errs = validateResource({ title: x.title, kind: x.kind, chapterId, description: '' });
+        if (Object.keys(errs).length) { x.status = 'failed'; x.message = Object.values(errs).join(' '); bad.add(x); }
+      }
+      b.disabled = true;
+      const out = await runQueue(entries.filter((x) => !bad.has(x)),
+        (x) => ctx.api.uploadResource(resourceMeta({ title: x.title, kind: x.kind, description: '', accessPolicy, chapterId }), x.file),
+        (text, x) => { if (text) { progress.textContent = text; x.status = 'uploading'; } drawQueue(); });
+      const failed = out.failed + bad.size;
+      progress.textContent = `${out.saved} saved${failed ? ` · ${failed} not saved: see the message on each` : ''}.`;
+      await ctx.refresh();
+      drawList();
+      drawQueue();
     });
     uploadBox.append(form);
   }

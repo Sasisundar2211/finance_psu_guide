@@ -1,11 +1,11 @@
 // Owner page — Courses & packages tab (REQ-CMS-01): list, create, details, publish/unpublish,
 // archive, thumbnail. Prices: ./course-plans.js. Subjects/chapters: ./course-outline.js.
 import { stateBadge, validateCourse, fileProblem } from '../model.js';
-import { badge, button, clear, confirmAction, field, node, showErrors, values } from './common.js';
+import { badge, button, clear, confirmAction, confirmDialog, field, node, safeDelete, showErrors, values } from './common.js';
 import { renderPlans } from './course-plans.js';
 import { renderOutline } from './course-outline.js';
 
-const KINDS = [{ value: 'generic', label: 'General package' }, { value: 'exam-specific', label: 'Exam-specific package' }];
+const KINDS = [{ value: 'generic', label: 'General course' }, { value: 'exam-specific', label: 'Exam-specific course' }];
 let selected = null; // course id kept across re-renders of this tab
 
 export async function render(ctx, view) {
@@ -24,7 +24,7 @@ export async function render(ctx, view) {
   // ---- create
   const create = node('form', 'panel');
   create.noValidate = true;
-  create.append(node('h2', 'h5', 'New course or package'),
+  create.append(node('h2', 'h5', 'New course'),
     field({ label: 'Name', name: 'title', attrs: { maxlength: '140' } }),
     field({ label: 'Type', name: 'offeringKind', options: KINDS, value: 'generic' }),
     field({ label: 'Exam name (exam-specific only)', name: 'examTag', attrs: { maxlength: '140' } }));
@@ -72,8 +72,8 @@ export async function render(ctx, view) {
       right.append(node('p', 'text-body-secondary', 'Choose a course on the left to edit it.'));
       return;
     }
-    right.append(detailsPanel(ctx, c, redraw), thumbnailPanel(ctx, c, redraw),
-      renderPlans(ctx, c, redraw), renderOutline(ctx, c, redraw));
+    right.append(detailsPanel(ctx, c, redraw), pricingPanel(ctx, c, redraw), thumbnailPanel(ctx, c, redraw),
+      ...(c.freeForRegistered ? [] : [renderPlans(ctx, c, redraw)]), renderOutline(ctx, c, redraw));
   }
 
   drawList();
@@ -108,6 +108,16 @@ function detailsPanel(ctx, c, redraw) {
   if (c.status === 'published') head.append(status('draft', 'Unpublish', 'outline-secondary', `Unpublish "${c.title}"? It leaves the public catalogue; students who already have access keep it.`));
   if (c.status !== 'archived') head.append(status('archived', 'Archive', 'outline-danger', `Archive "${c.title}"? It is hidden everywhere but can be restored.`));
   else head.append(status('draft', 'Restore', 'outline-secondary'));
+  // D80: only a mistake course (no orders, students or reviews) is deleted; otherwise one click hides it instead.
+  const del = button('Delete', () => safeDelete(ctx, {
+    target: del, title: `"${c.title}"`,
+    what: 'This removes the course, its prices, its subject links and its thumbnail. Subjects, chapters and files stay in Study resources.',
+    run: async () => { await ctx.api.deleteCourse(c.id, c.version); selected = null; return `"${c.title}" deleted.`; },
+    fallback: c.status === 'archived' ? null : c.status === 'published'
+      ? { label: 'Unpublish instead', run: async () => { await ctx.api.setCourseStatus(c.id, c.version, 'draft'); return `"${c.title}" is unpublished. Students who have access keep it.`; } }
+      : { label: 'Archive instead', run: async () => { await ctx.api.setCourseStatus(c.id, c.version, 'archived'); return `"${c.title}" is archived.`; } },
+  }), 'outline-danger');
+  head.append(del);
 
   const form = node('form');
   form.noValidate = true;
@@ -164,4 +174,39 @@ function thumbnailPanel(ctx, c, redraw) {
     });
   });
   return form;
+}
+
+/** D80: Free (every registered student, ₹0) or Paid (₹ plans with validity days, set below). */
+export function pricingPanel(ctx, c, redraw) {
+  const panel = node('div', 'panel');
+  panel.dataset.pricing = c.id;
+  const free = Boolean(c.freeForRegistered);
+  const live = (c.plans || []).filter((p) => !p.archivedAt);
+  panel.append(node('h3', 'h5', 'Pricing'), node('p', 'mb-2', free
+    ? 'Free: every registered student gets this course at ₹0.'
+    : `Paid: students buy a plan below (${live.length ? `${live.length} plan${live.length === 1 ? '' : 's'}` : 'no plan yet'}).`));
+  const group = node('div', 'btn-group');
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', 'Free or Paid');
+  const choose = (toFree) => async () => {
+    if (toFree === free) return;
+    const ok = await confirmDialog(toFree
+      ? { title: `Make "${c.title}" Free?`, confirmLabel: 'Make Free', variant: 'primary',
+        body: `Every registered student, now and in future, gets it at ₹0.${live.length ? ` Its ${live.length} price plan${live.length === 1 ? ' is' : 's are'} taken off sale (orders already placed are kept).` : ''}` }
+      : { title: `Make "${c.title}" Paid?`, confirmLabel: 'Make Paid', variant: 'primary',
+        body: 'New students will need to buy a plan. Students who already have it free keep their access. Add a price plan next.' });
+    if (!ok) return;
+    ctx.submit(group, `course-free-${c.id}`, async () => {
+      await ctx.api.setCourseFree(c.id, c.version, toFree);
+      await redraw();
+      return toFree ? `"${c.title}" is Free for registered students.` : `"${c.title}" is Paid. Add a price plan.`;
+    });
+  };
+  for (const [label, isFree] of [['Free', true], ['Paid', false]]) {
+    const b = button(label, choose(isFree), isFree === free ? 'primary' : 'outline-primary');
+    b.setAttribute('aria-pressed', String(isFree === free));
+    group.append(b);
+  }
+  panel.append(group);
+  return panel;
 }

@@ -5,7 +5,7 @@
 // Once students have taken a test its questions, options and answers are locked (scores stay
 // true); wording can still be fixed. Formal answer keys are held server-side only (D23).
 import { RESULT_VISIBILITY, SOLUTION_VISIBILITY, mockPayload, mockQuestionPayload } from '../model.js';
-import { badge, button, clear, confirmAction, field, node, showErrors, values } from './common.js';
+import { badge, button, clear, confirmAction, field, node, safeDelete, showErrors, values } from './common.js';
 import { renderPlans } from './course-plans.js';
 import { mcqForm } from './mcq-form.js';
 import { importPanel } from './question-import.js';
@@ -55,11 +55,10 @@ export async function render(ctx, view) {
       li.append(info, button('Open', () => { selected = m.id; drawEditor(); drawList(); }, 'outline-primary'));
       ul.append(li);
     }
-    const create = button('New mock test', () => { selected = null; drawEditor(); }, 'primary');
-    listBox.append(ul, node('div', 'mt-2'));
+    // D80: the 3-step PDF flow comes first; a blank test (questions typed in) is the secondary action.
+    const create = button('Create blank mock test', () => { selected = null; drawEditor(); }, 'outline-secondary');
+    listBox.append(pdfImportPanel(ctx, { courses, done: (m) => { selected = m.id; drawList(); drawEditor(); } }), ul, node('div', 'mt-2'));
     listBox.lastChild.append(create);
-    // D76-1: a whole test from an MCQ PDF, saved in one transaction.
-    listBox.append(pdfImportPanel(ctx, { courses, done: (m) => { selected = m.id; drawList(); drawEditor(); } }));
   }
 
   function rulesForm(m, onSave) {
@@ -184,6 +183,17 @@ export async function render(ctx, view) {
     if (m.status !== 'published') act('Publish', 'published', null, 'primary');
     if (m.status === 'published') act('Unpublish', 'draft', 'Hide this test from students? Running attempts can still be submitted.');
     if (m.status !== 'archived') act('Archive', 'archived', 'Archive this test? Students can no longer start it; past results are kept.', 'outline-danger');
+    // D80: a test nobody has taken, bought or been given can go; otherwise the server refuses and Archive is offered.
+    const del = button('Delete', () => safeDelete(ctx, {
+      target: del, title: `"${m.title}"`,
+      what: `This removes the test, its ${m.questionCount ?? 0} question${m.questionCount === 1 ? '' : 's'}, its prices and course links.`,
+      run: async () => { await ctx.api.deleteMock(m.id, m.version); selected = null; return 'Mock test deleted.'; },
+      fallback: m.status === 'archived' ? null : { label: 'Archive instead', run: async () => {
+        await ctx.api.setMockStatus(m.id, m.version, 'archived');
+        return 'Mock test archived. Past results are kept.';
+      } },
+    }), 'outline-danger');
+    bar.append(del);
     const releaseRule = [m.resultVisibility, m.solutionVisibility].includes('owner_release');
     if (releaseRule) {
       if (m.resultsReleasedAt) bar.append(node('span', 'small text-success align-self-center', 'Results released'));

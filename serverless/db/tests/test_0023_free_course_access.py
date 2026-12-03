@@ -131,6 +131,18 @@ class BoundaryTests(FreeCase):
 
 
 class MigrationTests(FreeCase):
+    # 0032 (D80) reads 0023's free_for_registered column, so it is rolled back before 0023's down/up and re-applied after
+    # (the rollback_support rule: a migration rolls back only after the newer ones that depend on it).
+    LATER = (DB / "migrations" / "0032_admin_safe_delete_free_toggle.sql", DB / "rollback" / "0032_admin_safe_delete_free_toggle.down.sql")
+
+    def setUp(self):
+        super().setUp()
+        self.run_as_owner(self.LATER[1])
+
+    def tearDown(self):
+        self.run_as_owner(self.LATER[0])
+        super().tearDown()
+
     def test_backfill_keeps_paid_owner_and_revoked_rows_and_rollback_removes_only_free_rows(self):
         before_student = self.login()
         revoked, granted = self.login(), self.login()

@@ -72,6 +72,35 @@ async function api(req, res, url) {
     db.courses.push(c);
     return send(res, 201, c);
   }
+  // D80 (migration 0032 shapes): safe delete and the Free / Paid switch.
+  const qv = () => Number(url.searchParams.get('version'));
+  if ((r = m(/^\/courses\/([^/]+)$/)) && M === 'DELETE') {
+    const c = find(db.courses, r[1], res); if (!c) return;
+    if (c.freeForRegistered) return fail(res, 409, 'FREE_COURSE', 'This course is free for every registered student, so it cannot be deleted. Unpublish or archive it instead.');
+    if ((db.orders || []).some((o) => o.courseId === c.id)) return fail(res, 409, 'HAS_ORDERS', 'Students have placed orders for this, so it is kept for the payment records. Unpublish or archive it instead.');
+    if (!bump(c, qv(), res)) return;
+    db.courses = db.courses.filter((x) => x !== c); return send(res, 200, { id: c.id, deleted: true, filesLeft: 0 });
+  }
+  if ((r = m(/^\/courses\/([^/]+)\/free$/))) {
+    const c = find(db.courses, r[1], res); if (!c || !bump(c, b.version, res)) return;
+    if (typeof b.free !== 'boolean') return fail(res, 422, 'INVALID_INPUT', 'Choose Free or Paid.');
+    let plansArchived = 0;
+    if (b.free && !c.freeForRegistered) for (const pl of c.plans) if (!pl.archivedAt) { pl.archivedAt = now(); plansArchived += 1; }
+    c.freeForRegistered = b.free; return send(res, 200, { id: c.id, free: b.free, plansArchived, granted: 0, version: c.version });
+  }
+  if ((r = m(/^\/plans\/([^/]+)$/)) && M === 'DELETE') {
+    const c = db.courses.find((x) => x.plans.some((y) => y.id === r[1])); if (!c) return fail(res, 404, 'NOT_FOUND');
+    const pl = c.plans.find((y) => y.id === r[1]);
+    if ((db.orders || []).some((o) => o.planId === pl.id || o.coursePlanId === pl.id)) return fail(res, 409, 'HAS_ORDERS', 'Students have placed orders for this, so it is kept for the payment records. Unpublish or archive it instead.');
+    if (!bump(pl, qv(), res)) return;
+    c.plans = c.plans.filter((y) => y !== pl); return send(res, 200, { id: pl.id, deleted: true });
+  }
+  if ((r = m(/^\/mocks\/([^/]+)$/)) && M === 'DELETE') {
+    const mk = find(db.mocks || [], r[1], res); if (!mk) return;
+    if (mk.attemptCount > 0) return fail(res, 409, 'HAS_ATTEMPTS', 'Students have already taken this test, so their results are kept. Unpublish or archive it instead.');
+    if (!bump(mk, qv(), res)) return;
+    db.mocks = db.mocks.filter((x) => x !== mk); return send(res, 200, { id: mk.id, deleted: true });
+  }
   if ((r = m(/^\/courses\/([^/]+)$/)) && M === 'PATCH') {
     const c = find(db.courses, r[1], res); if (!c || !bump(c, b.version, res)) return;
     Object.assign(c, { title: b.title ?? c.title, description: b.description ?? c.description, offeringKind: b.offeringKind ?? c.offeringKind, examTag: b.examTag ?? c.examTag });

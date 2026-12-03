@@ -130,3 +130,8 @@ body[data-page="admin"] .site-footer .footer-bottom { margin-top: var(--space-md
 @media (prefers-reduced-motion: reduce) {
     body[data-page="admin"] #tabs .nav-link { transition: none; }
 }
+
+/* D80: confirmation dialogs stay narrow; the tab subtitle sits close under the tabs. */
+.psu-dialog.confirm-dialog { width: min(32rem, calc(100vw - 1rem)); }
+.tab-subtitle { margin: 0 0 1rem; }
+.pdf-import-questions summary { cursor: pointer; list-style-position: inside; }

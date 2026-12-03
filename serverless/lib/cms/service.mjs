@@ -229,6 +229,26 @@ export function createCmsService({ identity, db, r2, randomUUID = () => crypto.r
       await owner(request);
       return db.setPlanArchived(uuid(planId, 'planId'), version(raw?.version), flag(raw, 'archived'));
     },
+    /** D80: a plan no order ever used (the database refuses otherwise: archive instead). */
+    async deletePlan(request, planId, versionText) {
+      await owner(request);
+      return db.deletePlan(uuid(planId, 'planId'), version(/^\d{1,15}$/.test(String(versionText)) ? Number(versionText) : NaN));
+    },
+    /** D80: a mistake course with no orders, students or reviews; its thumbnail file goes after the commit. */
+    async deleteCourse(request, courseId, versionText) {
+      await owner(request);
+      const out = await db.deleteCourse(uuid(courseId, 'courseId'), version(/^\d{1,15}$/.test(String(versionText)) ? Number(versionText) : NaN));
+      let left = 0;
+      for (const key of out?.storageKeys || []) {
+        try { await r2.delete(key); } catch { left += 1; }
+      }
+      return { deleted: true, filesLeft: left };
+    },
+    /** D80: the owner Free / Paid switch (Free archives live plans and grants every registered student). */
+    async setCourseFree(request, courseId, raw) {
+      await owner(request);
+      return db.setCourseFree(uuid(courseId, 'courseId'), version(raw?.version), flag(raw, 'free'));
+    },
     async updateNode(request, kind, id, raw) {
       await owner(request);
       return db.updateNode(kind, uuid(id), nodeEdit(raw));

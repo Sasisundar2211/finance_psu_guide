@@ -3,7 +3,7 @@
 // validate everything again, so these checks are for friendly messages only.
 
 export const RESOURCE_TYPES = Object.freeze([
-  { kind: 'MCQ_PDF', label: 'Chapter-wise MCQ e-book', chapter: true },
+  { kind: 'MCQ_PDF', label: 'Chapter-wise MCQs', chapter: true },
   { kind: 'STUDY_PDF', label: 'Study Material / Notes', chapter: true },
   { kind: 'SUMMARY_PDF', label: 'Summary', chapter: true },
   { kind: 'MIND_MAP_PDF', label: 'Mind Map', chapter: true },
@@ -477,6 +477,9 @@ export function createApi(fetchFn) {
     createPlan: (c, b) => call('POST', `/api/admin/courses/${id(c)}/plans`, b),
     updatePlan: (p, b) => call('PATCH', `/api/admin/plans/${id(p)}`, b),
     archivePlan: (p, version, archived) => call('POST', `/api/admin/plans/${id(p)}/archive`, { version, archived }),
+    deletePlan: (p, version) => call('DELETE', `/api/admin/plans/${id(p)}?version=${id(version)}`),   // D80 (0032)
+    deleteCourse: (c, version) => call('DELETE', `/api/admin/courses/${id(c)}?version=${id(version)}`),
+    setCourseFree: (c, version, free) => call('POST', `/api/admin/courses/${id(c)}/free`, { version, free }),
     createSubject: (b) => call('POST', '/api/admin/subjects', b),
     createChapter: (b) => call('POST', '/api/admin/chapters', b),
     updateNode: (kind, n, b) => call('PATCH', `/api/admin/${kind === 'subject' ? 'subjects' : 'chapters'}/${id(n)}`, b),
@@ -520,6 +523,7 @@ export function createApi(fetchFn) {
     addMockQuestion: (m, b) => call('POST', `/api/admin/mocks/${id(m)}/questions`, b),
     updateMockQuestion: (q, b) => call('PATCH', `/api/admin/mock-questions/${id(q)}`, b),
     deleteMockQuestion: (q) => call('DELETE', `/api/admin/mock-questions/${id(q)}`),
+    deleteMock: (m, version) => call('DELETE', `/api/admin/mocks/${id(m)}?version=${id(version)}`),   // D80 (0032)
     reorderMockQuestions: (m, ids) => call('POST', `/api/admin/mocks/${id(m)}/questions/order`, { ids }),
     createMockPlan: (m, b) => call('POST', `/api/admin/mocks/${id(m)}/plans`, b),
     updateMockPlan: (p, b) => call('PATCH', `/api/admin/mock-plans/${id(p)}`, b),
