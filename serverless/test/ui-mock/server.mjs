@@ -4,6 +4,7 @@
 //   GET /__mock/mode?role=owner|student|none&fail=0|1   switch behaviour (403 / 401 / 500)
 //   GET /__mock/state                        inspect the fake data
 //   GET /__mock/attempted                    mark every mock test as already taken (question lock)
+//   GET /__mock/impact?students=N&paid=N&attempts=N   give every course and mock D82 deleteImpact counts
 //   GET /__mock/short-attempts?seconds=N     new attempts last N seconds (deadline tests)
 //   GET /__mock/pay?order=<razorpay id>      stands in for the verified webhook (grants the order)
 //   GET /__mock/mode?razorpay=down|up        the fake create-order answers 503 (Razorpay down)
@@ -72,12 +73,10 @@ async function api(req, res, url) {
     db.courses.push(c);
     return send(res, 201, c);
   }
-  // D80 (migration 0032 shapes): safe delete and the Free / Paid switch.
+  // D80 (0032) / D82 (0033 shapes): owner delete (courses and mocks always go; plans with orders still refuse) and Free / Paid.
   const qv = () => Number(url.searchParams.get('version'));
   if ((r = m(/^\/courses\/([^/]+)$/)) && M === 'DELETE') {
     const c = find(db.courses, r[1], res); if (!c) return;
-    if (c.freeForRegistered) return fail(res, 409, 'FREE_COURSE', 'This course is free for every registered student, so it cannot be deleted. Unpublish or archive it instead.');
-    if ((db.orders || []).some((o) => o.courseId === c.id)) return fail(res, 409, 'HAS_ORDERS', 'Students have placed orders for this, so it is kept for the payment records. Unpublish or archive it instead.');
     if (!bump(c, qv(), res)) return;
     db.courses = db.courses.filter((x) => x !== c); return send(res, 200, { id: c.id, deleted: true, filesLeft: 0 });
   }
@@ -97,7 +96,6 @@ async function api(req, res, url) {
   }
   if ((r = m(/^\/mocks\/([^/]+)$/)) && M === 'DELETE') {
     const mk = find(db.mocks || [], r[1], res); if (!mk) return;
-    if (mk.attemptCount > 0) return fail(res, 409, 'HAS_ATTEMPTS', 'Students have already taken this test, so their results are kept. Unpublish or archive it instead.');
     if (!bump(mk, qv(), res)) return;
     db.mocks = db.mocks.filter((x) => x !== mk); return send(res, 200, { id: mk.id, deleted: true });
   }
@@ -179,6 +177,12 @@ createServer(async (req, res) => {
       return send(res, 200, mode);
     }
     if (url.pathname === '/__mock/state') return send(res, 200, db);
+    if (url.pathname === '/__mock/impact') {
+      const n = (k) => Number(url.searchParams.get(k) || 0);
+      for (const c of db.courses) c.deleteImpact = { students: n('students'), paidStudents: n('paid'), reviews: 0 };
+      for (const mk of db.mocks || []) mk.deleteImpact = { attempts: n('attempts'), attemptStudents: n('attempts'), inProgress: 0, students: n('students'), paidStudents: n('paid') };
+      return send(res, 200, { ok: true });
+    }
     if (url.pathname === '/__mock/attempted') { for (const m of db.mocks || []) m.attemptCount = 1; return send(res, 200, { ok: true }); }
     if (url.pathname === '/__mock/reset') {
       db = fresh();

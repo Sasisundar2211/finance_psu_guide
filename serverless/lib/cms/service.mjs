@@ -234,7 +234,7 @@ export function createCmsService({ identity, db, r2, randomUUID = () => crypto.r
       await owner(request);
       return db.deletePlan(uuid(planId, 'planId'), version(/^\d{1,15}$/.test(String(versionText)) ? Number(versionText) : NaN));
     },
-    /** D80: a mistake course with no orders, students or reviews; its thumbnail file goes after the commit. */
+    /** D80/D82: any course (0033: entitlements and reviews go, orders are kept); its thumbnail file goes after the commit. */
     async deleteCourse(request, courseId, versionText) {
       await owner(request);
       const out = await db.deleteCourse(uuid(courseId, 'courseId'), version(/^\d{1,15}$/.test(String(versionText)) ? Number(versionText) : NaN));

@@ -1,6 +1,6 @@
 // Owner page — Courses & packages tab (REQ-CMS-01): list, create, details, publish/unpublish,
 // archive, thumbnail. Prices: ./course-plans.js. Subjects/chapters: ./course-outline.js.
-import { stateBadge, validateCourse, fileProblem } from '../model.js';
+import { deleteWarning, stateBadge, validateCourse, fileProblem } from '../model.js';
 import { badge, button, clear, confirmAction, confirmDialog, field, node, safeDelete, showErrors, values } from './common.js';
 import { renderPlans } from './course-plans.js';
 import { renderOutline } from './course-outline.js';
@@ -86,17 +86,14 @@ export async function render(ctx, view) {
 }
 
 /**
- * D80/D81 course delete, shared by the "Your courses" row and the editor: only a mistake course (no orders, students,
- * reviews, not Free) is deleted; when 0032 refuses, the dialog says why and offers Unpublish (published) or Archive (draft).
+ * D80/D81/D82 course delete, shared by the "Your courses" row and the editor. Any course can be deleted (0033); the
+ * dialog first says what students lose (Free access, paid access, reviews), from the record's deleteImpact counts.
  */
 export function deleteCourse(ctx, c, target) {
   return safeDelete(ctx, {
     target, title: `"${c.title}"`,
-    what: 'This removes the course, its prices, its subject links and its thumbnail. Subjects, chapters and files stay in Study resources.',
+    what: deleteWarning('course', c),
     run: async () => { await ctx.api.deleteCourse(c.id, c.version); if (selected === c.id) selected = null; return `"${c.title}" deleted.`; },
-    fallback: c.status === 'archived' ? null : c.status === 'published'
-      ? { label: 'Unpublish instead', run: async () => { await ctx.api.setCourseStatus(c.id, c.version, 'draft'); return `"${c.title}" is unpublished. Students who have access keep it.`; } }
-      : { label: 'Archive instead', run: async () => { await ctx.api.setCourseStatus(c.id, c.version, 'archived'); return `"${c.title}" is archived.`; } },
   });
 }
 

@@ -1,5 +1,5 @@
 // D81: Delete straight from the "Your courses" list. The row and the editor share one deleteCourse() that hands the D80
-// safeDelete dialog (tested in d80-admin-self-service.test.js) the exact course, the 0032 delete call and the fallback.
+// safeDelete dialog (tested in d80-admin-self-service.test.js) the exact course, the delete call and (D82) the warning.
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
@@ -22,18 +22,10 @@ describe("D81 shared course delete", () => {
     expect(ctx.api.deleteCourse).toHaveBeenCalledWith("c-1", 7);
   });
 
-  it("when 0032 refuses: a published course offers Unpublish, a draft offers Archive, an archived one nothing", async () => {
-    const ctx = { api: api() };
-    await deleteCourse(ctx, course("published"), null);
-    expect(seen.at(-1).fallback.label).toBe("Unpublish instead");
-    await seen.at(-1).fallback.run();
-    expect(ctx.api.setCourseStatus).toHaveBeenLastCalledWith("c-1", 7, "draft");
-    await deleteCourse(ctx, course("draft"), null);
-    expect(seen.at(-1).fallback.label).toBe("Archive instead");
-    await seen.at(-1).fallback.run();
-    expect(ctx.api.setCourseStatus).toHaveBeenLastCalledWith("c-1", 7, "archived");
-    await deleteCourse(ctx, course("archived"), null);
-    expect(seen.at(-1).fallback).toBeNull();
+  it("D82: no fallback any more; the dialog text is the deleteImpact warning", async () => {
+    await deleteCourse({ api: api() }, { ...course("published"), freeForRegistered: true, deleteImpact: { students: 8, paidStudents: 0 } }, null);
+    expect(seen.at(-1).fallback).toBeUndefined();
+    expect(seen.at(-1).what).toMatch(/live on the site now.*Free.*8 students currently have access and will lose it/);
   });
 });
 

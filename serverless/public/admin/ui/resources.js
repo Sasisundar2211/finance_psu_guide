@@ -1,12 +1,13 @@
-// Owner page — Study resources tab (REQ-CMS-03, D79-1): Subject → Chapter → materials, all here. Choose or create a
-// subject, then choose or create a chapter under it, then upload and manage that chapter's PDFs, grouped as the
-// students see them (D77): (a) Summary Notes, (b) MCQs, (c) Mind Maps, Other. Edit, publish, replace, reorder,
-// archive, delete a draft. "Course-level documents" holds Other PDFs that are not filed under a chapter.
+// Owner page — Study resources tab (REQ-CMS-03, D79-1, D82): a three-level drill-down. Level 1 lists every subject
+// (course price badges, chapter count, + New Subject, Delete); Level 2 is one subject (breadcrumb, Set / Change Pricing,
+// its chapters, + New Chapter, Delete); Level 3 is one chapter's four folders as the students see them (D77):
+// (a) Summary Notes, (b) MCQs, (c) Mind Maps, Other, each listing its files (status, Publish/Unpublish, Delete, order)
+// with "+ Batch Upload PDFs" in place. "Course-level documents" holds Other PDFs not filed under a chapter.
 // No thumbnail is asked for here: only courses carry one (Courses tab, optional).
 import { ACCESS, RESOURCE_TYPES, examFolderName, fileProblem, formatPaise, formatValidity, moved, resourceMeta, validateResource } from '../model.js';
-import { badge, button, clear, field, node, showErrors, values } from './common.js';
+import { badge, button, clear, field, node, notify, showErrors, values } from './common.js';
 import { pricingPanel } from './courses.js';
-import { addChapterForm, addTopicForm } from './course-outline.js';
+import { addChapterForm, addTopicForm, remove } from './course-outline.js';
 import { renderPlans } from './course-plans.js';
 import { resourceRow } from './resource-row.js';
 
@@ -65,83 +66,161 @@ export function priceLine(course) {
   return `${course.title}: ${live.map((p) => `${formatPaise(p.pricePaise)} / ${formatValidity(p.validityDays)}`).join(', ')}`;
 }
 
-let subjectId = ''; // selected subject id or COURSE_LEVEL, kept across re-renders
-let where = ''; // selected chapter id or COURSE_LEVEL
+let subjectId = ''; // '' = Level 1 (all subjects); a subject id or COURSE_LEVEL = Level 2; kept across re-renders
+let where = ''; // '' or a chapter id (Level 3); COURSE_LEVEL when the course-level documents are open
+let openFolder = -1; // the folder whose "+ Batch Upload PDFs" form is open
 
-function subjectLabel(cat, s) {
-  const courses = cat.courses.filter((c) => (c.subjectIds || []).includes(s.id)).map((c) => c.title);
-  return courses.length ? `${s.title} (in ${courses.join(', ')})` : `${s.title} (not in a course yet)`;
+function linkButton(label, onClick, cls) {
+  const b = button(label, onClick, 'link', '');
+  b.classList.add(...cls.split(' '));
+  return b;
 }
 
-export async function render(ctx, view) {
-  const chooser = node('div', 'panel');
-  const listBox = node('div', 'panel');
-  const uploadBox = node('div', 'panel');
-  view.append(chooser, uploadBox, listBox);
+/** D82: the short price badge for one course that sells a subject: "Course · Free", "Course · ₹499" or "Course · No price". */
+export function priceBadge(course) {
+  if (course.freeForRegistered) return { text: `${course.title} · Free`, color: 'success' };
+  const live = (course.plans || []).filter((p) => !p.archivedAt).map((p) => p.pricePaise);
+  return live.length ? { text: `${course.title} · ${formatPaise(Math.min(...live))}`, color: 'primary' }
+    : { text: `${course.title} · No price`, color: 'warning' };
+}
 
-  const draw = () => {
-    drawChooser();
-    drawUpload();
-    drawList();
-  };
+/** D82: the folder kinds a batch upload may choose, in the folder's own order (course level: no chapter-only kinds). */
+export function folderTypes(gi, courseLevel) {
+  return RESOURCE_TYPES.filter((t) => groupIndex(t.kind) === gi && !(courseLevel && t.chapter))
+    .sort((x, y) => GROUPS[gi].kinds.indexOf(x.kind) - GROUPS[gi].kinds.indexOf(y.kind));
+}
+
+// D82 three-level drill-down: Level 1 all subjects → Level 2 one subject's chapters (and its pricing) → Level 3 one
+// chapter's four folders, each listing its files with status, Publish/Unpublish, Delete and "+ Batch Upload PDFs" in place.
+export async function render(ctx, view) {
+  const box = node('div', 'resources-drill');
+  view.append(box);
   const redraw = async () => {
     await ctx.refresh();
     draw();
   };
+  const go = (s, w = '') => {
+    subjectId = s;
+    where = w;
+    openFolder = -1;
+    draw();
+    box.querySelector('h2')?.focus();
+  };
+  const subjectsOf = () => ctx.catalog.subjects.filter((s) => !s.archivedAt).sort((a, b) => a.title.localeCompare(b.title));
+  const coursesOf = (s) => ctx.catalog.courses.filter((c) => (c.subjectIds || []).includes(s.id));
+  const chaptersOf = (s) => ctx.catalog.chapters.filter((c) => c.subjectId === s.id && !c.archivedAt);
+  const filesIn = (w) => ctx.catalog.assets.filter((a) => a.kind !== 'PAPER_PDF' && (w === COURSE_LEVEL ? !a.chapterId : a.chapterId === w));
 
-  function drawChooser() {
-    const cat = ctx.catalog;
-    const subjects = cat.subjects.filter((s) => !s.archivedAt).sort((a, b) => a.title.localeCompare(b.title));
-    if (subjectId && subjectId !== COURSE_LEVEL && !subjects.some((s) => s.id === subjectId)) subjectId = '';
-    clear(chooser).append(node('h2', 'h5', 'Subject and chapter'),
-      node('p', 'small text-body-secondary', 'Choose a subject, then a chapter under it. You can create both here.'));
-    const sf = field({ label: 'Subject', name: 'subjectId', value: subjectId,
-      options: [{ value: '', label: 'Choose a subject…' }, ...subjects.map((s) => ({ value: s.id, label: subjectLabel(cat, s) })),
-        { value: COURSE_LEVEL, label: 'Course-level documents (no subject or chapter)' }] });
-    sf.querySelector('select').addEventListener('change', (e) => {
-      subjectId = e.target.value;
-      where = subjectId === COURSE_LEVEL ? COURSE_LEVEL : '';
-      draw();
-    });
-    chooser.append(sf, newSubjectForm());
+  function draw() {
+    const s = ctx.catalog.subjects.find((x) => x.id === subjectId && !x.archivedAt);
+    if (subjectId !== COURSE_LEVEL && !s) { subjectId = ''; where = ''; }
+    if (s && where && !chaptersOf(s).some((c) => c.id === where)) where = '';
+    clear(box);
+    if (subjectId === COURSE_LEVEL) return drawFolders(null, null);
+    if (!s) return drawSubjects();
+    if (!where) return drawChapters(s);
+    return drawFolders(s, ctx.catalog.chapters.find((c) => c.id === where));
+  }
 
-    const s = subjects.find((x) => x.id === subjectId);
-    if (!s) return;
-    chooser.append(pricingLine(s));
-    const chapters = cat.chapters.filter((c) => c.subjectId === s.id && !c.archivedAt);
-    if (where && !chapters.some((c) => c.id === where)) where = '';
-    const box = node('div', 'border-top pt-3 mt-3');
-    const cf = field({ label: `Chapter in ${s.title}`, name: 'where', value: where,
-      options: [{ value: '', label: chapters.length ? 'Choose a chapter…' : 'No chapters yet: create one below' },
-        ...chapters.map((c) => ({ value: c.id, label: c.title }))] });
-    cf.querySelector('select').addEventListener('change', (e) => { where = e.target.value; drawUpload(); drawList(); });
-    // Model Question Sets folders keep their "Topic N — Title" chapters (D45); the new chapter is selected at once.
-    const known = new Set(cat.chapters.map((c) => c.id));
+  function heading(text, crumbs) {
+    const h = node('h2', 'h5', text);
+    h.tabIndex = -1;
+    if (!crumbs.length) return [h];
+    const nav = node('nav', 'resources-crumbs');
+    nav.setAttribute('aria-label', 'Study resources location');
+    const ol = node('ol', 'breadcrumb mb-2');
+    for (const [label, onClick] of crumbs) {
+      const li = node('li', 'breadcrumb-item');
+      if (onClick) li.append(linkButton(label, onClick, 'p-0 align-baseline'));
+      else { li.textContent = label; li.classList.add('active'); li.setAttribute('aria-current', 'page'); }
+      ol.append(li);
+    }
+    nav.append(ol);
+    return [nav, h];
+  }
+
+  // Level 1 -------------------------------------------------------------------------------------------------------
+  function drawSubjects() {
+    const panel = node('section', 'panel');
+    panel.append(...heading('All Subjects', []),
+      node('p', 'small text-body-secondary', 'Choose a subject to see its chapters. Each chapter holds four folders of PDFs: Summary Notes, MCQs, Mind Maps and Other.'));
+    const list = node('ul', 'list-unstyled resource-cards');
+    for (const s of subjectsOf()) {
+      const li = node('li', 'resource-card');
+      const open = linkButton(s.title, () => go(s.id), 'resource-card-title');
+      const meta = node('div', 'resource-card-meta');
+      const n = chaptersOf(s).length;
+      meta.append(node('span', 'small text-body-secondary', `${n} chapter${n === 1 ? '' : 's'}`));
+      const courses = coursesOf(s);
+      if (!courses.length) meta.append(badge('Not in a course', 'secondary'));
+      for (const c of courses) { const b = priceBadge(c); meta.append(badge(b.text, b.color)); }
+      const actions = node('div', 'resource-card-actions');
+      actions.append(button('Open', () => go(s.id), 'outline-primary'), remove(ctx, 'subject', s, redraw));
+      actions.lastChild.setAttribute('aria-label', `Delete subject ${s.title}`);
+      li.append(open, meta, actions);
+      list.append(li);
+    }
+    const cl = node('li', 'resource-card');
+    cl.append(linkButton('Course-level documents', () => go(COURSE_LEVEL, COURSE_LEVEL), 'resource-card-title'),
+      node('div', 'resource-card-meta small text-body-secondary', 'Other PDFs not filed under a subject or chapter'));
+    list.append(cl);
+    if (!subjectsOf().length) panel.append(node('p', 'text-body-secondary', 'No subjects yet. Create the first one below.'));
+    const add = node('details', 'mt-3 add-subject');
+    add.append(node('summary', 'btn btn-primary', '+ New Subject'), newSubjectForm());
+    panel.append(list, add);
+    box.append(panel);
+  }
+
+  // Level 2 -------------------------------------------------------------------------------------------------------
+  function drawChapters(s) {
+    const panel = node('section', 'panel');
+    panel.append(...heading(s.title, [['All Subjects', () => go('')], [s.title, null]]), pricingLine(s));
+    const chapters = chaptersOf(s);
+    panel.append(node('h3', 'h6 mt-3', `Chapters (${chapters.length})`));
+    const list = node('ul', 'list-unstyled resource-cards');
+    for (const c of chapters) {
+      const files = filesIn(c.id).length;
+      const li = node('li', 'resource-card');
+      const actions = node('div', 'resource-card-actions');
+      actions.append(button('Open', () => go(s.id, c.id), 'outline-primary'), remove(ctx, 'chapter', c, redraw));
+      actions.lastChild.setAttribute('aria-label', `Delete chapter ${c.title}`);
+      li.append(linkButton(c.title, () => go(s.id, c.id), 'resource-card-title'),
+        node('div', 'resource-card-meta small text-body-secondary', `${files} file${files === 1 ? '' : 's'}`), actions);
+      list.append(li);
+    }
+    if (!chapters.length) panel.append(node('p', 'text-body-secondary', 'No chapters yet. Create the first one below.'));
+    // Model Question Sets folders keep their "Topic N — Title" chapters (D45); the new chapter opens at once.
+    const known = new Set(ctx.catalog.chapters.map((c) => c.id));
     const afterAdd = async () => {
       await ctx.refresh();
       const added = ctx.catalog.chapters.find((c) => c.subjectId === s.id && !known.has(c.id));
       if (added) where = added.id;
       draw();
     };
-    box.append(cf, examFolderName(s.title) ? addTopicForm(ctx, s, afterAdd) : addChapterForm(ctx, s, afterAdd));
-    chooser.append(box);
+    const add = node('details', 'mt-3 add-chapter');
+    add.append(node('summary', 'btn btn-primary', '+ New Chapter'),
+      examFolderName(s.title) ? addTopicForm(ctx, s, afterAdd) : addChapterForm(ctx, s, afterAdd));
+    panel.append(list, add);
+    box.append(panel);
   }
 
   // D80: which course(s) sell this subject and at what price, with Set / Change Pricing in a dialog.
   function pricingLine(s) {
-    const box = node('div', 'border-top pt-3 mt-3 subject-pricing');
-    const courses = ctx.catalog.courses.filter((c) => (c.subjectIds || []).includes(s.id));
-    box.append(node('h3', 'h6', 'Course / Plan and price'));
+    const wrap = node('div', 'border-top pt-3 mt-3 subject-pricing');
+    const courses = coursesOf(s);
+    wrap.append(node('h3', 'h6', 'Course / Plan and price'));
     if (!courses.length) {
-      box.append(node('p', 'small mb-0', 'Not in a course yet, so students cannot reach it. Add it to a course when you create it, or in the Courses & Pricing tab.'));
-      return box;
+      wrap.append(node('p', 'small mb-0', 'Not in a course yet, so students cannot reach it. Add it to a course when you create it, or in the Courses & Pricing tab.'));
+      return wrap;
     }
     for (const c of courses) {
       const row = node('div', 'd-flex flex-wrap align-items-center gap-2 mb-1');
-      row.append(node('span', '', priceLine(c)), button('Set / Change Pricing', () => pricingDialog(c), 'outline-primary'));
-      box.append(row);
+      const b = button('Set / Change Pricing', () => pricingDialog(c), 'outline-primary');
+      if (courses.length > 1) b.setAttribute('aria-label', `Set or change pricing for ${c.title}`);
+      row.append(node('span', '', priceLine(c)), b);
+      wrap.append(row);
     }
-    return box;
+    return wrap;
   }
 
   function pricingDialog(c) {
@@ -167,7 +246,7 @@ export async function render(ctx, view) {
 
   function newSubjectForm() {
     const courses = ctx.catalog.courses.filter((c) => c.status !== 'archived');
-    const form = node('form', 'd-flex flex-wrap gap-2 align-items-start');
+    const form = node('form', 'd-flex flex-wrap gap-2 align-items-start mt-2');
     form.noValidate = true;
     form.append(field({ label: 'New subject (for example Accounting, Finance)', name: 'title', attrs: { maxlength: '140' } }),
       field({ label: 'Add it to a course (optional)', name: 'courseId', value: '',
@@ -193,19 +272,72 @@ export async function render(ctx, view) {
     return form;
   }
 
-  function drawUpload() {
-    clear(uploadBox);
-    if (!where) return uploadBox.append(node('p', 'text-body-secondary mb-0', 'Choose a subject and a chapter above to add or manage its materials.'));
-    const types = (where === COURSE_LEVEL ? RESOURCE_TYPES.filter((t) => !t.chapter) : [...RESOURCE_TYPES])
-      .sort((x, y) => groupIndex(x.kind) - groupIndex(y.kind)
-        || GROUPS[groupIndex(x.kind)].kinds.indexOf(x.kind) - GROUPS[groupIndex(y.kind)].kinds.indexOf(y.kind));
-    const form = node('form');
+  // Level 3 -------------------------------------------------------------------------------------------------------
+  function drawFolders(s, chapter) {
+    const courseLevel = !chapter;
+    const panel = node('section', 'panel');
+    const crumbs = courseLevel ? [['All Subjects', () => go('')], ['Course-level documents', null]]
+      : [['All Subjects', () => go('')], [s.title, () => go(s.id)], [chapter.title, null]];
+    panel.append(...heading(courseLevel ? 'Course-level documents' : chapter.title, crumbs),
+      node('p', 'small text-body-secondary', 'Uploads start unpublished: nothing reaches students until you publish.'));
+    const items = filesIn(where).sort((x, y) => (x.state === 'archived') - (y.state === 'archived') || x.sortOrder - y.sortOrder);
+    const groups = GROUPS.map((g, i) => ({ ...g, i, items: items.filter((a) => groupIndex(a.kind) === i) }));
+    const live = (g) => g.items.filter((a) => a.state !== 'archived').map((a) => a.id);
+    const grid = node('div', 'resource-folders');
+    for (const g of groups) {
+      const types = folderTypes(g.i, courseLevel);
+      if (!types.length && !g.items.length) continue;
+      const card = node('section', 'resource-folder');
+      const hid = `folder-${g.i}-title`;
+      card.setAttribute('aria-labelledby', hid);
+      const head = node('div', 'resource-folder-head');
+      const h = node('h3', 'h6 mb-0', `${g.label} (${g.items.length})`);
+      h.id = hid;
+      head.append(h);
+      if (types.length) {
+        const t = button(openFolder === g.i ? 'Close upload' : '+ Batch Upload PDFs', () => {
+          openFolder = openFolder === g.i ? -1 : g.i;
+          draw();
+          box.querySelector(openFolder === g.i ? `[data-folder="${g.i}"] input[type=file]` : `[data-toggle="${g.i}"]`)?.focus();
+        }, 'outline-primary');
+        t.dataset.toggle = String(g.i);
+        t.setAttribute('aria-expanded', String(openFolder === g.i));
+        t.setAttribute('aria-label', `${openFolder === g.i ? 'Close upload for' : 'Batch upload PDFs to'} ${g.label}`);
+        head.append(t);
+      }
+      card.append(head);
+      if (openFolder === g.i && types.length) card.append(uploadForm(g.i, types));
+      if (!g.items.length) card.append(node('p', 'small text-body-secondary mb-0', 'No files yet.'));
+      else {
+        const ul = node('ul', 'list-group');
+        for (const a of g.items) {
+          ul.append(resourceRow(ctx, a, {
+            done: redraw,
+            // Order moves within the folder; the server keeps one order per chapter, so the folders are sent in sequence.
+            move: courseLevel || a.state === 'archived' ? null : (step) =>
+              ctx.submit(ul, `order-${where}`, async () => {
+                await ctx.api.reorder('resources', where, groups.flatMap((x) => (x === g ? moved(live(x), a.id, step) : live(x))));
+                await redraw();
+                return 'Order saved.';
+              }),
+            linkCourses: courseLevel ? ctx.catalog.courses.filter((c) => c.status !== 'archived') : null,
+          }));
+        }
+        card.append(ul);
+      }
+      grid.append(card);
+    }
+    panel.append(grid);
+    box.append(panel);
+  }
+
+  function uploadForm(gi, types) {
+    const form = node('form', 'resource-upload');
+    form.dataset.folder = String(gi);
     form.noValidate = true;
     const typeOptions = types.map((t) => ({ value: t.kind, label: `${GROUPS[groupIndex(t.kind)].label}: ${t.label}` }));
-    const picker = field({ label: 'PDF files (choose one or many, up to 15 MB each)', name: 'files', type: 'file', attrs: { accept: 'application/pdf,.pdf', multiple: '' } });
-    form.append(node('h2', 'h5', 'Upload materials'),
-      node('p', 'small text-body-secondary', 'Choose several PDFs at once. Each gets its own title and category. Uploads start unpublished: nothing reaches students until you publish.'),
-      picker, field({ label: 'Who can open them once published', name: 'accessPolicy', value: 'entitled', options: ACCESS }));
+    const picker = field({ label: `PDF files for ${GROUPS[gi].label} (choose one or many, up to 15 MB each)`, name: 'files', type: 'file', attrs: { accept: 'application/pdf,.pdf', multiple: '' } });
+    form.append(picker, field({ label: 'Who can open them once published', name: 'accessPolicy', value: 'entitled', options: ACCESS }));
     const queue = node('ol', 'list-unstyled upload-queue');
     const progress = node('div', 'small fw-semibold my-2');
     progress.setAttribute('role', 'status');
@@ -230,9 +362,12 @@ export async function render(ctx, view) {
         if (e.status !== 'saved' && e.status !== 'invalid') {
           const t = field({ label: `Title for ${e.file.name}`, name: `title-${i}`, value: e.title, attrs: { maxlength: '140' } });
           t.querySelector('input').addEventListener('input', (ev) => { e.title = ev.target.value; });
-          const k = field({ label: 'Category', name: `kind-${i}`, value: e.kind, options: typeOptions });
-          k.querySelector('select').addEventListener('change', (ev) => { e.kind = ev.target.value; });
-          li.append(t, k);
+          li.append(t);
+          if (types.length > 1) {   // Summary Notes and Other hold more than one kind
+            const k = field({ label: 'Category', name: `kind-${i}`, value: e.kind, options: typeOptions });
+            k.querySelector('select').addEventListener('change', (ev) => { e.kind = ev.target.value; });
+            li.append(k);
+          }
         }
         queue.append(li);
       });
@@ -262,42 +397,13 @@ export async function render(ctx, view) {
         (x) => ctx.api.uploadResource(resourceMeta({ title: x.title, kind: x.kind, description: '', accessPolicy, chapterId }), x.file),
         (text, x) => { if (text) { progress.textContent = text; x.status = 'uploading'; } drawQueue(); });
       const failed = out.failed + bad.size;
-      progress.textContent = `${out.saved} saved${failed ? ` · ${failed} not saved: see the message on each` : ''}.`;
+      const summary = `${out.saved} saved${failed ? ` · ${failed} not saved: see the message on each` : ''}.`;
       await ctx.refresh();
-      drawList();
+      if (!failed) { openFolder = -1; draw(); notify(summary); return; }
+      progress.textContent = summary;
       drawQueue();
     });
-    uploadBox.append(form);
-  }
-
-  function drawList() {
-    clear(listBox);
-    if (!where) return;
-    const items = ctx.catalog.assets
-      .filter((a) => a.kind !== 'PAPER_PDF' && (where === COURSE_LEVEL ? !a.chapterId : a.chapterId === where))
-      .sort((x, y) => (x.state === 'archived') - (y.state === 'archived') || x.sortOrder - y.sortOrder);
-    listBox.append(node('h2', 'h5', `Materials (${items.length})`));
-    if (!items.length) return listBox.append(node('p', 'text-body-secondary mb-0', 'No materials here yet.'));
-    const groups = GROUPS.map((g, i) => ({ ...g, items: items.filter((a) => groupIndex(a.kind) === i) }));
-    const live = (g) => g.items.filter((a) => a.state !== 'archived').map((a) => a.id);
-    for (const g of groups.filter((x) => x.items.length)) {
-      listBox.append(node('h3', 'h6 mt-3', `${g.label} (${g.items.length})`));
-      const ul = node('ul', 'list-group');
-      for (const a of g.items) {
-        ul.append(resourceRow(ctx, a, {
-          done: redraw,
-          // Order moves within the group; the server keeps one order per chapter, so the groups are sent in sequence.
-          move: where === COURSE_LEVEL || a.state === 'archived' ? null : (step) =>
-            ctx.submit(ul, `order-${where}`, async () => {
-              await ctx.api.reorder('resources', where, groups.flatMap((x) => (x === g ? moved(live(x), a.id, step) : live(x))));
-              await redraw();
-              return 'Order saved.';
-            }),
-          linkCourses: where === COURSE_LEVEL ? ctx.catalog.courses.filter((c) => c.status !== 'archived') : null,
-        }));
-      }
-      listBox.append(ul);
-    }
+    return form;
   }
 
   draw();

@@ -4,7 +4,7 @@
 // reach a student before the rules allow), plus standalone price plans and course links.
 // Once students have taken a test its questions, options and answers are locked (scores stay
 // true); wording can still be fixed. Formal answer keys are held server-side only (D23).
-import { RESULT_VISIBILITY, SOLUTION_VISIBILITY, mockPayload, mockQuestionPayload } from '../model.js';
+import { RESULT_VISIBILITY, SOLUTION_VISIBILITY, deleteWarning, mockPayload, mockQuestionPayload } from '../model.js';
 import { badge, button, clear, confirmAction, field, node, safeDelete, showErrors, values } from './common.js';
 import { renderPlans } from './course-plans.js';
 import { mcqForm } from './mcq-form.js';
@@ -183,15 +183,11 @@ export async function render(ctx, view) {
     if (m.status !== 'published') act('Publish', 'published', null, 'primary');
     if (m.status === 'published') act('Unpublish', 'draft', 'Hide this test from students? Running attempts can still be submitted.');
     if (m.status !== 'archived') act('Archive', 'archived', 'Archive this test? Students can no longer start it; past results are kept.', 'outline-danger');
-    // D80: a test nobody has taken, bought or been given can go; otherwise the server refuses and Archive is offered.
+    // D82: any test can be deleted (0033), attempts included; the dialog first says whose results and access go.
     const del = button('Delete', () => safeDelete(ctx, {
       target: del, title: `"${m.title}"`,
-      what: `This removes the test, its ${m.questionCount ?? 0} question${m.questionCount === 1 ? '' : 's'}, its prices and course links.`,
+      what: deleteWarning('mock', m),
       run: async () => { await ctx.api.deleteMock(m.id, m.version); selected = null; return 'Mock test deleted.'; },
-      fallback: m.status === 'archived' ? null : { label: 'Archive instead', run: async () => {
-        await ctx.api.setMockStatus(m.id, m.version, 'archived');
-        return 'Mock test archived. Past results are kept.';
-      } },
     }), 'outline-danger');
     bar.append(del);
     const releaseRule = [m.resultVisibility, m.solutionVisibility].includes('owner_release');

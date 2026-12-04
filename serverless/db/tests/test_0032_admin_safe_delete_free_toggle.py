@@ -11,6 +11,7 @@ import json
 import unittest
 from pathlib import Path
 
+from rollback_support import rewind, unwind
 from test_0030_mock_import import ImportCase
 
 DB = Path(__file__).resolve().parent.parent
@@ -34,6 +35,14 @@ class Case(ImportCase):
     def exists(self, table, id_):
         return self.row(f"SELECT count(*) FROM cms.{table} WHERE id = %s", id_)[0] == 1
 
+    def as_0032(self, body):
+        """0033 (D82) lifts these refusals; prove the 0032 rules themselves on a database unwound to 0032."""
+        later = unwind(self.run_as_owner, "0032")
+        try:
+            body()
+        finally:
+            rewind(self.run_as_owner, later)
+
 
 class CourseDeleteTests(Case):
     def test_a_mistake_course_goes_with_its_plans_and_links_but_its_content_stays(self):
@@ -50,6 +59,9 @@ class CourseDeleteTests(Case):
                                   course["id"])[0], 1)
 
     def test_orders_students_reviews_or_free_refuse_and_change_nothing(self):
+        self.as_0032(self._test_orders_students_reviews_or_free_refuse_and_change_nothing)
+
+    def _test_orders_students_reviews_or_free_refuse_and_change_nothing(self):
         s = self.login()
         cases = []
         c1 = self.course("Ordered")
@@ -101,6 +113,9 @@ class PlanAndMockDeleteTests(Case):
         self.assertTrue(self.exists("courses", course["id"]))
 
     def test_a_mock_a_student_took_or_holds_is_refused_and_attempts_are_kept(self):
+        self.as_0032(self._test_a_mock_a_student_took_or_holds_is_refused_and_attempts_are_kept)
+
+    def _test_a_mock_a_student_took_or_holds_is_refused_and_attempts_are_kept(self):
         taken = self.mock()
         s = self.login()
         self.grant_mock(s, taken)

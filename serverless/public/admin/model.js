@@ -168,6 +168,32 @@ export function topicTitle(number, title) {
 // ---------------------------------------------------------------------------
 const need = (errors, field, ok, message) => { if (!ok) errors[field] = message; };
 
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/**
+ * D82 delete warning for the confirmation dialog, from the owner record's deleteImpact counts (0033). A delete always goes
+ * ahead (the owner decides), so the text must say plainly what students lose; order records are always kept for refunds.
+ */
+export function deleteWarning(kind, item) {
+  const n = item?.deleteImpact || {};
+  const out = [];
+  if (kind === 'course') {
+    out.push('This removes the course, its prices, its subject links, its reviews and its thumbnail. Subjects, chapters and files stay in Study resources.');
+    if (item?.status === 'published') out.push('It is live on the site now.');
+    if (item?.freeForRegistered) out.push('It is Free: every registered student has it and will lose it.');
+  } else {
+    const q = item?.questionCount ?? 0;
+    out.push(`This removes the test, its ${plural(q, 'question')}, its prices and course links.`);
+    const attempts = n.attempts ?? item?.attemptCount ?? 0;
+    if (attempts) out.push(`${plural(attempts, 'result')} from ${plural(n.attemptStudents ?? attempts, 'student')} will be permanently deleted.`);
+    if (n.inProgress) out.push(`${plural(n.inProgress, 'student is', 'students are')} taking it right now and will be stopped.`);
+  }
+  if (n.students) out.push(`${plural(n.students, 'student')} currently ${n.students === 1 ? 'has' : 'have'} access and will lose it.`);
+  if (n.paidStudents) out.push(`${n.paidStudents} of them paid. Their payment records are kept, so you can refund them from Razorpay.`);
+  if (kind === 'course' && n.reviews) out.push(`${plural(n.reviews, 'review')} will be removed.`);
+  return out.join(' ');
+}
+
 export function validateCourse(v) {
   const e = {};
   need(e, 'title', trimmed(v.title).length >= 1 && trimmed(v.title).length <= 140, 'Enter a name (up to 140 characters).');
