@@ -110,7 +110,7 @@ export function learnMethods(owner, db) {
       await owner(request);
       return call('updateMockQuestion', uuid(id), mcqInput(raw, { kind: 'mock', partial: true }));
     },
-    async deleteMock(request, id, versionText) {   // D80: only a test nobody took, bought or was given (0032)
+    async deleteMock(request, id, versionText) {   // D80/D82: any test, attempts included (0033); orders are kept
       await owner(request);
       return call('deleteMock', uuid(id), versionOf({ version: Number(versionText) }));
     },

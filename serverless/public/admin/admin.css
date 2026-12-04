@@ -140,3 +140,24 @@ body[data-page="admin"] .site-footer .footer-bottom { margin-top: var(--space-md
 .psu-dialog.confirm-dialog { width: min(32rem, calc(100vw - 1rem)); }
 .tab-subtitle { margin: 0 0 1rem; }
 .pdf-import-questions summary { cursor: pointer; list-style-position: inside; }
+
+/* D82: Study resources drill-down. Subject / chapter cards: the title wraps by words, badges may wrap, the actions stay
+   together on the right (their own line on a narrow card). Level 3: the four folders as cards, one column on phones. */
+body[data-page="admin"] #view .resource-cards { display: grid; gap: var(--space-sm); padding: 0; margin: 0; }
+body[data-page="admin"] #view .resource-card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm);
+  border: 1px solid var(--color-rule); border-radius: var(--radius); padding: var(--space-sm) var(--space-md); background: var(--color-paper); }
+body[data-page="admin"] #view .resource-card-title { flex: 1 1 10rem; min-width: 0; padding: 0; text-align: left; justify-content: flex-start; font-weight: 600;
+  overflow-wrap: break-word; }
+body[data-page="admin"] #view .resource-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); flex: 1 1 12rem; min-width: 0; }
+body[data-page="admin"] #view .resource-card-meta .badge { white-space: normal; text-align: left; overflow-wrap: anywhere; line-height: 1.35; }
+body[data-page="admin"] #view .resource-card-actions { display: flex; flex: 0 0 auto; gap: var(--space-xs); margin-left: auto; white-space: nowrap; }
+body[data-page="admin"] #view .resources-crumbs .breadcrumb { flex-wrap: wrap; overflow-wrap: anywhere; }
+body[data-page="admin"] #view .resource-folders { display: grid; gap: var(--space-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+body[data-page="admin"] #view .resource-folder { border: 1px solid var(--color-rule); border-radius: var(--radius); padding: var(--space-md); min-width: 0;
+  background: var(--color-paper); }
+body[data-page="admin"] #view .resource-folder-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--space-xs); margin-bottom: var(--space-sm); }
+body[data-page="admin"] #view .resource-folder-head .btn { white-space: nowrap; }
+body[data-page="admin"] #view .resource-upload { border-top: 1px solid var(--color-rule); padding-top: var(--space-sm); margin-bottom: var(--space-sm); }
+body[data-page="admin"] #view .add-subject > summary, body[data-page="admin"] #view .add-chapter > summary { display: inline-block; list-style: none; }
+body[data-page="admin"] #view .add-subject > summary::-webkit-details-marker, body[data-page="admin"] #view .add-chapter > summary::-webkit-details-marker { display: none; }

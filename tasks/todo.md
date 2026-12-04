@@ -1,3 +1,19 @@
+# 2026-12-04 D82 owner full delete + Study resources drill-down (branch feat/owner-full-control-d82 from main f4353bb)
+
+Migration 0033. Razorpay LIVE, auth/session, CSP and the D70 reader are untouched. Orders and audit rows are never deleted. No deploy.
+
+- [x] 0033 + refusing .down.sql: drop 4 order product FKs, product_deleted anomaly, full course/mock delete, deleteImpact counts
+- [x] SQL: test_0033 (9) + 0032 refusal tests run unwound to 0032; suite green
+- [x] UI: deleteWarning dialogs (no fallback); Study resources 3 levels (subjects → chapters → 4 folders, Batch Upload in place)
+- [x] JS: d82-owner-full-control.test.js (10); vitest 1352/1352; build --check
+- [x] Headless Chrome 320/390/1440, light+dark, CSP enforced, axe WCAG 2.2 AA: 26/26 (tools/d82-release/owner_full_control_check.mjs)
+- [x] DECISIONS.md D82-1…5
+- [ ] PR + CI green
+- [ ] Srinivas's written OK for D82-2 (attempt deletion) before 0033 touches production
+- [ ] Production: backup → 0033 → deploy → probe (separate authorization)
+
+Review: one known gap. test/ui-mock/resources.browse.sh (a manual gstack script) still drives the old dropdown UI; the new Playwright check replaces it.
+
 # 2026-11-12 D63 Google sign-up + required profile (branch feat/google-signup-profile-20261112 from D59 production 9a56aad)
 
 Phone OTP (D62: Auth0, MSG91, Worker tokens, migration 0026) cancelled by the client — nothing from it is used.
