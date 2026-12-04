@@ -92,6 +92,11 @@ body[data-page="admin"] #view .list-group-item > :is(a:not(.btn), .btn-link):hov
 /* The selected row carries the rail's tint, not a solid fill (Bootstrap's .link-light is !important, hence the match). */
 body[data-page="admin"] #view .list-group-item.active { background: var(--color-paper-2); color: var(--color-ink); border-color: var(--color-rule); font-weight: 600; z-index: 1; }
 body[data-page="admin"] #view .list-group-item.active > .btn-link.link-light { color: var(--color-ink-2) !important; text-decoration-color: currentColor; }
+/* D81: "Your courses" rows: the title wraps by words (never squeezed below ~9rem); the status badge and Delete stay
+   together and never wrap; on a narrow row they move as a pair to their own line, right-aligned. */
+body[data-page="admin"] #view .course-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
+body[data-page="admin"] #view .course-row > .btn-link { flex: 1 1 9rem; min-width: 0; overflow-wrap: break-word; justify-content: flex-start; text-align: left; }
+body[data-page="admin"] #view .course-row-actions { display: flex; flex: 0 0 auto; align-items: center; gap: var(--space-xs); margin-left: auto; white-space: nowrap; }
 /* Courses: with the rail beside it, the list column needs more than a third to keep titles on one or two lines. */
 @media (min-width: 992px) {
     body[data-page="admin"] #view .row > .col-lg-4 { width: 40%; }
