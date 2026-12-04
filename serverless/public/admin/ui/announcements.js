@@ -2,7 +2,7 @@
 // publish/unpublish; delete only a never-published draft. The strip shows published announcements inside their
 // start/end window, highest priority first (at most 5); changes show on the next page load (D76-3: never cached).
 import { ANNOUNCEMENT_KINDS, announcementPayload, isoToLocal } from '../model.js';
-import { badge, button, clear, confirmAction, draftable, field, formatDate, node, pendingBadge, showErrors, values } from './common.js';
+import { badge, button, clear, confirmAction, confirmDialog, draftable, field, formatDate, node, pendingBadge, showErrors, values } from './common.js';
 
 const kindLabel = (k) => (ANNOUNCEMENT_KINDS.find((x) => x.value === k) || { label: k }).label;
 
@@ -78,8 +78,8 @@ export async function render(ctx, view) {
     }, 'outline-primary');
     bar.append(toggle);
     if (!a.firstPublishedAt) {
-      const del = button('Delete', () => {
-        if (!confirmAction(`Delete the draft "${a.title}"?`)) return;
+      const del = button('Delete', async () => {   // D80: accessible dialog; only never-published drafts reach here
+        if (!(await confirmDialog({ title: `Delete the draft "${a.title}"?`, body: 'This draft announcement is permanently deleted. It was never published.' }))) return;
         ctx.submit(del, `announcement-${a.id}`, async () => {
           await ctx.api.deleteAnnouncement(a.id, a.version);
           await drawList();

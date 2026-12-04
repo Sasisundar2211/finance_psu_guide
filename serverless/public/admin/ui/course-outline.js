@@ -1,7 +1,7 @@
 // Owner page — a course's subjects/books and their chapters/topics (REQ-CMS-02). A subject can
 // belong to several courses (linked, not copied). Order changes show to students on next load.
 import { examFolderName, examFolderTitle, moved, topicTitle } from '../model.js';
-import { badge, button, confirmAction, field, node, showErrors, values } from './common.js';
+import { badge, button, confirmAction, field, node, safeDelete, showErrors, values } from './common.js';
 
 export function renderOutline(ctx, course, redraw) {
   const panel = node('div', 'panel');
@@ -44,14 +44,20 @@ function archiveToggle(ctx, kind, item, redraw) {
     }, archived ? 'outline-secondary' : 'outline-danger');
 }
 
-function remove(ctx, kind, item, redraw) {
-  return act(ctx, 'Delete', `${kind}-${item.id}`,
-    `Permanently delete "${item.title}"? This only works if nothing uses it; otherwise archive it instead.`,
-    async () => {
-      await ctx.api.deleteNode(kind, item.id);
-      await redraw();
-      return 'Deleted.';
-    }, 'outline-danger');
+// D80: confirmed in a dialog that says what goes; a subject or chapter still in use is refused and Archive is offered.
+export function remove(ctx, kind, item, redraw) {
+  const del = button('Delete', () => {
+    const chapters = kind === 'subject' ? (ctx.catalog.chapters || []).filter((c) => c.subjectId === item.id).length : 0;
+    return safeDelete(ctx, {
+      target: del, title: `the ${kind} "${item.title}"`,
+      what: chapters
+        ? `It still has ${chapters} chapter${chapters === 1 ? '' : 's'}: delete or move ${chapters === 1 ? 'it' : 'them'} first, or archive the subject instead.`
+        : `This deletes the ${kind} only if nothing uses it (no ${kind === 'subject' ? 'chapters or course links' : 'files, questions or course links'}). A mock test placed here is kept and becomes unplaced.`,
+      run: async () => { await ctx.api.deleteNode(kind, item.id); await redraw(); return 'Deleted.'; },
+      fallback: item.archivedAt ? null : { label: 'Archive instead', run: async () => { await ctx.api.archiveNode(kind, item.id, true); return 'Archived. Students no longer see it.'; } },
+    });
+  }, 'outline-danger');
+  return del;
 }
 
 function subjectBlock(ctx, course, s, ids, redraw) {

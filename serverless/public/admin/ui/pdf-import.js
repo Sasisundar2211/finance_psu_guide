@@ -1,4 +1,5 @@
-// Owner page — D76-1 "Import Mock Test from PDF". The PDF is read here, in the owner's browser, by the vendored PDF.js
+// Owner page — D76-1 "Import Mock Test from PDF", laid out as the D80 3-step flow (1 Upload PDF & Placement,
+// 2 Auto Time Limit & Quiz Rules, 3 Review & Publish). The PDF is read here, in the owner's browser, by the vendored PDF.js
 // (same files and options as the reader; no upload, no AI or other service, no CSP change). Every question is shown in an
 // editable grid and checked with the CSV importer's rules (pdf-mcq.js → question-import.js checkImport); nothing is
 // saved until every question passes. Save sends the whole test in one request that the server writes in ONE transaction
@@ -6,13 +7,19 @@
 import { mockPayload } from '../model.js';
 import { pageLines, parseMcqPages, questionsToCsv } from '../pdf-mcq.js';
 import { checkImport } from '../question-import.js';
-import { badge, button, clear, confirmAction, field, node, notify, showErrors, values } from './common.js';
+import { badge, button, clear, confirmDialog, field, node, notify, showErrors, values } from './common.js';
 import { placementFields } from './mock-placement.js';
 
 const VENDOR = '/static/vendor/pdfjs-6.3.289/';
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const MAX_IMPORT = 200;   // the server's limit (learn-service MAX_IMPORT_QUESTIONS, migration 0030)
 // D76-1: imported tests are practice quizzes. Unlimited attempts; right/wrong answers and explanations on submit.
+export const PER_QUESTION = Object.freeze([0.5, 1, 1.5]);   // D80 presets, minutes per question
+/** D80: the suggested time limit — `perQ` minutes a question, never under 5 minutes or over the server's 600. */
+export function autoMinutes(count, perQ = 1) {
+  return Math.min(600, Math.max(5, Math.round(count * perQ)));
+}
+export const RULES_TEXT = 'Shows Correct / Wrong answers & explanations after submit · Unlimited Practice Again retakes.';
 export const IMPORT_RULES = Object.freeze({ maxAttempts: null, resultVisibility: 'on_submit', solutionVisibility: 'on_submit', unansweredMarks: 0, closeOn: '' });
 
 async function readPdf(file) {
@@ -30,33 +37,48 @@ async function readPdf(file) {
   }
 }
 
-async function freeCourseIds(api) {
+async function freeCourseIds(api, catalog) {
+  const free = new Set(catalog.courses.filter((c) => c.freeForRegistered).map((c) => c.id));   // 0032 owner record
   try {
     const d = await api.publicCourses();
-    return new Set((d && Array.isArray(d.courses) ? d.courses : []).filter((c) => c && c.freeForRegistered).map((c) => c.id));
-  } catch { return new Set(); }
+    for (const c of (d && Array.isArray(d.courses) ? d.courses : [])) if (c && c.freeForRegistered) free.add(c.id);
+  } catch { /* the owner record alone */ }
+  return free;
 }
 
-/** pdfImportPanel(ctx, { courses, done(mock) }) → a closed <details> panel. */
+function step(n, title) {
+  const s = node('section', 'import-step border rounded p-3 mb-3');
+  s.dataset.step = String(n);
+  s.append(node('h3', 'h6', `Step ${n} — ${title}`));
+  return s;
+}
+
+/** pdfImportPanel(ctx, { courses, done(mock) }) → the 3-step "Create a mock test from an MCQ PDF" panel. */
 export function pdfImportPanel(ctx, { courses, done }) {
-  const box = node('details', 'panel import-panel');
+  const box = node('div', 'panel import-panel');
   box.dataset.pdfImport = '';
-  box.append(node('summary', 'h6 mb-0', 'Import Mock Test from PDF'));
-  box.append(node('p', 'small text-body-secondary mt-2',
-    'Choose a PDF of multiple-choice questions ("Q1." or "1.", options A–D, "Correct Answer: B", optional "Logic:" or "Explanation:"). '
-    + 'It is read on this computer; nothing is uploaded until you save. Scanned (image-only) PDFs cannot be read.'));
-  const file = node('input', 'form-control form-control-sm mb-2');
+  box.append(node('h2', 'h5', 'Create a mock test from an MCQ PDF'),
+    node('p', 'small text-body-secondary', 'The PDF needs "Q1." or "1.", options A–D and "Correct Answer: B" (optional "Explanation:"). '
+      + 'It is read on this computer; nothing is saved until you publish or save a draft. Scanned (image-only) PDFs cannot be read.'));
+  const one = step(1, 'Upload PDF & Placement');
+  const file = node('input');
   file.type = 'file';
   file.accept = 'application/pdf,.pdf';
-  file.setAttribute('aria-label', 'PDF of multiple-choice questions');
-  const status = node('div', 'small mb-2');
+  file.hidden = true;   // the button below opens it; one real, focusable control
+  file.setAttribute('aria-label', 'MCQ PDF');
+  const pick = button('Upload MCQ PDF', () => file.click(), 'primary', '');
+  pick.dataset.pickPdf = '';
+  const status = node('div', 'small mt-2');
   status.setAttribute('role', 'status');
+  const placeBox = node('div', 'mt-3');
+  one.append(file, pick, status, placeBox);
   const work = node('div');
-  box.append(file, status, work);
+  box.append(one, work);
 
   file.addEventListener('change', async () => {
     const f = file.files && file.files[0];
     clear(work);
+    clear(placeBox);
     if (!f) return;
     status.textContent = `Reading ${f.name}…`;
     let parsed;
@@ -68,40 +90,21 @@ export function pdfImportPanel(ctx, { courses, done }) {
     }
     if (parsed.scanned) { status.textContent = 'This PDF has no readable text: it looks scanned or made of images. Import it from a text PDF or a CSV instead.'; return; }
     if (!parsed.questions.length) { status.textContent = 'No questions were found. The importer looks for "Q1." or "1." followed by options A–D and "Correct Answer: …".'; return; }
-    status.textContent = `${parsed.questions.length} question${parsed.questions.length === 1 ? '' : 's'} found in ${f.name}. Review them below; nothing is saved yet.`;
-    review(work, f.name.replace(/\.pdf$/i, ''), parsed, await freeCourseIds(ctx.api));
+    status.textContent = `${f.name}: ${parsed.questions.length} question${parsed.questions.length === 1 ? '' : 's'} read. Nothing is saved yet.`;
+    review(f.name.replace(/\.pdf$/i, ''), parsed, await freeCourseIds(ctx.api, ctx.catalog));
   });
 
-  function review(root, name, parsed, free) {
-    if (parsed.notes.length) {
-      const warn = node('div', 'alert alert-warning small');
-      warn.append(node('strong', '', 'Check before saving'));
-      const ul = node('ul', 'mb-0');
-      for (const n of parsed.notes) ul.append(node('li', '', n));
-      warn.append(ul);
-      root.append(warn);
-    }
+  function review(name, parsed, free) {
     const form = node('form');
     form.noValidate = true;
-    form.append(
-      field({ label: 'Test title', name: 'title', value: name.slice(0, 140), attrs: { maxlength: '140' } }),
-      node('div', 'row g-2'));
-    const grid = form.lastChild;
-    for (const [el, cls] of [
-      [field({ label: 'Type', name: 'classification', value: 'subject-wise', options: [{ value: 'subject-wise', label: 'Subject-wise' }, { value: 'exam-wise', label: 'Exam-wise (full paper)' }] }), 'col-md-3'],
-      [field({ label: 'Duration (minutes)', name: 'durationMinutes', type: 'number', value: String(Math.min(600, Math.max(10, parsed.questions.length))), attrs: { min: '1', max: '600', step: '1' } }), 'col-md-3'],
-      [field({ label: 'Marks per correct answer', name: 'marksCorrect', type: 'number', value: '1', attrs: { min: '0', step: '0.25' } }), 'col-md-3'],
-      [field({ label: 'Marks deducted per wrong answer', name: 'negativeMarks', type: 'number', value: '0', attrs: { min: '0', step: '0.25' } }), 'col-md-3']]) {
-      const c = node('div', cls);
-      c.append(el);
-      grid.append(c);
-    }
-    form.append(node('p', 'small mb-2', 'Practice rules: unlimited attempts ("Practice again"); right and wrong answers, with explanations, are shown as soon as the student submits. You can change them later under Rules.'));
-
-    const who = node('fieldset', 'mb-3');
-    who.append(node('legend', 'h6', 'Who can take it'),
-      node('p', 'small text-body-secondary mb-1', 'Students holding a ticked course can take this test. A course that is free for registered students gives it to every registered student.'));
-    for (const c of courses) {
+    form.id = 'pdfimp-form';
+    // Step 1 (continued): title, Subject -> Chapter, and who can take it (Free course ticked by default).
+    const place = placementFields(ctx.catalog, {}, 'pdfimp');
+    const who = node('fieldset', 'mt-3');
+    who.append(node('legend', 'h6', 'Course / Pricing'),
+      node('p', 'small text-body-secondary mb-1', 'Free courses give the test to every registered student; tick a Paid course to include it there too.'));
+    const sorted = [...courses].sort((a, b) => free.has(b.id) - free.has(a.id));
+    for (const c of sorted) {
       const id = `pdfimp-course-${c.id}`;
       const w = node('div', 'form-check');
       const cb = node('input', 'form-check-input');
@@ -109,66 +112,132 @@ export function pdfImportPanel(ctx, { courses, done }) {
       cb.id = id;
       cb.value = c.id;
       cb.name = 'courseIds';
+      cb.setAttribute('form', form.id);
       cb.checked = free.has(c.id);
-      const lb = node('label', 'form-check-label', `${c.title}${free.has(c.id) ? ' (free for registered students)' : ''}`);
+      const lb = node('label', 'form-check-label', `${c.title} (${free.has(c.id) ? 'Free' : 'Paid'})`);
       lb.htmlFor = id;
       w.append(cb, lb);
       who.append(w);
     }
-    form.append(who);
-    const place = placementFields(ctx.catalog, {}, 'pdfimp');   // D76-5: Subject -> Chapter, saved in the same transaction
-    form.append(node('h3', 'h6', 'Where it appears on Mock Tests'), place.el);
+    const title = field({ label: 'Test title', name: 'title', value: name.slice(0, 140), attrs: { maxlength: '140', form: form.id } });
+    placeBox.append(title, node('h4', 'h6 mt-3', 'Subject & Chapter'), place.el, who);
 
-    const summary = node('p', 'fw-semibold mb-2');
-    summary.setAttribute('aria-live', 'polite');
-    const list = node('ol', 'list-unstyled pdf-import-questions');
-    const qs = parsed.questions.map((q) => ({ ...q }));
-    const cards = qs.map((q, i) => questionCard(q, i, form));
+    // Step 2: time limit from the question count, presets or own minutes; practice rules in plain English.
+    const two = step(2, 'Auto Time Limit & Quiz Rules');
+    const presets = node('fieldset', 'mb-2');
+    presets.append(node('legend', 'small fw-semibold', 'Time per question'));
+    const minutes = field({ label: 'Time limit (minutes)', name: 'durationMinutes', type: 'number', value: '5', attrs: { min: '1', max: '600', step: '1' } });
+    const minInput = minutes.querySelector('input');
+    let perQ = 1;
+    const choices = [...PER_QUESTION.map((v) => ({ v, label: `${v} min per question` })), { v: 0, label: 'Set minutes myself' }];
+    for (const { v, label } of choices) {
+      const id = `pdfimp-perq-${String(v).replace('.', '_')}`;
+      const w = node('div', 'form-check form-check-inline');
+      const r = node('input', 'form-check-input');
+      r.type = 'radio';
+      r.name = 'perQuestion';
+      r.id = id;
+      r.value = String(v);
+      r.checked = v === 1;
+      const lb = node('label', 'form-check-label', label);
+      lb.htmlFor = id;
+      w.append(r, lb);
+      presets.append(w);
+    }
+    const timeNote = node('p', 'small mb-2');
+    timeNote.setAttribute('aria-live', 'polite');
+    const more = node('details', 'mt-2');
+    more.append(node('summary', 'small', 'Marks and test type (optional)'));
+    const grid = node('div', 'row g-2 mt-1');
+    for (const el of [
+      field({ label: 'Type', name: 'classification', value: 'subject-wise', options: [{ value: 'subject-wise', label: 'Subject-wise' }, { value: 'exam-wise', label: 'Exam-wise (full paper)' }] }),
+      field({ label: 'Marks per correct answer', name: 'marksCorrect', type: 'number', value: '1', attrs: { min: '0', step: '0.25' } }),
+      field({ label: 'Marks deducted per wrong answer', name: 'negativeMarks', type: 'number', value: '0', attrs: { min: '0', step: '0.25' } })]) {
+      const c = node('div', 'col-md-4');
+      c.append(el);
+      grid.append(c);
+    }
+    more.append(grid);
+    two.append(presets, minutes, timeNote, node('p', 'small mb-0 rules-summary', RULES_TEXT), more);
+
+    // Step 3: summary strip, issues filter, collapsible question rows, Publish / Save as Draft.
+    const three = step(3, 'Review & Publish');
+    const strip = node('p', 'fw-semibold mb-2 import-summary');
+    strip.setAttribute('aria-live', 'polite');
+    let onlyIssues = false;
+    const filter = button('Show only issues', () => {
+      onlyIssues = !onlyIssues;
+      filter.textContent = onlyIssues ? 'Show all' : 'Show only issues';
+      filter.setAttribute('aria-pressed', String(onlyIssues));
+      check();
+    }, 'outline-secondary');
+    filter.setAttribute('aria-pressed', 'false');
+    const list = node('ol', 'list-unstyled pdf-import-questions mt-2');
+    const cards = parsed.questions.map((q, i) => questionCard({ ...q }, i, form));
     list.append(...cards.map((c) => c.el));
-    form.append(summary, list);
-
     const actions = node('div', 'd-flex flex-wrap gap-2 mt-2');
-    const draft = button('Save as unpublished', () => save(false), 'outline-primary');
-    const publish = button('Save and publish', () => save(true), 'primary');
-    actions.append(draft, publish);
+    const publish = button('Publish Mock Test (All Questions & Answers)', () => save(true), 'primary');
+    const draft = button('Save as Draft', () => save(false), 'outline-primary');
+    actions.append(publish, draft);
     const result = node('div', 'small mt-2');
     result.setAttribute('role', 'status');
-    form.append(actions, result);
-    root.append(form);
+    if (parsed.notes.length) {
+      const warn = node('div', 'alert alert-warning small');
+      warn.append(node('strong', '', 'Check before saving'));
+      const ul = node('ul', 'mb-0');
+      for (const n of parsed.notes) ul.append(node('li', '', n));
+      warn.append(ul);
+      three.append(warn);
+    }
+    three.append(strip, filter, list, actions, result);
+    form.append(two, three);
+    work.append(form);
 
     let accepted = [];
     function check() {
       const live = cards.filter((c) => !c.removed);
+      const chosen = form.querySelector('input[name="perQuestion"]:checked');
+      perQ = Number(chosen ? chosen.value : 1);
+      if (perQ > 0) minInput.value = String(autoMinutes(live.length, perQ));
+      minInput.readOnly = perQ > 0;
+      timeNote.textContent = perQ > 0
+        ? `${live.length} question${live.length === 1 ? '' : 's'} × ${perQ} min = ${minInput.value} minutes (at least 5).`
+        : 'Type the time limit in minutes (1–600).';
       const chk = checkImport(questionsToCsv(live.map((c) => c.read())), { kind: 'mock' });
       accepted = chk.accepted.map((a) => a.payload);
       const problems = new Map(chk.rejected.map((r) => [r.line - 2, r.reasons]));
       chk.skipped.forEach((s) => problems.set(s.line - 2, [s.reason]));
-      live.forEach((c, i) => c.mark(problems.get(i)));
+      live.forEach((c, i) => c.mark(problems.get(i), onlyIssues));
       const bad = live.length - accepted.length;
-      const over = live.length > MAX_IMPORT ? ` At most ${MAX_IMPORT} questions per test: remove ${live.length - MAX_IMPORT} or split the PDF.` : '';
-      summary.textContent = chk.error ? chk.error : `${accepted.length} of ${live.length} question${live.length === 1 ? '' : 's'} ready${bad ? ` · ${bad} to fix or remove` : ''}.${over}`;
+      const over = live.length > MAX_IMPORT ? ` · at most ${MAX_IMPORT} per test: remove ${live.length - MAX_IMPORT} or split the PDF` : '';
+      strip.textContent = chk.error || `${live.length} question${live.length === 1 ? '' : 's'} extracted · ${bad} need${bad === 1 ? 's' : ''} attention${over}`;
       draft.disabled = publish.disabled = Boolean(chk.error) || bad > 0 || !accepted.length || Boolean(over);
     }
     form.addEventListener('input', check);
     form.addEventListener('change', check);
+    title.addEventListener('input', check);
     check();
 
     async function save(andPublish) {
       check();
       if (draft.disabled) return;
-      const v = values(form);
+      const v = { ...values(form), title: title.querySelector('input').value };
       const { errors, payload } = mockPayload({ ...v, ...IMPORT_RULES });
       showErrors(form, errors);
+      title.querySelector('[data-error]').textContent = errors.title || '';   // the title sits in step 1, outside the form
       if (Object.keys(errors).length) return;
-      const courseIds = [...form.querySelectorAll('input[name="courseIds"]:checked')].map((x) => x.value);
-      if (andPublish && !courseIds.length && !(await confirmAction('No course is ticked, so no student can take this test. Publish anyway?'))) return;
-      if (andPublish && !(await confirmAction(`Publish "${payload.title}" with ${accepted.length} questions? Students see it at once.`))) return;
+      const courseIds = [...who.querySelectorAll('input[name="courseIds"]:checked')].map((x) => x.value);
+      if (andPublish && !(await confirmDialog({ title: 'Publish this mock test?',
+        body: `"${payload.title}" with ${accepted.length} questions and answers, ${payload.durationMinutes} minutes. `
+          + (courseIds.length ? 'Students see it at once.' : 'No course is ticked, so no student can take it yet.'),
+        confirmLabel: 'Publish', variant: 'primary' }))) return;
       draft.disabled = publish.disabled = true;
       result.textContent = 'Saving…';
       try {
         const where = place.read();
+        // One request, one transaction (0030): rules, course links, placement, every question and publishing, or nothing.
         const m = await ctx.api.importMock({ ...payload, courseIds, subjectId: where.subjectId || null, chapterId: where.chapterId || null, questions: accepted, publish: andPublish });
-        const msg = andPublish ? `Published "${m.title}" with ${accepted.length} questions.` : `Saved "${m.title}" (unpublished) with ${accepted.length} questions.`;
+        const msg = andPublish ? `Published "${m.title}" with ${accepted.length} questions.` : `Saved "${m.title}" as a draft with ${accepted.length} questions.`;
         result.textContent = msg;
         notify(msg);
         file.value = '';
@@ -181,9 +250,11 @@ export function pdfImportPanel(ctx, { courses, done }) {
   }
 
   function questionCard(q, i, form) {
-    const li = node('li', 'border rounded p-2 mb-2');
-    const head = node('div', 'd-flex flex-wrap align-items-center gap-2 mb-1');
+    const li = node('li', 'mb-2');
+    const row = node('details', 'border rounded p-2');
+    const head = node('summary', 'd-flex flex-wrap align-items-center gap-2');
     const state = node('span');
+    const label = node('span', 'flex-grow-1 text-truncate', `Q${i + 1}. ${q.stem.slice(0, 90)}`);
     const why = node('div', 'small text-danger');
     const stem = field({ label: `Question ${i + 1}${q.number !== i + 1 ? ` (PDF number ${q.number})` : ''}`, name: `stem-${i}`, rows: 2, value: q.stem });
     const opts = Array.from({ length: Math.max(4, q.options.length) }, (_, k) =>
@@ -193,13 +264,17 @@ export function pdfImportPanel(ctx, { courses, done }) {
     const exp = field({ label: 'Explanation (optional)', name: `exp-${i}`, rows: 2, value: q.explanation });
     const card = { el: li, removed: false };
     const remove = button('Remove', () => { card.removed = true; li.remove(); form.dispatchEvent(new Event('input')); }, 'outline-danger');
-    head.append(state, remove);
-    li.append(head, why, stem, ...opts, correct, exp);
+    head.append(state, label);
+    row.append(head, why, stem, ...opts, correct, exp, remove);
+    li.append(row);
     const get = (n) => li.querySelector(`[name="${n}"]`).value;
     card.read = () => ({ stem: get(`stem-${i}`), options: opts.map((_, k) => get(`opt-${i}-${k}`)), answer: get(`ans-${i}`), explanation: get(`exp-${i}`) });
-    card.mark = (reasons) => {
-      clear(state).append(reasons ? badge('Fix this question', 'danger') : badge('Ready', 'success'));
+    let first = true;
+    card.mark = (reasons, onlyIssues) => {
+      clear(state).append(reasons ? badge('Needs attention', 'danger') : badge('Ready', 'success'));
       why.textContent = reasons ? reasons.join(' ') : '';
+      li.hidden = Boolean(onlyIssues && !reasons);
+      if (first) { row.open = Boolean(reasons); first = false; }   // problems open by default; then the owner decides
     };
     return card;
   }

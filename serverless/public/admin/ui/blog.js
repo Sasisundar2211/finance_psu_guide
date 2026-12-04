@@ -2,7 +2,7 @@
 // never-published draft. The body is plain text (paragraphs separated by blank lines) and is shown
 // escaped to readers. Published posts appear on /blog/ within about 90 s (D22.1 edge cache).
 import { blogPayload } from '../model.js';
-import { badge, button, clear, confirmAction, draftable, field, formatDate, node, pendingBadge, showErrors, values } from './common.js';
+import { badge, button, clear, confirmAction, confirmDialog, draftable, field, formatDate, node, pendingBadge, showErrors, values } from './common.js';
 
 export async function render(ctx, view) {
   const listBox = node('div', 'panel');
@@ -63,8 +63,8 @@ export async function render(ctx, view) {
     }, 'outline-primary');
     bar.append(toggle);
     if (!p.firstPublishedAt) {
-      const del = button('Delete', () => {
-        if (!confirmAction(`Delete the draft "${p.title}"?`)) return;
+      const del = button('Delete', async () => {   // D80: accessible dialog; only never-published drafts reach here
+        if (!(await confirmDialog({ title: `Delete the draft "${p.title}"?`, body: 'This draft post is permanently deleted. It was never published.' }))) return;
         ctx.submit(del, `blog-${p.id}`, async () => {
           await ctx.api.deleteBlog(p.id, p.version);
           await drawList();

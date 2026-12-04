@@ -1,7 +1,7 @@
 // Owner page — a course's prices and validity (REQ-CMS-07). Prices are owner data; checkout
 // reads the server record only, and a price change never alters an existing order.
 import { formatPaise, formatValidity, rupeesToPaise, validatePlan } from '../model.js';
-import { badge, button, confirmAction, field, node, showErrors, values } from './common.js';
+import { badge, button, confirmAction, field, node, safeDelete, showErrors, values } from './common.js';
 
 // `ops` lets a mock test reuse this editor with its own plan endpoints (migration 0009).
 export function renderPlans(ctx, course, redraw, ops = null) {
@@ -9,6 +9,7 @@ export function renderPlans(ctx, course, redraw, ops = null) {
     create: (id, b) => ctx.api.createPlan(id, b),
     update: (id, b) => ctx.api.updatePlan(id, b),
     archive: (id, version, archived) => ctx.api.archivePlan(id, version, archived),
+    remove: (id, version) => ctx.api.deletePlan(id, version),   // D80: course plans only (0032)
   };
   const panel = node('div', 'panel');
   panel.append(node('h3', 'h5', 'Prices and validity'),
@@ -88,6 +89,15 @@ function planRow(ctx, p, redraw, api) {
     });
   }, 'outline-danger');
   actions.append(toggle, ' ', edit, ' ', original, ' ', archive);
+  if (api.remove) {
+    const del = button('Delete', () => safeDelete(ctx, {
+      target: del, title: `the ${formatValidity(p.validityDays)} plan`,
+      what: `This deletes the ${formatPaise(p.pricePaise)} / ${formatValidity(p.validityDays)} plan.`,
+      run: async () => { await api.remove(p.id, p.version); await redraw(); return 'Plan deleted.'; },
+      fallback: { label: 'Remove from sale instead', run: async () => { await api.archive(p.id, p.version, true); await redraw(); return 'Plan removed from sale. Existing orders are kept.'; } },
+    }), 'outline-danger');
+    actions.append(' ', del);
+  }
   tr.append(st, actions);
   return tr;
 }

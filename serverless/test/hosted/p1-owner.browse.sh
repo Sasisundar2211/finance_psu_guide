@@ -60,15 +60,16 @@ resources() {
   load resources
   $B select 'select[name="subjectId"]' "$(q "SELECT id FROM cms.subjects WHERE title=%s" "P1 Accounts $TAG")" >/dev/null; sleep 2   # D79-1: subject first
   $B select 'select[name="where"]' "$CH" >/dev/null; sleep 2
-  upload() { # title kind file
-    $B fill 'xpath=//form[.//button[normalize-space()="Upload as unpublished"]]//input[@name="title"]' "$1" >/dev/null
-    $B select 'select[name="kind"]' "$2" >/dev/null
-    $B upload 'input[name="file"]' "$3" >/dev/null
-    $B click 'xpath=//button[normalize-space()="Upload as unpublished"]' >/dev/null; sleep 6
+  upload() { # title kind file — D80 batch queue, one file per call
+    $B upload 'input[name="files"]' "$3" >/dev/null; sleep 2
+    $B fill 'input[name="title-0"]' "$1" >/dev/null
+    $B select 'select[name="kind-0"]' "$2" >/dev/null
+    $B click 'xpath=//button[normalize-space()="Upload all as unpublished"]' >/dev/null; sleep 6
   }
   if [ -z "${RESUME:-}" ]; then  # RESUME=1: the uploads below already happened in this run
-  upload "P1 wrong file" STUDY_PDF "$F/notes.docx"
-  check "$($B js "document.querySelector('[data-error=file]').textContent")" "Choose a PDF file (.pdf)." "non-PDF refused next to the file field"
+  $B upload 'input[name="files"]' "$F/notes.docx" >/dev/null; sleep 2
+  check "$($B js "document.querySelector('[data-queue-item] .badge').textContent")" "Choose a PDF file (.pdf)." "non-PDF refused on its queue row"
+  $B click 'xpath=//li[@data-queue-item]//button[normalize-space()="Remove"]' >/dev/null
   upload "P1 notes $TAG" STUDY_PDF "$F/notes.pdf"
   upload "P1 summary $TAG" SUMMARY_PDF "$F/summary.pdf"
   upload "P1 mind map $TAG" MIND_MAP_PDF "$F/mindmap.pdf"
@@ -110,7 +111,8 @@ resources() {
   check "$(asset "P1 notes $TAG" state)" "draft" "DB: unpublished"
   $B click "$(row "P1 summary $TAG")//button[normalize-space()='Archive']" >/dev/null; sleep 4
   check "$(asset "P1 summary $TAG" state)" "archived" "DB: archived"
-  $B click "$(row "P1 mind map $TAG")//button[normalize-space()='Delete']" >/dev/null; sleep 4
+  $B click "$(row "P1 mind map $TAG")//button[normalize-space()='Delete']" >/dev/null; sleep 1
+  $B click 'xpath=//dialog[@open]//button[normalize-space()="Delete"]' >/dev/null; sleep 4   # D80 confirmation dialog
   check "$(q "SELECT count(*) FROM cms.assets WHERE title=%s" "P1 mind map $TAG")" "0" "DB: never-published draft deleted"
   # Leave the notes published for the student checks.
   R="$(row "P1 notes $TAG")"

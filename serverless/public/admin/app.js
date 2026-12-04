@@ -6,6 +6,19 @@ import { banner, button, clear, formMessage, node, notify, setBusy, toastRegion 
 import { commandMenu } from './ui/command-menu.js';
 
 const TABS = ['courses', 'resources', 'papers', 'practice', 'mocks', 'blog', 'announcements', 'homepage', 'students', 'analytics'];
+// D80: one plain line under the tabs saying what each one is for.
+const SUBTITLES = Object.freeze({
+  courses: 'Create courses/packages and set Free or Paid ₹ prices',
+  resources: 'Create Subjects → Chapters → Batch-upload Notes, MCQs & Mind Maps',
+  papers: 'Upload exam papers to the protected PDF viewer',
+  practice: 'Add practice questions students answer chapter by chapter',
+  mocks: 'Import MCQ PDFs into interactive quizzes',
+  blog: 'Write and publish articles for the public blog',
+  announcements: 'Publish a notice to trigger the live website popup',
+  homepage: 'Edit the homepage banner, cards and text',
+  students: 'Find a student and see or change their access',
+  analytics: 'Visits, sign-ups, sales and test activity',
+});
 const view = document.getElementById('view');
 const tabs = document.getElementById('tabs');
 
@@ -102,7 +115,7 @@ async function show(tab) {
   }
   if (mine !== showing) return;
   const host = node('div');
-  clear(view).append(host);
+  clear(view).append(node('p', 'tab-subtitle text-body-secondary', SUBTITLES[tab]), host);
   try {
     await mod.render(ctx, host);
   } catch (err) {
