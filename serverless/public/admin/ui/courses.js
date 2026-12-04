@@ -55,12 +55,17 @@ export async function render(ctx, view) {
     const courses = ctx.catalog.courses || [];
     if (!courses.length) list.append(node('li', 'list-group-item text-body-secondary', 'No courses yet. Create the first one above.'));
     for (const c of courses) {
-      const item = node('li', `list-group-item d-flex justify-content-between align-items-center${c.id === selected ? ' active' : ''}`);
+      const item = node('li', `list-group-item course-row${c.id === selected ? ' active' : ''}`);
       const pick = button(c.title, () => { selected = c.id; drawList(); drawEditor(); }, 'link', '');
       pick.classList.add('text-start', 'p-0');
       if (c.id === selected) pick.classList.add('link-light');
       const [label, color] = stateBadge(c.status === 'draft' ? 'draft' : c.status);
-      item.append(pick, badge(label, color));
+      // D81: Delete straight from the list (same dialog, refusal message and fallback as the editor's Delete).
+      const del = button('Delete', () => deleteCourse(ctx, c, del), 'outline-danger');
+      del.setAttribute('aria-label', `Delete ${c.title}`);
+      const side = node('span', 'course-row-actions');
+      side.append(badge(label, color), del);
+      item.append(pick, side);
       list.append(item);
     }
   }
@@ -78,6 +83,21 @@ export async function render(ctx, view) {
 
   drawList();
   drawEditor();
+}
+
+/**
+ * D80/D81 course delete, shared by the "Your courses" row and the editor: only a mistake course (no orders, students,
+ * reviews, not Free) is deleted; when 0032 refuses, the dialog says why and offers Unpublish (published) or Archive (draft).
+ */
+export function deleteCourse(ctx, c, target) {
+  return safeDelete(ctx, {
+    target, title: `"${c.title}"`,
+    what: 'This removes the course, its prices, its subject links and its thumbnail. Subjects, chapters and files stay in Study resources.',
+    run: async () => { await ctx.api.deleteCourse(c.id, c.version); if (selected === c.id) selected = null; return `"${c.title}" deleted.`; },
+    fallback: c.status === 'archived' ? null : c.status === 'published'
+      ? { label: 'Unpublish instead', run: async () => { await ctx.api.setCourseStatus(c.id, c.version, 'draft'); return `"${c.title}" is unpublished. Students who have access keep it.`; } }
+      : { label: 'Archive instead', run: async () => { await ctx.api.setCourseStatus(c.id, c.version, 'archived'); return `"${c.title}" is archived.`; } },
+  });
 }
 
 function detailsPanel(ctx, c, redraw) {
@@ -108,15 +128,7 @@ function detailsPanel(ctx, c, redraw) {
   if (c.status === 'published') head.append(status('draft', 'Unpublish', 'outline-secondary', `Unpublish "${c.title}"? It leaves the public catalogue; students who already have access keep it.`));
   if (c.status !== 'archived') head.append(status('archived', 'Archive', 'outline-danger', `Archive "${c.title}"? It is hidden everywhere but can be restored.`));
   else head.append(status('draft', 'Restore', 'outline-secondary'));
-  // D80: only a mistake course (no orders, students or reviews) is deleted; otherwise one click hides it instead.
-  const del = button('Delete', () => safeDelete(ctx, {
-    target: del, title: `"${c.title}"`,
-    what: 'This removes the course, its prices, its subject links and its thumbnail. Subjects, chapters and files stay in Study resources.',
-    run: async () => { await ctx.api.deleteCourse(c.id, c.version); selected = null; return `"${c.title}" deleted.`; },
-    fallback: c.status === 'archived' ? null : c.status === 'published'
-      ? { label: 'Unpublish instead', run: async () => { await ctx.api.setCourseStatus(c.id, c.version, 'draft'); return `"${c.title}" is unpublished. Students who have access keep it.`; } }
-      : { label: 'Archive instead', run: async () => { await ctx.api.setCourseStatus(c.id, c.version, 'archived'); return `"${c.title}" is archived.`; } },
-  }), 'outline-danger');
+  const del = button('Delete', () => deleteCourse(ctx, c, del), 'outline-danger');
   head.append(del);
 
   const form = node('form');
