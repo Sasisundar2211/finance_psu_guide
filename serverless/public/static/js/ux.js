@@ -6,6 +6,8 @@
 (function () {
   "use strict";
   const root = document.documentElement;
+  // D83: marks "scripts run" before first paint, so CSS may wait for script-filled content (homepage module cards).
+  root.classList?.add("psu-js");
   const THEME_KEY = "psu.theme";
   const SIZE_KEY = "psu.textSize";
   const SWR_PATHS = ["/api/catalog", "/api/courses", "/api/mock-tests", "/api/blog"];

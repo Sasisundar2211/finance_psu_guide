@@ -78,7 +78,7 @@ export async function render(ctx, view) {
         [field({ label: 'Marks per correct answer', name: 'marksCorrect', type: 'number', value: String(m?.marksCorrect ?? 1), attrs: { min: '0', step: '0.25' } }), 'col-md-3'],
         [field({ label: 'Marks deducted per wrong answer', name: 'negativeMarks', type: 'number', value: String(m?.negativeMarks ?? 0), attrs: { min: '0', step: '0.25' } }), 'col-md-3'],
         [field({ label: 'Marks for unanswered', name: 'unansweredMarks', type: 'number', value: String(m?.unansweredMarks ?? 0), attrs: { step: '0.25' } }), 'col-md-3']),
-      row([field({ label: 'Attempts allowed (blank = unlimited)', name: 'maxAttempts', type: 'number', value: m ? (m.maxAttempts ?? '') : '1', attrs: { min: '1', max: '100', step: '1' } }), 'col-md-4'],
+      row([field({ label: 'Attempts allowed (blank = unlimited)', name: 'maxAttempts', type: 'number', value: m ? (m.maxAttempts ?? '') : '', attrs: { min: '1', max: '100', step: '1' } }), 'col-md-4'],
         [field({ label: 'Show results', name: 'resultVisibility', value: m?.resultVisibility || 'on_submit', options: RESULT_VISIBILITY }), 'col-md-4'],
         [field({ label: 'Show solutions / explanations', name: 'solutionVisibility', value: m?.solutionVisibility || 'after_close', options: SOLUTION_VISIBILITY }), 'col-md-4']),
       closeWrap);

@@ -1,3 +1,14 @@
+# 2026-12-05 D83 demo readiness (branch feat/d83-demo-readiness from main d1d9575)
+
+Frontend only. Razorpay LIVE, CSP, auth/session and the D70 reader untouched. No deploy.
+
+- [x] Diagnose: homepage card flash (shipped Coming Soon until 5 reads finish); new-mock form default 1; student folders already render (D77-1)
+- [x] Fix: data-cards-pending + html.psu-js + 4 s fallback; Attempts allowed starts blank
+- [x] vitest 1358/1358 (exit 0, no Errors line); build-pages 0 updated
+- [ ] Headless Chrome 320/390/1440 on the owner's machine (no Chrome download possible in the cloud session)
+- [ ] PR + CI green
+- [ ] Production deploy (separate authorization)
+
 # 2026-12-04 D82 owner full delete + Study resources drill-down (branch feat/owner-full-control-d82 from main f4353bb)
 
 Migration 0033. Razorpay LIVE, auth/session, CSP and the D70 reader are untouched. Orders and audit rows are never deleted. No deploy.
