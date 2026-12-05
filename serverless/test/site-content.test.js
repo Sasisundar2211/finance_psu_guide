@@ -52,7 +52,7 @@ describe("homepage: client artwork", () => {
   });
 
   it("an intentional selection: each artwork at most once, every delivered image used, no gallery", () => {
-    const order = ["model-question-sets", "previous-papers", "study-bundle", "mock-tests"];   // D43 module order
+    const order = ["study-bundle", "previous-papers", "model-question-sets", "mock-tests"];   // D85a module order (client, 2026-12-05)
     const at = order.map((slug) => home.indexOf(`/static/img/site/${slug}-`));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -307,16 +307,14 @@ describe("homepage modules (D43)", () => {
 
   it("exactly four modules in the client's order, each with its supplied artwork", () => {
     expect(home.match(/Four Ways to Prepare for Finance PSU Exams/g)).toHaveLength(1);
-    expect(titles).toEqual(["Model Question Sets", "Previous Papers", "Study Material", "Mock Tests"]);
+    expect(titles).toEqual(["Study Material", "Previous Papers", "Model Question Sets", "Mock Tests"]);
     expect(modules.match(/<li class="promo-card">/g)).toHaveLength(4);
-    // D71 (owner, 2026-11-21): Model Question Sets is the one feature; the three upcoming modules follow, in order,
-    // in a "Coming next" row.
-    const feature = modules.slice(modules.indexOf('class="promo-grid home-feature"'), modules.indexOf('class="home-next-heading"'));
-    const row = modules.slice(modules.indexOf('class="promo-grid home-next"'));
-    expect(feature.match(/data-module="([\w-]+)"/g)).toEqual(['data-module="model-question-sets"']);
-    expect(modules).toContain('<h3 class="home-next-heading" id="next-heading">Coming next</h3>');
-    expect([...row.matchAll(/data-module="([\w-]+)"/g)].map((m) => m[1])).toEqual(["previous-papers", "study-material", "mock-tests"]);
-    expect(feature).toContain('<span class="promo-count" data-topic-count hidden></span>');   // filled from /api/catalog
+    // D85a (client, 2026-12-05): the four products in ONE row (one list), in the client's order; no "Coming next" split.
+    const row = modules.slice(modules.indexOf('class="promo-grid home-pillars"'));
+    expect([...row.matchAll(/data-module="([\w-]+)"/g)].map((m) => m[1])).toEqual(["study-material", "previous-papers", "model-question-sets", "mock-tests"]);
+    expect(modules.match(/<ul class="promo-grid/g)).toHaveLength(1);
+    expect(modules).not.toMatch(/home-feature|home-next/);
+    expect(card("model-question-sets")).toContain('<span class="promo-count" data-topic-count hidden></span>');   // filled from /api/catalog
     expect(home).not.toMatch(/reader-peek|data-reader-peek/);   // D73: the reader look beside the card is removed
     for (const [name, slug] of [["previous-papers", "previous-papers"], ["study-material", "study-bundle"],
       ["model-question-sets", "model-question-sets"], ["mock-tests", "mock-tests"]]) {

@@ -4,7 +4,7 @@
 // (a) Summary Notes, (b) MCQs, (c) Mind Maps, Other, each listing its files (status, Publish/Unpublish, Delete, order)
 // with "+ Batch Upload PDFs" in place. "Course-level documents" holds Other PDFs not filed under a chapter.
 // No thumbnail is asked for here: only courses carry one (Courses tab, optional).
-import { ACCESS, RESOURCE_TYPES, examFolderName, fileProblem, formatPaise, formatValidity, moved, resourceMeta, validateResource } from '../model.js';
+import { ACCESS, RESOURCE_TYPES, examFolderName, examFolderTitle, fileProblem, formatPaise, formatValidity, moved, resourceMeta, validateResource } from '../model.js';
 import { badge, button, clear, field, node, notify, showErrors, values } from './common.js';
 import { pricingPanel } from './courses.js';
 import { addChapterForm, addTopicForm, remove } from './course-outline.js';
@@ -69,6 +69,7 @@ export function priceLine(course) {
 let subjectId = ''; // '' = Level 1 (all subjects); a subject id or COURSE_LEVEL = Level 2; kept across re-renders
 let where = ''; // '' or a chapter id (Level 3); COURSE_LEVEL when the course-level documents are open
 let openFolder = -1; // the folder whose "+ Batch Upload PDFs" form is open
+let lastMode = '';    // the drill-down position belongs to one tab: switching tabs starts at Level 1
 
 function linkButton(label, onClick, cls) {
   const b = button(label, onClick, 'link', '');
@@ -92,7 +93,18 @@ export function folderTypes(gi, courseLevel) {
 
 // D82 three-level drill-down: Level 1 all subjects → Level 2 one subject's chapters (and its pricing) → Level 3 one
 // chapter's four folders, each listing its files with status, Publish/Unpublish, Delete and "+ Batch Upload PDFs" in place.
-export async function render(ctx, view) {
+// D85a: the same drill-down serves two owner tabs. 'study' (Study Resources) lists every subject except the Model Question
+// Sets examination folders; 'sets' (Model Question Sets) lists only those folders, creates new ones with the exact title the
+// public pages read (examFolderTitle) and shows only the question-set (MCQ_PDF) folder inside each topic.
+export function render(ctx, view) {
+  return drillDown(ctx, view, 'study');
+}
+
+export async function drillDown(ctx, view, mode) {
+  if (mode !== lastMode) { subjectId = ''; where = ''; openFolder = -1; lastMode = mode; }
+  const sets = mode === 'sets';
+  const root = sets ? 'All Exam Folders' : 'All Subjects';
+  const nameOf = (s) => (sets ? examFolderName(s.title) : s.title);
   const box = node('div', 'resources-drill');
   view.append(box);
   const redraw = async () => {
@@ -106,13 +118,14 @@ export async function render(ctx, view) {
     draw();
     box.querySelector('h2')?.focus();
   };
-  const subjectsOf = () => ctx.catalog.subjects.filter((s) => !s.archivedAt).sort((a, b) => a.title.localeCompare(b.title));
+  const subjectsOf = () => ctx.catalog.subjects.filter((s) => !s.archivedAt && Boolean(examFolderName(s.title)) === sets)
+    .sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   const coursesOf = (s) => ctx.catalog.courses.filter((c) => (c.subjectIds || []).includes(s.id));
   const chaptersOf = (s) => ctx.catalog.chapters.filter((c) => c.subjectId === s.id && !c.archivedAt);
   const filesIn = (w) => ctx.catalog.assets.filter((a) => a.kind !== 'PAPER_PDF' && (w === COURSE_LEVEL ? !a.chapterId : a.chapterId === w));
 
   function draw() {
-    const s = ctx.catalog.subjects.find((x) => x.id === subjectId && !x.archivedAt);
+    const s = subjectsOf().find((x) => x.id === subjectId);
     if (subjectId !== COURSE_LEVEL && !s) { subjectId = ''; where = ''; }
     if (s && where && !chaptersOf(s).some((c) => c.id === where)) where = '';
     clear(box);
@@ -127,7 +140,7 @@ export async function render(ctx, view) {
     h.tabIndex = -1;
     if (!crumbs.length) return [h];
     const nav = node('nav', 'resources-crumbs');
-    nav.setAttribute('aria-label', 'Study resources location');
+    nav.setAttribute('aria-label', sets ? 'Model Question Sets location' : 'Study resources location');
     const ol = node('ol', 'breadcrumb mb-2');
     for (const [label, onClick] of crumbs) {
       const li = node('li', 'breadcrumb-item');
@@ -142,31 +155,32 @@ export async function render(ctx, view) {
   // Level 1 -------------------------------------------------------------------------------------------------------
   function drawSubjects() {
     const panel = node('section', 'panel');
-    panel.append(...heading('All Subjects', []),
-      node('p', 'small text-body-secondary', 'Choose a subject to see its chapters. Each chapter holds four folders of PDFs: Summary Notes, MCQs, Mind Maps and Other.'));
+    panel.append(...heading(root, []), node('p', 'small text-body-secondary', sets
+      ? 'One folder per examination (for example AAI, NMDC, BHEL). Open a folder to add its topics and upload each topic\'s question-set PDFs.'
+      : 'Choose a subject to see its chapters. Each chapter holds four folders of PDFs: Summary Notes, MCQs, Mind Maps and Other.'));
     const list = node('ul', 'list-unstyled resource-cards');
     for (const s of subjectsOf()) {
       const li = node('li', 'resource-card');
-      const open = linkButton(s.title, () => go(s.id), 'resource-card-title');
+      const open = linkButton(nameOf(s), () => go(s.id), 'resource-card-title');
       const meta = node('div', 'resource-card-meta');
       const n = chaptersOf(s).length;
-      meta.append(node('span', 'small text-body-secondary', `${n} chapter${n === 1 ? '' : 's'}`));
+      meta.append(node('span', 'small text-body-secondary', `${n} ${sets ? 'topic' : 'chapter'}${n === 1 ? '' : 's'}`));
       const courses = coursesOf(s);
       if (!courses.length) meta.append(badge('Not in a course', 'secondary'));
       for (const c of courses) { const b = priceBadge(c); meta.append(badge(b.text, b.color)); }
       const actions = node('div', 'resource-card-actions');
       actions.append(button('Open', () => go(s.id), 'outline-primary'), remove(ctx, 'subject', s, redraw));
-      actions.lastChild.setAttribute('aria-label', `Delete subject ${s.title}`);
+      actions.lastChild.setAttribute('aria-label', `Delete ${sets ? 'exam folder' : 'subject'} ${nameOf(s)}`);
       li.append(open, meta, actions);
       list.append(li);
     }
     const cl = node('li', 'resource-card');
     cl.append(linkButton('Course-level documents', () => go(COURSE_LEVEL, COURSE_LEVEL), 'resource-card-title'),
       node('div', 'resource-card-meta small text-body-secondary', 'Other PDFs not filed under a subject or chapter'));
-    list.append(cl);
-    if (!subjectsOf().length) panel.append(node('p', 'text-body-secondary', 'No subjects yet. Create the first one below.'));
+    if (!sets) list.append(cl);
+    if (!subjectsOf().length) panel.append(node('p', 'text-body-secondary', `No ${sets ? 'exam folders' : 'subjects'} yet. Create the first one below.`));
     const add = node('details', 'mt-3 add-subject');
-    add.append(node('summary', 'btn btn-primary', '+ New Subject'), newSubjectForm());
+    add.append(node('summary', 'btn btn-primary', sets ? '+ New Exam Folder' : '+ New Subject'), newSubjectForm());
     panel.append(list, add);
     box.append(panel);
   }
@@ -174,9 +188,9 @@ export async function render(ctx, view) {
   // Level 2 -------------------------------------------------------------------------------------------------------
   function drawChapters(s) {
     const panel = node('section', 'panel');
-    panel.append(...heading(s.title, [['All Subjects', () => go('')], [s.title, null]]), pricingLine(s));
+    panel.append(...heading(nameOf(s), [[root, () => go('')], [nameOf(s), null]]), pricingLine(s));
     const chapters = chaptersOf(s);
-    panel.append(node('h3', 'h6 mt-3', `Chapters (${chapters.length})`));
+    panel.append(node('h3', 'h6 mt-3', `${sets ? 'Topics' : 'Chapters'} (${chapters.length})`));
     const list = node('ul', 'list-unstyled resource-cards');
     for (const c of chapters) {
       const files = filesIn(c.id).length;
@@ -188,7 +202,7 @@ export async function render(ctx, view) {
         node('div', 'resource-card-meta small text-body-secondary', `${files} file${files === 1 ? '' : 's'}`), actions);
       list.append(li);
     }
-    if (!chapters.length) panel.append(node('p', 'text-body-secondary', 'No chapters yet. Create the first one below.'));
+    if (!chapters.length) panel.append(node('p', 'text-body-secondary', `No ${sets ? 'topics' : 'chapters'} yet. Create the first one below.`));
     // Model Question Sets folders keep their "Topic N — Title" chapters (D45); the new chapter opens at once.
     const known = new Set(ctx.catalog.chapters.map((c) => c.id));
     const afterAdd = async () => {
@@ -198,7 +212,7 @@ export async function render(ctx, view) {
       draw();
     };
     const add = node('details', 'mt-3 add-chapter');
-    add.append(node('summary', 'btn btn-primary', '+ New Chapter'),
+    add.append(node('summary', 'btn btn-primary', sets ? '+ New Topic' : '+ New Chapter'),
       examFolderName(s.title) ? addTopicForm(ctx, s, afterAdd) : addChapterForm(ctx, s, afterAdd));
     panel.append(list, add);
     box.append(panel);
@@ -248,25 +262,26 @@ export async function render(ctx, view) {
     const courses = ctx.catalog.courses.filter((c) => c.status !== 'archived');
     const form = node('form', 'd-flex flex-wrap gap-2 align-items-start mt-2');
     form.noValidate = true;
-    form.append(field({ label: 'New subject (for example Accounting, Finance)', name: 'title', attrs: { maxlength: '140' } }),
+    form.append(field({ label: sets ? 'Examination name (for example NMDC, BHEL)' : 'New subject (for example Accounting, Finance)', name: 'title',
+      attrs: { maxlength: sets ? '118' : '140' } }),
       field({ label: 'Add it to a course (optional)', name: 'courseId', value: '',
         options: [{ value: '', label: 'Not now' }, ...courses.map((c) => ({ value: c.id, label: c.title }))],
         help: 'Students reach a subject through a course. Entitled material in a subject that is in no course opens for no one.' }));
-    const b = node('button', 'btn btn-outline-primary mt-4', 'Create subject');
+    const b = node('button', 'btn btn-outline-primary mt-4', sets ? 'Create exam folder' : 'Create subject');
     b.type = 'submit';
     form.append(b);
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const v = values(form);
-      const title = v.title.trim();
-      if (!showErrors(form, title ? {} : { title: 'Enter the subject name.' })) return;
+      const title = sets ? examFolderTitle(v.title) : v.title.trim();
+      if (!showErrors(form, title ? {} : { title: sets ? 'Enter the examination name (up to 118 characters).' : 'Enter the subject name.' })) return;
       ctx.submit(form, 'subject-new-resources', async () => {
         const made = await ctx.api.createSubject({ title, description: '' });
         if (v.courseId) await ctx.api.linkSubject(v.courseId, made.id);
         subjectId = made.id;
         where = '';
         await redraw();
-        return `Subject "${made.title}" created. Now add its first chapter.`;
+        return sets ? `Exam folder "${examFolderName(made.title)}" created. Now add its first topic.` : `Subject "${made.title}" created. Now add its first chapter.`;
       });
     });
     return form;
@@ -276,12 +291,14 @@ export async function render(ctx, view) {
   function drawFolders(s, chapter) {
     const courseLevel = !chapter;
     const panel = node('section', 'panel');
-    const crumbs = courseLevel ? [['All Subjects', () => go('')], ['Course-level documents', null]]
-      : [['All Subjects', () => go('')], [s.title, () => go(s.id)], [chapter.title, null]];
+    const crumbs = courseLevel ? [[root, () => go('')], ['Course-level documents', null]]
+      : [[root, () => go('')], [nameOf(s), () => go(s.id)], [chapter.title, null]];
     panel.append(...heading(courseLevel ? 'Course-level documents' : chapter.title, crumbs),
       node('p', 'small text-body-secondary', 'Uploads start unpublished: nothing reaches students until you publish.'));
     const items = filesIn(where).sort((x, y) => (x.state === 'archived') - (y.state === 'archived') || x.sortOrder - y.sortOrder);
-    const groups = GROUPS.map((g, i) => ({ ...g, i, items: items.filter((a) => groupIndex(a.kind) === i) }));
+    const groups = GROUPS.map((g, i) => ({ ...g, i, items: items.filter((a) => groupIndex(a.kind) === i) }))
+      .filter((g) => !sets || g.i === 1 || g.items.length)   // a question-set topic holds MCQ PDFs; anything else filed there still shows
+      .map((g) => (sets && g.i === 1 ? { ...g, label: 'Question-set PDFs' } : g));
     const live = (g) => g.items.filter((a) => a.state !== 'archived').map((a) => a.id);
     const grid = node('div', 'resource-folders');
     for (const g of groups) {

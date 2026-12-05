@@ -77,9 +77,9 @@ function parse(html) {
 
 function homepage() {
   const hero = page.slice(page.indexOf('<section class="home-hero"'), page.indexOf("</section>") + 10);
-  // D71: the feature list, the "Coming next" heading and the row: the whole module block.
+  // D85a: the one row of four module cards.
   const start = page.indexOf('<ul class="promo-grid');
-  const grid = page.slice(start, page.indexOf("</ul>", page.indexOf('<ul class="promo-grid home-next"')) + 5);
+  const grid = page.slice(start, page.indexOf("</ul>", page.indexOf('<ul class="promo-grid home-pillars"')) + 5);
   const pkgStart = page.indexOf('<section class="section section-tint" aria-labelledby="package-heading"');
   const pkg = page.slice(pkgStart, page.indexOf("</section>", pkgStart) + 10);   // D75: the package section follows the cards
   const doc = parse(hero + grid + pkg);
@@ -255,17 +255,6 @@ describe("returning visitors paint the last owner hero text first (D51 review, f
   });
 });
 
-describe("D71: the Coming next row heading stays true", () => {
-  const heading = (doc) => doc.querySelector(".home-next-heading").textContent;
-  it("reads Coming next as shipped and while every row module is still coming", () => {
-    expect(heading(homepage())).toBe("Coming next");
-    expect(heading(run({ "mock-tests": { title: "Timed Mocks" } }))).toBe("Coming next");
-  });
-  it("becomes More modules once the owner opens one of them", () => {
-    expect(heading(run({ "mock-tests": { availability: "available" } }))).toBe("More modules");
-  });
-});
-
 // D75: the four module cards follow what is published (public catalogue + mock tests) unless the owner set a status.
 describe("D75: module cards follow published content", () => {
   const asset = (kind, chapterId, subjectTitle = kind === "MCQ_PDF" ? "Model Question Sets" : "Accounts") => ({ kind, chapterId, subjectTitle, title: `${kind} ${chapterId}` });
@@ -299,7 +288,6 @@ describe("D75: module cards follow published content", () => {
     expect([count(c).textContent, count(c).getAttribute("hidden")]).toEqual(["3 previous papers published.", null]);
     expect(c.querySelector(".promo-sub").textContent).toBe("Previous PSU Finance papers, open in the library.");
     expect(c.querySelector(".promo-cta").textContent).toBe("Explore Previous Papers →");
-    expect(doc.querySelector(".home-next-heading").textContent).toBe("More modules");
   });
 
   it.each([["study-material", 1, "1 study resource published.", "/library/"], ["mock-tests", 1, "1 mock test published.", "/mock-tests/"],
@@ -324,7 +312,6 @@ describe("D75: module cards follow published content", () => {
     }
     const mqs = card(doc, "model-question-sets");
     expect([mqs.querySelector(".promo-sub").textContent, count(mqs).getAttribute("hidden")]).toEqual(["Not available yet.", ""]);
-    expect(doc.querySelector(".home-next-heading").textContent).toBe("Coming next");
   });
 
   it("the owner's status in Admin → Homepage wins over the count, both ways", () => {

@@ -65,8 +65,8 @@ describe("D82 Study resources drill-down", () => {
   });
 
   it("three levels with breadcrumbs, add / delete at each level, folders with Batch Upload in place", () => {
-    for (const s of ["heading('All Subjects', [])", "[['All Subjects', () => go('')], [s.title, null]]",
-      "[['All Subjects', () => go('')], [s.title, () => go(s.id)], [chapter.title, null]]",
+    for (const s of ["heading(root, [])", "const root = sets ? 'All Exam Folders' : 'All Subjects'", "[[root, () => go('')], [nameOf(s), null]]",   // D85a: shared with Model Question Sets
+      "[[root, () => go('')], [nameOf(s), () => go(s.id)], [chapter.title, null]]",
       "'+ New Subject'", "'+ New Chapter'", "remove(ctx, 'subject', s, redraw)", "remove(ctx, 'chapter', c, redraw)",
       "'+ Batch Upload PDFs'", "aria-current", "'Set / Change Pricing'", "resourceRow(ctx, a,"]) expect(src).toContain(s);
   });
