@@ -1,0 +1,122 @@
+[
+  {
+    "page": "exams",
+    "width": 320,
+    "theme": "light",
+    "overflowX": 0,
+    "rows": 1,
+    "minRowH": 211,
+    "minLinkH": 44,
+    "axe": []
+  },
+  {
+    "page": "exams",
+    "width": 390,
+    "theme": "light",
+    "overflowX": 0,
+    "rows": 1,
+    "minRowH": 187,
+    "minLinkH": 44,
+    "axe": []
+  },
+  {
+    "page": "exams",
+    "width": 1440,
+    "theme": "light",
+    "overflowX": 0,
+    "rows": 1,
+    "minRowH": 118,
+    "minLinkH": 44,
+    "axe": []
+  },
+  {
+    "page": "aai",
+    "width": 320,
+    "theme": "light",
+    "overflowX": 0,
+    "rows": 31,
+    "minRowH": 94,
+    "minLinkH": 44,
+    "axe": []
+  },
+  {
+    "page": "aai",
+    "width": 390,
+    "theme": "light",
+    "overflowX": 0,
+    "rows": 31,
+    "minRowH": 94,
+    "minLinkH": 44,
+    "axe": []
+  },
+  {
+    "page": "aai",
+    "width": 1440,
+    "theme": "light",
+    "overflowX": 0,
+    "rows": 31,
+    "minRowH": 72,
+    "minLinkH": 44,
+    "axe": []
+  },
+  {
+    "page": "exams",
+    "width": 320,
+    "theme": "dark",
+    "overflowX": 0,
+    "rows": 1,
+    "minRowH": 211,
+    "minLinkH": 44,
+    "axe": []
+  },
+  {
+    "page": "exams",
+    "width": 390,
+    "theme": "dark",
+    "overflowX": 0,
+    "rows": 1,
+    "minRowH": 187,
+    "minLinkH": 44,
+    "axe": []
+  },
+  {
+    "page": "exams",
+    "width": 1440,
+    "theme": "dark",
+    "overflowX": 0,
+    "rows": 1,
+    "minRowH": 118,
+    "minLinkH": 44,
+    "axe": []
+  },
+  {
+    "page": "aai",
+    "width": 320,
+    "theme": "dark",
+    "overflowX": 0,
+    "rows": 31,
+    "minRowH": 94,
+    "minLinkH": 44,
+    "axe": []
+  },
+  {
+    "page": "aai",
+    "width": 390,
+    "theme": "dark",
+    "overflowX": 0,
+    "rows": 31,
+    "minRowH": 94,
+    "minLinkH": 44,
+    "axe": []
+  },
+  {
+    "page": "aai",
+    "width": 1440,
+    "theme": "dark",
+    "overflowX": 0,
+    "rows": 31,
+    "minRowH": 72,
+    "minLinkH": 44,
+    "axe": []
+  }
+]
