@@ -5,7 +5,7 @@
     "theme": "light",
     "overflowX": 0,
     "rows": 1,
-    "minRowH": 211,
+    "minRowH": 215,
     "minLinkH": 44,
     "axe": []
   },
@@ -15,7 +15,7 @@
     "theme": "light",
     "overflowX": 0,
     "rows": 1,
-    "minRowH": 187,
+    "minRowH": 191,
     "minLinkH": 44,
     "axe": []
   },
@@ -25,7 +25,7 @@
     "theme": "light",
     "overflowX": 0,
     "rows": 1,
-    "minRowH": 118,
+    "minRowH": 119,
     "minLinkH": 44,
     "axe": []
   },
@@ -65,7 +65,7 @@
     "theme": "dark",
     "overflowX": 0,
     "rows": 1,
-    "minRowH": 211,
+    "minRowH": 215,
     "minLinkH": 44,
     "axe": []
   },
@@ -75,7 +75,7 @@
     "theme": "dark",
     "overflowX": 0,
     "rows": 1,
-    "minRowH": 187,
+    "minRowH": 191,
     "minLinkH": 44,
     "axe": []
   },
@@ -85,7 +85,7 @@
     "theme": "dark",
     "overflowX": 0,
     "rows": 1,
-    "minRowH": 118,
+    "minRowH": 119,
     "minLinkH": 44,
     "axe": []
   },

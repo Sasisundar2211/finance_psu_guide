@@ -19,10 +19,10 @@ describe("D84 question-set ledger", () => {
     expect(d84).toMatch(/\.card > \.card-num \{ grid-area: num; position: static;/);
   });
 
-  it("keeps the whole row clickable, a 44px target, and a decorative arrow screen readers skip", () => {
+  it("keeps the whole row clickable, a 44px target, and a drawn decorative arrow screen readers skip", () => {
     expect(d84).toContain(".card-footer .btn::before { content: \"\"; position: absolute; inset: 0; }");
     expect(d84).toMatch(/\.card-footer \.btn \{[^}]*min-height: 2\.75rem;/);
-    expect(d84).toContain("content: \"→\" / \"\"");
+    expect(d84).toMatch(/\.btn::after \{ content: ""; [^}]*mask: url\("\/static\/img\/arrow-right\.svg"\)/);   // drawn arrow, not a glyph; empty content so screen readers skip it
   });
 
   it("introduces no colour literals: theme tokens only, so light and dark both follow", () => {

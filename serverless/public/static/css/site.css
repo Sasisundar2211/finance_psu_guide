@@ -181,7 +181,7 @@ a { text-underline-offset: .18em; }
    as a quiet index on the left and a text action on the right; the whole row is the link. Scoped to the two lists only; same DOM. */
 :is(#model-sets, #exam-folders) .card-grid { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--psu-border); }
 :is(#model-sets, #exam-folders) .card { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; grid-template-areas: "num body action"; align-items: center;
-    column-gap: 1rem; min-height: 4.5rem; padding: .85rem .75rem; background: transparent; border: 0; border-bottom: 1px solid var(--psu-border);
+    column-gap: 1rem; min-height: 4.5rem; padding: .75rem; background: transparent; border: 0; border-bottom: 1px solid var(--psu-border);
     border-radius: 0; box-shadow: none; transform: none; transition: background-color .2s ease; }
 #exam-folders .card { min-height: 6.5rem; padding-block: 1.5rem; }
 :is(#model-sets, #exam-folders) .card:hover { box-shadow: none; transform: none; border-color: var(--psu-border); }
@@ -190,21 +190,23 @@ a { text-underline-offset: .18em; }
 :is(#model-sets, #exam-folders) .card > .card-num { grid-area: num; position: static; min-width: 0; height: auto; padding: 0; justify-content: flex-start; background: none;
     border-radius: 0; color: var(--psu-gold-ink); font-weight: 600; font-size: .95rem; }
 :is(#model-sets, #exam-folders) .card > .card-body { grid-area: body; padding: 0; }
-:is(#model-sets, #exam-folders) .card-kicker { font-size: .6875rem; margin-bottom: .2rem; }
+:is(#model-sets, #exam-folders) .card-kicker { font-size: .6875rem; margin-bottom: .25rem; }
 :is(#model-sets, #exam-folders) .card-title { margin: 0; font-size: 1.0625rem; font-weight: 500; }
 #exam-folders .card-title { font-size: 1.25rem; font-weight: 600; margin-bottom: .25rem; }
 :is(#model-sets, #exam-folders) .card[aria-disabled="true"] .card-title { color: var(--psu-muted); }
 :is(#model-sets, #exam-folders) .card > .card-footer { grid-area: action; padding: 0; text-align: right; }
 :is(#model-sets, #exam-folders) .card-footer .btn { --bs-btn-border-color: transparent; --bs-btn-hover-bg: transparent; --bs-btn-hover-border-color: transparent;
-    --bs-btn-active-bg: transparent; --bs-btn-active-border-color: transparent; display: inline-flex; align-items: center; gap: .4rem; min-height: 2.75rem;
+    --bs-btn-active-bg: transparent; --bs-btn-active-border-color: transparent; display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem;
     padding: 0 .25rem; font-size: .9rem; font-weight: 600; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: .25em; }
 :is(#model-sets, #exam-folders) .card-footer .btn:hover { text-decoration-color: currentColor; }
 :is(#model-sets, #exam-folders) .card-footer .btn::before { content: ""; position: absolute; inset: 0; }   /* the whole row opens the set */
-:is(#model-sets, #exam-folders) .card-footer .btn::after { content: "→" / ""; transition: transform .2s var(--psu-ease); }
+:is(#model-sets, #exam-folders) .card-footer .btn::after { content: ""; flex: none; width: 1rem; height: 1rem; background: currentColor; transition: transform .2s var(--psu-ease);
+    -webkit-mask: url("/static/img/arrow-right.svg") center / contain no-repeat;
+            mask: url("/static/img/arrow-right.svg") center / contain no-repeat; }
 :is(#model-sets, #exam-folders) .card-footer .btn:hover::after { transform: translateX(.25rem); }
 :is(#model-sets, #exam-folders) .card-footer .badge { padding: 0; background: none !important; border: 0 !important; color: var(--psu-muted) !important; font-size: .85rem; font-weight: 500; white-space: normal; }
 @media (max-width: 575.98px) {
-    :is(#model-sets, #exam-folders) .card { grid-template-columns: 1.75rem minmax(0, 1fr); grid-template-areas: "num body" ". action"; row-gap: .1rem; column-gap: .6rem; padding-inline: .25rem; }
+    :is(#model-sets, #exam-folders) .card { grid-template-columns: 1.75rem minmax(0, 1fr); grid-template-areas: "num body" ". action"; row-gap: .25rem; column-gap: .5rem; padding-inline: .25rem; }
     :is(#model-sets, #exam-folders) .card > .card-num { align-self: start; padding-top: .1rem; }
     :is(#model-sets, #exam-folders) .card > .card-footer { text-align: left; }
     :is(#model-sets, #exam-folders) .card-footer .btn { padding-left: 0; }
