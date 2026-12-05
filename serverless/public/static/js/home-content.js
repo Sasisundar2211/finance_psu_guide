@@ -234,21 +234,8 @@
     const next = doc.querySelector(".home-next-heading");
     if (next && doc.querySelector(".home-next a.promo-link")) next.textContent = "More modules";
     usePackage(doc, counts && typeof counts === "object" ? counts.paid : null);
-    reveal(doc);
   }
 
-  // D83: the module grid ships with data-cards-pending, which (with scripts on) hides each card's status lines until
-  // apply() has set them, so a first visit never flashes the shipped "Coming Soon" over a module that is open. A slow
-  // or failed load lifts it after REVEAL_MS and the shipped wording shows, as before.
-  const REVEAL_MS = 4000;
-  function reveal(doc) {
-    const pending = doc.querySelector("[data-cards-pending]");
-    if (pending) pending.removeAttribute("data-cards-pending");
-  }
-
-  if (typeof document !== "undefined") {
-    savedHero(document);
-    if (typeof setTimeout === "function") setTimeout(() => reveal(document), REVEAL_MS);
-  }
-  window.PSUHomeContent = Object.freeze({ apply, pillarCounts, LINKS, savedHero, reveal });
+  if (typeof document !== "undefined") savedHero(document);
+  window.PSUHomeContent = Object.freeze({ apply, pillarCounts, LINKS, savedHero });
 })();
