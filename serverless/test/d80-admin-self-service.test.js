@@ -278,13 +278,13 @@ describe("D80 tab subtitles and naming", () => {
   const app = read("public/admin/app.js");
   const admin = read("public/admin/index.html");
   it("each tab has its one-line subtitle", () => {
-    for (const t of ["Create courses/packages and set Free or Paid ₹ prices", "Create Subjects → Chapters → Batch-upload Notes, MCQs & Mind Maps",
-      "Upload exam papers to the protected PDF viewer", "Import MCQ PDFs into interactive quizzes", "Publish a notice to trigger the live website popup"]) expect(app).toContain(t);
+    for (const t of ["Create bundles (courses) from Study Resources, Model Question Sets and Previous Papers, and set Free or Paid ₹ prices", "Create Subjects → Chapters → Batch-upload Notes, MCQs & Mind Maps",
+      "Upload exam papers to the protected PDF viewer", "Create exam folders → Topics → Upload question-set PDFs", "Import MCQ PDFs into timed quizzes with set attempts", "Publish a notice to trigger the live website popup"]) expect(app).toContain(t);
     expect(app).toContain("node('p', 'tab-subtitle text-body-secondary', SUBTITLES[tab])");
   });
   it("tab names are consistent and the owner screens no longer say 'e-book' or 'offering'", () => {
-    const tabs = [...admin.matchAll(/data-tab="[a-z]+">([^<]+)</g)].map((m) => m[1]);
-    expect(tabs.slice(0, 5)).toEqual(["Courses &amp; Pricing", "Study Resources", "Previous Papers", "Practice MCQs", "Mock Tests"]);
+    const tabs = [...admin.matchAll(/data-tab="[a-z-]+">([^<]+)</g)].map((m) => m[1]);
+    expect(tabs.slice(0, 5)).toEqual(["Courses &amp; Pricing", "Study Resources", "Previous Papers", "Model Question Sets", "Mock Tests"]);   // D85a
     for (const f of ["index.html", "model.js", "ui/courses.js", "ui/resources.js", "ui/pdf-import.js", "ui/mocks.js"]) {
       expect(read(`public/admin/${f}`), f).not.toMatch(/e-book|\boffering\b/i);
     }

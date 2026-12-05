@@ -174,10 +174,11 @@ describe("D74-4 admin guide to the four site sections", () => {
   it("names I–IV in order, each pointing at an existing tab, and is shown with the tabs", () => {
     const guide = admin.slice(admin.indexOf('<details id="pillar-guide"'), admin.indexOf("</details>"));
     expect(guide).toContain('<ol class="pillar-list" type="I">');
-    const order = ["Previous Papers", "Study Material", "Model Question Sets", "Mock Tests"].map((t) => guide.indexOf(`<strong>${t}</strong>`));
+    const order = ["Study Resources", "Previous Papers", "Model Question Sets", "Mock Tests"]   // D85a: the four product tabs
+     .map((t) => guide.indexOf(`<strong>${t}</strong>`));
     expect(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1]))).toBe(true);
-    for (const t of ["Summary", "Mind Map", "This is a Model Question Sets examination folder"]) expect(guide).toContain(t);
-    const tabs = [...admin.matchAll(/data-tab="[a-z]+">([^<]+)</g)].map((m) => m[1]);
+    for (const t of ["Summary", "Mind Map", "exam folder"]) expect(guide).toContain(t);
+    const tabs = [...admin.matchAll(/data-tab="[a-z-]+">([^<]+)</g)].map((m) => m[1]);
     for (const t of [...guide.matchAll(/<em>([^<]+)<\/em>/g)].map((m) => m[1])) expect(tabs.concat(["Add subject"])).toContain(t);
     expect(read("public/admin/app.js")).toContain("document.getElementById('pillar-guide').hidden = false;");
   });

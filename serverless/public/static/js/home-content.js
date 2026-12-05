@@ -230,9 +230,6 @@
       const n = counts && typeof counts === "object" ? counts[slot] : null;
       if (o || Number.isInteger(n)) useCard(doc, slot, withCount(doc, slot, o || {}, n));
     }
-    // D71: the row is headed "Coming next" only while all of it is still coming; an owner-opened module makes it untrue.
-    const next = doc.querySelector(".home-next-heading");
-    if (next && doc.querySelector(".home-next a.promo-link")) next.textContent = "More modules";
     usePackage(doc, counts && typeof counts === "object" ? counts.paid : null);
   }
 

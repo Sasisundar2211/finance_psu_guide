@@ -149,31 +149,18 @@ body[data-page="home"] .package-title { text-wrap: balance; }
     body[data-page="home"] .home-hero-bar > .container > .home-actions { max-width: 46rem; flex-wrap: nowrap; }
 }
 
-/* D71 distill (owner, 2026-11-21): Model Question Sets is the one feature, its card beside a look at the website reader
-   holding the published topics; the three upcoming modules fold into a compact "Coming next" row with their artwork
-   whole at a smaller size. The four owner-editable cards (D48) keep their markup. */
-body[data-page="home"] .promo-grid.home-feature { grid-template-columns: minmax(0, 1fr); }
-body[data-page="home"] .home-feature > .promo-card { display: grid; gap: 24px; }
-body[data-page="home"] .home-feature .promo-link { max-width: 46rem; }
-body[data-page="home"] .home-feature .promo-title { font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2rem); line-height: 1.25; text-wrap: balance; }
+/* D85a (client, 2026-12-05): the four products in one row on wide screens (2 × 2 on tablets, stacked on phones), in the
+   order Study Material, Previous Papers, Model Question Sets, Mock Tests. Each card is the same shape: the client's artwork
+   whole, then badge, title, line, live count and (when open) its link, pinned to the card's foot so the row lines up.
+   The four owner-editable cards (D48) keep their markup. */
 body[data-page="home"] .promo-count { font-weight: 600; color: var(--bs-body-color); }
-body[data-page="home"] .home-feature .promo-cta { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; min-height: 48px;
-    margin-top: 16px; padding: 12px 24px; border-radius: .5rem; background: var(--psu-gold); color: var(--psu-navy); font-weight: 600; }
-body[data-page="home"] .home-feature a.promo-link:hover .promo-cta { background: var(--psu-gold-hover); text-decoration: none; }
-html[data-bs-theme="dark"] body[data-page="home"] .home-feature .promo-cta { color: #0b1f3a; }
-body[data-page="home"] .home-next-heading { margin: 56px 0 16px; font-size: clamp(1.25rem, 1.1rem + .5vw, 1.5rem); }
-body[data-page="home"] .promo-grid.home-next { gap: 16px; }
-body[data-page="home"] .home-next .promo-link > .promo-badge { padding: 12px 16px 0; }
-body[data-page="home"] .home-next .promo-body { padding: 12px 16px 16px; }
-body[data-page="home"] .home-next .promo-title { font-size: 1.125rem; }
-@media (max-width: 767.98px) {
-    body[data-page="home"] .home-next .promo-link { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-        grid-template-areas: "pic badge" "pic body"; grid-template-rows: auto 1fr; }
-    body[data-page="home"] .home-next .promo-link > picture { grid-area: pic; align-self: center; margin: 12px 0 12px 12px; }
-    body[data-page="home"] .home-next .promo-link > .promo-badge { grid-area: badge; }
-    body[data-page="home"] .home-next .promo-body { grid-area: body; padding-top: 4px; }
-}
-@media (min-width: 768px) { body[data-page="home"] .promo-grid.home-next { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+body[data-page="home"] .promo-grid.home-pillars { gap: 16px; }
+body[data-page="home"] .home-pillars .promo-link > .promo-badge { padding: 12px 16px 0; font-size: .875rem; }
+body[data-page="home"] .home-pillars .promo-body { flex: 1 1 auto; padding: 4px 16px 16px; gap: 6px; }
+body[data-page="home"] .home-pillars .promo-title { font-size: 1.125rem; line-height: 1.35; }
+body[data-page="home"] .home-pillars .promo-sub { font-size: .9375rem; line-height: 1.55; }
+body[data-page="home"] .home-pillars .promo-cta { margin-top: auto; padding-top: 8px; }
+@media (min-width: 1100px) { body[data-page="home"] .promo-grid.home-pillars { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; } }
 
 /* D71 adapt (owner, 2026-11-21): a shorter phone page. Subjects split into Available now and Planned as short wrapping
    lists (the per-subject caveats live on /courses/#coverage); the three steps carry their order as numerals. */
@@ -218,13 +205,3 @@ body[data-page="home"] .home-hero-features { max-width: 46rem; }
     body[data-page="home"] .home-hero-title { font-size: min(3.2vw, 3rem); }
 }
 
-/* D73 (owner, 2026-11-23): the reader look beside Model Question Sets is removed, so on wide screens the one feature card
-   takes the full measure: the client's artwork whole on the left, its text centred on the right. No empty column. */
-@media (min-width: 992px) {
-    body[data-page="home"] .home-feature .promo-link { max-width: none; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-        grid-template-rows: 1fr auto auto 1fr; grid-template-areas: "pic ." "pic badge" "pic body" "pic ."; }
-    body[data-page="home"] .home-feature .promo-link > picture { grid-area: pic; align-self: center; }
-    body[data-page="home"] .home-feature .promo-link > .promo-badge { grid-area: badge; padding: 0 32px 8px; }
-    body[data-page="home"] .home-feature .promo-body { grid-area: body; flex: none; padding: 0 32px; }
-    body[data-page="home"] .home-feature .promo-sub { text-wrap: wrap; }   /* balance split "question-set" across lines */
-}
