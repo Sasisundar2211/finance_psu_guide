@@ -9,12 +9,25 @@
 // Lines repeated on many pages (running header/footer) and "Page N" are page furniture and dropped; an ALL-CAPS line
 // after an explanation is a section heading and ends it; anything outside a question (cover, revision maps) is ignored.
 // Nothing is guessed: a question without a readable answer comes back with answer null and is shown to the owner to fix.
+//
+// D85a (client sample PDFs, Dec 2026), also recognised:
+//   * "Q.1 stem…" (no mark after the number) and online-exam response sheets: options "Ans 1. …", "2. …" to "4." (read as
+//     A–D; a numbered line after "Ans 1." is an option, never a new question) and their "Question ID :", "Option 1 ID :",
+//     "Status :", "Chosen Option :" lines, which end the question. "Chosen Option" is the candidate's pick, never the answer.
+//   * two or more options printed on one line: "A) is mailed B) mails" → two options (only for consecutive letters).
+//   * an answer key table at the end: lines of "1 D 51 A 101 E" (also "1-D", "1. D", "1 (D)"), in three or more rows; it
+//     fills answers by question number. "E" (a grace mark) or a missing number leaves the answer for the owner to choose.
 
 export const MIN_TEXT_PER_PAGE = 40;   // fewer readable characters per page than this → treated as a scanned / image PDF
 
-const Q_RE = /^(?:(?:Q(?:uestion)?\s*\.?\s*)(\d{1,3})\s*[.):\-–]\s*(.*)|(\d{1,3})[.)]\s+(.*))$/i;
-const OPT_RE = /^\(?([A-Fa-f])\s*[.)]\s+(.+)$/;
-const ANS_RE = /^(?:[✓✔☑]\s*)?(?:correct\s+answer|correct\s+option|answer|ans)\s*(?:is)?\s*[:\-–]?\s*\(?([A-Fa-f])\)?(?:[.)\s]|$)/i;
+const Q_RE = /^(?:(?:Q(?:uestion)?\s*\.?\s*)(\d{1,3})(?:\s*[.):\-–]\s*|\s+|$)(.*)|(\d{1,3})[.)](?:\s+|(?=[^\d\s.])|$)(.*))$/i;   // "48.श्…" or "150." alone; never a decimal like "2.5"
+const NUM_OPT_RE = /^(Ans(?:wer)?\s*[:\-–]?\s+)?\(?([1-6])\s*[.)](?:\s+(.*))?$/i;   // "Ans 1. …" opens numeric options, "2. …" continues; empty text = image option
+const META_RE = /^(?:question\s+id|option\s+\d\s+id|status|chosen\s+option)\s*:/i;    // response-sheet bookkeeping, never question text
+const LABEL_RE = /(^|\s)(?:\(([A-Fa-f])\)|([A-Fa-f])[.)])(?=\s|$)/g;   // "A) B)": figure options with no text
+const KEY_PAIR_RE = /(\d{1,3})\s*[.\-:)]?\s*\(?([A-Ea-e])\)?(?=\s|$)/g;
+const KEY_HEAD_RE = /^(?:question|q\.?|no\.?|s\.?\s*no\.?|answers?|keys?|answer\s*keys?|correct\s+answers?)$/i;
+const OPT_RE = /^\(?([A-Fa-f])\s*[.)](?:\s+(.*))?$/;   // text may be empty: a figure-only option
+const ANS_RE = /^(?:[✓✔☑]\s*)?(?:correct\s+answer|correct\s+option|answer|ans)\s*(?:is)?\s*[:\-–]?\s*\(?(?:([A-Fa-f])\)?(?:[.)\s]|$)|([1-6])\)?\s*$)/i;
 const EXP_RE = /^(?:logic|explanation|solution|reason)\s*[:\-–]\s*(.*)$/i;
 const INLINE_ANS_RE = /\s(?:[✓✔☑]\s*)?correct\s+answer\s*[:\-–]\s*\(?([A-Fa-f])\)?(?:\s+(?:logic|explanation|solution|reason)\s*[:\-–]\s*(.*))?$/i;
 const PAGE_RE = /^(?:page\s*)?\d{1,4}(?:\s*(?:of|\/)\s*\d{1,4})?$/i;
@@ -37,7 +50,42 @@ export function pageLines(items) {
   return lines.map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
 }
 
-const isStructural = (l) => Q_RE.test(l) || OPT_RE.test(l) || ANS_RE.test(l) || EXP_RE.test(l);
+const isStructural = (l) => Q_RE.test(l) || OPT_RE.test(l) || NUM_OPT_RE.test(l) || META_RE.test(l) || ANS_RE.test(l) || EXP_RE.test(l);
+const ansLetter = (m) => (m[1] ? m[1].toUpperCase() : LETTERS[Number(m[2]) - 1]);
+
+/**
+ * Two or more options on one line → one piece each, only when the first label is the option expected next (`next`):
+ * "A) one B) two" → ["A) one", "B) two"]; with `wrapped`, text before it belongs to the previous option ("March, 2018
+ * B) 1 April", an option broken by a superscript) → ["March, 2018", "B) 1 April"]. Any other line is left whole.
+ */
+export function splitOptions(line, next, wrapped = false) {
+  const hits = [...line.matchAll(LABEL_RE)].map((m) => ({ at: m.index + m[1].length, letter: (m[2] || m[3]).toUpperCase() }));
+  const first = hits.findIndex((h) => h.letter === next);
+  if (first < 0 || (hits[first].at > 0 && !wrapped)) return [line];
+  const cuts = [hits[first]];
+  for (const h of hits.slice(first + 1)) if (h.letter === LETTERS[LETTERS.indexOf(cuts[cuts.length - 1].letter) + 1]) cuts.push(h);
+  const prefix = line.slice(0, cuts[0].at).trim();
+  if (cuts.length < 2 && !prefix) return [line];
+  return [...(prefix ? [prefix] : []), ...cuts.map((c, k) => line.slice(c.at, cuts[k + 1] ? cuts[k + 1].at : undefined).trim())];
+}
+
+const keyPairs = (l) => {
+  const pairs = [...l.matchAll(KEY_PAIR_RE)];
+  return pairs.length && l.replace(KEY_PAIR_RE, '').trim() === '' ? pairs.map((m) => [Number(m[1]), m[2].toUpperCase()]) : null;
+};
+
+/** The answer key table: the first run of three or more key lines, with its header lines just above. → { start, key } */
+export function findAnswerKey(lines) {
+  for (let i = 0; i + 2 < lines.length; i += 1) {
+    if (!(keyPairs(lines[i]) && keyPairs(lines[i + 1]) && keyPairs(lines[i + 2]))) continue;
+    let start = i;
+    while (start > 0 && (KEY_HEAD_RE.test(lines[start - 1]) || /answer\s*key/i.test(lines[start - 1]))) start -= 1;
+    const key = new Map();
+    for (const l of lines.slice(i)) { const p = keyPairs(l); if (p) for (const [n, a] of p) key.set(n, a); }
+    return { start, key };
+  }
+  return { start: lines.length, key: new Map() };
+}
 const isHeading = (l) => {
   const letters = l.replace(/[^A-Za-z]/g, '');
   return letters.length >= 6 && letters.replace(/[^A-Z]/g, '').length / letters.length >= 0.7;
@@ -60,7 +108,10 @@ export function parseMcqPages(pages) {
   const repeat = Math.max(2, Math.ceil(list.length / 5));
   const furniture = (l) => PAGE_RE.test(l) || ((seen.get(bare(l)) || 0) >= repeat && !isStructural(l));
 
+  const flat = list.flat().filter((l) => !furniture(l));
+  const answerKey = findAnswerKey(flat);
   const questions = [];
+  let responseSheet = false;   // "Chosen Option :" lines: an online-exam response sheet
   let q = null;
   let state = 'idle';   // idle | stem | option | answered | explanation
   const finish = () => {
@@ -70,8 +121,28 @@ export function parseMcqPages(pages) {
     }
     q = null; state = 'idle';
   };
-  for (const line of list.flat()) {
-    if (furniture(line)) continue;
+  const pieces = (line) => {   // split only where an option may come next, never in an answer or explanation
+    if (!q || !(state === 'stem' || state === 'option') || q.numeric || ANS_RE.test(line) || EXP_RE.test(line)) return [line];
+    return splitOptions(line, LETTERS[q.options.length], state === 'option');
+  };
+  const work = flat.slice(0, answerKey.start);
+  while (work.length) {
+    const split = pieces(work.shift());
+    const line = split[0];
+    work.unshift(...split.slice(1));
+    if (META_RE.test(line)) {
+      if (/^chosen/i.test(line)) responseSheet = true;
+      if (q) state = q.options.length ? 'closed' : state;
+      continue;
+    }
+    // Numeric options (response sheets): "Ans 1. …" opens them; "2. …" then continues them instead of starting a question.
+    const nm = q && line.match(NUM_OPT_RE);
+    if (nm && (state === 'stem' || state === 'option') && Number(nm[2]) === q.options.length + 1 && (nm[1] || q.numeric)) {
+      q.numeric = true;
+      q.options.push((nm[3] || '').trim());
+      state = 'option';
+      continue;
+    }
     const qm = line.match(Q_RE);
     if (qm) {
       finish();
@@ -81,11 +152,11 @@ export function parseMcqPages(pages) {
     }
     if (!q) continue;
     const am = line.match(ANS_RE);
-    if (am && (state === 'option' || state === 'stem')) { q.answer = am[1].toUpperCase(); state = 'answered'; continue; }
+    if (am && (state === 'option' || state === 'stem')) { q.answer = ansLetter(am); state = 'answered'; continue; }
     const om = line.match(OPT_RE);
-    if (om && (state === 'stem' || state === 'option') && om[1].toUpperCase() === LETTERS[q.options.length]) {
-      if (/^[✓✔☑]/.test(om[2])) q.ticked = LETTERS[q.options.length];   // a ✓ printed on the option: checked against the answer below
-      let text = om[2].replace(/^[✓✔☑]\s*/, '').trim();
+    if (om && !q.numeric && (state === 'stem' || state === 'option') && om[1].toUpperCase() === LETTERS[q.options.length]) {
+      if (/^[✓✔☑]/.test((om[2] || ''))) q.ticked = LETTERS[q.options.length];   // a ✓ printed on the option: checked against the answer below
+      let text = (om[2] || '').replace(/^[✓✔☑]\s*/, '').trim();
       // Some client pages print the answer (and logic) on the last option's line: split it off, never into the option.
       const inline = text.match(INLINE_ANS_RE);
       if (inline) {
@@ -102,7 +173,7 @@ export function parseMcqPages(pages) {
     // Section headings: an ALL-CAPS line after the answer ends the question; one shaped like an option but out of
     // sequence ("C) ✓ MATERIAL VARIANCE" after D) is never question text. A capitalised wrap inside a stem or option stays.
     if (state === 'explanation' || state === 'answered') { if (isHeading(line) || om) { finish(); continue; } }   // options never follow an answer
-    else if (om && isHeading(om[2].replace(/^[✓✔☑]\s*/, ''))) continue;
+    else if (om && isHeading((om[2] || '').replace(/^[✓✔☑]\s*/, ''))) continue;
     if (state === 'stem') q.stem = `${q.stem} ${line}`.trim();
     else if (state === 'option') q.options[q.options.length - 1] += ` ${line}`;
     else if (state === 'explanation') q.explanation = `${q.explanation} ${line}`.trim();
@@ -110,17 +181,29 @@ export function parseMcqPages(pages) {
   finish();
 
   const notes = [];
+  const grace = [];
+  for (const x of questions) {
+    const k = answerKey.key.get(x.number);
+    if (!k) continue;
+    if (k === 'E' || LETTERS.indexOf(k) >= x.options.length) { if (!x.answer) grace.push(x.number); continue; }
+    if (!x.answer) x.answer = k;
+    else if (x.answer !== k) notes.push(`Question ${x.number}: the answer key says ${k} but the question states ${x.answer}. Check it before saving.`);
+  }
+  if (responseSheet && questions.length && questions.every((x) => !x.answer)) {
+    notes.push('This looks like an online-exam response sheet: its correct answers are printed as tick images, which the importer cannot read, and "Chosen Option" is the candidate\'s pick, not the answer. Choose each correct answer below, or import a CSV with a "correct" column.');
+  }
+  if (grace.length) notes.push(`The answer key gives no usable answer (for example "E", a grace mark) for question${grace.length === 1 ? '' : 's'} ${grace.slice(0, 8).join(', ')}${grace.length > 8 ? ', …' : ''}. Choose the answer yourself or remove ${grace.length === 1 ? 'it' : 'them'}.`);
   questions.forEach((x, i) => {
     if (x.ticked && x.answer && x.ticked !== x.answer) notes.push(`Question ${x.number}: the PDF ticks option ${x.ticked} but states answer ${x.answer}. Check it before saving.`);
     const prev = questions[i - 1];
-    if (prev && x.number !== prev.number + 1) {
+    if (prev && x.number !== prev.number + 1 && x.number !== 1) {   // numbering back at 1: a new section
       notes.push(x.number <= prev.number ? `Question ${x.number} appears again after question ${prev.number}.`
         : `Question numbers jump from ${prev.number} to ${x.number}: a question may be unreadable in the PDF.`);
     }
   });
   const rupee = questions.filter((x) => [x.stem, ...x.options, x.explanation].some((t) => /(?:^|[\s(])I\d[\d,]*(?:\.\d+)?\b/.test(t))).map((x) => x.number);
   if (rupee.length) notes.push(`In ${rupee.length} question${rupee.length === 1 ? '' : 's'} (${rupee.slice(0, 8).join(', ')}${rupee.length > 8 ? ', …' : ''}) an amount reads like "I833": the PDF's ₹ sign may have come out as "I". Check amounts before saving.`);
-  return { scanned: false, questions, notes };
+  return { scanned: false, questions, notes, keyAnswers: answerKey.key.size };
 }
 
 const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;

@@ -58,8 +58,9 @@ export function pdfImportPanel(ctx, { courses, done }) {
   const box = node('div', 'panel import-panel');
   box.dataset.pdfImport = '';
   box.append(node('h2', 'h5', 'Create a mock test from an MCQ PDF'),
-    node('p', 'small text-body-secondary', 'The PDF needs "Q1." or "1.", options A–D and "Correct Answer: B" (optional "Explanation:"). '
-      + 'It is read on this computer; nothing is saved until you publish or save a draft. Scanned (image-only) PDFs cannot be read.'));
+    node('p', 'small text-body-secondary', 'Questions numbered "Q1.", "Q.1", "1." or "1)"; options "A." / "(A)" / "a)" (one per line or several on a line) '
+      + 'or "1." to "4."; answers as "Answer: B" / "Ans: (B)" / "Correct Answer: B" under each question, or an answer key table at the end '
+      + '("1 D 2 A …"). It is read on this computer; nothing is saved until you publish or save a draft. Scanned (image-only) PDFs cannot be read.'));
   const one = step(1, 'Upload PDF & Placement');
   const file = node('input');
   file.type = 'file';
@@ -89,8 +90,14 @@ export function pdfImportPanel(ctx, { courses, done }) {
       return;
     }
     if (parsed.scanned) { status.textContent = 'This PDF has no readable text: it looks scanned or made of images. Import it from a text PDF or a CSV instead.'; return; }
-    if (!parsed.questions.length) { status.textContent = 'No questions were found. The importer looks for "Q1." or "1." followed by options A–D and "Correct Answer: …".'; return; }
-    status.textContent = `${f.name}: ${parsed.questions.length} question${parsed.questions.length === 1 ? '' : 's'} read. Nothing is saved yet.`;
+    if (!parsed.questions.length) {
+      status.textContent = 'No questions were found, so nothing can be saved. The importer looks for a numbered question ("Q1.", "Q.1", "1.") '
+        + 'followed by options ("A." / "(A)" / "1.") and an answer ("Answer: B" or an answer key table). Check the PDF has selectable text, or import a CSV instead.';
+      return;
+    }
+    const noAns = parsed.questions.filter((q) => !q.answer).length;
+    status.textContent = `${f.name}: ${parsed.questions.length} question${parsed.questions.length === 1 ? '' : 's'} read`
+      + `${noAns ? `, ${noAns} without a readable answer (choose it in Step 3)` : ''}. Nothing is saved yet.`;
     review(f.name.replace(/\.pdf$/i, ''), parsed, await freeCourseIds(ctx.api, ctx.catalog));
   });
 

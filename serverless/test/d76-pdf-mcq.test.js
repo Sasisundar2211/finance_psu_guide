@@ -92,3 +92,85 @@ describe("problems are shown, never fixed silently", () => {
     expect(checkImport(csv, { kind: "mock" }).accepted[0].payload.stem).toBe('He said "Yes", then');
   });
 });
+
+// D85a: the client's Dec 2026 sample PDFs, reproduced as synthetic text only (the PDFs hold a named candidate's details
+// and are not committed). Real run through PDF.js: the 150-question booklet yields 149 (Q101 is not in its text layer),
+// all answered from the key; the 120-question response sheet yields 120, answers left for the owner.
+describe("D85a: online-exam response sheet (Q.1, 'Ans 1.' options, Chosen Option)", () => {
+  const sheet = (n, opts, chosen) => [`Q.${n} Select the most appropriate option to fill in the blank.`, `The blank after ${opts[0]} goes here: ____.`,
+    `Ans 1. ${opts[0]}`, `2. ${opts[1]}`, `3. ${opts[2]}`, `4. ${opts[3]}`, `Question ID : 63068013505${n}`,
+    ...opts.map((_, i) => `Option ${i + 1} ID : 6306805230${n}${i}`), "Status : Answered", `Chosen Option : ${chosen}`];
+  const pages = [
+    [...sheet(1, ["at", "by", "with", "on"], 4), ...sheet(2, ["3", "8", "1", "4"], 2), "Section : English and Comprehension"],
+    [...sheet(3, ["Yielding", "Dogged", "Persistent", "Tenacious"], 3), "Q.4 A clock shows 8 o'clock. How far does the hour hand turn by 10?",
+      "Ans 1.", "2.", "3.", "4.", "Question ID : 630680127071", "Status : Answered", "Chosen Option : 1", "Section : Reasoning Ability"],
+    [...sheet(1, ["Thursday", "Monday", "Sunday", "Saturday"], 2), "Section : Numerical Ability"],
+  ];
+  const r = parseMcqPages(pages);
+  it("reads every question with numeric options as A–D; '2. 8' is an option, never a new question", () => {
+    expect(r.questions.map((q) => q.number)).toEqual([1, 2, 3, 4, 1]);
+    expect(r.questions[0].options).toEqual(["at", "by", "with", "on"]);
+    expect(r.questions[1].options).toEqual(["3", "8", "1", "4"]);       // "Ans 1. 3" repeats on pages: never page furniture
+    expect(r.questions[0].stem).toBe("Select the most appropriate option to fill in the blank. The blank after at goes here: ____.");
+    expect(r.questions[3].options).toEqual(["", "", "", ""]);           // image-only options: kept for the owner to see
+  });
+  it("never takes 'Chosen Option' as the answer, and says why every answer is missing", () => {
+    expect(r.questions.every((q) => q.answer === null)).toBe(true);
+    expect(r.notes.join(" ")).toMatch(/response sheet.*tick images.*Chosen Option/);
+    expect(r.notes.join(" ")).not.toMatch(/appears again/);           // numbering back at 1 is a new section
+  });
+});
+
+describe("D85a: booklet with inline options and an answer key table at the end", () => {
+  const pages = [
+    ["Page 2 of 4", "Part- I (01-50)", "1. Fill in the blank with the appropriate tense form of the verb.",
+      "The magazine _______ on the 5", "th", "of every month.",
+      "A) is mailed, did not received B) mails, have received", "C) is mailing, does not receive D) is mailed, do not receive",
+      "2. Choose the correct option to complete the sentence. (a) one and (b) two are given.",
+      "A) the, no article B) no article, no article", "C) a, the D) no article, the", filler],
+    ["Page 3 of 4", "36. Find the ODD one out from the given figures.", "A) B)", "C) D)",
+      "48.श्रृंखला का अवलोकन कीजिए। / Find the missing letters.", "A) R P R T R B) P R S T U", "C) R P T R S D) R S T U P",
+      "82. Ministry of Corporate Affairs enforced the LLP Act, with effect from:", "A) 31", "st", "March, 2018 B) 1", "st",
+      "April, 2008", "C) 31 March, 2009 D) 1 April, 2009", filler],
+    ["Page 4 of 4", "150.", "The main focus for a manager overseeing cash should be:", "A) Maximization of profit",
+      "B) Maximization of liquid assets", "C) Acceptable return on investment", "D) Liquidity and safety", filler],
+    ["Page 5 of 5", "*E stands for grace marks", "Question", "No", "Answer", "keys", "1 D 51 A 101 E", "2 A 52 D 102 A",
+      "36 D 86 C 136 A", "48 B 98 C 148 D", "82 C 132 A 149 C", "150 D"],
+  ];
+  const r = parseMcqPages(pages);
+  const by = Object.fromEntries(r.questions.map((q) => [q.number, q]));
+  it("splits several options on one line, keeps the answer key out of the questions, and fills answers from it", () => {
+    expect(r.questions.map((q) => [q.number, q.answer])).toEqual([[1, "D"], [2, "A"], [36, "D"], [48, "B"], [82, "C"], [150, "D"]]);
+    expect(by[1].options).toEqual(["is mailed, did not received", "mails, have received", "is mailing, does not receive", "is mailed, do not receive"]);
+    expect(by[1].stem).toBe("Fill in the blank with the appropriate tense form of the verb. The magazine _______ on the 5 th of every month.");
+    expect(by[2].stem).toMatch(/\(a\) one and \(b\) two are given\.$/);      // "(a)/(b)" inside a stem is never an option
+    expect(by[2].options).toEqual(["the, no article", "no article, no article", "a, the", "no article, the"]);
+  });
+  it("reads '48.श…' (no space), a lone '150.', figure-only options and an option wrapped by a superscript", () => {
+    expect(by[48].options).toHaveLength(4);
+    expect(by[150].stem).toBe("The main focus for a manager overseeing cash should be:");
+    expect(by[36].options).toEqual(["", "", "", ""]);
+    expect(by[82].options).toEqual(["31 st March, 2018", "1 st April, 2008", "31 March, 2009", "1 April, 2009"]);
+  });
+  it("leaves a grace-marked ('E') answer for the owner and reports it", () => {
+    const g = parseMcqPages([pages[0], ["101. A question.", "A) w", "B) x", "C) y", "D) z", filler], pages[3]]);
+    expect(g.questions.find((q) => q.number === 101).answer).toBeNull();
+    expect(g.notes.join(" ")).toMatch(/grace mark.*101/);
+  });
+  it("passes the CSV importer's checks except the figure question", () => {
+    const chk = checkImport(questionsToCsv(r.questions), { kind: "mock" });
+    expect(chk.accepted).toHaveLength(5);
+    expect(chk.rejected.map((x) => x.line - 2)).toEqual([2]);                // question 36, index 2
+  });
+});
+
+describe("D85a: inline 'Ans: (B)' / 'Answer: 2' and explanations that mention options", () => {
+  const r = parseMcqPages([["Q1) What is NPV?", "(A) one", "(B) two", "(C) three", "(D) four", "Ans: (B)",
+    "Q2. Which is a liability?", "a) Cash b) Loan c) Stock d) Land", "Correct Answer: B",
+    "Explanation: A) is an asset and B) is owed to others.", "3) Pick one.", "A. w", "B. x", "C. y", "D. z", "Answer: 3", filler]]);
+  it("reads answers in every listed form and never splits an explanation into options", () => {
+    expect(r.questions.map((q) => [q.number, q.answer])).toEqual([[1, "B"], [2, "B"], [3, "C"]]);
+    expect(r.questions[1].options).toEqual(["Cash", "Loan", "Stock", "Land"]);
+    expect(r.questions[1].explanation).toBe("A) is an asset and B) is owed to others.");
+  });
+});
