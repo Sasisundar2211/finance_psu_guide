@@ -616,6 +616,9 @@ describe("Model Set Questions page", () => {
     expect(titles.filter((t, i) => seq[i] === "Topic 4")).toEqual(["Auditing", "Overheads"]);
     expect(unavailable(made).map(kickerOf)).toEqual(["Topic 1", "Topic 2", "Topic 10"]);
     expect(made.filter((n) => n.textContent === "Not yet available" && n.tag === "span")).toHaveLength(3);
+    // D84: an untitled placeholder is named once as unavailable (the status), never twice; its title is "Topic N".
+    expect(unavailable(made).map((c) => c.children[0].children[1].textContent)).toEqual(["Topic 1", "Topic 2", "Topic 10"]);
+    expect(made.filter((n) => n.textContent === "Not yet available")).toHaveLength(3);
     const links = made.filter((n) => n.tag === "a");
     expect(links.map((a) => a.textContent)).toEqual(Array(28).fill("Read on Website"));
     expect(links.map((a) => a.href)).toEqual(sets.map((s) => `/library/read/?id=${s.id}`));

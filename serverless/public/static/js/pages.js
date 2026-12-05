@@ -895,7 +895,7 @@
       } else {
         const foot = el("div", "card-footer");
         foot.append(el("span", "badge text-bg-light border", "Not yet available"));
-        add(`Topic ${n}`, live.get(n) || "Not yet available", foot, true);
+        add(`Topic ${n}`, live.get(n) || `Topic ${n}`, foot, true);   // D84.1: untitled rows read "Topic N"; the status says "Not yet available" once, on the right
       }
     }
     for (const e of entries.filter((x) => !x.t)) setCard(e.a, null);
