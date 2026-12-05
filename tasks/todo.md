@@ -1,3 +1,12 @@
+# 2026-12-05 D83 unlimited attempts by default, REQ-CMS-06 (branch feat/d83-demo-readiness from main d1d9575)
+
+Frontend only, one line in admin/ui/mocks.js. Razorpay LIVE, CSP, auth/session, homepage and the D70 reader untouched. No deploy.
+
+- [x] admin/ui/mocks.js: Attempts allowed starts blank (= unlimited) for a new test; importer already unlimited
+- [x] vitest green (exit 0, no Errors line); build-pages 0 updated
+- [ ] PR + CI green
+- [ ] Production deploy (separate authorization)
+
 # 2026-12-04 D82 owner full delete + Study resources drill-down (branch feat/owner-full-control-d82 from main f4353bb)
 
 Migration 0033. Razorpay LIVE, auth/session, CSP and the D70 reader are untouched. Orders and audit rows are never deleted. No deploy.

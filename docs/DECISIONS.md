@@ -1345,3 +1345,11 @@ Tests: `test/d81-course-row-delete.test.js` (shared action, exact course + versi
 | D82-5 | **Study resources is a three-level drill-down.** Level 1, All Subjects: a card per subject with course price badges (Free / ₹ lowest live plan / No price), chapter count, Open, Delete, and **+ New Subject**. Level 2: breadcrumb `All Subjects › Subject`, **Set / Change Pricing** (the D80 dialog for each linked course), chapter cards with file count, Open, Delete, and **+ New Chapter**. Level 3: breadcrumb `All Subjects › Subject › Chapter` and four folder cards, (a) Summary Notes, (b) MCQs, (c) Mind Maps, Other, each listing its files with status, Publish/Unpublish, Delete and order, plus **+ Batch Upload PDFs** in the folder (the D80 queue, limited to that folder's kinds). Subject and chapter Delete keep the D80 `IN_USE` refusal; no force delete was asked for. | `ui/resources.js`, `admin.css` |
 
 Rollback: `db/rollback/0033_owner_full_delete.down.sql` restores the foreign keys, the anomaly kinds and the 0011/0032/0031 function bodies byte for byte. It **refuses** once any order points at a deleted product; in that case roll back the application only (D81 ignores the new JSON keys). Tests: `db/tests/test_0033_owner_full_delete.py` (9) and the 0032 refusal tests now run on a database unwound to 0032; `test/d82-owner-full-control.test.js` (10).
+
+## D83 — New mock tests default to unlimited attempts [Owner request, 2026-12-05; frontend only; no database change; builds on D82 main `d1d9575`]
+
+| Item | Decision | Where |
+|---|---|---|
+| D83-1 | **(REQ-CMS-06) A new mock test made in Admin → Mock Tests starts with unlimited attempts.** "Attempts allowed (blank = unlimited)" now starts blank instead of 1, so "Practice again" (D76-2) is offered after every submission; the owner can still type 1–100. Existing tests keep their saved value. The PDF importer already saved unlimited (D76-1) and is unchanged. The database column was always NULL = unlimited. | `admin/ui/mocks.js` |
+
+Tests: `test/d83-demo-readiness.test.js` (2). Razorpay LIVE, CSP, auth/session, the homepage and the D70 reader are untouched.
