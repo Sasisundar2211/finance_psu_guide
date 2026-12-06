@@ -52,7 +52,15 @@ export function publicRead(p, db) {
     const b = (db.blog || []).find((x) => x.slug === post[1] && x.status === 'published');
     return b ? { slug: b.slug, title: b.title, excerpt: b.excerpt, body: b.body, publishedAt: b.publishedAt, category: b.category || null } : null;
   }
-  if (p === '/api/catalog') return db.assets.filter((a) => a.state === 'published').map((a) => ({ ...a, storageKey: undefined }));
+  if (p === '/api/catalog') {
+    // D85 (0034): a paper carries its Subject folder, defaulting to General like the migration's backfill.
+    const def = (db.paperSubjects || []).find((x) => x.isDefault);
+    const subjectOf = (a) => (db.paperSubjects || []).find((x) => x.id === a.paper?.subjectId) || def;
+    return db.assets.filter((a) => a.state === 'published').map((a) => {
+      const s = a.kind === 'PAPER_PDF' && subjectOf(a);
+      return { ...a, storageKey: undefined, paper: s ? { ...(a.paper || {}), subjectId: s.id, subjectTitle: s.title, subjectOrder: s.sortOrder } : a.paper };
+    });
+  }
   return undefined;
 }
 

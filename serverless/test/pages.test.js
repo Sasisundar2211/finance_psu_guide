@@ -26,6 +26,7 @@ function load(page, forms, psu, search = "", extra = {}) {
     "#my-mocks": make("div"),
     "#model-sets": make("div"),
     "#exam-folders": make("div"),
+    "#paper-folders": make("div"),
     "#page-title": { textContent: "Model Question Sets" },
     "#message": { className: "", textContent: "", hidden: true },
     // Like a real <button>: it has querySelectorAll (every Element does), with no descendants.
@@ -762,5 +763,69 @@ describe("Model Question Sets examination folders", () => {
     const { made, els } = await open([...aai, ...decoys], "?subject=99999999-2222-4333-8444-555555555555");
     expect(els["#message"].hidden).toBe(false);
     expect(byClass(made, "card-title").map((n) => n.textContent)).toEqual(["Model Question Sets for AAI Junior Executive"]);
+  });
+});
+
+// D85 (0034): /previous-papers/ — subjects first (owner's order), ?subject=<id> lists that subject's papers.
+describe("Previous Papers by subject", () => {
+  const AAI = "11111111-2222-4333-8444-555555555555";
+  const GEN = "22222222-2222-4333-8444-555555555555";
+  const paper = (id, subjectId, subjectTitle, subjectOrder, extra = {}) => ({ id, kind: "PAPER_PDF", title: `Paper ${id}`,
+    paper: { company: "AAI", roleOrExam: "Junior Executive", year: 2019, subjectId, subjectTitle, subjectOrder }, ...extra });
+  const catalog = [paper("p1", AAI, "AAI", 1), paper("p2", GEN, "General", 0), paper("p3", AAI, "AAI", 1),
+    { id: "s1", kind: "STUDY_PDF", title: "Ledger" }];
+  const settle = () => new Promise((r) => setTimeout(r, 0));
+  const open = async (assets, search = "", { psu = {}, session = null } = {}) => {
+    const fetch = vi.fn(async () => ({ ok: true, json: async () => assets }));
+    const view = load("previous-papers", {}, psu, search, { fetch, localStorage: { getItem: () => session } });
+    await settle(); await settle(); await settle();
+    return view;
+  };
+  const byClass = (made, cls) => made.filter((n) => n.className.split(" ").includes(cls));
+  const links = (made) => made.filter((n) => n.tag === "a").map((a) => [a.textContent, a.href]);
+
+  it("lists subjects in the owner's order with paper counts and an Open papers link each; other kinds ignored", async () => {
+    const { made } = await open(catalog);
+    expect(byClass(made, "card-title").map((n) => n.textContent)).toEqual(["General", "AAI"]);
+    expect(byClass(made, "card-kicker").map((n) => n.textContent)).toEqual(["1 paper", "2 papers"]);
+    expect(links(made)).toEqual([["Open papers", `/previous-papers/?subject=${GEN}`], ["Open papers", `/previous-papers/?subject=${AAI}`]]);
+  });
+
+  it("?subject=<id> lists that subject's papers with reader links, a back link and the subject in the title", async () => {
+    const { made, els } = await open(catalog, `?subject=${AAI}`);
+    expect(els["#page-title"].textContent).toBe("Previous Papers: AAI");
+    expect(byClass(made, "card-title").map((n) => n.textContent)).toEqual(["Paper p1", "Paper p3"]);
+    expect(byClass(made, "card-kicker").map((n) => n.textContent)).toEqual(["AAI · Junior Executive · 2019", "AAI · Junior Executive · 2019"]);
+    expect(links(made)).toEqual([["All subjects", "/previous-papers/"], ["Read on Website", "/library/read/?id=p1"],
+      ["Read on Website", "/library/read/?id=p3"]]);
+  });
+
+  it("signed in: papers the server does not allow read 'Course access required', not linked", async () => {
+    const psu = { apiFetch: vi.fn(async () => ({ ok: true, json: async () => ["p1"] })) };
+    const { made } = await open(catalog, `?subject=${AAI}`, { psu, session: "s" });
+    expect(links(made).map(([, h]) => h)).toEqual(["/previous-papers/", "/library/read/?id=p1"]);
+    expect(made.filter((n) => n.textContent === "Course access required")).toHaveLength(1);
+  });
+
+  it("an unknown or malformed subject shows a note and the subject list", async () => {
+    for (const search of ["?subject=33333333-2222-4333-8444-555555555555", "?subject=../x"]) {
+      const { made, els } = await open(catalog, search);
+      expect(byClass(made, "card-title").map((n) => n.textContent)).toEqual(["General", "AAI"]);
+      expect(els["#page-title"].textContent).toBe("Model Question Sets");   // the load() stub's untouched title
+    }
+    const { els } = await open(catalog, "?subject=33333333-2222-4333-8444-555555555555");
+    expect([els["#message"].hidden, els["#message"].textContent]).toEqual([false, "That subject has no published papers yet, so all subjects are shown."]);
+  });
+
+  it("before migration 0034 (no subject on any paper) the papers list directly, with no folder links", async () => {
+    const { made } = await open([paper("p1", null, null, null), paper("p2", undefined, undefined, undefined)]);
+    expect(byClass(made, "card-title").map((n) => n.textContent)).toEqual(["Paper p1", "Paper p2"]);
+    expect(links(made).map(([t]) => t)).toEqual(["Read on Website", "Read on Website"]);
+  });
+
+  it("nothing published → the honest empty state", async () => {
+    const { made } = await open([{ id: "s1", kind: "STUDY_PDF", title: "Ledger" }]);
+    expect(made.map((n) => n.textContent)).toContain("Previous papers are coming soon.");
+    expect(byClass(made, "card")).toHaveLength(0);
   });
 });

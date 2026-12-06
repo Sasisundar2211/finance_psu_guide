@@ -69,7 +69,7 @@
       for (const a of Array.isArray(assets) ? assets : []) {
         const title = String(a.chapterTitle || a.title || "").replace(/^Topic \d+\s+[—–-]\s+/, "").trim();
         if (!title || seen.has(title.toLowerCase())) continue;
-        const where = a.kind === "PAPER_PDF" ? ["/library/#previous-papers", "Previous papers"]
+        const where = a.kind === "PAPER_PDF" ? ["/previous-papers/", "Previous papers"]
           : /^Model Question Sets/.test(a.subjectTitle || "") ? [MQS, "Model Question Sets"] : ["/library/", "Study Materials"];
         seen.set(title.toLowerCase(), { title, href: where[0], section: where[1] });
       }

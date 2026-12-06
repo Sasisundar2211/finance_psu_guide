@@ -68,6 +68,21 @@ export function resourceMeta(values) {
   return meta;
 }
 
+/**
+ * D85: Previous Papers subjects, in display order, each with the papers filed in it (archived last). Before migration 0034
+ * the catalog has no paperSubjects: every paper then lists under one built-in "General" folder that cannot be edited.
+ */
+export function paperFolders(catalog) {
+  const papers = (catalog.assets || []).filter((a) => a.kind === 'PAPER_PDF');
+  const subjects = catalog.paperSubjects || [{ id: '', title: 'General', isDefault: true, sortOrder: 0, builtIn: true }];
+  const fallback = subjects.find((s) => s.isDefault) || subjects[0];
+  return [...subjects].sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title)).map((s) => ({
+    ...s,
+    papers: papers.filter((a) => (subjects.some((x) => x.id === a.paper?.subjectId) ? a.paper.subjectId : fallback.id) === s.id)
+      .sort((x, y) => (x.state === 'archived') - (y.state === 'archived') || x.title.localeCompare(y.title)),
+  }));
+}
+
 /** Previous paper: the name is the only required field (D29: nothing is invented). */
 export function paperMeta(values) {
   const num = optional(values.paperNumber);
@@ -380,7 +395,7 @@ export const HOMEPAGE_SLOTS = Object.freeze([
     image: '/static/img/site/model-question-sets-960.jpg', link: '/model-question-sets/', size: '1672 × 941 pixels' },
   { slot: 'previous-papers', label: 'Previous Papers card', title: 'Previous Papers',
     subtitle: 'Upcoming collection. Not available yet; no publication date announced.', availability: 'coming-soon',
-    image: '/static/img/site/previous-papers-960.jpg', link: '/library/#previous-papers', size: '1672 × 941 pixels' },
+    image: '/static/img/site/previous-papers-960.jpg', link: '/previous-papers/', size: '1672 × 941 pixels' },
   { slot: 'study-material', label: 'Study Material card', title: 'Study Material',
     subtitle: 'Upcoming notes and revision resources. Not available yet.', availability: 'coming-soon',
     image: '/static/img/site/study-bundle-960.jpg', link: '/library/', size: '1672 × 941 pixels' },
@@ -523,6 +538,11 @@ export function createApi(fetchFn) {
     unpublishResource: (a) => call('POST', `/api/admin/assets/${id(a)}/unpublish`, {}),
     archiveResource: (a, version, archived) => call('POST', `/api/admin/resources/${id(a)}/archive`, { version, archived }),
     deleteResource: (a, version) => call('DELETE', `/api/admin/resources/${id(a)}?version=${id(version)}`),
+    // D85 (0034): Previous Papers subjects
+    createPaperSubject: (title) => call('POST', '/api/admin/paper-subjects', { title }),
+    updatePaperSubject: (s, b) => call('PATCH', `/api/admin/paper-subjects/${id(s)}`, b),
+    deletePaperSubject: (s) => call('DELETE', `/api/admin/paper-subjects/${id(s)}`),
+    setPaperSubject: (a, version, subjectId) => call('POST', `/api/admin/resources/${id(a)}/paper-subject`, { version, subjectId }),
     // students
     searchStudents: (q) => call('GET', `/api/admin/students?q=${id(q)}`),
     studentAccess: (s) => call('GET', `/api/admin/students/${id(s)}`),

@@ -115,7 +115,7 @@ describe("homepage owner changes (D48)", () => {
     expect(pic).not.toBeNull();
     const doc = run({ "previous-papers": { availability: "available" } });
     const c = card(doc, "previous-papers");
-    expect([c.tagName, c.getAttribute("href"), c.className]).toEqual(["A", "/library/#previous-papers", "promo-link"]);
+    expect([c.tagName, c.getAttribute("href"), c.className]).toEqual(["A", "/previous-papers/", "promo-link"]);
     expect(c.querySelector(".promo-badge").className).toBe("badge promo-badge promo-badge-live");
     expect(c.querySelector(".promo-badge").textContent).toBe("Available Now");
     expect(c.querySelector(".promo-cta").textContent).toBe("Explore Previous Papers →");
@@ -283,7 +283,7 @@ describe("D75: module cards follow published content", () => {
   it("a first published previous paper opens the card: link, Available Now, count, truthful short text", () => {
     const doc = run(null, { counts: { ...none, "model-question-sets": 26, "previous-papers": 3 } });
     const c = card(doc, "previous-papers");
-    expect([c.tagName, c.getAttribute("href"), c.className]).toEqual(["A", "/library/#previous-papers", "promo-link"]);
+    expect([c.tagName, c.getAttribute("href"), c.className]).toEqual(["A", "/previous-papers/", "promo-link"]);
     expect(c.querySelector(".promo-badge").textContent).toBe("Available Now");
     expect([count(c).textContent, count(c).getAttribute("hidden")]).toEqual(["3 previous papers published.", null]);
     expect(c.querySelector(".promo-sub").textContent).toBe("Previous PSU Finance papers, open in the library.");

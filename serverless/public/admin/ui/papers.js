@@ -1,9 +1,14 @@
-// Owner page — Previous papers tab (REQ-CMS-04, D29, D25.2 item 3): upload, name and the details
-// the owner actually knows (nothing is invented), Public / Signed-in / Entitled access, publish,
-// replace, archive. Entitled papers open for students of the courses they are added to.
-import { ACCESS, paperMeta, validatePaper } from '../model.js';
-import { clear, field, node, showErrors, values } from './common.js';
+// Owner page — Previous Papers tab (REQ-CMS-04, D29, D85): Subject / Category → Papers. Level 1 lists the subjects with
+// + New Subject, Rename and Delete (a deleted subject's papers move to the default subject, never deleted; the default can be
+// renamed, not deleted). Level 2 is one subject's papers: batch PDF upload straight into it (no thumbnail asked for),
+// Publish / Unpublish, Move to subject, who may open it (Public / Signed-in = free; Entitled = students of a course that
+// contains it, i.e. paid), course links and Delete. Nothing is invented: only the name is required (D29).
+import { ACCESS, paperFolders, paperMeta, validatePaper } from '../model.js';
+import { badge, button, clear, confirmDialog, field, node, notify, showErrors, values } from './common.js';
 import { resourceRow } from './resource-row.js';
+import { queueEntry, runQueue } from './resources.js';
+
+let openId = '';   // '' = Level 1 (all subjects); a subject id = Level 2; kept across re-renders
 
 function paperFields(p = {}) {
   return [
@@ -21,48 +26,149 @@ function details(p) {
     .filter(Boolean).join(' · ');
 }
 
+const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
 export async function render(ctx, view) {
-  const uploadBox = node('div', 'panel');
-  const listBox = node('div', 'panel');
-  view.append(uploadBox, listBox);
+  const box = node('div', 'resources-drill');
+  view.append(box);
   const redraw = async () => {
     await ctx.refresh();
-    drawList();
+    draw();
   };
+  const go = (id) => {
+    openId = id;
+    draw();
+    box.querySelector('h2')?.focus();
+  };
+  const editable = () => Array.isArray(ctx.catalog.paperSubjects);   // false only on a database before migration 0034
 
-  const form = node('form');
-  form.noValidate = true;
-  form.append(node('h2', 'h5', 'Upload a previous paper'),
-    node('p', 'small text-body-secondary', 'Only the name is required. Fill in other details only when you know them. New papers start unpublished.'),
-    field({ label: 'Paper name', name: 'title', attrs: { maxlength: '140' } }),
-    ...paperFields(),
-    field({ label: 'Description (optional)', name: 'description', rows: 2, attrs: { maxlength: '2000' } }),
-    field({ label: 'Who can open it once published', name: 'accessPolicy', value: 'entitled', options: ACCESS }),
-    field({ label: 'PDF file (up to 15 MB)', name: 'file', type: 'file', attrs: { accept: 'application/pdf,.pdf' } }));
-  const b = node('button', 'btn btn-primary', 'Upload as unpublished');
-  b.type = 'submit';
-  form.append(b);
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const v = values(form);
-    if (!showErrors(form, validatePaper(v, v.file))) return;
-    ctx.submit(form, 'paper-new', async () => {
-      const made = await ctx.api.uploadResource(paperMeta(v), v.file);
-      form.reset();
-      await redraw();
-      return `Uploaded "${made.title}" (unpublished). Add it to a course if it should be Entitled-only.`;
+  function draw() {
+    clear(box);
+    const folders = paperFolders(ctx.catalog);
+    const s = folders.find((f) => f.id === openId);
+    if (!s) { openId = ''; return drawSubjects(folders); }
+    return drawPapers(s, folders);
+  }
+
+  function heading(text, back) {
+    const h = node('h2', 'h5', text);
+    h.tabIndex = -1;
+    if (!back) return [h];
+    const nav = node('nav', 'resources-crumbs');
+    nav.setAttribute('aria-label', 'Previous Papers location');
+    const ol = node('ol', 'breadcrumb mb-2');
+    const first = node('li', 'breadcrumb-item');
+    const b = button('All Subjects', () => go(''), 'link', '');
+    b.classList.add('p-0', 'align-baseline');
+    first.append(b);
+    const cur = node('li', 'breadcrumb-item active', text);
+    cur.setAttribute('aria-current', 'page');
+    ol.append(first, cur);
+    nav.append(ol);
+    return [nav, h];
+  }
+
+  // Level 1 -------------------------------------------------------------------------------------------------------
+  function drawSubjects(folders) {
+    const panel = node('section', 'panel');
+    panel.append(...heading('All Subjects', false),
+      node('p', 'small text-body-secondary', 'Previous papers are grouped by subject or category (for example AAI, NMDC, BHEL). Choose one to see and upload its papers.'));
+    const list = node('ul', 'list-unstyled resource-cards');
+    for (const s of folders) {
+      const li = node('li', 'resource-card');
+      const open = button(s.title, () => go(s.id), 'link', '');
+      open.classList.add('resource-card-title');
+      const meta = node('div', 'resource-card-meta');
+      const live = s.papers.filter((a) => a.state === 'published').length;
+      meta.append(node('span', 'small text-body-secondary', `${plural(s.papers.length, 'paper')}, ${live} published`));
+      if (s.isDefault) meta.append(badge('Default', 'light border'));
+      const actions = node('div', 'resource-card-actions');
+      actions.append(button('Open', () => go(s.id), 'outline-primary'));
+      if (editable()) {
+        const rn = button('Rename', () => renameForm(li, s), 'outline-secondary');
+        rn.setAttribute('aria-label', `Rename subject ${s.title}`);
+        actions.append(rn);
+        if (!s.isDefault) {
+          const del = button('Delete', () => deleteSubject(del, s, folders), 'outline-danger');
+          del.setAttribute('aria-label', `Delete subject ${s.title}`);
+          actions.append(del);
+        }
+      }
+      li.append(open, meta, actions);
+      list.append(li);
+    }
+    panel.append(list);
+    if (editable()) panel.append(newSubjectForm());
+    box.append(panel);
+  }
+
+  function renameForm(li, s) {
+    if (li.querySelector('form')) return;
+    const form = node('form', 'd-flex flex-wrap gap-2 align-items-start mt-2');
+    form.noValidate = true;
+    form.append(field({ label: `New name for ${s.title}`, name: 'title', value: s.title, attrs: { maxlength: '140' } }));
+    const b = node('button', 'btn btn-primary mt-4', 'Save name');
+    b.type = 'submit';
+    form.append(b, button('Cancel', () => form.remove(), 'outline-secondary', ''));
+    form.lastChild.classList.add('mt-4');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = values(form).title.trim();
+      if (!showErrors(form, title ? {} : { title: 'Enter the subject name.' })) return;
+      ctx.submit(form, `paper-subject-${s.id}`, async () => {
+        await ctx.api.updatePaperSubject(s.id, { title });
+        await redraw();
+        return `Renamed to "${title}".`;
+      });
     });
-  });
-  uploadBox.append(form);
+    li.append(form);
+    form.querySelector('input').focus();
+  }
 
-  function drawList() {
-    clear(listBox);
-    const papers = ctx.catalog.assets.filter((a) => a.kind === 'PAPER_PDF')
-      .sort((x, y) => (x.state === 'archived') - (y.state === 'archived') || x.title.localeCompare(y.title));
-    listBox.append(node('h2', 'h5', `Previous papers (${papers.length})`));
-    if (!papers.length) return listBox.append(node('p', 'text-body-secondary mb-0', 'No papers yet.'));
+  async function deleteSubject(target, s, folders) {
+    const home = folders.find((f) => f.isDefault);
+    const what = s.papers.length
+      ? `Its ${plural(s.papers.length, 'paper')} will move to "${home ? home.title : 'General'}". No paper or file is deleted.`
+      : 'It holds no papers.';
+    if (!(await confirmDialog({ title: `Delete subject ${s.title}?`, body: what }))) return;
+    ctx.submit(target, `paper-subject-${s.id}`, async () => {
+      const out = await ctx.api.deletePaperSubject(s.id);
+      await redraw();
+      return out.moved ? `Subject deleted. ${plural(out.moved, 'paper')} moved to "${home ? home.title : 'General'}".` : 'Subject deleted.';
+    });
+  }
+
+  function newSubjectForm() {
+    const form = node('form', 'd-flex flex-wrap gap-2 align-items-start mt-3');
+    form.noValidate = true;
+    form.append(field({ label: 'New subject or category (for example AAI, NMDC, BHEL)', name: 'title', attrs: { maxlength: '140' } }));
+    const b = node('button', 'btn btn-outline-primary mt-4', '+ New Subject');
+    b.type = 'submit';
+    form.append(b);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = values(form).title.trim();
+      if (!showErrors(form, title ? {} : { title: 'Enter the subject name.' })) return;
+      ctx.submit(form, 'paper-subject-new', async () => {
+        const made = await ctx.api.createPaperSubject(title);
+        openId = made.id;
+        await redraw();
+        return `Subject "${made.title}" created. Now upload its papers.`;
+      });
+    });
+    return form;
+  }
+
+  // Level 2 -------------------------------------------------------------------------------------------------------
+  function drawPapers(s, folders) {
+    const panel = node('section', 'panel');
+    panel.append(...heading(s.title, true),
+      node('p', 'small text-body-secondary', 'Uploads start unpublished. Public and Signed-in papers are free; Entitled papers open only for students of a course that contains them (paid).'),
+      uploadForm(s));
+    panel.append(node('h3', 'h6 mt-3', `Papers (${s.papers.length})`));
+    if (!s.papers.length) panel.append(node('p', 'text-body-secondary mb-0', 'No papers in this subject yet.'));
     const ul = node('ul', 'list-group');
-    for (const a of papers) {
+    for (const a of s.papers) {
       const li = resourceRow(ctx, a, {
         done: redraw,
         move: null,
@@ -72,9 +178,96 @@ export async function render(ctx, view) {
       });
       const d = details(a.paper);
       if (d) li.firstChild.after(node('div', 'small', d));
+      if (editable() && a.state !== 'archived' && folders.length > 1) li.append(moveControl(a, s, folders));
       ul.append(li);
     }
-    listBox.append(ul);
+    panel.append(ul);
+    box.append(panel);
   }
-  drawList();
+
+  function moveControl(a, s, folders) {
+    const form = node('form', 'd-flex flex-wrap gap-2 align-items-end mt-2');
+    form.noValidate = true;
+    form.append(field({ label: `Move "${a.title}" to subject`, name: 'subjectId', value: s.id,
+      options: folders.map((f) => ({ value: f.id, label: f.title })) }));
+    const b = node('button', 'btn btn-sm btn-outline-secondary', 'Move');
+    b.type = 'submit';
+    form.append(b);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const to = folders.find((f) => f.id === values(form).subjectId);
+      if (!to || to.id === s.id) return;
+      ctx.submit(form, `res-${a.id}`, async () => {
+        await ctx.api.setPaperSubject(a.id, a.version, to.id);
+        await redraw();
+        return `Moved "${a.title}" to ${to.title}.`;
+      });
+    });
+    return form;
+  }
+
+  function uploadForm(s) {
+    const form = node('form', 'resource-upload');
+    form.noValidate = true;
+    const picker = field({ label: `PDF files for ${s.title} (choose one or many, up to 15 MB each)`, name: 'files', type: 'file',
+      attrs: { accept: 'application/pdf,.pdf', multiple: '' } });
+    form.append(node('h3', 'h6', `Upload papers to ${s.title}`), picker,
+      field({ label: 'Who can open them once published', name: 'accessPolicy', value: 'entitled', options: ACCESS }));
+    const queue = node('ol', 'list-unstyled upload-queue');
+    const progress = node('div', 'small fw-semibold my-2');
+    progress.setAttribute('role', 'status');
+    const b = node('button', 'btn btn-primary', 'Upload all as unpublished');
+    b.type = 'submit';
+    b.disabled = true;
+    form.append(queue, progress, b);
+    let entries = [];
+    const drawQueue = () => {
+      clear(queue);
+      entries.forEach((e, i) => {
+        const li = node('li', 'border rounded p-2 mb-2');
+        const head = node('div', 'd-flex flex-wrap align-items-center gap-2 mb-1');
+        const color = { ready: 'secondary', saved: 'success', invalid: 'danger', failed: 'danger' }[e.status];
+        head.append(node('span', 'small text-break me-auto', e.file.name), badge(e.message, color));
+        if (e.status !== 'saved') head.append(button('Remove', () => { entries.splice(i, 1); drawQueue(); }, 'outline-secondary'));
+        li.append(head);
+        if (e.status === 'ready' || e.status === 'failed') {
+          const t = field({ label: `Paper name for ${e.file.name}`, name: `title-${i}`, value: e.title, attrs: { maxlength: '140' } });
+          t.querySelector('input').addEventListener('input', (ev) => { e.title = ev.target.value; });
+          li.append(t);
+        }
+        queue.append(li);
+      });
+      b.disabled = !entries.some((e) => e.status === 'ready' || e.status === 'failed');
+    };
+    picker.querySelector('input').addEventListener('change', async (ev) => {
+      const added = await Promise.all([...(ev.target.files || [])].map(queueEntry));
+      entries = [...entries.filter((e) => e.status !== 'saved'), ...added];
+      ev.target.value = '';
+      progress.textContent = '';
+      drawQueue();
+    });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const { accessPolicy } = values(form);
+      const waiting = entries.filter((x) => x.status === 'ready' || x.status === 'failed');
+      for (const x of waiting) {   // a blank name is caught here, per file, before anything is sent; that file waits
+        const errs = validatePaper({ title: x.title });
+        if (Object.keys(errs).length) { x.status = 'failed'; x.message = Object.values(errs).join(' '); }
+      }
+      const go = waiting.filter((x) => !Object.keys(validatePaper({ title: x.title })).length);
+      if (!go.length) return drawQueue();
+      b.disabled = true;
+      const result = await runQueue(go, async (x) => {
+        const made = await ctx.api.uploadResource(paperMeta({ title: x.title, accessPolicy }), x.file);
+        if (editable() && !s.isDefault) await ctx.api.setPaperSubject(made.id, made.version, s.id);   // uploads land in the default first
+      }, (msg) => { progress.textContent = msg || ''; drawQueue(); });
+      const failed = go.filter((x) => x.status === 'failed').map((x) => `${x.file.name}: ${x.message}`);
+      notify(`${plural(result.saved, 'paper')} uploaded to ${s.title} as unpublished.${failed.length ? ` Not uploaded: ${failed.join('; ')}` : ''}`,
+        { kind: failed.length ? 'danger' : 'success' });
+      await redraw();
+    });
+    return form;
+  }
+
+  draw();
 }
