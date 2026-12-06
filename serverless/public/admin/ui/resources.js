@@ -4,7 +4,7 @@
 // (a) Summary Notes, (b) MCQs, (c) Mind Maps, Other, each listing its files (status, Publish/Unpublish, Delete, order)
 // with "+ Batch Upload PDFs" in place. "Course-level documents" holds Other PDFs not filed under a chapter.
 // No thumbnail is asked for here: only courses carry one (Courses tab, optional).
-import { ACCESS, RESOURCE_TYPES, examFolderName, examFolderTitle, fileProblem, formatPaise, formatValidity, moved, resourceMeta, validateResource } from '../model.js';
+import { ACCESS, ApiError, RESOURCE_TYPES, examFolderName, examFolderTitle, fileProblem, formatPaise, formatValidity, moved, resourceMeta, validateResource } from '../model.js';
 import { badge, button, clear, field, node, notify, showErrors, values } from './common.js';
 import { pricingPanel } from './courses.js';
 import { addChapterForm, addTopicForm, remove } from './course-outline.js';
@@ -102,6 +102,9 @@ export function render(ctx, view) {
 
 export async function drillDown(ctx, view, mode) {
   if (mode !== lastMode) { subjectId = ''; where = ''; openFolder = -1; lastMode = mode; }
+  // The position above is shared by the two tabs. A request still running when the owner switches tabs must not move
+  // (or draw over) the other tab's position, so every step after an await first checks this tab is still the one shown.
+  const current = () => lastMode === mode;
   const sets = mode === 'sets';
   const root = sets ? 'All Exam Folders' : 'All Subjects';
   const nameOf = (s) => (sets ? examFolderName(s.title) : s.title);
@@ -109,7 +112,7 @@ export async function drillDown(ctx, view, mode) {
   view.append(box);
   const redraw = async () => {
     await ctx.refresh();
-    draw();
+    if (current()) draw();
   };
   const go = (s, w = '') => {
     subjectId = s;
@@ -118,8 +121,9 @@ export async function drillDown(ctx, view, mode) {
     draw();
     box.querySelector('h2')?.focus();
   };
-  const subjectsOf = () => ctx.catalog.subjects.filter((s) => !s.archivedAt && Boolean(examFolderName(s.title)) === sets)
-    .sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const inTab = (s) => Boolean(examFolderName(s.title)) === sets;
+  const subjectsOf = () => ctx.catalog.subjects.filter((s) => !s.archivedAt && inTab(s)).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  const archivedOf = () => ctx.catalog.subjects.filter((s) => s.archivedAt && inTab(s)).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   const coursesOf = (s) => ctx.catalog.courses.filter((c) => (c.subjectIds || []).includes(s.id));
   const chaptersOf = (s) => ctx.catalog.chapters.filter((c) => c.subjectId === s.id && !c.archivedAt);
   const filesIn = (w) => ctx.catalog.assets.filter((a) => a.kind !== 'PAPER_PDF' && (w === COURSE_LEVEL ? !a.chapterId : a.chapterId === w));
@@ -182,6 +186,27 @@ export async function drillDown(ctx, view, mode) {
     const add = node('details', 'mt-3 add-subject');
     add.append(node('summary', 'btn btn-primary', sets ? '+ New Exam Folder' : '+ New Subject'), newSubjectForm());
     panel.append(list, add);
+    // An archived subject in no course has no other way back (the Courses tab lists only a course's own subjects).
+    const archived = archivedOf();
+    if (archived.length) {
+      const old = node('ul', 'list-unstyled resource-cards');
+      for (const s of archived) {
+        const li = node('li', 'resource-card');
+        const restore = button('Restore', () => ctx.submit(restore, `subject-${s.id}`, async () => {
+          await ctx.api.archiveNode('subject', s.id, false);
+          await redraw();
+          return `"${nameOf(s)}" restored.`;
+        }), 'outline-secondary');
+        restore.setAttribute('aria-label', `Restore ${sets ? 'exam folder' : 'subject'} ${nameOf(s)}`);
+        const meta = node('div', 'resource-card-meta');
+        meta.append(badge('Archived', 'dark'));
+        const actions = node('div', 'resource-card-actions');
+        actions.append(restore);
+        li.append(node('span', 'resource-card-title', nameOf(s)), meta, actions);
+        old.append(li);
+      }
+      panel.append(node('h3', 'h6 mt-4', `Archived ${sets ? 'exam folders' : 'subjects'} (${archived.length})`), old);
+    }
     box.append(panel);
   }
 
@@ -207,6 +232,7 @@ export async function drillDown(ctx, view, mode) {
     const known = new Set(ctx.catalog.chapters.map((c) => c.id));
     const afterAdd = async () => {
       await ctx.refresh();
+      if (!current()) return;
       const added = ctx.catalog.chapters.find((c) => c.subjectId === s.id && !known.has(c.id));
       if (added) where = added.id;
       draw();
@@ -274,14 +300,23 @@ export async function drillDown(ctx, view, mode) {
       e.preventDefault();
       const v = values(form);
       const title = sets ? examFolderTitle(v.title) : v.title.trim();
-      if (!showErrors(form, title ? {} : { title: sets ? 'Enter the examination name (up to 118 characters).' : 'Enter the subject name.' })) return;
+      // One folder per examination: the public Model Question Sets page groups by folder, so a second "NMDC" splits it.
+      const twin = sets && title && ctx.catalog.subjects.find((x) => (examFolderName(x.title) || '').toLowerCase() === examFolderName(title).toLowerCase());
+      const error = !title ? (sets ? 'Enter the examination name (up to 118 characters).' : 'Enter the subject name.')
+        : twin ? `An exam folder "${examFolderName(twin.title)}" already exists${twin.archivedAt ? ' (archived: restore it below)' : ''}. Open it instead.` : '';
+      if (!showErrors(form, error ? { title: error } : {})) return;
       ctx.submit(form, 'subject-new-resources', async () => {
         const made = await ctx.api.createSubject({ title, description: '' });
-        if (v.courseId) await ctx.api.linkSubject(v.courseId, made.id);
-        subjectId = made.id;
-        where = '';
+        const name = sets ? examFolderName(made.title) : made.title;
+        let linkError = '';
+        if (v.courseId) {
+          try { await ctx.api.linkSubject(v.courseId, made.id); } catch (err) { linkError = err instanceof ApiError ? err.message : 'The request failed.'; }
+        }
+        if (current()) { subjectId = made.id; where = ''; }
         await redraw();
-        return sets ? `Exam folder "${examFolderName(made.title)}" created. Now add its first topic.` : `Subject "${made.title}" created. Now add its first chapter.`;
+        // The folder exists even when adding it to the course failed: show it, so a retry does not create a second one.
+        if (linkError) notify(`"${name}" was created but not added to the course: ${linkError} Add it from Courses & Pricing.`, { kind: 'danger', timeout: 20000 });
+        return sets ? `Exam folder "${name}" created. Now add its first topic.` : `Subject "${name}" created. Now add its first chapter.`;
       });
     });
     return form;
@@ -416,7 +451,7 @@ export async function drillDown(ctx, view, mode) {
       const failed = out.failed + bad.size;
       const summary = `${out.saved} saved${failed ? ` · ${failed} not saved: see the message on each` : ''}.`;
       await ctx.refresh();
-      if (!failed) { openFolder = -1; draw(); notify(summary); return; }
+      if (!failed) { if (current()) { openFolder = -1; draw(); } notify(summary); return; }
       progress.textContent = summary;
       drawQueue();
     });

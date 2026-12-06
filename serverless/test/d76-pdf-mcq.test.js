@@ -174,3 +174,83 @@ describe("D85a: inline 'Ans: (B)' / 'Answer: 2' and explanations that mention op
     expect(r.questions[1].explanation).toBe("A) is an asset and B) is owed to others.");
   });
 });
+
+// D85a review fixes (PR #74): every case below put a wrong answer or a wrong option into the import, or dropped
+// questions without a word, before the fix.
+describe("D85a review: answer keys never give a question someone else's answer", () => {
+  const q = (n, extra = []) => [`${n}. Question number ${n} of this section?`, "A) w", "B) x", "C) y", "D) z", ...extra];
+  it("numbering restarts per section: the key's second '1' answers the second question 1", () => {
+    const r = parseMcqPages([[filler, "Section A", ...q(1), ...q(2), ...q(3), "Section B", ...q(1), ...q(2), ...q(3),
+      "Answer Key", "1 A", "2 B", "3 C", "1 D", "2 A", "3 B"]]);
+    expect(r.questions.map((x) => [x.number, x.answer])).toEqual([[1, "A"], [2, "B"], [3, "C"], [1, "D"], [2, "A"], [3, "B"]]);
+  });
+  it("a repeated question number with only one key entry is left for the owner, with a note", () => {
+    const r = parseMcqPages([[filler, ...q(1), ...q(2), ...q(1), "Answer Key", "1 A", "2 B", "3 C"]]);
+    expect(r.questions.map((x) => [x.number, x.answer])).toEqual([[1, null], [2, "B"], [1, null]]);
+    expect(r.notes.join(" ")).toMatch(/question 1 appears 2 times but the answer key gives it 1 answer/i);
+  });
+  it("three number-letter lines inside a question, with no key header, are question text: later questions stay", () => {
+    const r = parseMcqPages([[filler, "1. Match the codes:", "1 A", "2 B", "3 C", "A) one", "B) two", "C) three", "D) four", "Answer: B",
+      ...q(2, ["Answer: C"])]]);
+    expect(r.questions.map((x) => [x.number, x.answer])).toEqual([[1, "B"], [2, "C"]]);
+    expect(r.questions[0].stem).toBe("Match the codes: 1 A 2 B 3 C");
+  });
+  it("a headed key in the middle fills its own section and the questions after it are still read", () => {
+    const r = parseMcqPages([[filler, ...q(1), ...q(2), ...q(3), "Answer Key", "1 C", "2 D", "3 A", "Part II", ...q(4, ["Answer: B"])]]);
+    expect(r.questions.map((x) => [x.number, x.answer])).toEqual([[1, "C"], [2, "D"], [3, "A"], [4, "B"]]);
+    expect(r.questions[2].options).toEqual(["w", "x", "y", "z"]);
+  });
+  it("a note just above the key header never joins the last option", () => {
+    const r = parseMcqPages([[filler, ...q(1), ...q(2), "*E stands for grace marks", "Answer Key", "1 A", "2 E", "3 C"]]);
+    expect(r.questions[1].options).toEqual(["w", "x", "y", "z"]);
+    expect(r.questions.map((x) => x.answer)).toEqual(["A", null]);
+  });
+  it("E and F are real answers for five- and six-option questions; E on a four-option question is not", () => {
+    const five = ["1. Five options?", "A) a", "B) b", "C) c", "D) d", "E) e"];
+    const six = ["2. Six options?", "A) a", "B) b", "C) c", "D) d", "E) e", "F) f"];
+    const r = parseMcqPages([[filler, ...five, ...six, ...q(3), "Answer Key", "1 E", "2 F", "3 E"]]);
+    expect(r.questions.map((x) => [x.number, x.answer])).toEqual([[1, "E"], [2, "F"], [3, null]]);
+    expect(r.notes.join(" ")).toMatch(/no usable answer.*question 3\b/);
+  });
+  it("when the paper says E means a grace mark, E is never taken as an answer, even with five options", () => {
+    const r = parseMcqPages([[filler, "1. Five options?", "A) a", "B) b", "C) c", "D) d", "E) e", "*E stands for grace marks",
+      "Answer Key", "1 E", "2 A", "3 B"]]);
+    expect(r.questions[0].answer).toBeNull();
+  });
+});
+
+describe("D85a review: options are never made from stem labels or from prose that names an option", () => {
+  it("(a)/(b) statements in the stem stay in the stem when the real options follow as A)–D)", () => {
+    const r = parseMcqPages([[filler, "Q1. Consider the statements:", "(a) Cash is an asset.", "(b) Loan is a liability.",
+      "Which are correct?", "A) Only (a)", "B) Only (b)", "C) Both", "D) Neither", "Answer: C"]]);
+    expect(r.questions[0].stem).toBe("Consider the statements: (a) Cash is an asset. (b) Loan is a liability. Which are correct?");
+    expect(r.questions[0].options).toEqual(["Only (a)", "Only (b)", "Both", "Neither"]);
+    expect(r.questions[0].answer).toBe("C");
+  });
+  it("the same when the statements sit on one line and the options on one line", () => {
+    const r = parseMcqPages([[filler, "Q1. Consider:", "(a) Cash is an asset (b) Loan is a liability", "A) Only (a) B) Only (b)",
+      "C) Both D) Neither", "Answer: D"]]);
+    expect(r.questions[0].stem).toBe("Consider: (a) Cash is an asset (b) Loan is a liability");
+    expect(r.questions[0].options).toEqual(["Only (a)", "Only (b)", "Both", "Neither"]);
+  });
+  it("a wrapped option that mentions the next option by its label stays one option", () => {
+    const r = parseMcqPages([[filler, "Q1. Pick the right statement.", "(A) Revenue is recognised when earned, as", "explained in (B) below.",
+      "(B) Revenue is recognised on receipt.", "(C) Both", "(D) Neither", "Answer: A"]]);
+    expect(r.questions[0].options).toEqual(["Revenue is recognised when earned, as explained in (B) below.", "Revenue is recognised on receipt.",
+      "Both", "Neither"]);
+  });
+  it("a reference written in another label style is never a cut, even in the last option", () => {
+    const r = parseMcqPages([[filler, "Q1. Pick one.", "A) w", "B) x", "C) y", "D) neither of the above, as said", "in (E) of the rules.",
+      "Answer: D"]]);
+    expect(r.questions[0].options).toEqual(["w", "x", "y", "neither of the above, as said in (E) of the rules."]);
+  });
+});
+
+describe("D85a review: a wrapped line that only looks like a label", () => {
+  it("an initial such as 'A. K. Sen' wrapping an option stays in that option", () => {
+    const r = parseMcqPages([[filler, "Q1. Who chaired the committee?", "A) R. Rao", "B) S. Iyer", "C) M. Das", "D) Committee chaired by",
+      "A. K. Sen", "Answer: D"]]);
+    expect(r.questions[0].options).toEqual(["R. Rao", "S. Iyer", "M. Das", "Committee chaired by A. K. Sen"]);
+    expect(r.questions[0].stem).toBe("Who chaired the committee?");
+  });
+});
