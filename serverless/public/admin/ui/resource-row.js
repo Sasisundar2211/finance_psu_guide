@@ -2,6 +2,7 @@
 import { ACCESS_SHORT, stateBadge, typeLabel } from '../model.js';
 import { badge, button, confirmAction, node, safeDelete } from './common.js';
 import { editPanel, publishPanel, replacePanel, versionsPanel } from './resource-panels.js';
+import { itemPricing } from './item-price.js';
 
 /**
  * opts: { done: re-render, move(step) | null, linkCourses: [{id,title}] | null,
@@ -18,6 +19,10 @@ export function resourceRow(ctx, a, opts) {
   if (a.courseIds && a.courseIds.length) {
     const names = a.courseIds.map((id) => ctx.catalog.courses.find((c) => c.id === id)?.title).filter(Boolean);
     li.append(node('div', 'small', `In course: ${names.join(', ')}`));
+  }
+  // D86: Free or its own ₹ price (a Paid document can also be sold on its own).
+  if (a.state !== 'archived') {
+    li.append(itemPricing(ctx, { kind: 'asset', id: a.id, title: a.title, redraw: opts.done, paidByPolicy: a.accessPolicy === 'entitled' }));
   }
 
   const bar = node('div', 'd-flex flex-wrap gap-1 mt-2');

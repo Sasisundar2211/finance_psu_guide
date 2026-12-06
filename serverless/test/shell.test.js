@@ -13,7 +13,7 @@ const pages = listPages().map((file) => ({ file, path: pagePath(file), html: rea
 const byPath = Object.fromEntries(pages.map((p) => [p.path, p.html]));
 // Student catalogue / practice / mock / blog pages (P2b, migration 0009) run static/js/learn.js.
 const LEARN_PAGES = ["/courses/", "/courses/detail/", "/mock-tests/", "/mock-tests/detail/", "/mock-tests/attempt/",
-  "/my/courses/", "/my/mock-tests/", "/blog/", "/blog/post/", "/library/practice/"];
+  "/my/courses/", "/my/mock-tests/", "/blog/", "/blog/post/", "/library/practice/", "/buy/"];
 
 // IDs each page script reads (public/static/js/pages.js); a restyle must keep them.
 const REQUIRED_IDS = {

@@ -249,6 +249,33 @@ export function createCmsService({ identity, db, r2, randomUUID = () => crypto.r
       await owner(request);
       return db.setCourseFree(uuid(courseId, 'courseId'), version(raw?.version), flag(raw, 'free'));
     },
+    /** D86: per-item prices (one live price per subject, chapter or document) and Free flags. */
+    async adminItemPrices(request) {
+      await owner(request);
+      return db.adminItemPrices();
+    },
+    async setItemPrice(request, kind, id, raw) {
+      await owner(request);
+      const p = planInput(raw);
+      return db.setItemPrice(kind, uuid(id, 'id'), p.pricePaise, p.validityDays, p.onSale);
+    },
+    async clearItemPrice(request, id) {
+      await owner(request);
+      return db.clearItemPrice(uuid(id, 'id'));
+    },
+    async setItemFree(request, kind, id, raw) {
+      await owner(request);
+      return db.setItemFree(kind, uuid(id, 'id'), flag(raw, 'free'));
+    },
+    async setNodePublished(request, kind, id, raw) {
+      await owner(request);
+      return db.setNodePublished(kind, uuid(id, 'id'), flag(raw, 'published'));
+    },
+    async publicPrices() {
+      const out = await db.publicItemPrices();
+      const list = (v) => (Array.isArray(v) ? v : []);
+      return { prices: list(out?.prices), free: list(out?.free) };
+    },
     async updateNode(request, kind, id, raw) {
       await owner(request);
       return db.updateNode(kind, uuid(id), nodeEdit(raw));

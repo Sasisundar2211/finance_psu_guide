@@ -85,6 +85,10 @@ https://:version.:project.pages.dev/*
   ! Content-Security-Policy
   Content-Security-Policy: ${checkoutCsp}
 
+/buy/*
+  ! Content-Security-Policy
+  Content-Security-Policy: ${checkoutCsp}
+
 # Version-pinned, SHA-256-verified PDF.js files (P1): the folder name changes with every
 # upgrade, so its contents never change. Static files only; Pages Functions (/api/*, incl.
 # private PDFs) set their own private, no-store headers and are never matched here.

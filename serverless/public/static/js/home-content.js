@@ -7,7 +7,7 @@
   "use strict";
 
   const LINKS = Object.freeze({
-    "previous-papers": "/library/#previous-papers",
+    "previous-papers": "/previous-papers/",
     "study-material": "/library/",
     "model-question-sets": "/model-question-sets/",
     "mock-tests": "/mock-tests/",

@@ -1,6 +1,7 @@
 // POST /api/checkout/create-order (P3; REQ-PAY-01/02, REQ-CMS-07; docs/API.md §2 + §10.2; D11.1).
 //
-// The browser names a PRODUCT PLAN only: { targetType: "course" | "mock_test", planId }. Any other key
+// The browser names a PRODUCT PLAN only: { targetType: "course" | "mock_test" | "item", planId }. Any other key
+// ("item" = one subject, chapter, document or previous paper, priced in cms.item_prices; D86).
 // (an amount, a currency, a user id …) is ignored. The amount, currency (INR) and product come from
 // the owner's current, published, on-sale plan inside the database (app_private.cms_create_order),
 // which also checks the CURRENT session (D20) and refuses a second purchase of active access.
@@ -82,8 +83,8 @@ export async function handleCreateOrder(request, env, deps = {}) {
   try { raw = await request.json(); } catch { return reply(422, { error: "INVALID_INPUT", message: "Malformed JSON" }); }
   const targetType = raw && raw.targetType;
   const planId = raw && raw.planId;
-  if (!["course", "mock_test"].includes(targetType) || typeof planId !== "string" || !UUID.test(planId)) {
-    return reply(422, { error: "INVALID_INPUT", message: "Choose a course or mock-test plan" });
+  if (!["course", "mock_test", "item"].includes(targetType) || typeof planId !== "string" || !UUID.test(planId)) {
+    return reply(422, { error: "INVALID_INPUT", message: "Choose a course, mock-test or item price" });
   }
   const cfg = razorpayConfig(env);
   if (!cfg) return reply(503, { error: "PAYMENT_UNAVAILABLE", message: "Online payment is not available right now. Please try again later." });

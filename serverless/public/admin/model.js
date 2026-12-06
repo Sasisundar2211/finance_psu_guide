@@ -11,9 +11,9 @@ export const RESOURCE_TYPES = Object.freeze([
 ]);
 export const LEGACY_TYPES = Object.freeze({ MODEL_PDF: 'Model questions (older upload)', PAPER_PDF: 'Previous Paper' });
 export const ACCESS = Object.freeze([
-  { value: 'entitled', label: 'Entitled — students with access to a course that contains it' },
-  { value: 'authenticated-free', label: 'Signed-in — any signed-in student' },
-  { value: 'public', label: 'Public — anyone, no sign-in needed' },
+  { value: 'entitled', label: 'Paid — students who bought it, or a course, bundle or subject that contains it' },
+  { value: 'authenticated-free', label: 'Free — any signed-in student' },
+  { value: 'public', label: 'Free for everyone — no sign-in needed' },
 ]);
 export const ACCESS_SHORT = Object.freeze({ entitled: 'Entitled', 'authenticated-free': 'Signed-in', public: 'Public', 'private-preview': 'Private' });
 export const LICENSES = Object.freeze([
@@ -66,6 +66,21 @@ export function resourceMeta(values) {
   };
   if (optional(values.chapterId)) meta.chapterId = values.chapterId;
   return meta;
+}
+
+/**
+ * D85: Previous Papers subjects, in display order, each with the papers filed in it (archived last). Before migration 0034
+ * the catalog has no paperSubjects: every paper then lists under one built-in "General" folder that cannot be edited.
+ */
+export function paperFolders(catalog) {
+  const papers = (catalog.assets || []).filter((a) => a.kind === 'PAPER_PDF');
+  const subjects = catalog.paperSubjects || [{ id: '', title: 'General', isDefault: true, sortOrder: 0, builtIn: true }];
+  const fallback = subjects.find((s) => s.isDefault) || subjects[0];
+  return [...subjects].sort((a, b) => a.sortOrder - b.sortOrder || a.title.localeCompare(b.title)).map((s) => ({
+    ...s,
+    papers: papers.filter((a) => (subjects.some((x) => x.id === a.paper?.subjectId) ? a.paper.subjectId : fallback.id) === s.id)
+      .sort((x, y) => (x.state === 'archived') - (y.state === 'archived') || x.title.localeCompare(y.title)),
+  }));
 }
 
 /** Previous paper: the name is the only required field (D29: nothing is invented). */
@@ -380,7 +395,7 @@ export const HOMEPAGE_SLOTS = Object.freeze([
     image: '/static/img/site/model-question-sets-960.jpg', link: '/model-question-sets/', size: '1672 × 941 pixels' },
   { slot: 'previous-papers', label: 'Previous Papers card', title: 'Previous Papers',
     subtitle: 'Upcoming collection. Not available yet; no publication date announced.', availability: 'coming-soon',
-    image: '/static/img/site/previous-papers-960.jpg', link: '/library/#previous-papers', size: '1672 × 941 pixels' },
+    image: '/static/img/site/previous-papers-960.jpg', link: '/previous-papers/', size: '1672 × 941 pixels' },
   { slot: 'study-material', label: 'Study Material card', title: 'Study Material',
     subtitle: 'Upcoming notes and revision resources. Not available yet.', availability: 'coming-soon',
     image: '/static/img/site/study-bundle-960.jpg', link: '/library/', size: '1672 × 941 pixels' },
@@ -506,6 +521,12 @@ export function createApi(fetchFn) {
     deletePlan: (p, version) => call('DELETE', `/api/admin/plans/${id(p)}?version=${id(version)}`),   // D80 (0032)
     deleteCourse: (c, version) => call('DELETE', `/api/admin/courses/${id(c)}?version=${id(version)}`),
     setCourseFree: (c, version, free) => call('POST', `/api/admin/courses/${id(c)}/free`, { version, free }),
+    // D86: per-item Free / Paid (kind: subject | chapter | asset for prices; subject | chapter | mock for Free)
+    itemPrices: () => call('GET', '/api/admin/item-prices'),
+    setItemPrice: (kind, x, body) => call('PUT', `/api/admin/item-prices/${id(kind)}/${id(x)}`, body),
+    clearItemPrice: (x) => call('DELETE', `/api/admin/item-prices/${id(x)}`),
+    setItemFree: (kind, x, free) => call('POST', `/api/admin/item-free/${id(kind)}/${id(x)}`, { free }),
+    setNodePublished: (kind, x, published) => call('POST', `/api/admin/node-published/${id(kind)}/${id(x)}`, { published }),   // D88
     createSubject: (b) => call('POST', '/api/admin/subjects', b),
     createChapter: (b) => call('POST', '/api/admin/chapters', b),
     updateNode: (kind, n, b) => call('PATCH', `/api/admin/${kind === 'subject' ? 'subjects' : 'chapters'}/${id(n)}`, b),
@@ -523,6 +544,11 @@ export function createApi(fetchFn) {
     unpublishResource: (a) => call('POST', `/api/admin/assets/${id(a)}/unpublish`, {}),
     archiveResource: (a, version, archived) => call('POST', `/api/admin/resources/${id(a)}/archive`, { version, archived }),
     deleteResource: (a, version) => call('DELETE', `/api/admin/resources/${id(a)}?version=${id(version)}`),
+    // D85 (0034): Previous Papers subjects
+    createPaperSubject: (title) => call('POST', '/api/admin/paper-subjects', { title }),
+    updatePaperSubject: (s, b) => call('PATCH', `/api/admin/paper-subjects/${id(s)}`, b),
+    deletePaperSubject: (s) => call('DELETE', `/api/admin/paper-subjects/${id(s)}`),
+    setPaperSubject: (a, version, subjectId) => call('POST', `/api/admin/resources/${id(a)}/paper-subject`, { version, subjectId }),
     // students
     searchStudents: (q) => call('GET', `/api/admin/students?q=${id(q)}`),
     studentAccess: (s) => call('GET', `/api/admin/students/${id(s)}`),

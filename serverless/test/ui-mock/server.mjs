@@ -18,7 +18,9 @@ const root = fileURLToPath(new URL('../../public/', import.meta.url));
 const port = Number(process.argv[2] || 8799);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const mode = { role: 'owner', fail: false, razorpay: 'up', analytics: 'off' };  // analytics: D38-3 switch
-const fresh = () => ({ courses: [], subjects: [], chapters: [], assets: [], objects: [], students: [
+const fresh = () => ({ courses: [], subjects: [], chapters: [], assets: [], objects: [],
+  paperSubjects: [{ id: randomUUID(), title: 'General', sortOrder: 0, isDefault: true }],   // D85 (0034)
+  students: [
   { id: randomUUID(), email: 'student.one@example.com', name: 'Student One', emailVerified: true, createdAt: new Date().toISOString(), access: [],
     phone: '+919000000001',
     profile: { fullName: 'Student One', mobile: '+919812345678', qualification: 'CA', referralSource: 'YOUTUBE', completedAt: new Date().toISOString() } },
@@ -54,8 +56,15 @@ function bump(item, version, res) {
 }
 const catalog = () => ({
   courses: db.courses, subjects: db.subjects, chapters: db.chapters,
-  assets: db.assets.map((a) => ({ ...a, storageKey: undefined })),
+  assets: db.assets.map((a) => ({ ...a, storageKey: undefined, paper: paperView(a) })),
+  paperSubjects: db.paperSubjects.map((s) => ({ ...s, paperCount: db.assets.filter((a) => paperView(a)?.subjectId === s.id).length })),
 });
+// D85 (0034): a paper's subject, defaulting to General like the migration's backfill.
+function paperView(a) {
+  if (a.kind !== 'PAPER_PDF') return a.paper;
+  const s = db.paperSubjects.find((x) => x.id === a.paper?.subjectId) || db.paperSubjects.find((x) => x.isDefault);
+  return { ...(a.paper || {}), subjectId: s.id, subjectTitle: s.title, subjectOrder: s.sortOrder };
+}
 
 async function api(req, res, url) {
   if (mode.role === 'none') return fail(res, 401, 'UNAUTHORIZED', 'Please log in again');
@@ -64,7 +73,7 @@ async function api(req, res, url) {
   const p = url.pathname.replace(/^\/api\/admin/, '');
   const m = (re) => p.match(re);
   const M = req.method;
-  const b = ['POST', 'PATCH'].includes(M) ? await body(req) : {};
+  const b = ['POST', 'PATCH', 'PUT'].includes(M) ? await body(req) : {};
   let r;
   if (M === 'GET' && p === '/catalog') return send(res, 200, catalog());
   if (M === 'POST' && p === '/courses') {
@@ -79,6 +88,32 @@ async function api(req, res, url) {
     const c = find(db.courses, r[1], res); if (!c) return;
     if (!bump(c, qv(), res)) return;
     db.courses = db.courses.filter((x) => x !== c); return send(res, 200, { id: c.id, deleted: true, filesLeft: 0 });
+  }
+  // D86 (0035 shapes): per-item prices and Free flags.
+  db.itemPrices ||= []; db.itemFree ||= [];
+  if (M === 'GET' && p === '/item-prices') return send(res, 200, { prices: db.itemPrices, free: db.itemFree });
+  if ((r = m(/^\/item-prices\/(subject|chapter|asset)\/([^/]+)$/)) && M === 'PUT') {
+    if (!Number.isInteger(b.pricePaise) || b.pricePaise < 100 || b.pricePaise > 10000000 || !Number.isInteger(b.validityDays)) return fail(res, 422, 'INVALID_INPUT', 'Invalid price');
+    let x = db.itemPrices.find((y) => y.targetId === r[2]);
+    if (!x) { x = { id: randomUUID(), kind: r[1], targetId: r[2] }; db.itemPrices.push(x); }
+    Object.assign(x, { pricePaise: b.pricePaise, validityDays: b.validityDays, onSale: b.onSale !== false });
+    return send(res, 200, x);
+  }
+  if ((r = m(/^\/item-prices\/([^/]+)$/)) && M === 'DELETE') {
+    const before = db.itemPrices.length;
+    db.itemPrices = db.itemPrices.filter((y) => y.targetId !== r[1]);
+    return send(res, 200, { targetId: r[1], cleared: db.itemPrices.length < before });
+  }
+  if ((r = m(/^\/node-published\/(subject|chapter)\/([^/]+)$/)) && M === 'POST') {   // D88 (0036)
+    if (typeof b.published !== 'boolean') return fail(res, 422, 'INVALID_INPUT', 'Invalid published');
+    const n = find(r[1] === 'subject' ? db.subjects : db.chapters, r[2], res); if (!n) return;
+    n.publishedAt = b.published ? (n.publishedAt || now()) : null; return send(res, 200, n);
+  }
+  if ((r = m(/^\/item-free\/(subject|chapter|mock)\/([^/]+)$/)) && M === 'POST') {
+    if (typeof b.free !== 'boolean') return fail(res, 422, 'INVALID_INPUT', 'Invalid free');
+    db.itemFree = db.itemFree.filter((y) => y.id !== r[2]);
+    if (b.free) db.itemFree.push({ kind: r[1], id: r[2] });
+    return send(res, 200, { kind: r[1], id: r[2], free: b.free });
   }
   if ((r = m(/^\/courses\/([^/]+)\/free$/))) {
     const c = find(db.courses, r[1], res); if (!c || !bump(c, b.version, res)) return;
@@ -140,8 +175,8 @@ async function api(req, res, url) {
     const pl = plan(r[1]); if (!pl) return fail(res, 404, 'NOT_FOUND'); if (!bump(pl, b.version, res)) return;
     pl.archivedAt = b.archived ? now() : null; return send(res, 200, pl);
   }
-  if (M === 'POST' && p === '/subjects') { const s = { id: randomUUID(), title: b.title, description: '', archivedAt: null }; db.subjects.push(s); return send(res, 201, s); }
-  if (M === 'POST' && p === '/chapters') { const c = { id: randomUUID(), subjectId: b.subjectId, title: b.title, archivedAt: null }; db.chapters.push(c); return send(res, 201, c); }
+  if (M === 'POST' && p === '/subjects') { const s = { id: randomUUID(), title: b.title, description: '', archivedAt: null, publishedAt: null /* D88: new subjects start unpublished */ }; db.subjects.push(s); return send(res, 201, s); }
+  if (M === 'POST' && p === '/chapters') { const c = { id: randomUUID(), subjectId: b.subjectId, title: b.title, archivedAt: null, publishedAt: now() }; db.chapters.push(c); return send(res, 201, c); }
   if ((r = m(/^\/(subjects|chapters)\/([^/]+)(\/archive)?$/))) {
     const list = db[r[1]]; const n = find(list, r[2], res); if (!n) return;
     if (r[3]) { n.archivedAt = b.archived ? now() : null; return send(res, 200, n); }
@@ -177,6 +212,37 @@ createServer(async (req, res) => {
       return send(res, 200, mode);
     }
     if (url.pathname === '/__mock/state') return send(res, 200, db);
+    // D86: a published course -> subject -> chapter with a Paid and a Free document, and a Paid and a Free previous paper.
+    if (url.pathname === '/__mock/seed-d86') {
+      const s = { id: randomUUID(), title: 'Financial Accounting', description: '', archivedAt: null, version: 1 };
+      const ch = { id: randomUUID(), subjectId: s.id, title: 'Partnership', description: '', archivedAt: null, version: 1, sortOrder: 0 };
+      const c = { id: randomUUID(), title: 'SPMCIL Bundle', description: '', offeringKind: 'generic', examTag: '', status: 'published', version: 1,
+        sortOrder: 0, thumbnailId: null, subjectIds: [s.id], plans: [], createdAt: now() };
+      const asset = (title, kind, accessPolicy, chapter) => ({ id: randomUUID(), title, kind, description: '', chapterId: chapter?.id || null,
+        chapterTitle: chapter?.title || null, subjectId: chapter ? s.id : null, subjectTitle: chapter ? s.title : null, accessPolicy,
+        state: 'published', rightsStatus: 'cleared', editorialApproved: true, version: 2, everPublished: true, sortOrder: 0, courseIds: [],
+        paper: kind === 'PAPER_PDF' ? { paperNumber: null, company: 'AAI', roleOrExam: 'Junior Executive', year: 2019, examDate: null } : null,
+        byteSize: 2048, createdAt: now() });
+      db.subjects.push(s); db.chapters.push(ch); db.courses.push(c);
+      const made = [asset('Partnership notes', 'STUDY_PDF', 'entitled', ch), asset('Partnership summary', 'SUMMARY_PDF', 'authenticated-free', ch),
+        asset('AAI 2019 Finance Paper', 'PAPER_PDF', 'entitled'), asset('AAI 2018 Finance Paper', 'PAPER_PDF', 'authenticated-free')];
+      db.assets.push(...made);
+      const mock = { id: randomUUID(), title: 'AAI Mock 1', description: '', classification: 'full', durationMinutes: 60, marksCorrect: 1,
+        negativeMarks: 0, unansweredMarks: 0, maxAttempts: null, status: 'published', version: 1, attemptCount: 0, resultsReleasedAt: null,
+        questions: [], courseIds: [], plans: [{ id: randomUUID(), validityDays: 30, pricePaise: 19900, onSale: true, archivedAt: null }] };
+      (db.mocks ||= []).push(mock);
+      return send(res, 200, { course: c.id, subject: s.id, chapter: ch.id, mock: mock.id, assets: made.map((a) => ({ id: a.id, title: a.title })) });
+    }
+    // D88: a published Model Question Sets folder with one set (it must never appear on /library/).
+    if (url.pathname === '/__mock/seed-d88') {
+      const s = { id: randomUUID(), title: 'Model Question Sets', description: '', archivedAt: null, publishedAt: now(), version: 1 };
+      const ch = { id: randomUUID(), subjectId: s.id, title: 'Topic 1 — Auditing', description: '', archivedAt: null, publishedAt: now(), version: 1, sortOrder: 0 };
+      const a = { id: randomUUID(), title: 'Auditing set', kind: 'MCQ_PDF', description: '', chapterId: ch.id, chapterTitle: ch.title, subjectId: s.id,
+        subjectTitle: s.title, accessPolicy: 'entitled', state: 'published', rightsStatus: 'cleared', editorialApproved: true, version: 2,
+        everPublished: true, sortOrder: 0, courseIds: [], paper: null, byteSize: 2048, createdAt: now() };
+      db.subjects.push(s); db.chapters.push(ch); db.assets.push(a);
+      return send(res, 200, { subject: s.id, chapter: ch.id, asset: a.id });
+    }
     if (url.pathname === '/__mock/impact') {
       const n = (k) => Number(url.searchParams.get(k) || 0);
       for (const c of db.courses) c.deleteImpact = { students: n('students'), paidStudents: n('paid'), reviews: 0 };
@@ -221,6 +287,9 @@ createServer(async (req, res) => {
       const pub = student.publicRead(url.pathname, db);
       if (pub === null) return send(res, 404, { error: 'NOT_FOUND' });
       if (pub !== undefined) return send(res, 200, pub);
+    }
+    if (req.method === 'GET' && url.pathname === '/api/assets/readable') {   // D86: the 0035 rule, simplified for the mock
+      return mode.role === 'none' ? send(res, 401, { error: 'UNAUTHORIZED' }) : send(res, 200, student.readable(db));
     }
     if (url.pathname === '/api/checkout/create-order' && req.method === 'POST') {
       const out = student.createOrder(await body(req), db, mode);

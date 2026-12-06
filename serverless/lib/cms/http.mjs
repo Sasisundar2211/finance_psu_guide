@@ -51,6 +51,13 @@ export function createCmsHttp(cms, deps = {}) {
     ['PATCH', re(`/api/admin/courses/${ID}`), async (r, m) => cms.updateCourse(r, m[1], await body(r))],
     ['POST', re(`/api/admin/courses/${ID}/status`), async (r, m) => cms.setCourseStatus(r, m[1], await body(r))],
     ['POST', re(`/api/admin/courses/${ID}/free`), async (r, m) => cms.setCourseFree(r, m[1], await body(r))],   // D80
+    // D86: per-item Free / Paid (subjects, chapters, documents, papers; mock tests' Free flag)
+    ['GET', re('/api/admin/item-prices'), (r) => cms.adminItemPrices(r)],
+    ['PUT', re(`/api/admin/item-prices/(subject|chapter|asset)/${ID}`), async (r, m) => cms.setItemPrice(r, m[1].toLowerCase(), m[2], await body(r))],
+    ['DELETE', re(`/api/admin/item-prices/${ID}`), (r, m) => cms.clearItemPrice(r, m[1])],
+    ['POST', re(`/api/admin/item-free/(subject|chapter|mock)/${ID}`), async (r, m) => cms.setItemFree(r, m[1].toLowerCase(), m[2], await body(r))],
+    // D88 (0036): Publish / Unpublish a subject or chapter
+    ['POST', re(`/api/admin/node-published/(subject|chapter)/${ID}`), async (r, m) => cms.setNodePublished(r, m[1].toLowerCase(), m[2], await body(r))],
     ['DELETE', re(`/api/admin/courses/${ID}`), (r, m, url) => cms.deleteCourse(r, m[1], url.searchParams.get('version'))],
     ['POST', re(`/api/admin/courses/${ID}/thumbnail`), async (r, m) => {
       const u = await upload(r);
@@ -84,6 +91,11 @@ export function createCmsHttp(cms, deps = {}) {
     ['POST', re(`/api/admin/resources/${ID}/restore`), async (r, m) => cms.restoreVersion(r, m[1], await body(r))],
     ['POST', re(`/api/admin/resources/${ID}/archive`), async (r, m) => cms.setAssetArchived(r, m[1], await body(r))],
     ['POST', re(`/api/admin/resources/${ID}/publish`), async (r, m) => cms.publishResource(r, m[1], await body(r))],
+    // D85 (0034): Previous Papers subjects
+    ['POST', re('/api/admin/paper-subjects'), async (r) => created(await cms.createPaperSubject(r, await body(r)))],
+    ['PATCH', re(`/api/admin/paper-subjects/${ID}`), async (r, m) => cms.updatePaperSubject(r, m[1], await body(r))],
+    ['DELETE', re(`/api/admin/paper-subjects/${ID}`), (r, m) => cms.deletePaperSubject(r, m[1])],
+    ['POST', re(`/api/admin/resources/${ID}/paper-subject`), async (r, m) => cms.setPaperSubject(r, m[1], await body(r))],
     // 0009: practice MCQs, mock tests, blog (lib/cms/learn-service.mjs)
     ['GET', re('/api/admin/practice'), (r, m, url) => cms.practiceList(r, url.searchParams.get('chapterId'))],
     ['POST', re('/api/admin/practice'), async (r) => created(await cms.createPractice(r, await body(r)))],
@@ -166,6 +178,7 @@ export function createCmsHttp(cms, deps = {}) {
       if (method === 'GET' && path === '/api/catalog') return await cachedPublic(request, deps, () => cms.publishedCatalog());
       if (method === 'GET' && path === '/api/courses') return await cachedPublic(request, deps, () => cms.publicCourses());
       if (method === 'GET' && path === '/api/mock-tests') return await cachedPublic(request, deps, () => cms.publicMocks());
+      if (method === 'GET' && path === '/api/prices') return await cachedPublic(request, deps, () => cms.publicPrices());   // D86
       if (method === 'GET' && path === '/api/blog') return await cachedPublic(request, deps, () => cms.publicBlogList());
       // D76-3: never cached (no edge copy, no browser copy), so a published notification shows on the next page load.
       if (method === 'GET' && path === '/api/announcements') return json(await cms.publicAnnouncements());

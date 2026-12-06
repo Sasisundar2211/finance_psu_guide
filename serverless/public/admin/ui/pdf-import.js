@@ -30,7 +30,10 @@ async function readPdf(file) {
   try {
     const doc = await task.promise;
     const pages = [];
-    for (let i = 1; i <= doc.numPages; i += 1) pages.push(pageLines((await (await doc.getPage(i)).getTextContent()).items));
+    for (let i = 1; i <= doc.numPages; i += 1) {
+      const text = await (await doc.getPage(i)).getTextContent();
+      pages.push(pageLines(text.items, text.styles));
+    }
     return pages;
   } finally {
     task.destroy();   // PDF.js 6: the loading task owns the worker

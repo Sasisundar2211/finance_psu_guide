@@ -561,18 +561,71 @@
   // memory by PDF.js, no download control (D11.4). `readable` is the set of ids the
   // server says this student may open, or null when unknown (signed out, or not loaded):
   // then every item links to the reader, which asks the server anyway.
+  // D86: Free / ₹ badges and Buy links. Display only: the reader and checkout ask the server, which alone decides
+  // access and the amount. /api/prices lists on-sale prices of visible items and the Free subjects, chapters and tests.
+  let PRICE = new Map();   // item id → { id (price id), pricePaise, validityDays, title }
+  let FREE = new Set();    // Free subject / chapter / mock-test ids
+  async function loadPrices() {
+    try {
+      const res = await fetch("/api/prices", { headers: { accept: "application/json" } });
+      const out = res.ok ? await res.json() : null;
+      PRICE = new Map((Array.isArray(out?.prices) ? out.prices : []).map((p) => [p.targetId, p]));
+      FREE = new Set((Array.isArray(out?.free) ? out.free : []).map((f) => f.id));
+    } catch { /* no badges; access is unchanged */ }
+  }
+  const rupees = (paise) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+  // D88: the price that locks a document: its own, else its chapter's, else its subject's (the server applies the same rule).
+  const priceOf = (asset) => PRICE.get(asset.id) || PRICE.get(asset.chapterId) || PRICE.get(asset.subjectId);
+  // D88: the owner opens everything; their pages say what students see instead (psu-auth.js marker, display only).
+  const isOwnerView = () => {
+    try { const s = localStorage.getItem("psu.session"); return Boolean(s) && localStorage.getItem("psu.owner") === s; } catch { return false; }
+  };
+  const ownerNote = (price) => el("span", "badge owner-preview-badge", `Owner preview: students see Buy ${rupees(price.pricePaise)}`);
+  function buyLink(price, label) {
+    const a = el("a", "btn btn-gold btn-sm", `Buy ${rupees(price.pricePaise)}`);
+    a.href = `/buy/?price=${encodeURIComponent(price.id)}`;
+    a.setAttribute("aria-label", `Buy ${rupees(price.pricePaise)}: ${label}`);   // visible text first (WCAG 2.5.3)
+    return a;
+  }
+  /** A subject's or chapter's tag: Free, or its price with Buy; null when the owner set neither or the student can
+   *  already open everything in it (bought, or through a bundle). */
+  function itemTag(id, label, items = [], readable = null) {
+    if (FREE.has(id)) return el("span", "badge item-free", "Free");
+    const p = PRICE.get(id);
+    if (p && isOwnerView()) return ownerNote(p);
+    if (!p || (readable && items.length && items.every((a) => readable.has(a.id)))) return null;
+    const box = el("span", "item-price");
+    box.append(el("span", "badge item-paid", rupees(p.pricePaise)), buyLink(p, label));
+    return box;
+  }
+  const isFree = (asset) => asset.accessPolicy === "public" || asset.accessPolicy === "authenticated-free"
+    || FREE.has(asset.chapterId) || FREE.has(asset.subjectId);
+
   function readAction(asset, label, readable) {
-    if (readable && !readable.has(asset.id)) {
-      const locked = el("span", "badge text-bg-light", "Course access required");
+    const price = priceOf(asset);
+    // Locked: the server says this student cannot open it; or, signed out, it (or its chapter or subject) has a price.
+    if (readable ? !readable.has(asset.id) : (price && !isFree(asset))) {
+      const locked = el("span", "badge text-bg-light", price ? `Locked · ${rupees(price.pricePaise)}` : "Course access required");
       locked.dataset.assetId = asset.id;
       locked.title = label;
-      return locked;
+      if (!price) return locked;
+      const box = el("span", "item-price");
+      box.append(locked, buyLink(price, label));
+      return box;
     }
     const link = el("a", "btn btn-outline-primary", "Read on Website");
     link.href = `/library/read/?id=${encodeURIComponent(asset.id)}`;
     link.dataset.assetId = asset.id;
     link.setAttribute("aria-label", `Read on Website: ${label}`);
-    return link;
+    if (price && !isFree(asset) && isOwnerView()) {
+      const box = el("span", "item-price");
+      box.append(ownerNote(price), link);
+      return box;
+    }
+    if (!isFree(asset)) return link;
+    const box = el("span", "item-price");
+    box.append(el("span", "badge item-free", "Free"), link);
+    return box;
   }
 
   function practiceLink(chapterId, label) {
@@ -626,17 +679,22 @@
       return chapters.get(id);
     };
     const known = new Map();
+    const subjectIdOf = new Map();   // D86: subject title → id, for its Free / ₹ tag
     if (outline) {
       for (const sub of outline.subjects || []) {
+        subjectIdOf.set(sub.title, sub.id);
         for (const ch of sub.chapters || []) known.set(ch.id, chapterOf(sub.title, ch.id, ch.title));
       }
     }
-    for (const a of assets.filter((x) => kinds.includes(x.kind))) {
+    // D88: /library/ is Study Material only; Model Question Sets folders live on /model-question-sets/.
+    const inLibrary = (a) => kinds.includes(a.kind) && (outline || !isModelSetSubject(a.subjectTitle));
+    for (const a of assets.filter(inLibrary)) {
       let entry = known.get(a.chapterId);
       if (!entry) {
         if (outline) continue;  // not part of this course's outline
         entry = chapterOf(a.subjectTitle, a.chapterId, a.chapterTitle);
         known.set(a.chapterId, entry);
+        if (a.subjectId) subjectIdOf.set(a.subjectTitle, a.subjectId);
       }
       entry.items.push(a);
     }
@@ -648,6 +706,8 @@
     for (const [subject, chapters] of subjects) {
       const s = el("section", "lib-subject");
       s.append(el("h2", "", subject));
+      const tag = itemTag(subjectIdOf.get(subject), subject, [...chapters.values()].flatMap((c) => c.items), readable);
+      if (tag) s.append(tag);
       const ready = [...chapters].filter(([, c]) => c.items.length);
       const waiting = [...chapters].filter(([, c]) => !c.items.length);
       if (ready.length) s.append(el("p", "lib-count", ready.length === 1 ? "1 topic you can read now." : `${ready.length} topics you can read now.`));
@@ -658,8 +718,9 @@
         const li = el("li", "lib-item");
         li.dataset.chapterId = chapterId;
         const practice = chapterId && chapterId !== "null";
+        const chTag = practice ? itemTag(chapterId, label, items, readable) : null;
         if (!isModelSetSubject(subject)) {
-          li.append(el("span", "lib-item-title", label), studyGroups(items, practice ? practiceLink(chapterId, label) : null, label, readable));
+          li.append(el("span", "lib-item-title", label), ...(chTag ? [chTag] : []), studyGroups(items, practice ? practiceLink(chapterId, label) : null, label, readable));
           list.append(li);
           continue;
         }
@@ -709,18 +770,32 @@
       const s = el("section", "lib-subject");
       s.id = id;   // D48: /library/#previous-papers
       s.append(el("h2", "", title));
-      const list = el("ul", "lib-items");
-      for (const a of found) {
-        const p = a.paper;
-        const name = p ? [p.company, p.roleOrExam, p.year].filter(Boolean).join(" · ") : a.examTag || a.subjectTitle || "";
-        const label = name ? `${name}: ${a.title}` : a.title;
-        const li = el("li", "lib-item");
-        const actions = el("div", "lib-item-actions");
-        actions.append(readAction(a, label, readable));
-        li.append(el("span", "lib-item-title", label), actions);
-        list.append(li);
+      // D85 (0034): papers list under their Subject folders in the owner's order; one folder (or none, before 0034) draws as before.
+      const folders = new Map();
+      for (const a of [...found].sort((x, y) => (x.paper?.subjectOrder ?? 0) - (y.paper?.subjectOrder ?? 0)
+        || (x.paper?.subjectTitle || "").localeCompare(y.paper?.subjectTitle || ""))) {
+        const key = a.paper?.subjectId || "";
+        if (!folders.has(key)) folders.set(key, { title: a.paper?.subjectTitle || "", items: [] });
+        folders.get(key).items.push(a);
       }
-      s.append(list);
+      for (const folder of folders.values()) {
+        const list = el("ul", "lib-items");
+        for (const a of folder.items) {
+          const p = a.paper;
+          const name = p ? [p.company, p.roleOrExam, p.year].filter(Boolean).join(" · ") : a.examTag || a.subjectTitle || "";
+          const label = name ? `${name}: ${a.title}` : a.title;
+          const li = el("li", "lib-item");
+          const actions = el("div", "lib-item-actions");
+          actions.append(readAction(a, label, readable));
+          li.append(el("span", "lib-item-title", label), actions);
+          list.append(li);
+        }
+        if (folders.size === 1) { s.append(list); continue; }
+        // The h3 sits just before its group so the list search keeps it with its papers (ux.js headingBefore).
+        const group = el("section", "lib-subject lib-paper-subject");
+        group.append(list);
+        s.append(el("h3", "", folder.title || "General"), group);
+      }
       root.append(s);
     }
     if (later.length) {
@@ -797,6 +872,7 @@
       bar.append(el("strong", "", `Course: ${filter.title}`), all);
       target.append(bar);
     }
+    await loadPrices();
     renderLibrary(target, assets, await readableIds(), outline);
     swapIn(root, target, again);
     window.PSUUX?.listFilter(root, { items: ".lib-item", groups: ["section.lib-subject"],
@@ -879,7 +955,10 @@
     };
     const setCard = (a, t) => {
       const foot = el("div", "card-footer");
-      if (readable && !readable.has(a.id)) {
+      const price = priceOf(a);
+      if (price) {
+        foot.append(readAction(a, t ? t.title : a.chapterTitle || a.title, readable));   // D88: a priced set shows ₹ / Buy
+      } else if (readable && !readable.has(a.id)) {
         foot.append(el("span", "badge text-bg-light border", "Course access required"));
       } else {
         const link = el("a", "btn btn-outline-primary btn-sm", "Read on Website");
@@ -910,6 +989,7 @@
     const root = $("#model-sets");
     const target = drawTarget(root, again);
     const sets = assets.filter((a) => isSet(a) && a.subjectTitle === MQS_SUBJECT);
+    await loadPrices();
     renderModelSets(target, sets, await readableIds(), await subjectChapterTitles(sets[0] && sets[0].subjectId));
     swapIn(root, target, again);
     filterSets(root);
@@ -927,6 +1007,7 @@
         const back = el("a", "d-inline-block mb-3", "All examinations");
         back.href = "/model-question-sets/";
         target.append(back);
+        await loadPrices();
         renderModelSets(target, sets, await readableIds(), await subjectChapterTitles(subject));
         swapIn(root, target, again);
         filterSets(root);
@@ -971,6 +1052,74 @@
     target.append(grid);
     swapIn(root, target, again);
     filterSets(root);
+  });
+
+  // D85 (0034): Previous Papers by Subject. Level 1 lists the owner's subjects in their order; ?subject=<id> lists that
+  // subject's papers. Before 0034 no paper carries a subject, so the papers list directly (a folder link would loop).
+  pages["previous-papers"] = () => catalogPage(async (assets, again) => {
+    const root = $("#paper-folders");
+    const target = drawTarget(root, again);
+    const papers = assets.filter((a) => a.kind === "PAPER_PDF");
+    const grid = (label) => {
+      const ul = el("ul", "card-grid list-unstyled");
+      ul.setAttribute("aria-label", label);
+      ul.setAttribute("role", "list");
+      return ul;
+    };
+    const row = (ul, kicker, title, foot) => {
+      const body = el("div", "card-body");
+      body.append(el("p", "card-kicker", kicker), el("h2", "h5 card-title", title));
+      const card = el("div", "card h-100");
+      card.append(body, foot, cardNumber(ul.children.length + 1));
+      const li = el("li", "col");
+      li.append(card);
+      ul.append(li);
+    };
+    const paperRows = async (list) => {
+      const [readable] = await Promise.all([readableIds(), loadPrices()]);
+      const ul = grid("Previous papers");
+      for (const a of list) {
+        const p = a.paper || {};
+        const foot = el("div", "card-footer");
+        foot.append(readAction(a, a.title, readable));
+        row(ul, [p.company, p.roleOrExam, p.year].filter(Boolean).join(" · ") || "Previous paper", a.title, foot);
+      }
+      return ul;
+    };
+    const folders = new Map();   // subjectId → { title, items }, in the owner's subject order
+    for (const a of [...papers].sort((x, y) => (x.paper?.subjectOrder ?? 0) - (y.paper?.subjectOrder ?? 0)
+      || (x.paper?.subjectTitle || "").localeCompare(y.paper?.subjectTitle || ""))) {
+      const id = a.paper?.subjectId;
+      if (!id) continue;
+      if (!folders.has(id)) folders.set(id, { title: a.paper.subjectTitle || "General", items: [] });
+      folders.get(id).items.push(a);
+    }
+    const subject = params.get("subject");
+    const chosen = subject && UUID_RE.test(subject) ? folders.get(subject) : null;
+    if (chosen) {
+      $("#page-title").textContent = `Previous Papers: ${chosen.title}`;
+      const back = el("a", "d-inline-block mb-3", "All subjects");
+      back.href = "/previous-papers/";
+      target.append(back, await paperRows(chosen.items));
+    } else {
+      if (subject) show("info", "That subject has no published papers yet, so all subjects are shown.");
+      if (!papers.length) target.append(el("p", "empty-state", "Previous papers are coming soon."));
+      else if (!folders.size) target.append(await paperRows(papers));
+      else {
+        const ul = grid("Subjects");
+        for (const [id, f] of folders) {
+          const foot = el("div", "card-footer");
+          const link = el("a", "btn btn-outline-primary btn-sm", "Open papers");
+          link.href = `/previous-papers/?subject=${encodeURIComponent(id)}`;
+          link.setAttribute("aria-label", `Open papers: ${f.title}`);
+          foot.append(link);
+          row(ul, `${f.items.length} ${f.items.length === 1 ? "paper" : "papers"}`, f.title, foot);
+        }
+        target.append(ul);
+      }
+    }
+    swapIn(root, target, again);
+    window.PSUUX?.listFilter(root, { items: ".card-grid > li", label: "Search previous papers", titleOf: cardTitle });
   });
 
   passwordToggles();

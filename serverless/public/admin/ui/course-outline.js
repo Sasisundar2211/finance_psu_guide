@@ -2,6 +2,7 @@
 // belong to several courses (linked, not copied). Order changes show to students on next load.
 import { examFolderName, examFolderTitle, moved, topicTitle } from '../model.js';
 import { badge, button, confirmAction, field, node, safeDelete, showErrors, values } from './common.js';
+import { itemPricing } from './item-price.js';
 
 export function renderOutline(ctx, course, redraw) {
   const panel = node('div', 'panel');
@@ -81,6 +82,7 @@ function subjectBlock(ctx, course, s, ids, redraw) {
       }),
     remove(ctx, 'subject', s, redraw));
   box.append(head);
+  if (!s.archivedAt) box.append(itemPricing(ctx, { kind: 'subject', id: s.id, title: s.title, redraw }));   // D86
 
   const chapters = ctx.catalog.chapters.filter((c) => c.subjectId === s.id);
   const live = chapters.filter((c) => !c.archivedAt).map((c) => c.id);
@@ -99,6 +101,7 @@ function subjectBlock(ctx, course, s, ids, redraw) {
       }
     }
     li.append(rename(ctx, 'chapter', ch, redraw), ' ', archiveToggle(ctx, 'chapter', ch, redraw), ' ', remove(ctx, 'chapter', ch, redraw));
+    if (!ch.archivedAt) li.append(itemPricing(ctx, { kind: 'chapter', id: ch.id, title: ch.title, redraw }));   // D86
     list.append(li);
   }
   if (!chapters.length) list.append(node('li', 'text-body-secondary', 'No chapters yet.'));

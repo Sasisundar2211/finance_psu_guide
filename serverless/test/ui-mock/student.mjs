@@ -52,7 +52,26 @@ export function publicRead(p, db) {
     const b = (db.blog || []).find((x) => x.slug === post[1] && x.status === 'published');
     return b ? { slug: b.slug, title: b.title, excerpt: b.excerpt, body: b.body, publishedAt: b.publishedAt, category: b.category || null } : null;
   }
-  if (p === '/api/catalog') return db.assets.filter((a) => a.state === 'published').map((a) => ({ ...a, storageKey: undefined }));
+  if (p === '/api/prices') {   // D86: on-sale prices of published items, with titles; Free subjects, chapters and tests
+    const title = (x) => db.assets.find((a) => a.id === x.targetId)?.title
+      || db.subjects?.find((s) => s.id === x.targetId)?.title || db.chapters?.find((c) => c.id === x.targetId)?.title || 'Item';
+    return { prices: (db.itemPrices || []).filter((x) => x.onSale).map(({ onSale: _o, ...x }) => ({ ...x, title: title(x) })), free: db.itemFree || [] };
+  }
+  if (p === '/api/catalog') {
+    // D85 (0034): a paper carries its Subject folder, defaulting to General like the migration's backfill.
+    const def = (db.paperSubjects || []).find((x) => x.isDefault);
+    const subjectOf = (a) => (db.paperSubjects || []).find((x) => x.id === a.paper?.subjectId) || def;
+    // D88 (0036): an unpublished subject or chapter hides its documents; a priced document is never reported Free.
+    const chapterOf = (a) => (db.chapters || []).find((c) => c.id === a.chapterId);
+    const subjectIdOf = (a) => a.subjectId || chapterOf(a)?.subjectId;
+    const shown = (a) => chapterOf(a)?.publishedAt !== null && (db.subjects || []).find((x) => x.id === subjectIdOf(a))?.publishedAt !== null;
+    const priced = (a) => (db.itemPrices || []).some((x) => [a.id, a.chapterId, subjectIdOf(a)].includes(x.targetId));
+    return db.assets.filter((a) => a.state === 'published' && shown(a)).map((a) => {
+      const s = a.kind === 'PAPER_PDF' && subjectOf(a);
+      return { ...a, storageKey: undefined, accessPolicy: priced(a) ? 'entitled' : a.accessPolicy,
+        paper: s ? { ...(a.paper || {}), subjectId: s.id, subjectTitle: s.title, subjectOrder: s.sortOrder } : a.paper };
+    });
+  }
   return undefined;
 }
 
@@ -63,6 +82,17 @@ export function createOrder(b, db, mode) {
   const me = db.students[0];
   db.orders ||= [];
   if (mode.razorpay === 'down') return { status: 503, body: { error: 'PAYMENT_UNAVAILABLE', message: 'Online payment is not available right now. Please try again later.' } };
+  if (b.targetType === 'item') {   // D86: the price id only; amount and validity from the fake's price
+    const price = (db.itemPrices || []).find((x) => x.id === b.planId);
+    if (!price) return { status: 404, body: { error: 'NOT_FOUND' } };
+    if (!price.onSale) return { status: 409, body: { error: 'NOT_PURCHASABLE' } };
+    if (readable(db).includes(price.targetId)) return { status: 409, body: { error: 'ALREADY_ENTITLED' } };
+    const o = { orderId: crypto.randomUUID(), razorpayOrderId: `order_MOCK${db.orders.length + 1}`, status: 'created', amountPaise: price.pricePaise,
+      currency: 'INR', keyId: 'rzp_test_UIMOCK', title: 'Item', validityDays: price.validityDays, targetType: 'item', targetId: price.targetId, requestBody: b };
+    db.orders.push(o);
+    const { requestBody: _b, status: _s, ...reply } = o;
+    return { status: 200, body: reply };
+  }
   const course = b.targetType === 'course' && db.courses.find((c) => c.plans.some((p) => p.id === b.planId));
   const mock = b.targetType === 'mock_test' && (db.mocks || []).find((m) => m.plans.some((p) => p.id === b.planId));
   const product = course || mock;
@@ -88,6 +118,7 @@ export function pay(razorpayOrderId, db, now) {
   const o = (db.orders || []).find((x) => x.razorpayOrderId === razorpayOrderId);
   if (!o || o.status === 'verified') return false;
   o.status = 'verified';
+  if (o.targetType === 'item') { (db.itemGrants ||= []).push(o.targetId); return true; }   // D86
   const me = db.students[0];
   const list = o.targetType === 'course' ? me.access : (db.mockGrants ||= []);
   const g = list.find((x) => (o.targetType === 'course' ? x.courseId === o.targetId : x.studentId === me.id && x.mockId === o.targetId));
@@ -230,4 +261,17 @@ export function rpc(name, args, db, now = () => new Date().toISOString()) {
     }
     default: return { status: 404, body: { code: 'PGRST202', message: 'unknown function' } };
   }
+}
+
+// D86: what the signed-in student may open (the 0035 rule, simplified): Free documents, Free or bought chapters/subjects,
+// bought documents, and everything for a course the student holds.
+export function readable(db) {
+  const me = db.students[0];
+  const open = new Set([...(db.itemGrants || []), ...(db.itemFree || []).map((f) => f.id)]);
+  const courses = new Set((me.access || []).filter(active).map((e) => e.courseId));
+  const inCourse = (a) => db.courses.some((c) => courses.has(c.id) && ((c.subjectIds || []).includes(a.subjectId) || (a.courseIds || []).includes(c.id)));
+  // D88: a price on the document, its chapter or its subject beats a 'public' / 'authenticated-free' access policy.
+  const priced = (a) => (db.itemPrices || []).some((x) => [a.id, a.chapterId, a.subjectId].includes(x.targetId));
+  return db.assets.filter((a) => a.state === 'published' && ((a.accessPolicy !== 'entitled' && !priced(a)) || open.has(a.id) || open.has(a.chapterId)
+    || open.has(a.subjectId) || inCourse(a))).map((a) => a.id);
 }

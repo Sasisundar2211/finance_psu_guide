@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   HOMEPAGE_SLOTS, heroTextPayload, endOfDayIso, examFolderName, examFolderTitle, fileProblem, formatPaise, formatValidity,
-  homepageImagePayload, homepagePayload, moved, needsChapter, paperMeta, resourceMeta, rightsPayload, rupeesToPaise,
+  homepageImagePayload, homepagePayload, moved, needsChapter, paperFolders, paperMeta, resourceMeta, rightsPayload, rupeesToPaise,
   topicTitle, typeLabel,
 } from "../public/admin/model.js";
 import { readFileSync } from "node:fs";
@@ -189,5 +189,21 @@ describe("homepage slots", () => {
     expect(homepageImagePayload({ imageAlt: " Banner " }, { name: "b.webp", size: 1000 })).toEqual({ errors: {}, imageAlt: "Banner" });
     expect(Object.keys(homepageImagePayload({ imageAlt: "" }, null).errors)).toEqual(["file", "imageAlt"]);
     expect(Object.keys(homepageImagePayload({ imageAlt: "x".repeat(251) }, { name: "b.gif", size: 10 }).errors)).toEqual(["file", "imageAlt"]);
+  });
+});
+
+// D85 (0034): owner view of Previous Papers subjects.
+describe("paperFolders", () => {
+  const paper = (id, subjectId, state = "draft") => ({ id, kind: "PAPER_PDF", title: id, state, paper: { subjectId } });
+  it("orders subjects, files papers (archived last), and puts papers of an unknown subject in the default", () => {
+    const catalog = {
+      paperSubjects: [{ id: "n", title: "NMDC", sortOrder: 2 }, { id: "g", title: "General", sortOrder: 0, isDefault: true }],
+      assets: [paper("b", "n"), paper("a", "n", "archived"), paper("c", "gone"), paper("d", "g"), { id: "s", kind: "STUDY_PDF" }],
+    };
+    expect(paperFolders(catalog).map((f) => [f.title, f.papers.map((p) => p.id)])).toEqual([["General", ["c", "d"]], ["NMDC", ["b", "a"]]]);
+  });
+  it("before migration 0034 every paper lists under one built-in General folder", () => {
+    const [only, ...rest] = paperFolders({ assets: [paper("x", undefined)] });
+    expect([only.title, only.builtIn, only.papers.map((p) => p.id), rest]).toEqual(["General", true, ["x"], []]);
   });
 });

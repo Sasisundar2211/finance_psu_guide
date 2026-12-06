@@ -29,7 +29,10 @@ const ctx = {
   catalog: null,
   dirty: false,
   async refresh() {
-    ctx.catalog = await ctx.api.catalog();
+    // D86: item prices load beside the catalogue; a database before 0035 (404) just shows no price controls.
+    const [catalog, prices] = await Promise.all([ctx.api.catalog(), ctx.api.itemPrices().catch(() => null)]);
+    ctx.catalog = catalog;
+    ctx.itemPrices = prices;
     return ctx.catalog;
   },
   /**
