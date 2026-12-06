@@ -251,3 +251,28 @@ describe("D89 a published subject or chapter with no published file is flagged",
     expect(warns(w)).toEqual([]);
   });
 });
+
+// D90: each chapter row says whether students see Practice MCQs, from the same public outline the site reads.
+describe("D90 a chapter row says whether Practice MCQs show on the site", () => {
+  const status = (v) => v.querySelectorAll(".practice-status").map((b) => b.textContent);
+  let seq = 0;
+  async function chapterRow(courses) {
+    const id = `prac${(seq += 1)}`;
+    const { ctx, catalog } = setup([{ id, title: "Accounting", archivedAt: null, publishedAt: "2026-12-07" }]);
+    catalog.chapters.push({ id: "c1", subjectId: id, title: "leases", archivedAt: null, publishedAt: "2026-12-07" });
+    ctx.api.publicCourses = async () => courses;
+    const v = view();
+    await renderStudy(ctx, v);
+    v.querySelectorAll("button").find((b) => b.textContent === "Open").click();
+    await tick();
+    return v;
+  }
+  it("0 questions (or the outline unavailable): hidden on site", async () => {
+    expect(status(await chapterRow({ courses: [] }))).toEqual(["Practice MCQs: 0 questions — hidden on site"]);
+    expect(status(await chapterRow(null))).toEqual(["Practice MCQs: 0 questions — hidden on site"]);
+  });
+  it("published questions in the public outline: shown on site, with the count", async () => {
+    const v = await chapterRow({ courses: [{ id: "k", subjects: [{ chapters: [{ id: "c1", practiceQuestions: 12 }] }] }] });
+    expect(status(v)).toEqual(["Practice MCQs: 12 questions — shown on site"]);
+  });
+});

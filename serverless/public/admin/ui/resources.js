@@ -152,6 +152,13 @@ export async function drillDown(ctx, view, mode) {
   const chaptersOf = (s) => ctx.catalog.chapters.filter((c) => c.subjectId === s.id && !c.archivedAt);
   const filesIn = (w) => ctx.catalog.assets.filter((a) => a.kind !== 'PAPER_PDF' && (w === COURSE_LEVEL ? !a.chapterId : a.chapterId === w));
   const liveIn = (chapters) => chapters.reduce((n, c) => n + filesIn(c.id).filter((a) => a.state === 'published').length, 0);
+  // D90: the site shows Practice MCQs only for a chapter whose published questions the public course outline counts
+  // (/api/courses); this reads the same source, so the label says exactly what students get.
+  let onSite = new Map();
+  try {
+    const list = (await ctx.api.publicCourses())?.courses;
+    onSite = new Map((Array.isArray(list) ? list : []).flatMap((c) => (c.subjects || []).flatMap((x) => (x.chapters || []).map((ch) => [ch.id, ch.practiceQuestions || 0]))));
+  } catch { /* every chapter then reads "0 questions — hidden on site", which is what students would see */ }
 
   function draw() {
     const s = subjectsOf().find((x) => x.id === subjectId);
@@ -265,6 +272,9 @@ export async function drillDown(ctx, view, mode) {
       cMeta.append(cStatus, node('span', 'small text-body-secondary', `${files} file${files === 1 ? '' : 's'}`));
       const warnC = s.publishedAt !== null && nothingLive(sets ? 'topic' : 'chapter', c, liveIn([c]));   // an unpublished subject already says it
       if (warnC) cMeta.append(warnC);
+      const q = onSite.get(c.id) || 0;
+      cMeta.append(node('span', 'small text-body-secondary practice-status', q ? `Practice MCQs: ${q} question${q === 1 ? '' : 's'} — shown on site`
+        : 'Practice MCQs: 0 questions — hidden on site'));
       li.append(linkButton(c.title, () => go(s.id, c.id), 'resource-card-title'), cMeta,
         itemPricing(ctx, { kind: 'chapter', id: c.id, title: c.title, redraw: async () => draw() }), actions);
       list.append(li);
