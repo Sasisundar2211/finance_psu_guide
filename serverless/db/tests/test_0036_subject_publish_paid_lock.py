@@ -19,7 +19,8 @@ DB = Path(__file__).resolve().parent.parent
 UP = DB / "migrations" / "0036_subject_publish_paid_lock.sql"
 DOWN = DB / "rollback" / "0036_subject_publish_paid_lock.down.sql"
 TOUCHED = ["cms_is_visible(uuid)", "cms_can_read(uuid, uuid)", "cms_create_order(uuid, uuid, uuid, text, uuid)",
-           "cms_public_item_prices()", "cms_node_json(text, uuid)", "cms_published_catalog()"]
+           "cms_public_item_prices()", "cms_node_json(text, uuid)", "cms_published_catalog()",
+           "cms_public_catalog()"]
 
 
 class D88Case(ItemCase):
@@ -67,6 +68,24 @@ class SubjectPublishTests(D88Case):
         self.assertIn(d2["id"], ids)
         self.set_published("chapter", ch)
         self.assertIn(d["id"], self.catalog_ids())
+
+    def test_a_course_outline_hides_unpublished_subjects_and_chapters(self):
+        course = self.course(publish=True)
+        s = self.raw_subject("Hidden subject")
+        hidden_ch = self.chapter(s, "Hidden chapter")
+        self.w("cms_link_subject", course["id"], s["id"])
+
+        def outline():
+            c = next(x for x in self.worker("cms_public_catalog")["courses"] if x["id"] == course["id"])
+            return [(sub["title"], [ch["title"] for ch in sub["chapters"]]) for sub in c["subjects"]], c["counts"]
+
+        self.assertEqual(outline()[0], [])                                       # unpublished subject: not named at all
+        self.assertEqual(outline()[1]["subjects"], 0)
+        self.set_published("subject", s)
+        self.assertEqual(outline()[0], [("Hidden subject", ["Hidden chapter"])])
+        self.set_published("chapter", hidden_ch, False)
+        self.assertEqual(outline()[0], [("Hidden subject", [])])
+        self.assertEqual(outline()[1]["chapters"], 0)
 
     def test_only_the_owner_publishes(self):
         s = self.raw_subject("S")
