@@ -1,6 +1,6 @@
 // Owner page — Homepage tab (D48, D51, migrations 0021-0022): the banner and the four module cards on the homepage.
 // Five fixed places, never created or deleted: change the banner or card wording, switch Coming Soon ↔ Available (D75: by default each card follows what is published), replace an
-// image, or restore the original. Changes are live on the homepage within about 90 s (D22.1 edge cache); there is
+// image, or restore the original. Changes are live on the homepage within about 10 s (D22.1 / D89 edge cache); there is
 // no draft step. Card links are fixed per card; the owner never types a web address here.
 import { AVAILABILITY, HOMEPAGE_SLOTS, heroTextPayload, homepageImagePayload, homepagePayload } from '../model.js';
 import { badge, button, clear, confirmAction, field, node, showErrors, values } from './common.js';
@@ -11,7 +11,7 @@ export async function render(ctx, view) {
   const intro = node('div', 'panel');
   intro.append(node('h2', 'h5', 'Homepage'),
     node('p', 'small text-body-secondary mb-1',
-      'Change the banner and the four learning-module cards. Changes show on the homepage within about 90 seconds; '
+      'Change the banner and the four learning-module cards. Changes show on the homepage within about 10 seconds; '
       + 'nothing else on the site is affected. Leave a text box empty to keep the original wording.'));
   const open = node('a', 'small', 'Open the homepage in a new tab');
   open.href = '/';
@@ -83,7 +83,7 @@ export async function render(ctx, view) {
           throw err;
         }
         await draw();
-        return 'Banner text saved. It shows on the homepage within about 90 seconds.';
+        return 'Banner text saved. It shows on the homepage within about 10 seconds.';
       });
     });
     return form;
@@ -112,7 +112,7 @@ export async function render(ctx, view) {
       ctx.submit(form, `homepage-${d.slot}`, async () => {
         await ctx.api.updateHomepage(d.slot, { version: row.version, ...payload });
         await draw();
-        return `${d.label} saved. It shows on the homepage within about 90 seconds.`;
+        return `${d.label} saved. It shows on the homepage within about 10 seconds.`;
       });
     });
     return form;
@@ -146,7 +146,7 @@ export async function render(ctx, view) {
       const v = values(form);
       const { errors, imageAlt } = homepageImagePayload(v, v.file);
       if (!showErrors(form, errors)) return;
-      if (!confirmAction(`Put this image on the ${d.label}? Visitors see it within about 90 seconds.`)) return;
+      if (!confirmAction(`Put this image on the ${d.label}? Visitors see it within about 10 seconds.`)) return;
       ctx.submit(form, `homepage-${d.slot}`, async () => {
         await ctx.api.setHomepageImage(d.slot, row.version, imageAlt, v.file);
         await draw();

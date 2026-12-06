@@ -68,7 +68,11 @@ export function publicRead(p, db) {
     const priced = (a) => (db.itemPrices || []).some((x) => [a.id, a.chapterId, subjectIdOf(a)].includes(x.targetId));
     return db.assets.filter((a) => a.state === 'published' && shown(a)).map((a) => {
       const s = a.kind === 'PAPER_PDF' && subjectOf(a);
-      return { ...a, storageKey: undefined, accessPolicy: priced(a) ? 'entitled' : a.accessPolicy,
+      // D89: like cms_published_catalog, every document carries its chapter and subject titles (uploads made in the mock lack them).
+      const ch = chapterOf(a);
+      const su = (db.subjects || []).find((x) => x.id === subjectIdOf(a));
+      return { ...a, chapterTitle: a.chapterTitle ?? ch?.title ?? null, subjectId: subjectIdOf(a) ?? null, subjectTitle: a.subjectTitle ?? su?.title ?? null,
+        storageKey: undefined, accessPolicy: priced(a) ? 'entitled' : a.accessPolicy,
         paper: s ? { ...(a.paper || {}), subjectId: s.id, subjectTitle: s.title, subjectOrder: s.sortOrder } : a.paper };
     });
   }

@@ -1,6 +1,6 @@
 // Owner page — Blog tab (REQ-WEB-05, REQ-CMS-08): list, create, edit, publish/unpublish, delete a
 // never-published draft. The body is plain text (paragraphs separated by blank lines) and is shown
-// escaped to readers. Published posts appear on /blog/ within about 90 s (D22.1 edge cache).
+// escaped to readers. Published posts appear on /blog/ within about 10 s (D22.1 / D89 edge cache).
 import { blogPayload } from '../model.js';
 import { badge, button, clear, confirmAction, confirmDialog, draftable, field, formatDate, node, pendingBadge, showErrors, values } from './common.js';
 

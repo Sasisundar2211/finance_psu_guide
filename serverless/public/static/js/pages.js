@@ -710,7 +710,7 @@
       if (tag) s.append(tag);
       const ready = [...chapters].filter(([, c]) => c.items.length);
       const waiting = [...chapters].filter(([, c]) => !c.items.length);
-      if (ready.length) s.append(el("p", "lib-count", ready.length === 1 ? "1 topic you can read now." : `${ready.length} topics you can read now.`));
+      if (ready.length) s.append(el("p", "lib-count", ready.length === 1 ? "1 chapter you can read now." : `${ready.length} chapters you can read now.`));
       const list = el("ul", "lib-items");
       list.setAttribute("aria-label", subject);
       for (const [chapterId, { chapter, items }] of ready) {

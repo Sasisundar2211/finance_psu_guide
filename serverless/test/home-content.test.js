@@ -377,3 +377,42 @@ describe("D75: module cards follow published content", () => {
     });
   });
 });
+
+// D89: the homepage follows publishing on its own. The production case: "Accounting" published, its only file a draft
+// (nothing in /api/catalog) → Study Material stays Coming Soon; publishing the file opens it; unpublishing closes it again.
+describe("D89 every card follows publish / unpublish automatically", () => {
+  const MQS = Array.from({ length: 3 }, (_, i) => ({ kind: "MCQ_PDF", subjectTitle: "Model Question Sets", chapterId: `t${i}` }));
+  const accounting = { kind: "SUMMARY_PDF", subjectTitle: "Accounting", chapterId: "leases" };
+  const paper = { kind: "PAPER_PDF", subjectTitle: null, chapterId: null };
+  const state = (doc, slot) => {
+    const c = card(doc, slot);
+    return [c.tagName, c.getAttribute("href"), c.querySelector(".promo-badge").textContent, c.querySelector(".promo-count")?.hasAttribute("hidden") === false ? c.querySelector(".promo-count").textContent : null];
+  };
+  const page = (catalog, mocks = []) => run({}, { counts: load().pillarCounts(catalog, mocks, []) });
+
+  it("subject published but its file a draft: Study Material Coming Soon; Model Question Sets never counted as Study Material", () => {
+    const doc = page(MQS);
+    expect(state(doc, "study-material")).toEqual(["DIV", null, "Coming Soon", null]);
+    expect(state(doc, "model-question-sets")).toEqual(["A", "/model-question-sets/", "Available Now", "3 topics published so far."]);
+  });
+
+  it("the file is published: Study Material opens on /library/ with the live count; unpublished: Coming Soon again", () => {
+    expect(state(page([...MQS, accounting]), "study-material")).toEqual(["A", "/library/", "Available Now", "1 study resource published."]);
+    expect(state(page([...MQS, accounting]), "model-question-sets")[3]).toBe("3 topics published so far.");
+    expect(state(page(MQS), "study-material")[2]).toBe("Coming Soon");
+  });
+
+  it.each([
+    ["previous-papers", [paper], [], "/previous-papers/", "1 previous paper published."],
+    ["mock-tests", [], [{ id: "m1" }], "/mock-tests/", "1 mock test published."],
+    ["model-question-sets", MQS.slice(0, 1), [], "/model-question-sets/", "1 topic published so far."],
+  ])("%s opens the moment one item is published and closes when none is", (slot, catalog, mocks, href, line) => {
+    expect(state(page(catalog, mocks), slot)).toEqual(["A", href, "Available Now", line]);
+    expect(state(page([], []), slot).slice(0, 3)).toEqual(["DIV", null, "Coming Soon"]);
+  });
+
+  it("an owner pin in Admin → Homepage still wins over the automatic state", () => {
+    const doc = run({ "study-material": { availability: "coming-soon" } }, { counts: load().pillarCounts([accounting], [], []) });
+    expect(state(doc, "study-material")[2]).toBe("Coming Soon");
+  });
+});

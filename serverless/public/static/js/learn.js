@@ -1011,7 +1011,7 @@
     // the courses on sale; a list that fails to load changes nothing. `?.`: an older cached home-content.js (scripts are
     // cached 5 min, separately) simply gets no counts.
     // D76-3: the bar and "latest updates" use /api/announcements, which is never cached, so a notification the owner
-    // publishes shows on the next load; /api/home (cached ~90 s) still supplies the owner's banner and card changes.
+    // publishes shows on the next load; /api/home (edge-cached ~10 s, D89) still supplies the owner's banner and card changes.
     async home() {
       // Started first, awaited last: the uncached read never holds up the banner and module cards.
       const freshRead = api.publicJson("/api/announcements").then((d) => (d && Array.isArray(d.announcements) ? d.announcements : null)).catch(() => null);

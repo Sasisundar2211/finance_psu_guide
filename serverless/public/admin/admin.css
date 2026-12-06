@@ -155,6 +155,7 @@ body[data-page="admin"] #view .resource-card-title { flex: 1 1 10rem; min-width:
   overflow-wrap: break-word; }
 body[data-page="admin"] #view .resource-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); flex: 1 1 12rem; min-width: 0; }
 body[data-page="admin"] #view .resource-card-meta .badge { white-space: normal; text-align: left; overflow-wrap: anywhere; line-height: 1.35; }
+body[data-page="admin"] #view .nothing-live { white-space: normal; text-align: left; overflow-wrap: anywhere; line-height: 1.35; }   /* D89 */
 body[data-page="admin"] #view .resource-card-actions { display: flex; flex: 0 0 auto; gap: var(--space-xs); margin-left: auto; white-space: nowrap; }
 body[data-page="admin"] #view .resources-crumbs .breadcrumb { flex-wrap: wrap; overflow-wrap: anywhere; }
 body[data-page="admin"] #view .resource-folders { display: grid; gap: var(--space-md); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
