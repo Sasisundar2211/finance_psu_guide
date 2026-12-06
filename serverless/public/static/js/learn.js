@@ -857,8 +857,12 @@
       access.append(el("h2", "", "Take the test"));
       root.append(access);
       if (!signedIn()) {
-        access.append(el("p", "", "Log in to take this test."), link("/accounts/login/", "Log in", "btn btn-primary"));
-        return pubOffer(root, pub);
+        // D86: a Free test is never sold, so a signed-out visitor sees "Free" and no plans.
+        const free = await fetch("/api/prices", { headers: { accept: "application/json" } })
+          .then((r) => (r.ok ? r.json() : null)).then((o) => (o?.free || []).some((f) => f.kind === "mock" && f.id === pub.id)).catch(() => false);
+        access.append(el("p", "", free ? "Free for signed-in students. Log in to take this test." : "Log in to take this test."),
+          link("/accounts/login/", "Log in", "btn btn-primary"));
+        return free ? undefined : pubOffer(root, pub);
       }
       let d;
       try {

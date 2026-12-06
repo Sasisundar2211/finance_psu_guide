@@ -222,7 +222,11 @@ createServer(async (req, res) => {
       const made = [asset('Partnership notes', 'STUDY_PDF', 'entitled', ch), asset('Partnership summary', 'SUMMARY_PDF', 'authenticated-free', ch),
         asset('AAI 2019 Finance Paper', 'PAPER_PDF', 'entitled'), asset('AAI 2018 Finance Paper', 'PAPER_PDF', 'authenticated-free')];
       db.assets.push(...made);
-      return send(res, 200, { course: c.id, subject: s.id, chapter: ch.id, assets: made.map((a) => ({ id: a.id, title: a.title })) });
+      const mock = { id: randomUUID(), title: 'AAI Mock 1', description: '', classification: 'full', durationMinutes: 60, marksCorrect: 1,
+        negativeMarks: 0, unansweredMarks: 0, maxAttempts: null, status: 'published', version: 1, attemptCount: 0, resultsReleasedAt: null,
+        questions: [], courseIds: [], plans: [{ id: randomUUID(), validityDays: 30, pricePaise: 19900, onSale: true, archivedAt: null }] };
+      (db.mocks ||= []).push(mock);
+      return send(res, 200, { course: c.id, subject: s.id, chapter: ch.id, mock: mock.id, assets: made.map((a) => ({ id: a.id, title: a.title })) });
     }
     if (url.pathname === '/__mock/impact') {
       const n = (k) => Number(url.searchParams.get(k) || 0);

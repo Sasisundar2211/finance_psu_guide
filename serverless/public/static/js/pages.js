@@ -580,11 +580,12 @@
     a.setAttribute("aria-label", `Buy ${rupees(price.pricePaise)}: ${label}`);   // visible text first (WCAG 2.5.3)
     return a;
   }
-  /** A subject's or chapter's tag: Free, or its price with Buy; null when the owner set neither. */
-  function itemTag(id, label) {
+  /** A subject's or chapter's tag: Free, or its price with Buy; null when the owner set neither or the student can
+   *  already open everything in it (bought, or through a bundle). */
+  function itemTag(id, label, items = [], readable = null) {
     if (FREE.has(id)) return el("span", "badge item-free", "Free");
     const p = PRICE.get(id);
-    if (!p) return null;
+    if (!p || (readable && items.length && items.every((a) => readable.has(a.id)))) return null;
     const box = el("span", "item-price");
     box.append(el("span", "badge item-paid", rupees(p.pricePaise)), buyLink(p, label));
     return box;
@@ -690,7 +691,7 @@
     for (const [subject, chapters] of subjects) {
       const s = el("section", "lib-subject");
       s.append(el("h2", "", subject));
-      const tag = itemTag(subjectIdOf.get(subject), subject);
+      const tag = itemTag(subjectIdOf.get(subject), subject, [...chapters.values()].flatMap((c) => c.items), readable);
       if (tag) s.append(tag);
       const ready = [...chapters].filter(([, c]) => c.items.length);
       const waiting = [...chapters].filter(([, c]) => !c.items.length);
@@ -702,7 +703,7 @@
         const li = el("li", "lib-item");
         li.dataset.chapterId = chapterId;
         const practice = chapterId && chapterId !== "null";
-        const chTag = practice ? itemTag(chapterId, label) : null;
+        const chTag = practice ? itemTag(chapterId, label, items, readable) : null;
         if (!isModelSetSubject(subject)) {
           li.append(el("span", "lib-item-title", label), ...(chTag ? [chTag] : []), studyGroups(items, practice ? practiceLink(chapterId, label) : null, label, readable));
           list.append(li);
