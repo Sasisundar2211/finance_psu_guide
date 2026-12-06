@@ -257,13 +257,19 @@ export async function render(ctx, view) {
       const go = waiting.filter((x) => !Object.keys(validatePaper({ title: x.title })).length);
       if (!go.length) return drawQueue();
       b.disabled = true;
+      const misfiled = [];
       const result = await runQueue(go, async (x) => {
         const made = await ctx.api.uploadResource(paperMeta({ title: x.title, accessPolicy }), x.file);
-        if (editable() && !s.isDefault) await ctx.api.setPaperSubject(made.id, made.version, s.id);   // uploads land in the default first
+        if (!editable() || s.isDefault) return;
+        // Uploads land in the default first. The file is saved by now, so a failed move must not queue it again (a second copy).
+        try { await ctx.api.setPaperSubject(made.id, made.version, s.id); } catch { misfiled.push(x.file.name); }
       }, (msg) => { progress.textContent = msg || ''; drawQueue(); });
       const failed = go.filter((x) => x.status === 'failed').map((x) => `${x.file.name}: ${x.message}`);
-      notify(`${plural(result.saved, 'paper')} uploaded to ${s.title} as unpublished.${failed.length ? ` Not uploaded: ${failed.join('; ')}` : ''}`,
-        { kind: failed.length ? 'danger' : 'success' });
+      const home = (paperFolders(ctx.catalog).find((f) => f.isDefault) || { title: 'General' }).title;
+      notify(`${plural(result.saved - misfiled.length, 'paper')} uploaded to ${s.title} as unpublished.`
+        + `${misfiled.length ? ` Saved in ${home} instead (open it and use Move): ${misfiled.join('; ')}.` : ''}`
+        + `${failed.length ? ` Not uploaded: ${failed.join('; ')}` : ''}`,
+        { kind: failed.length || misfiled.length ? 'danger' : 'success' });
       await redraw();
     });
     return form;
