@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 const dir = new URL("../public/admin/ui/", import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith(".js"));
-const TABS = ["courses", "resources", "papers", "practice", "mocks", "blog", "announcements", "homepage", "students", "analytics"];
+const TABS = ["courses", "resources", "papers", "question-sets", "practice", "mocks", "blog", "announcements", "homepage", "students", "analytics"];
 
 describe("owner page modules", () => {
   it.each(files)("%s imports resolve (module links)", async (f) => {
@@ -67,5 +67,23 @@ describe("owner directory: reveal and copy a student's number", () => {
 
   it("never logs or stores a number in the browser", () => {
     expect(src).not.toMatch(/console\.|localStorage|sessionStorage|indexedDB/);
+  });
+});
+
+// D85a: Model Question Sets is its own tab; Study Resources no longer lists the examination folders.
+describe("owner tabs: four independent product tabs plus Courses & Pricing", () => {
+  const html = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const tabs = [...html.matchAll(/data-tab="([^"]+)"/g)].map((m) => m[1]);
+  it("lists Courses & Pricing, then Study Resources, Previous Papers, Model Question Sets and Mock Tests together", () => {
+    expect(tabs.slice(0, 5)).toEqual(["courses", "resources", "papers", "question-sets", "mocks"]);
+    const app = readFileSync(new URL("../public/admin/app.js", import.meta.url), "utf8");
+    expect(app).toMatch(/const TABS = \['courses', 'resources', 'papers', 'question-sets', 'mocks'/);
+  });
+  it("splits subjects between the two tabs by the examination-folder title", async () => {
+    const { drillDown } = await import(new URL("resources.js", dir).href);
+    expect(typeof drillDown).toBe("function");
+    const src = readFileSync(new URL("../public/admin/ui/resources.js", import.meta.url), "utf8");
+    expect(src).toMatch(/Boolean\(examFolderName\(s\.title\)\) === sets/);
+    expect(src).toMatch(/examFolderTitle\(v\.title\)/);   // a new exam folder gets the exact title the public pages read
   });
 });

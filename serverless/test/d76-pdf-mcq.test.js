@@ -92,3 +92,165 @@ describe("problems are shown, never fixed silently", () => {
     expect(checkImport(csv, { kind: "mock" }).accepted[0].payload.stem).toBe('He said "Yes", then');
   });
 });
+
+// D85a: the client's Dec 2026 sample PDFs, reproduced as synthetic text only (the PDFs hold a named candidate's details
+// and are not committed). Real run through PDF.js: the 150-question booklet yields 149 (Q101 is not in its text layer),
+// all answered from the key; the 120-question response sheet yields 120, answers left for the owner.
+describe("D85a: online-exam response sheet (Q.1, 'Ans 1.' options, Chosen Option)", () => {
+  const sheet = (n, opts, chosen) => [`Q.${n} Select the most appropriate option to fill in the blank.`, `The blank after ${opts[0]} goes here: ____.`,
+    `Ans 1. ${opts[0]}`, `2. ${opts[1]}`, `3. ${opts[2]}`, `4. ${opts[3]}`, `Question ID : 63068013505${n}`,
+    ...opts.map((_, i) => `Option ${i + 1} ID : 6306805230${n}${i}`), "Status : Answered", `Chosen Option : ${chosen}`];
+  const pages = [
+    [...sheet(1, ["at", "by", "with", "on"], 4), ...sheet(2, ["3", "8", "1", "4"], 2), "Section : English and Comprehension"],
+    [...sheet(3, ["Yielding", "Dogged", "Persistent", "Tenacious"], 3), "Q.4 A clock shows 8 o'clock. How far does the hour hand turn by 10?",
+      "Ans 1.", "2.", "3.", "4.", "Question ID : 630680127071", "Status : Answered", "Chosen Option : 1", "Section : Reasoning Ability"],
+    [...sheet(1, ["Thursday", "Monday", "Sunday", "Saturday"], 2), "Section : Numerical Ability"],
+  ];
+  const r = parseMcqPages(pages);
+  it("reads every question with numeric options as A–D; '2. 8' is an option, never a new question", () => {
+    expect(r.questions.map((q) => q.number)).toEqual([1, 2, 3, 4, 1]);
+    expect(r.questions[0].options).toEqual(["at", "by", "with", "on"]);
+    expect(r.questions[1].options).toEqual(["3", "8", "1", "4"]);       // "Ans 1. 3" repeats on pages: never page furniture
+    expect(r.questions[0].stem).toBe("Select the most appropriate option to fill in the blank. The blank after at goes here: ____.");
+    expect(r.questions[3].options).toEqual(["", "", "", ""]);           // image-only options: kept for the owner to see
+  });
+  it("never takes 'Chosen Option' as the answer, and says why every answer is missing", () => {
+    expect(r.questions.every((q) => q.answer === null)).toBe(true);
+    expect(r.notes.join(" ")).toMatch(/response sheet.*tick images.*Chosen Option/);
+    expect(r.notes.join(" ")).not.toMatch(/appears again/);           // numbering back at 1 is a new section
+  });
+});
+
+describe("D85a: booklet with inline options and an answer key table at the end", () => {
+  const pages = [
+    ["Page 2 of 4", "Part- I (01-50)", "1. Fill in the blank with the appropriate tense form of the verb.",
+      "The magazine _______ on the 5", "th", "of every month.",
+      "A) is mailed, did not received B) mails, have received", "C) is mailing, does not receive D) is mailed, do not receive",
+      "2. Choose the correct option to complete the sentence. (a) one and (b) two are given.",
+      "A) the, no article B) no article, no article", "C) a, the D) no article, the", filler],
+    ["Page 3 of 4", "36. Find the ODD one out from the given figures.", "A) B)", "C) D)",
+      "48.श्रृंखला का अवलोकन कीजिए। / Find the missing letters.", "A) R P R T R B) P R S T U", "C) R P T R S D) R S T U P",
+      "82. Ministry of Corporate Affairs enforced the LLP Act, with effect from:", "A) 31", "st", "March, 2018 B) 1", "st",
+      "April, 2008", "C) 31 March, 2009 D) 1 April, 2009", filler],
+    ["Page 4 of 4", "150.", "The main focus for a manager overseeing cash should be:", "A) Maximization of profit",
+      "B) Maximization of liquid assets", "C) Acceptable return on investment", "D) Liquidity and safety", filler],
+    ["Page 5 of 5", "*E stands for grace marks", "Question", "No", "Answer", "keys", "1 D 51 A 101 E", "2 A 52 D 102 A",
+      "36 D 86 C 136 A", "48 B 98 C 148 D", "82 C 132 A 149 C", "150 D"],
+  ];
+  const r = parseMcqPages(pages);
+  const by = Object.fromEntries(r.questions.map((q) => [q.number, q]));
+  it("splits several options on one line, keeps the answer key out of the questions, and fills answers from it", () => {
+    expect(r.questions.map((q) => [q.number, q.answer])).toEqual([[1, "D"], [2, "A"], [36, "D"], [48, "B"], [82, "C"], [150, "D"]]);
+    expect(by[1].options).toEqual(["is mailed, did not received", "mails, have received", "is mailing, does not receive", "is mailed, do not receive"]);
+    expect(by[1].stem).toBe("Fill in the blank with the appropriate tense form of the verb. The magazine _______ on the 5 th of every month.");
+    expect(by[2].stem).toMatch(/\(a\) one and \(b\) two are given\.$/);      // "(a)/(b)" inside a stem is never an option
+    expect(by[2].options).toEqual(["the, no article", "no article, no article", "a, the", "no article, the"]);
+  });
+  it("reads '48.श…' (no space), a lone '150.', figure-only options and an option wrapped by a superscript", () => {
+    expect(by[48].options).toHaveLength(4);
+    expect(by[150].stem).toBe("The main focus for a manager overseeing cash should be:");
+    expect(by[36].options).toEqual(["", "", "", ""]);
+    expect(by[82].options).toEqual(["31 st March, 2018", "1 st April, 2008", "31 March, 2009", "1 April, 2009"]);
+  });
+  it("leaves a grace-marked ('E') answer for the owner and reports it", () => {
+    const g = parseMcqPages([pages[0], ["101. A question.", "A) w", "B) x", "C) y", "D) z", filler], pages[3]]);
+    expect(g.questions.find((q) => q.number === 101).answer).toBeNull();
+    expect(g.notes.join(" ")).toMatch(/grace mark.*101/);
+  });
+  it("passes the CSV importer's checks except the figure question", () => {
+    const chk = checkImport(questionsToCsv(r.questions), { kind: "mock" });
+    expect(chk.accepted).toHaveLength(5);
+    expect(chk.rejected.map((x) => x.line - 2)).toEqual([2]);                // question 36, index 2
+  });
+});
+
+describe("D85a: inline 'Ans: (B)' / 'Answer: 2' and explanations that mention options", () => {
+  const r = parseMcqPages([["Q1) What is NPV?", "(A) one", "(B) two", "(C) three", "(D) four", "Ans: (B)",
+    "Q2. Which is a liability?", "a) Cash b) Loan c) Stock d) Land", "Correct Answer: B",
+    "Explanation: A) is an asset and B) is owed to others.", "3) Pick one.", "A. w", "B. x", "C. y", "D. z", "Answer: 3", filler]]);
+  it("reads answers in every listed form and never splits an explanation into options", () => {
+    expect(r.questions.map((q) => [q.number, q.answer])).toEqual([[1, "B"], [2, "B"], [3, "C"]]);
+    expect(r.questions[1].options).toEqual(["Cash", "Loan", "Stock", "Land"]);
+    expect(r.questions[1].explanation).toBe("A) is an asset and B) is owed to others.");
+  });
+});
+
+// D85a review fixes (PR #74): every case below put a wrong answer or a wrong option into the import, or dropped
+// questions without a word, before the fix.
+describe("D85a review: answer keys never give a question someone else's answer", () => {
+  const q = (n, extra = []) => [`${n}. Question number ${n} of this section?`, "A) w", "B) x", "C) y", "D) z", ...extra];
+  it("numbering restarts per section: the key's second '1' answers the second question 1", () => {
+    const r = parseMcqPages([[filler, "Section A", ...q(1), ...q(2), ...q(3), "Section B", ...q(1), ...q(2), ...q(3),
+      "Answer Key", "1 A", "2 B", "3 C", "1 D", "2 A", "3 B"]]);
+    expect(r.questions.map((x) => [x.number, x.answer])).toEqual([[1, "A"], [2, "B"], [3, "C"], [1, "D"], [2, "A"], [3, "B"]]);
+  });
+  it("a repeated question number with only one key entry is left for the owner, with a note", () => {
+    const r = parseMcqPages([[filler, ...q(1), ...q(2), ...q(1), "Answer Key", "1 A", "2 B", "3 C"]]);
+    expect(r.questions.map((x) => [x.number, x.answer])).toEqual([[1, null], [2, "B"], [1, null]]);
+    expect(r.notes.join(" ")).toMatch(/question 1 appears 2 times but the answer key gives it 1 answer/i);
+  });
+  it("three number-letter lines inside a question, with no key header, are question text: later questions stay", () => {
+    const r = parseMcqPages([[filler, "1. Match the codes:", "1 A", "2 B", "3 C", "A) one", "B) two", "C) three", "D) four", "Answer: B",
+      ...q(2, ["Answer: C"])]]);
+    expect(r.questions.map((x) => [x.number, x.answer])).toEqual([[1, "B"], [2, "C"]]);
+    expect(r.questions[0].stem).toBe("Match the codes: 1 A 2 B 3 C");
+  });
+  it("a headed key in the middle fills its own section and the questions after it are still read", () => {
+    const r = parseMcqPages([[filler, ...q(1), ...q(2), ...q(3), "Answer Key", "1 C", "2 D", "3 A", "Part II", ...q(4, ["Answer: B"])]]);
+    expect(r.questions.map((x) => [x.number, x.answer])).toEqual([[1, "C"], [2, "D"], [3, "A"], [4, "B"]]);
+    expect(r.questions[2].options).toEqual(["w", "x", "y", "z"]);
+  });
+  it("a note just above the key header never joins the last option", () => {
+    const r = parseMcqPages([[filler, ...q(1), ...q(2), "*E stands for grace marks", "Answer Key", "1 A", "2 E", "3 C"]]);
+    expect(r.questions[1].options).toEqual(["w", "x", "y", "z"]);
+    expect(r.questions.map((x) => x.answer)).toEqual(["A", null]);
+  });
+  it("E and F are real answers for five- and six-option questions; E on a four-option question is not", () => {
+    const five = ["1. Five options?", "A) a", "B) b", "C) c", "D) d", "E) e"];
+    const six = ["2. Six options?", "A) a", "B) b", "C) c", "D) d", "E) e", "F) f"];
+    const r = parseMcqPages([[filler, ...five, ...six, ...q(3), "Answer Key", "1 E", "2 F", "3 E"]]);
+    expect(r.questions.map((x) => [x.number, x.answer])).toEqual([[1, "E"], [2, "F"], [3, null]]);
+    expect(r.notes.join(" ")).toMatch(/no usable answer.*question 3\b/);
+  });
+  it("when the paper says E means a grace mark, E is never taken as an answer, even with five options", () => {
+    const r = parseMcqPages([[filler, "1. Five options?", "A) a", "B) b", "C) c", "D) d", "E) e", "*E stands for grace marks",
+      "Answer Key", "1 E", "2 A", "3 B"]]);
+    expect(r.questions[0].answer).toBeNull();
+  });
+});
+
+describe("D85a review: options are never made from stem labels or from prose that names an option", () => {
+  it("(a)/(b) statements in the stem stay in the stem when the real options follow as A)–D)", () => {
+    const r = parseMcqPages([[filler, "Q1. Consider the statements:", "(a) Cash is an asset.", "(b) Loan is a liability.",
+      "Which are correct?", "A) Only (a)", "B) Only (b)", "C) Both", "D) Neither", "Answer: C"]]);
+    expect(r.questions[0].stem).toBe("Consider the statements: (a) Cash is an asset. (b) Loan is a liability. Which are correct?");
+    expect(r.questions[0].options).toEqual(["Only (a)", "Only (b)", "Both", "Neither"]);
+    expect(r.questions[0].answer).toBe("C");
+  });
+  it("the same when the statements sit on one line and the options on one line", () => {
+    const r = parseMcqPages([[filler, "Q1. Consider:", "(a) Cash is an asset (b) Loan is a liability", "A) Only (a) B) Only (b)",
+      "C) Both D) Neither", "Answer: D"]]);
+    expect(r.questions[0].stem).toBe("Consider: (a) Cash is an asset (b) Loan is a liability");
+    expect(r.questions[0].options).toEqual(["Only (a)", "Only (b)", "Both", "Neither"]);
+  });
+  it("a wrapped option that mentions the next option by its label stays one option", () => {
+    const r = parseMcqPages([[filler, "Q1. Pick the right statement.", "(A) Revenue is recognised when earned, as", "explained in (B) below.",
+      "(B) Revenue is recognised on receipt.", "(C) Both", "(D) Neither", "Answer: A"]]);
+    expect(r.questions[0].options).toEqual(["Revenue is recognised when earned, as explained in (B) below.", "Revenue is recognised on receipt.",
+      "Both", "Neither"]);
+  });
+  it("a reference written in another label style is never a cut, even in the last option", () => {
+    const r = parseMcqPages([[filler, "Q1. Pick one.", "A) w", "B) x", "C) y", "D) neither of the above, as said", "in (E) of the rules.",
+      "Answer: D"]]);
+    expect(r.questions[0].options).toEqual(["w", "x", "y", "neither of the above, as said in (E) of the rules."]);
+  });
+});
+
+describe("D85a review: a wrapped line that only looks like a label", () => {
+  it("an initial such as 'A. K. Sen' wrapping an option stays in that option", () => {
+    const r = parseMcqPages([[filler, "Q1. Who chaired the committee?", "A) R. Rao", "B) S. Iyer", "C) M. Das", "D) Committee chaired by",
+      "A. K. Sen", "Answer: D"]]);
+    expect(r.questions[0].options).toEqual(["R. Rao", "S. Iyer", "M. Das", "Committee chaired by A. K. Sen"]);
+    expect(r.questions[0].stem).toBe("Who chaired the committee?");
+  });
+});

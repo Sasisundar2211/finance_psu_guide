@@ -5,14 +5,15 @@ import { ApiError, createApi, createLocks } from './model.js';
 import { banner, button, clear, formMessage, node, notify, setBusy, toastRegion } from './ui/common.js';
 import { commandMenu } from './ui/command-menu.js';
 
-const TABS = ['courses', 'resources', 'papers', 'practice', 'mocks', 'blog', 'announcements', 'homepage', 'students', 'analytics'];
+const TABS = ['courses', 'resources', 'papers', 'question-sets', 'mocks', 'practice', 'blog', 'announcements', 'homepage', 'students', 'analytics'];
 // D80: one plain line under the tabs saying what each one is for.
 const SUBTITLES = Object.freeze({
-  courses: 'Create courses/packages and set Free or Paid ₹ prices',
+  courses: 'Create bundles (courses) from Study Resources, Model Question Sets and Previous Papers, and set Free or Paid ₹ prices',
   resources: 'Create Subjects → Chapters → Batch-upload Notes, MCQs & Mind Maps',
   papers: 'Upload exam papers to the protected PDF viewer',
+  'question-sets': 'Create exam folders → Topics → Upload question-set PDFs',
   practice: 'Add practice questions students answer chapter by chapter',
-  mocks: 'Import MCQ PDFs into interactive quizzes',
+  mocks: 'Import MCQ PDFs into timed quizzes with set attempts',
   blog: 'Write and publish articles for the public blog',
   announcements: 'Publish a notice to trigger the live website popup',
   homepage: 'Edit the homepage banner, cards and text',

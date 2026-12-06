@@ -117,7 +117,7 @@ describe("D79-2 student details and access in a modal dialog", () => {
 describe("D79-1 Study resources: Subject → Chapter → materials", () => {
   it("creates a subject (optionally in a course) and its chapters on the tab itself", () => {
     expect(resources).toContain("ctx.api.createSubject({ title, description: '' })");
-    expect(resources).toContain("if (v.courseId) await ctx.api.linkSubject(v.courseId, made.id)");
+    expect(resources).toContain("try { await ctx.api.linkSubject(v.courseId, made.id); }");   // D85a: a failed link still shows the subject
     expect(resources).toContain("examFolderName(s.title) ? addTopicForm(ctx, s, afterAdd) : addChapterForm(ctx, s, afterAdd)");
   });
   it("groups materials as (a) Summary Notes, (b) MCQs, (c) Mind Maps, then Other (D77 order)", () => {
