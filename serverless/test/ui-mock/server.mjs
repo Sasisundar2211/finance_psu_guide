@@ -18,7 +18,9 @@ const root = fileURLToPath(new URL('../../public/', import.meta.url));
 const port = Number(process.argv[2] || 8799);
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const mode = { role: 'owner', fail: false, razorpay: 'up', analytics: 'off' };  // analytics: D38-3 switch
-const fresh = () => ({ courses: [], subjects: [], chapters: [], assets: [], objects: [], students: [
+const fresh = () => ({ courses: [], subjects: [], chapters: [], assets: [], objects: [],
+  paperSubjects: [{ id: randomUUID(), title: 'General', sortOrder: 0, isDefault: true }],   // D85 (0034)
+  students: [
   { id: randomUUID(), email: 'student.one@example.com', name: 'Student One', emailVerified: true, createdAt: new Date().toISOString(), access: [],
     phone: '+919000000001',
     profile: { fullName: 'Student One', mobile: '+919812345678', qualification: 'CA', referralSource: 'YOUTUBE', completedAt: new Date().toISOString() } },
@@ -54,8 +56,15 @@ function bump(item, version, res) {
 }
 const catalog = () => ({
   courses: db.courses, subjects: db.subjects, chapters: db.chapters,
-  assets: db.assets.map((a) => ({ ...a, storageKey: undefined })),
+  assets: db.assets.map((a) => ({ ...a, storageKey: undefined, paper: paperView(a) })),
+  paperSubjects: db.paperSubjects.map((s) => ({ ...s, paperCount: db.assets.filter((a) => paperView(a)?.subjectId === s.id).length })),
 });
+// D85 (0034): a paper's subject, defaulting to General like the migration's backfill.
+function paperView(a) {
+  if (a.kind !== 'PAPER_PDF') return a.paper;
+  const s = db.paperSubjects.find((x) => x.id === a.paper?.subjectId) || db.paperSubjects.find((x) => x.isDefault);
+  return { ...(a.paper || {}), subjectId: s.id, subjectTitle: s.title, subjectOrder: s.sortOrder };
+}
 
 async function api(req, res, url) {
   if (mode.role === 'none') return fail(res, 401, 'UNAUTHORIZED', 'Please log in again');

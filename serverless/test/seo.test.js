@@ -11,7 +11,7 @@ const read = (p) => readFileSync(join(pub, p), "utf8");
 const ORIGIN = "https://financepsuguide.com";
 
 // The public, indexable pages (D47-1). Everything else is private, per-user, a dynamic ?id= page or a utility page.
-const INDEXABLE = ["/", "/courses/", "/model-question-sets/", "/courses/aai-junior-executive/model-question-sets/",
+const INDEXABLE = ["/", "/courses/", "/model-question-sets/", "/previous-papers/", "/courses/aai-junior-executive/model-question-sets/",
   "/mock-tests/", "/library/", "/blog/", "/privacy-policy/", "/terms-and-conditions/", "/refund-policy/"];
 const PRIVATE = /^\/(accounts|admin|dashboard|my)\//;
 

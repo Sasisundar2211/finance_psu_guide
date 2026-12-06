@@ -7,7 +7,7 @@ import {
   ANNOUNCEMENT_STATUSES, BLOG_STATUSES, MOCK_STATUSES, PRACTICE_STATES, announcementInput, blogInput, idList, mcqInput,
   mockAccessInput, mockInput, slugOf, stateInput, versionOf,
 } from './learn-validation.mjs';
-import { planInput } from './validation.mjs';
+import { planInput, textField } from './validation.mjs';
 import { analyticsRange } from '../analytics.mjs';
 
 export const REVIEW_STATUSES = ['pending', 'published', 'rejected'];
@@ -26,9 +26,41 @@ export function placementInput({ subjectId, chapterId }) {
   return { subjectId: one(subjectId, 'subjectId'), chapterId: one(chapterId, 'chapterId') };
 }
 
+// D85 (0034): a Previous Papers subject edit — a name (1–140 characters) and/or a display position; omitted keeps it.
+export function paperSubjectInput(raw, { partial = false } = {}) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new CmsError('INVALID_INPUT', 422, 'Invalid subject');
+  const title = partial && raw.title === undefined ? null : textField(raw.title, 'subject name');
+  let sortOrder = null;
+  if (raw.sortOrder !== undefined && raw.sortOrder !== null) {
+    if (!Number.isSafeInteger(raw.sortOrder) || Math.abs(raw.sortOrder) > 100000) throw new CmsError('INVALID_INPUT', 422, 'Invalid position');
+    sortOrder = raw.sortOrder;
+  }
+  if (partial && title === null && sortOrder === null) throw new CmsError('INVALID_INPUT', 422, 'Nothing to change');
+  return { title, sortOrder };
+}
+
 export function learnMethods(owner, db) {
   const call = (name, ...args) => need(db, name)(...args);
   return {
+    // ---- D85 (0034): Previous Papers subjects; papers move between them, never deleted with them
+    async createPaperSubject(request, raw) {
+      await owner(request);
+      return call('createPaperSubject', paperSubjectInput(raw).title);
+    },
+    async updatePaperSubject(request, id, raw) {
+      await owner(request);
+      const p = paperSubjectInput(raw, { partial: true });
+      return call('updatePaperSubject', uuid(id), p.title, p.sortOrder);
+    },
+    async deletePaperSubject(request, id) {
+      await owner(request);
+      return call('deletePaperSubject', uuid(id));
+    },
+    async setPaperSubject(request, id, raw) {
+      await owner(request);
+      return call('setPaperSubject', uuid(id), versionOf(raw), uuid(raw?.subjectId, 'subjectId'));
+    },
+
     // ---- practice (REQ-CMS-05)
     async practiceList(request, chapterId) {
       await owner(request);

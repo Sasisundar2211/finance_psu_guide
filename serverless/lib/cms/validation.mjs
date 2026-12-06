@@ -127,7 +127,10 @@ export function safePublicAsset(row) {
     accessPolicy: LAUNCH_POLICIES.includes(row.accessPolicy) ? row.accessPolicy : null,
     description: typeof row.description === 'string' ? row.description : '',
     paper: row.paper ? { paperNumber: row.paper.paperNumber, company: row.paper.company, roleOrExam: row.paper.roleOrExam,
-                         year: row.paper.year, examDate: row.paper.examDate ?? null } : null,
+                         year: row.paper.year, examDate: row.paper.examDate ?? null,
+                         // D85 (0034): the paper's Subject / Category folder; null on a database before 0034.
+                         subjectId: row.paper.subjectId ?? null, subjectTitle: row.paper.subjectTitle ?? null,
+                         subjectOrder: row.paper.subjectOrder ?? null } : null,
   };
 }
 

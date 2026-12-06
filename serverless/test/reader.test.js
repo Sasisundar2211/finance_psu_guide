@@ -250,6 +250,21 @@ describe("library", () => {
     expect(t.made.some((n) => n.textContent === "Course access required")).toBe(false);
   });
 
+  // D85 (0034): Previous Papers list under their Subject folders, in the owner's order; one folder draws as before.
+  it("previous papers group under subject headings in subject order; a single subject adds no heading", async () => {
+    const paper = (id, subjectId, subjectTitle, subjectOrder) => ({ id, kind: "PAPER_PDF", title: id,
+      paper: { company: "AAI", subjectId, subjectTitle, subjectOrder } });
+    const t = runLibrary({ catalog: [paper("p1", "s-g", "General", 0), paper("p2", "s-n", "NMDC", 2),
+      paper("p3", "s-a", "AAI", 1), paper("p4", "s-g", "General", 0)], readable: ["p1", "p2", "p3", "p4"] });
+    await t.done;
+    expect(t.made.filter((n) => n.tag === "h3").map((n) => n.textContent)).toEqual(["General", "AAI", "NMDC"]);
+    expect(openLinks(t)).toEqual(["p1", "p4", "p3", "p2"]);
+    const one = runLibrary({ catalog: [paper("p1", "s-g", "General", 0), paper("p4", "s-g", "General", 0)], readable: ["p1", "p4"] });
+    await one.done;
+    expect(one.made.filter((n) => n.tag === "h3")).toEqual([]);
+    expect(openLinks(one)).toEqual(["p1", "p4"]);
+  });
+
   // "Continue Learning" from My Courses (REQ-DASH-02): ?course=<id> narrows the view (display only).
   const C1 = "11111111-2222-4333-8444-555555555555";
   const openLinks = (t) => t.made.filter((n) => n.tag === "a" && n.textContent === "Read on Website").map((n) => n.dataset.assetId);

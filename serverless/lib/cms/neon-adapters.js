@@ -49,6 +49,8 @@ const PSU09_TEXT = Object.freeze({
   HAS_ATTEMPTS: "Students have already taken this test, so their results are kept. Unpublish or archive it instead.",
   FREE_COURSE: "This course is free for every registered student, so it cannot be deleted. Unpublish or archive it instead.",
   INVALID_FREE: "Choose Free or Paid.",
+  // D85 (migration 0034): Previous Papers subjects.
+  DEFAULT_PAPER_SUBJECT: "The default subject cannot be deleted. Rename it instead.",
 });
 const PSU09_INPUT = new Set(["ATTEST_REQUIRED", "INVALID_ORDER", "INVALID_STATUS", "INVALID_KIND",
   "QUERY_TOO_SHORT", "REASON_REQUIRED", "INVALID_EXPIRY", "INVALID_INPUT", "FREE_COURSE_NO_PLAN", "INVALID_FREE"]);
@@ -238,6 +240,11 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     createMock: (m) => call("cms_create_mock", [JSON.stringify(m)]),
     importMock: (m, publish) => call("cms_import_mock", [JSON.stringify(m), publish]),
     setMockPlacement: (id, subjectId, chapterId) => call("cms_set_mock_placement", [id, subjectId, chapterId]),
+    // D85 (0034): Previous Papers subjects.
+    createPaperSubject: (title) => call("cms_create_paper_subject", [title]),
+    updatePaperSubject: (id, title, sortOrder) => call("cms_update_paper_subject", [id, title, sortOrder]),
+    deletePaperSubject: (id) => call("cms_delete_paper_subject", [id]),
+    setPaperSubject: (id, version, subjectId) => call("cms_set_paper_subject", [id, version, subjectId]),
     updateMock: (id, version, m) => call("cms_update_mock", [id, version, JSON.stringify(m)]),
     setMockStatus: (id, version, status) => call("cms_set_mock_status", [id, version, status]),
     setMockCourses: (id, ids) => call("cms_set_mock_courses", [id, JSON.stringify(ids)]),

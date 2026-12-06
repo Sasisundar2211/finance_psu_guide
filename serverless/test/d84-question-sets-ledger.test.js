@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 
 const css = readFileSync(new URL("../public/static/css/site.css", import.meta.url), "utf8");
 const d84 = css.slice(css.indexOf("/* D84:"));
-const SCOPE = ":is(#model-sets, #exam-folders)";
+const SCOPE = ":is(#model-sets, #exam-folders, #paper-folders)";   // D85: Previous Papers reuse the ledger
 
 describe("D84 question-set ledger", () => {
-  it("styles only the two Model Question Sets lists", () => {
+  it("styles only the Model Question Sets and Previous Papers lists", () => {
     const rules = d84.slice(0, d84.indexOf("@media (max-width")).split("\n").filter((l) => /^[:#]/.test(l));
     expect(rules.length).toBeGreaterThan(10);
     for (const line of rules) expect(line.startsWith(SCOPE) || line.startsWith("#exam-folders ")).toBe(true);
@@ -15,7 +15,7 @@ describe("D84 question-set ledger", () => {
 
   it("is a single column with hairlines, no card box, and the index on the left", () => {
     expect(d84).toContain(`${SCOPE} .card-grid { grid-template-columns: minmax(0, 1fr); gap: 0;`);
-    expect(d84).toMatch(/:is\(#model-sets, #exam-folders\) \.card \{[^}]*border-bottom: 1px solid var\(--psu-border\);[^}]*box-shadow: none;/);
+    expect(d84).toMatch(/:is\(#model-sets, #exam-folders, #paper-folders\) \.card \{[^}]*border-bottom: 1px solid var\(--psu-border\);[^}]*box-shadow: none;/);
     expect(d84).toMatch(/\.card > \.card-num \{ grid-area: num; position: static;/);
   });
 

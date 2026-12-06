@@ -209,7 +209,8 @@ class ResourceTests(C0Case):
             self.assertNotIn("storageKey", a)
         paper = self.resource("PAPER_PDF", title="SPMCIL 2019 Finance Paper")  # name only: D29 invents nothing
         self.assertEqual((paper["state"], paper["accessPolicy"]), ("draft", "entitled"))
-        self.assertEqual(paper["paper"], {"paperNumber": None, "company": "", "roleOrExam": "", "year": None, "examDate": None})
+        meta = {k: v for k, v in paper["paper"].items() if not k.startswith("subject")}   # 0034 adds the Subject folder
+        self.assertEqual(meta, {"paperNumber": None, "company": "", "roleOrExam": "", "year": None, "examDate": None})
         other = self.resource("OTHER_PDF", title="Syllabus")  # course-level document, no chapter
         self.assertIsNone(other["chapterId"])
 

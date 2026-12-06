@@ -709,18 +709,32 @@
       const s = el("section", "lib-subject");
       s.id = id;   // D48: /library/#previous-papers
       s.append(el("h2", "", title));
-      const list = el("ul", "lib-items");
-      for (const a of found) {
-        const p = a.paper;
-        const name = p ? [p.company, p.roleOrExam, p.year].filter(Boolean).join(" · ") : a.examTag || a.subjectTitle || "";
-        const label = name ? `${name}: ${a.title}` : a.title;
-        const li = el("li", "lib-item");
-        const actions = el("div", "lib-item-actions");
-        actions.append(readAction(a, label, readable));
-        li.append(el("span", "lib-item-title", label), actions);
-        list.append(li);
+      // D85 (0034): papers list under their Subject folders in the owner's order; one folder (or none, before 0034) draws as before.
+      const folders = new Map();
+      for (const a of [...found].sort((x, y) => (x.paper?.subjectOrder ?? 0) - (y.paper?.subjectOrder ?? 0)
+        || (x.paper?.subjectTitle || "").localeCompare(y.paper?.subjectTitle || ""))) {
+        const key = a.paper?.subjectId || "";
+        if (!folders.has(key)) folders.set(key, { title: a.paper?.subjectTitle || "", items: [] });
+        folders.get(key).items.push(a);
       }
-      s.append(list);
+      for (const folder of folders.values()) {
+        const list = el("ul", "lib-items");
+        for (const a of folder.items) {
+          const p = a.paper;
+          const name = p ? [p.company, p.roleOrExam, p.year].filter(Boolean).join(" · ") : a.examTag || a.subjectTitle || "";
+          const label = name ? `${name}: ${a.title}` : a.title;
+          const li = el("li", "lib-item");
+          const actions = el("div", "lib-item-actions");
+          actions.append(readAction(a, label, readable));
+          li.append(el("span", "lib-item-title", label), actions);
+          list.append(li);
+        }
+        if (folders.size === 1) { s.append(list); continue; }
+        // The h3 sits just before its group so the list search keeps it with its papers (ux.js headingBefore).
+        const group = el("section", "lib-subject lib-paper-subject");
+        group.append(list);
+        s.append(el("h3", "", folder.title || "General"), group);
+      }
       root.append(s);
     }
     if (later.length) {
@@ -971,6 +985,74 @@
     target.append(grid);
     swapIn(root, target, again);
     filterSets(root);
+  });
+
+  // D85 (0034): Previous Papers by Subject. Level 1 lists the owner's subjects in their order; ?subject=<id> lists that
+  // subject's papers. Before 0034 no paper carries a subject, so the papers list directly (a folder link would loop).
+  pages["previous-papers"] = () => catalogPage(async (assets, again) => {
+    const root = $("#paper-folders");
+    const target = drawTarget(root, again);
+    const papers = assets.filter((a) => a.kind === "PAPER_PDF");
+    const grid = (label) => {
+      const ul = el("ul", "card-grid list-unstyled");
+      ul.setAttribute("aria-label", label);
+      ul.setAttribute("role", "list");
+      return ul;
+    };
+    const row = (ul, kicker, title, foot) => {
+      const body = el("div", "card-body");
+      body.append(el("p", "card-kicker", kicker), el("h2", "h5 card-title", title));
+      const card = el("div", "card h-100");
+      card.append(body, foot, cardNumber(ul.children.length + 1));
+      const li = el("li", "col");
+      li.append(card);
+      ul.append(li);
+    };
+    const paperRows = async (list) => {
+      const readable = await readableIds();
+      const ul = grid("Previous papers");
+      for (const a of list) {
+        const p = a.paper || {};
+        const foot = el("div", "card-footer");
+        foot.append(readAction(a, a.title, readable));
+        row(ul, [p.company, p.roleOrExam, p.year].filter(Boolean).join(" · ") || "Previous paper", a.title, foot);
+      }
+      return ul;
+    };
+    const folders = new Map();   // subjectId → { title, items }, in the owner's subject order
+    for (const a of [...papers].sort((x, y) => (x.paper?.subjectOrder ?? 0) - (y.paper?.subjectOrder ?? 0)
+      || (x.paper?.subjectTitle || "").localeCompare(y.paper?.subjectTitle || ""))) {
+      const id = a.paper?.subjectId;
+      if (!id) continue;
+      if (!folders.has(id)) folders.set(id, { title: a.paper.subjectTitle || "General", items: [] });
+      folders.get(id).items.push(a);
+    }
+    const subject = params.get("subject");
+    const chosen = subject && UUID_RE.test(subject) ? folders.get(subject) : null;
+    if (chosen) {
+      $("#page-title").textContent = `Previous Papers: ${chosen.title}`;
+      const back = el("a", "d-inline-block mb-3", "All subjects");
+      back.href = "/previous-papers/";
+      target.append(back, await paperRows(chosen.items));
+    } else {
+      if (subject) show("info", "That subject has no published papers yet, so all subjects are shown.");
+      if (!papers.length) target.append(el("p", "empty-state", "Previous papers are coming soon."));
+      else if (!folders.size) target.append(await paperRows(papers));
+      else {
+        const ul = grid("Subjects");
+        for (const [id, f] of folders) {
+          const foot = el("div", "card-footer");
+          const link = el("a", "btn btn-outline-primary btn-sm", "Open papers");
+          link.href = `/previous-papers/?subject=${encodeURIComponent(id)}`;
+          link.setAttribute("aria-label", `Open papers: ${f.title}`);
+          foot.append(link);
+          row(ul, `${f.items.length} ${f.items.length === 1 ? "paper" : "papers"}`, f.title, foot);
+        }
+        target.append(ul);
+      }
+    }
+    swapIn(root, target, again);
+    window.PSUUX?.listFilter(root, { items: ".card-grid > li", label: "Search previous papers", titleOf: cardTitle });
   });
 
   passwordToggles();

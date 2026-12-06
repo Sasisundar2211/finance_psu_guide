@@ -84,6 +84,11 @@ export function createCmsHttp(cms, deps = {}) {
     ['POST', re(`/api/admin/resources/${ID}/restore`), async (r, m) => cms.restoreVersion(r, m[1], await body(r))],
     ['POST', re(`/api/admin/resources/${ID}/archive`), async (r, m) => cms.setAssetArchived(r, m[1], await body(r))],
     ['POST', re(`/api/admin/resources/${ID}/publish`), async (r, m) => cms.publishResource(r, m[1], await body(r))],
+    // D85 (0034): Previous Papers subjects
+    ['POST', re('/api/admin/paper-subjects'), async (r) => created(await cms.createPaperSubject(r, await body(r)))],
+    ['PATCH', re(`/api/admin/paper-subjects/${ID}`), async (r, m) => cms.updatePaperSubject(r, m[1], await body(r))],
+    ['DELETE', re(`/api/admin/paper-subjects/${ID}`), (r, m) => cms.deletePaperSubject(r, m[1])],
+    ['POST', re(`/api/admin/resources/${ID}/paper-subject`), async (r, m) => cms.setPaperSubject(r, m[1], await body(r))],
     // 0009: practice MCQs, mock tests, blog (lib/cms/learn-service.mjs)
     ['GET', re('/api/admin/practice'), (r, m, url) => cms.practiceList(r, url.searchParams.get('chapterId'))],
     ['POST', re('/api/admin/practice'), async (r) => created(await cms.createPractice(r, await body(r)))],

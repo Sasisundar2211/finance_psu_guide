@@ -55,6 +55,11 @@ const OWNER_ROUTES = [
   ["POST", `/api/admin/mocks/${M}/status`, { version: 1, status: "published" }],
   ["POST", `/api/admin/mocks/${M}/courses`, { courseIds: [C] }],
   ["POST", `/api/admin/mocks/${M}/placement`, { subjectId: C, chapterId: CH }],   // D76-5
+  // D85 Previous Papers subjects (migration 0034)
+  ["POST", "/api/admin/paper-subjects", { title: "AAI" }],
+  ["PATCH", `/api/admin/paper-subjects/${C}`, { title: "NMDC" }],
+  ["DELETE", `/api/admin/paper-subjects/${C}`],
+  ["POST", `/api/admin/resources/${Q}/paper-subject`, { version: 1, subjectId: C }],
   ["POST", `/api/admin/mocks/${M}/release`, { version: 1 }],
   ["POST", `/api/admin/mocks/${M}/questions`, MCQ],
   ["POST", `/api/admin/mocks/${M}/questions/order`, { ids: [Q] }],
@@ -323,5 +328,44 @@ describe("D76-5 Subject -> Chapter placement (migration 0031)", () => {
     const bad = setup();
     expect((await bad.send("/api/admin/mocks/import", J("POST", { ...body, chapterId: "Chapter 1" }))).status).toBe(422);
     expect(bad.fns()).not.toContain("cms_import_mock");
+  });
+});
+
+describe("D85 Previous Papers subjects (migration 0034)", () => {
+  it("create / rename / reorder / delete / move reach their SQL functions with validated arguments", async () => {
+    const t = setup({ results: { cms_create_paper_subject: { id: C, title: "AAI" } } });
+    expect((await t.send("/api/admin/paper-subjects", J("POST", { title: "  AAI  " }))).status).toBe(201);
+    expect(t.params("cms_create_paper_subject").slice(3)).toEqual(["AAI"]);
+    const r = setup({ results: { cms_update_paper_subject: { id: C } } });
+    expect((await r.send(`/api/admin/paper-subjects/${C}`, J("PATCH", { title: "AAI Junior Executive" }))).status).toBe(200);
+    expect(r.params("cms_update_paper_subject").slice(3)).toEqual([C, "AAI Junior Executive", null]);
+    const o = setup({ results: { cms_update_paper_subject: { id: C } } });
+    await o.send(`/api/admin/paper-subjects/${C}`, J("PATCH", { sortOrder: 3 }));
+    expect(o.params("cms_update_paper_subject").slice(3)).toEqual([C, null, 3]);
+    const d = setup({ results: { cms_delete_paper_subject: { deleted: C, moved: 2 } } });
+    expect(await (await d.send(`/api/admin/paper-subjects/${C}`, { method: "DELETE" })).json()).toEqual({ deleted: C, moved: 2 });
+    expect(d.params("cms_delete_paper_subject").slice(3)).toEqual([C]);
+    const m = setup({ results: { cms_set_paper_subject: { id: Q } } });
+    expect((await m.send(`/api/admin/resources/${Q}/paper-subject`, J("POST", { version: 4, subjectId: C }))).status).toBe(200);
+    expect(m.params("cms_set_paper_subject").slice(3)).toEqual([Q, 4, C]);
+  });
+  it("blank names, empty edits, bad ids and missing versions are refused before any SQL", async () => {
+    for (const [method, path, body] of [
+      ["POST", "/api/admin/paper-subjects", { title: "   " }],
+      ["PATCH", `/api/admin/paper-subjects/${C}`, {}],
+      ["PATCH", `/api/admin/paper-subjects/${C}`, { sortOrder: 1.5 }],
+      ["POST", `/api/admin/resources/${Q}/paper-subject`, { version: 1, subjectId: "AAI" }],
+      ["POST", `/api/admin/resources/${Q}/paper-subject`, { subjectId: C }],
+    ]) {
+      const t = setup();
+      expect((await t.send(path, J(method, body))).status).toBe(422);
+      expect(t.fns().filter((f) => f.includes("paper_subject"))).toEqual([]);
+    }
+  });
+  it("the default subject refusal comes back in words the owner can act on", async () => {
+    const t = setup({ results: { cms_delete_paper_subject: dbErr("PSU09", "DEFAULT_PAPER_SUBJECT") } });
+    const res = await t.send(`/api/admin/paper-subjects/${C}`, { method: "DELETE" });
+    expect(res.status).toBe(409);
+    expect(JSON.stringify(await res.json())).toContain("Rename it instead");
   });
 });
