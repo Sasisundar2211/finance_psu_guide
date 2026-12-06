@@ -218,3 +218,36 @@ describe("Model Question Sets tab: its own render path", () => {
     expect(again.querySelector("h2").textContent).toBe("Accounting");
   });
 });
+
+// D89: the production case. "Accounting" published with its chapter, but its only file a draft: students (and the
+// homepage card) see nothing, so the admin says so beside the Published badge until a file is published.
+describe("D89 a published subject or chapter with no published file is flagged", () => {
+  const warns = (v) => v.querySelectorAll(".nothing-live").map((b) => b.textContent);
+  let seq = 0;
+  function accounting(fileState, subjectPublished = "2026-12-07") {
+    const id = `acc${(seq += 1)}`;   // the tab remembers the last opened subject: a fresh id starts on the subject list
+    const { ctx, catalog } = setup([{ id, title: "Accounting", archivedAt: null, publishedAt: subjectPublished }]);
+    catalog.chapters.push({ id: "c", subjectId: id, title: "leases", archivedAt: null, publishedAt: "2026-12-07" });
+    catalog.assets.push({ id: "f", kind: "SUMMARY_PDF", chapterId: "c", title: "Leases notes", state: fileState });
+    return ctx;
+  }
+
+  it("draft file: warning on the subject card, the subject page and the chapter row", async () => {
+    const v = view();
+    await renderStudy(accounting("draft"), v);
+    expect(warns(v)).toEqual(["No published files: students see nothing in this subject yet"]);
+    v.querySelectorAll("button").find((b) => b.textContent === "Open").click();
+    await tick();
+    expect(warns(v)).toEqual(["No published files: students see nothing in this subject yet",
+      "No published files: students see nothing in this chapter yet"]);
+  });
+
+  it("published file: no warning; unpublished subject: no warning (its own Unpublished badge says it)", async () => {
+    const v = view();
+    await renderStudy(accounting("published"), v);
+    expect(warns(v)).toEqual([]);
+    const w = view();
+    await renderStudy(accounting("draft", null), w);
+    expect(warns(w)).toEqual([]);
+  });
+});

@@ -443,7 +443,7 @@ describe("public reads (D22.1): course catalogue, thumbnails, Public PDFs", () =
     const t = setup({ cache, results: { cms_public_catalog: { courses: [{ id: C, title: "Course", plans: [] }] } } });
     const first = await t.send("/api/courses?utm=x", { nonce: null, cookie: null });
     expect(first.status).toBe(200);
-    expect(first.headers.get("cache-control")).toBe("public, max-age=30, s-maxage=60");
+    expect(first.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=10");
     expect(first.headers.get("x-psu-cache")).toBe("miss");
     await Promise.all(t.waits);
     const second = await t.send("/api/courses", { nonce: null, cookie: null });
@@ -457,7 +457,7 @@ describe("public reads (D22.1): course catalogue, thumbnails, Public PDFs", () =
   it("GET /api/catalog (library listing) gets the same short public cache", async () => {
     const t = setup({ cache: memoryCache(), results: { cms_published_catalog: [] } });
     const res = await t.send("/api/catalog", { nonce: null });
-    expect(res.headers.get("cache-control")).toBe("public, max-age=30, s-maxage=60");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=10");
   });
 
   // 2026-10-23 hosted CRUD run: a published Public previous paper opened signed-out but never appeared in the

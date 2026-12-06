@@ -250,7 +250,7 @@ describe("public mock-test and blog reads (D22.1)", () => {
     const t = setup({ cache, results: { cms_public_mocks: { mocks: [{ id: M, title: "Mock 1" }] } } });
     const res = await t.send("/api/mock-tests", { nonce: null });
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toBe("public, max-age=30, s-maxage=60");
+    expect(res.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=10");
     expect(await res.json()).toEqual({ mocks: [{ id: M, title: "Mock 1" }] });
     expect(t.fns()).toEqual(["cms_public_mocks"]);
     const again = await t.send("/api/mock-tests", { nonce: null });

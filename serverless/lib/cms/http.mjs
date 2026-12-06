@@ -12,9 +12,9 @@ import { MAX_BODY_BYTES, analyticsBatch } from '../analytics.mjs';
 // falls through to the per-file check after parsing (assertPdf, 15 MB; assertImage, 2 MB).
 export const UPLOAD_MAX_BODY_BYTES = PDF_MAX_BYTES + 1024 * 1024;
 
-// D22.1: public, non-personalised catalogue reads. Edge copy ≤ 60 s, browser copy ≤ 30 s, so a
-// publish/unpublish is visible to everyone within ~90 s with no purge or rebuild.
-export const PUBLIC_CATALOG_CACHE = 'public, max-age=30, s-maxage=60';
+// D22.1 / D89: public, non-personalised catalogue reads. No browser copy and an edge copy ≤ 10 s, so a
+// publish/unpublish in /admin/ is visible to everyone on the next refresh within ~10 s with no purge or rebuild.
+export const PUBLIC_CATALOG_CACHE = 'public, max-age=0, s-maxage=10';
 
 const ID = '([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})';
 const UUID_RE = new RegExp(`^${ID}$`, 'i');

@@ -26,6 +26,15 @@ export function publishControls(ctx, kind, n, name, redraw) {
   return [status, flip];
 }
 
+// D89: a published subject/chapter with no published file shows students nothing (and the homepage card stays
+// "Coming Soon"): say so beside its Published badge. null when there is nothing to warn about.
+export function nothingLive(kind, n, live) {
+  if (n.publishedAt === null || live > 0) return null;
+  const b = badge(`No published files: students see nothing in this ${kind} yet`, 'warning');
+  b.classList.add('nothing-live');
+  return b;
+}
+
 const COURSE_LEVEL = 'course-level';
 // D77 groups, in the students' order; any other kind is "Other documents", last.
 export const GROUPS = Object.freeze([
@@ -142,6 +151,7 @@ export async function drillDown(ctx, view, mode) {
   const coursesOf = (s) => ctx.catalog.courses.filter((c) => (c.subjectIds || []).includes(s.id));
   const chaptersOf = (s) => ctx.catalog.chapters.filter((c) => c.subjectId === s.id && !c.archivedAt);
   const filesIn = (w) => ctx.catalog.assets.filter((a) => a.kind !== 'PAPER_PDF' && (w === COURSE_LEVEL ? !a.chapterId : a.chapterId === w));
+  const liveIn = (chapters) => chapters.reduce((n, c) => n + filesIn(c.id).filter((a) => a.state === 'published').length, 0);
 
   function draw() {
     const s = subjectsOf().find((x) => x.id === subjectId);
@@ -185,6 +195,8 @@ export async function drillDown(ctx, view, mode) {
       const n = chaptersOf(s).length;
       const [status, flip] = publishControls(ctx, 'subject', s, nameOf(s), redraw);
       meta.append(status, node('span', 'small text-body-secondary', `${n} ${sets ? 'topic' : 'chapter'}${n === 1 ? '' : 's'}`));
+      const warn = nothingLive(sets ? 'folder' : 'subject', s, liveIn(chaptersOf(s)));
+      if (warn) meta.append(warn);
       const courses = coursesOf(s);
       if (!courses.length) meta.append(badge('Not in a course', 'secondary'));
       for (const c of courses) { const b = priceBadge(c); meta.append(badge(b.text, b.color)); }
@@ -236,6 +248,8 @@ export async function drillDown(ctx, view, mode) {
     pub.append(...publishControls(ctx, 'subject', s, nameOf(s), redraw),
       node('span', 'small text-body-secondary', s.publishedAt === null
         ? `Students cannot see this ${sets ? 'exam folder' : 'subject'} until you publish it.` : `Students can see this ${sets ? 'exam folder' : 'subject'}.`));
+    const warnS = nothingLive(sets ? 'folder' : 'subject', s, liveIn(chaptersOf(s)));
+    if (warnS) pub.append(warnS);
     panel.append(...heading(nameOf(s), [[root, () => go('')], [nameOf(s), null]]), pub, pricingLine(s), own);
     const chapters = chaptersOf(s);
     panel.append(node('h3', 'h6 mt-3', `${sets ? 'Topics' : 'Chapters'} (${chapters.length})`));
@@ -249,6 +263,8 @@ export async function drillDown(ctx, view, mode) {
       actions.lastChild.setAttribute('aria-label', `Delete chapter ${c.title}`);
       const cMeta = node('div', 'resource-card-meta');
       cMeta.append(cStatus, node('span', 'small text-body-secondary', `${files} file${files === 1 ? '' : 's'}`));
+      const warnC = s.publishedAt !== null && nothingLive(sets ? 'topic' : 'chapter', c, liveIn([c]));   // an unpublished subject already says it
+      if (warnC) cMeta.append(warnC);
       li.append(linkButton(c.title, () => go(s.id, c.id), 'resource-card-title'), cMeta,
         itemPricing(ctx, { kind: 'chapter', id: c.id, title: c.title, redraw: async () => draw() }), actions);
       list.append(li);

@@ -220,7 +220,7 @@ describe("public homepage read (GET /api/home)", () => {
     } });
     const first = await t.send("/api/home?x=1", { nonce: null, cookie: null });
     expect(first.status).toBe(200);
-    expect(first.headers.get("cache-control")).toBe("public, max-age=30, s-maxage=60");
+    expect(first.headers.get("cache-control")).toBe("public, max-age=0, s-maxage=10");
     expect(await first.json()).toEqual({ announcements: [{ id: "a", title: "Notified" }],
                                          homepage: { "previous-papers": { availability: "available" } } });
     await Promise.all(t.waits);
