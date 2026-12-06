@@ -574,6 +574,13 @@
     } catch { /* no badges; access is unchanged */ }
   }
   const rupees = (paise) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+  // D88: the price that locks a document: its own, else its chapter's, else its subject's (the server applies the same rule).
+  const priceOf = (asset) => PRICE.get(asset.id) || PRICE.get(asset.chapterId) || PRICE.get(asset.subjectId);
+  // D88: the owner opens everything; their pages say what students see instead (psu-auth.js marker, display only).
+  const isOwnerView = () => {
+    try { const s = localStorage.getItem("psu.session"); return Boolean(s) && localStorage.getItem("psu.owner") === s; } catch { return false; }
+  };
+  const ownerNote = (price) => el("span", "badge owner-preview-badge", `Owner preview: students see Buy ${rupees(price.pricePaise)}`);
   function buyLink(price, label) {
     const a = el("a", "btn btn-gold btn-sm", `Buy ${rupees(price.pricePaise)}`);
     a.href = `/buy/?price=${encodeURIComponent(price.id)}`;
@@ -585,6 +592,7 @@
   function itemTag(id, label, items = [], readable = null) {
     if (FREE.has(id)) return el("span", "badge item-free", "Free");
     const p = PRICE.get(id);
+    if (p && isOwnerView()) return ownerNote(p);
     if (!p || (readable && items.length && items.every((a) => readable.has(a.id)))) return null;
     const box = el("span", "item-price");
     box.append(el("span", "badge item-paid", rupees(p.pricePaise)), buyLink(p, label));
@@ -594,8 +602,8 @@
     || FREE.has(asset.chapterId) || FREE.has(asset.subjectId);
 
   function readAction(asset, label, readable) {
-    const price = PRICE.get(asset.id);
-    // Locked: the server says this student cannot open it; or, signed out, it is a paid item with its own price.
+    const price = priceOf(asset);
+    // Locked: the server says this student cannot open it; or, signed out, it (or its chapter or subject) has a price.
     if (readable ? !readable.has(asset.id) : (price && !isFree(asset))) {
       const locked = el("span", "badge text-bg-light", price ? `Locked · ${rupees(price.pricePaise)}` : "Course access required");
       locked.dataset.assetId = asset.id;
@@ -609,6 +617,11 @@
     link.href = `/library/read/?id=${encodeURIComponent(asset.id)}`;
     link.dataset.assetId = asset.id;
     link.setAttribute("aria-label", `Read on Website: ${label}`);
+    if (price && !isFree(asset) && isOwnerView()) {
+      const box = el("span", "item-price");
+      box.append(ownerNote(price), link);
+      return box;
+    }
     if (!isFree(asset)) return link;
     const box = el("span", "item-price");
     box.append(el("span", "badge item-free", "Free"), link);
@@ -673,7 +686,9 @@
         for (const ch of sub.chapters || []) known.set(ch.id, chapterOf(sub.title, ch.id, ch.title));
       }
     }
-    for (const a of assets.filter((x) => kinds.includes(x.kind))) {
+    // D88: /library/ is Study Material only; Model Question Sets folders live on /model-question-sets/.
+    const inLibrary = (a) => kinds.includes(a.kind) && (outline || !isModelSetSubject(a.subjectTitle));
+    for (const a of assets.filter(inLibrary)) {
       let entry = known.get(a.chapterId);
       if (!entry) {
         if (outline) continue;  // not part of this course's outline
@@ -940,7 +955,10 @@
     };
     const setCard = (a, t) => {
       const foot = el("div", "card-footer");
-      if (readable && !readable.has(a.id)) {
+      const price = priceOf(a);
+      if (price) {
+        foot.append(readAction(a, t ? t.title : a.chapterTitle || a.title, readable));   // D88: a priced set shows ₹ / Buy
+      } else if (readable && !readable.has(a.id)) {
         foot.append(el("span", "badge text-bg-light border", "Course access required"));
       } else {
         const link = el("a", "btn btn-outline-primary btn-sm", "Read on Website");

@@ -526,6 +526,7 @@ export function createApi(fetchFn) {
     setItemPrice: (kind, x, body) => call('PUT', `/api/admin/item-prices/${id(kind)}/${id(x)}`, body),
     clearItemPrice: (x) => call('DELETE', `/api/admin/item-prices/${id(x)}`),
     setItemFree: (kind, x, free) => call('POST', `/api/admin/item-free/${id(kind)}/${id(x)}`, { free }),
+    setNodePublished: (kind, x, published) => call('POST', `/api/admin/node-published/${id(kind)}/${id(x)}`, { published }),   // D88
     createSubject: (b) => call('POST', '/api/admin/subjects', b),
     createChapter: (b) => call('POST', '/api/admin/chapters', b),
     updateNode: (kind, n, b) => call('PATCH', `/api/admin/${kind === 'subject' ? 'subjects' : 'chapters'}/${id(n)}`, b),

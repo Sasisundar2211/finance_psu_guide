@@ -209,6 +209,7 @@ export function createCmsAdapters(request, env, { sql, fetchSession }) {
     setItemPrice: (kind, id, paise, days, onSale) => call("cms_set_item_price", [kind, id, paise, days, onSale]),
     clearItemPrice: (id) => call("cms_clear_item_price", [id]),
     setItemFree: (kind, id, free) => call("cms_set_item_free", [kind, id, free]),
+    setNodePublished: (kind, id, published) => call("cms_set_node_published", [kind, id, published]),
     publicItemPrices: () => call("cms_public_item_prices", [], { proof: false }),
     updateNode: (kind, id, fields) => call("cms_update_node", [kind, id, JSON.stringify(fields)]),
     setNodeArchived: (kind, id, archived) => call("cms_set_node_archived", [kind, id, archived]),

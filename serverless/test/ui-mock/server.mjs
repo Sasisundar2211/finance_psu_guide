@@ -104,6 +104,11 @@ async function api(req, res, url) {
     db.itemPrices = db.itemPrices.filter((y) => y.targetId !== r[1]);
     return send(res, 200, { targetId: r[1], cleared: db.itemPrices.length < before });
   }
+  if ((r = m(/^\/node-published\/(subject|chapter)\/([^/]+)$/)) && M === 'POST') {   // D88 (0036)
+    if (typeof b.published !== 'boolean') return fail(res, 422, 'INVALID_INPUT', 'Invalid published');
+    const n = find(r[1] === 'subject' ? db.subjects : db.chapters, r[2], res); if (!n) return;
+    n.publishedAt = b.published ? (n.publishedAt || now()) : null; return send(res, 200, n);
+  }
   if ((r = m(/^\/item-free\/(subject|chapter|mock)\/([^/]+)$/)) && M === 'POST') {
     if (typeof b.free !== 'boolean') return fail(res, 422, 'INVALID_INPUT', 'Invalid free');
     db.itemFree = db.itemFree.filter((y) => y.id !== r[2]);
@@ -170,8 +175,8 @@ async function api(req, res, url) {
     const pl = plan(r[1]); if (!pl) return fail(res, 404, 'NOT_FOUND'); if (!bump(pl, b.version, res)) return;
     pl.archivedAt = b.archived ? now() : null; return send(res, 200, pl);
   }
-  if (M === 'POST' && p === '/subjects') { const s = { id: randomUUID(), title: b.title, description: '', archivedAt: null }; db.subjects.push(s); return send(res, 201, s); }
-  if (M === 'POST' && p === '/chapters') { const c = { id: randomUUID(), subjectId: b.subjectId, title: b.title, archivedAt: null }; db.chapters.push(c); return send(res, 201, c); }
+  if (M === 'POST' && p === '/subjects') { const s = { id: randomUUID(), title: b.title, description: '', archivedAt: null, publishedAt: null /* D88: new subjects start unpublished */ }; db.subjects.push(s); return send(res, 201, s); }
+  if (M === 'POST' && p === '/chapters') { const c = { id: randomUUID(), subjectId: b.subjectId, title: b.title, archivedAt: null, publishedAt: now() }; db.chapters.push(c); return send(res, 201, c); }
   if ((r = m(/^\/(subjects|chapters)\/([^/]+)(\/archive)?$/))) {
     const list = db[r[1]]; const n = find(list, r[2], res); if (!n) return;
     if (r[3]) { n.archivedAt = b.archived ? now() : null; return send(res, 200, n); }
@@ -227,6 +232,16 @@ createServer(async (req, res) => {
         questions: [], courseIds: [], plans: [{ id: randomUUID(), validityDays: 30, pricePaise: 19900, onSale: true, archivedAt: null }] };
       (db.mocks ||= []).push(mock);
       return send(res, 200, { course: c.id, subject: s.id, chapter: ch.id, mock: mock.id, assets: made.map((a) => ({ id: a.id, title: a.title })) });
+    }
+    // D88: a published Model Question Sets folder with one set (it must never appear on /library/).
+    if (url.pathname === '/__mock/seed-d88') {
+      const s = { id: randomUUID(), title: 'Model Question Sets', description: '', archivedAt: null, publishedAt: now(), version: 1 };
+      const ch = { id: randomUUID(), subjectId: s.id, title: 'Topic 1 — Auditing', description: '', archivedAt: null, publishedAt: now(), version: 1, sortOrder: 0 };
+      const a = { id: randomUUID(), title: 'Auditing set', kind: 'MCQ_PDF', description: '', chapterId: ch.id, chapterTitle: ch.title, subjectId: s.id,
+        subjectTitle: s.title, accessPolicy: 'entitled', state: 'published', rightsStatus: 'cleared', editorialApproved: true, version: 2,
+        everPublished: true, sortOrder: 0, courseIds: [], paper: null, byteSize: 2048, createdAt: now() };
+      db.subjects.push(s); db.chapters.push(ch); db.assets.push(a);
+      return send(res, 200, { subject: s.id, chapter: ch.id, asset: a.id });
     }
     if (url.pathname === '/__mock/impact') {
       const n = (k) => Number(url.searchParams.get(k) || 0);

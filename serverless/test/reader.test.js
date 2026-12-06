@@ -191,7 +191,7 @@ describe("reader.js", () => {
 });
 
 // Library: subject → chapter grouping (F4), reader links (F2), access labels (F3).
-function runLibrary({ catalog, readable, nonce = "n-1", search = "", myCourses = [], courses = null }) {
+function runLibrary({ catalog, readable, nonce = "n-1", search = "", myCourses = [], courses = null, prices = null, owner = false }) {
   const made = [];
   const make = (tag) => {
     const n = { tag, children: [], dataset: {}, attrs: {}, className: "", textContent: "", href: "",
@@ -206,11 +206,12 @@ function runLibrary({ catalog, readable, nonce = "n-1", search = "", myCourses =
     apiFetch: async (url) => { apiCalls.push(url); return readable === undefined ? null : readable === 500 ? new Response("{}", { status: 500 }) : new Response(JSON.stringify(readable)); },
     rpc: async (name) => { rpcCalls.push(name); if (myCourses === 500) throw new Error("HTTP_500"); return myCourses; },
   };
-  const store = new Map(nonce ? [["psu.session", nonce]] : []);
+  const store = new Map(nonce ? [["psu.session", nonce], ...(owner ? [["psu.owner", nonce]] : [])] : []);
   const ctx = {
     window: { location: { search }, PSU: psu }, PSU: psu, URLSearchParams, Response,
     localStorage: { getItem: (k) => store.get(k) ?? null },
-    fetch: async (url) => new Response(JSON.stringify(courses && url === "/api/courses" ? { courses } : catalog)),
+    fetch: async (url) => new Response(JSON.stringify(prices && url === "/api/prices" ? prices
+      : courses && url === "/api/courses" ? { courses } : catalog)),
     // Like a real document, querySelectorAll exists (the library page has no password toggles).
     document: { body: { dataset: { page: "library" } }, querySelector: (s) => (s === "#library" ? root : make("div")),
       querySelectorAll: () => [], createElement: make },
@@ -305,7 +306,10 @@ describe("library", () => {
       { id: "m2", kind: "MCQ_PDF", title: "Overheads", chapterId: "t4b", chapterTitle: "Topic 4 — Overheads", subjectTitle: "Model Question Sets" },
       { id: "m3", kind: "MCQ_PDF", title: "Auditor", chapterId: "t5", chapterTitle: "Topic 5 — Companies Act — Auditor", subjectTitle: "Model Question Sets" },
     ];
-    const t = runLibrary({ catalog: mqs, readable: ["m1", "m2", "m3"] });
+    // D88: the folder shows only inside a course's own library view; plain /library/ is Study Material (test below).
+    const subjects = [{ title: "Model Question Sets", chapters: mqs.map((a) => ({ id: a.chapterId, title: a.chapterTitle })) }];
+    const t = runLibrary({ catalog: mqs, readable: ["m1", "m2", "m3"], search: `?course=${C1}`,
+      myCourses: [{ id: C1, title: "AAI", assetIds: ["m1", "m2", "m3"] }], courses: [{ id: C1, subjects }] });
     await t.done;
     const texts = t.made.map((n) => n.textContent);
     for (const label of ["Topic 4 (Auditing)", "Topic 4 (Overheads)", "Topic 5 (Companies Act: Auditor)"]) expect(texts).toContain(label);
@@ -362,10 +366,28 @@ describe("D77 Study Material chapter: (a) Summary Notes, (b) MCQs, (c) Mind Maps
     expect(groupsOf(t)).toEqual([["(a) Summary Notes", ["s1"]], ["(b) MCQs", ["Practice MCQs"]]]);
   });
   it("Model Question Sets folders keep their compact topic rows (no groups)", async () => {
-    const t = runLibrary({ catalog: [{ id: "x1", kind: "MCQ_PDF", title: "Set", chapterId: "t1", chapterTitle: "Topic 1 — Audit", subjectTitle: "Model Question Sets — NMDC" }], readable: null });
+    const set = { id: "x1", kind: "MCQ_PDF", title: "Set", chapterId: "t1", chapterTitle: "Topic 1 — Audit", subjectTitle: "Model Question Sets — NMDC" };
+    const C = "11111111-2222-4333-8444-555555555555";
+    const t = runLibrary({ catalog: [set], readable: ["x1"], search: `?course=${C}`, myCourses: [{ id: C, title: "NMDC", assetIds: ["x1"] }],
+      courses: [{ id: C, subjects: [{ title: "Model Question Sets — NMDC", chapters: [{ id: "t1", title: "Topic 1 — Audit" }] }] }] });
     await t.done;
     expect(t.made.some((n) => n.className === "lib-group")).toBe(false);
     expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Practice MCQs")).toHaveLength(1);
+  });
+
+  // D88 (client bug, 2026-12-06): Study Material never shows the Model Question Sets folders; they have their own page.
+  it("plain /library/ lists Study Material subjects only, never a Model Question Sets folder", async () => {
+    const cat = [{ id: "m1", kind: "MCQ_PDF", title: "Set", chapterId: "t1", chapterTitle: "Topic 1 — Audit", subjectTitle: "Model Question Sets" },
+      { id: "m2", kind: "MCQ_PDF", title: "Set", chapterId: "t2", chapterTitle: "Topic 1 — Audit", subjectTitle: "Model Question Sets — NMDC" },
+      { id: "s1", kind: "SUMMARY_PDF", title: "Leases", chapterId: "c1", chapterTitle: "Leases", subjectTitle: "Accounting" }];
+    for (const readable of [null, ["m1", "m2", "s1"]]) {
+      const t = runLibrary({ catalog: cat, readable });
+      await t.done;
+      const headings = t.made.filter((n) => n.tag === "h2").map((n) => n.textContent);
+      expect(headings).toContain("Accounting");
+      expect(headings.filter((h) => /Model Question Sets/.test(h))).toEqual([]);
+      expect(t.made.some((n) => n.dataset?.assetId === "m1" || n.dataset?.assetId === "m2")).toBe(false);
+    }
   });
 });
 
@@ -403,5 +425,46 @@ describe("reader print policy (D70, restores D43)", () => {
     expect(r.els["pdf-canvas"].hidden).toBe(false);
     expect(r.fetched).toEqual([`/api/assets/${ID}/pdf`]);
     expect(r.blobUrls).toEqual([]);
+  });
+});
+
+// D88 (client bug, 2026-12-06): a document under a PAID chapter or subject showed "Read on Website" — the page looked only
+// for a price on the document itself. Now the chapter's or subject's price locks it and offers Buy; the owner sees a note.
+describe("D88 a parent's price locks its documents on the page", () => {
+  const S = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const doc = { id: "d1", kind: "SUMMARY_PDF", title: "Leases notes", chapterId: "ch1", chapterTitle: "leases", subjectId: S,
+    subjectTitle: "Accounting", accessPolicy: "entitled" };
+  const price = (targetId) => ({ prices: [{ id: "pr1", kind: "chapter", targetId, pricePaise: 100, validityDays: 365, title: "x" }], free: [] });
+  const all = (t) => t.made;
+  const readLinks = (t) => all(t).filter((n) => n.tag === "a" && n.textContent === "Read on Website");
+  const buyLinks = (t) => all(t).filter((n) => n.tag === "a" && /^Buy ₹1$/.test(n.textContent));
+
+  it.each([["chapter", "ch1"], ["subject", S]])("signed out, a %s price shows Locked · ₹1 and Buy — never Read on Website", async (_, target) => {
+    const t = runLibrary({ catalog: [doc], readable: undefined, nonce: null, prices: price(target) });
+    await t.done;
+    expect(readLinks(t)).toHaveLength(0);
+    expect(all(t).some((n) => n.textContent === "Locked · ₹1")).toBe(true);
+    expect(buyLinks(t).map((a) => a.href)).toContain("/buy/?price=pr1");
+  });
+
+  it("a signed-in student the server refuses gets Buy, not a dead 'Course access required'", async () => {
+    const t = runLibrary({ catalog: [doc], readable: [], prices: price("ch1") });
+    await t.done;
+    expect(readLinks(t)).toHaveLength(0);
+    expect(all(t).some((n) => n.textContent === "Course access required")).toBe(false);
+    expect(buyLinks(t).length).toBeGreaterThan(0);
+  });
+
+  it("after purchase the server lists it readable: Read on Website, no Buy on the document", async () => {
+    const t = runLibrary({ catalog: [doc], readable: ["d1"], prices: price("ch1") });
+    await t.done;
+    expect(readLinks(t)).toHaveLength(1);
+  });
+
+  it("the owner (who opens everything) sees 'Owner preview: students see Buy ₹1'", async () => {
+    const t = runLibrary({ catalog: [doc], readable: ["d1"], prices: price("ch1"), owner: true });
+    await t.done;
+    expect(readLinks(t)).toHaveLength(1);
+    expect(all(t).filter((n) => n.textContent === "Owner preview: students see Buy ₹1").length).toBeGreaterThan(0);
   });
 });

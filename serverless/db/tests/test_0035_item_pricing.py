@@ -84,9 +84,14 @@ class FreePaidTests(ItemCase):
         plan = self.price("subject", s)
         self.free("subject", s)
         self.assertEqual(self.pay_err("cms_create_order", "item", plan["id"], who=self.login()), ("PSU09", "NOT_PURCHASABLE"))
-        fd = self.doc(ch, access="authenticated-free", title="Free")
+        # D88 (0036): a document's own access policy no longer makes a priced document Free — it is sold, and locked until bought.
+        _, ch2, _ = self.tree()                                                  # a subject that is not Free
+        fd = self.doc(ch2, access="authenticated-free", title="Priced")
         fplan = self.price("asset", fd)
-        self.assertEqual(self.pay_err("cms_create_order", "item", fplan["id"], who=self.login()), ("PSU09", "NOT_PURCHASABLE"))
+        st = self.login()
+        self.assertFalse(self.can_open(st, fd))
+        self.buy(st, fplan)
+        self.assertTrue(self.can_open(st, fd))
 
 
 class ItemCheckoutTests(ItemCase):

@@ -103,3 +103,24 @@ describe("D86 owner form helpers", () => {
     expect(read("public/admin/ui/mocks.js")).toContain("ctx.api.setItemFree('mock', m.id, true)");
   });
 });
+
+// D88 (0036): the owner's Publish / Unpublish of a subject or chapter.
+describe("D88 node-published route", () => {
+  it("POST /api/admin/node-published/:kind/:id → cms_set_node_published(kind, id, published)", async () => {
+    const t = setup({ cms_set_node_published: { id: C, publishedAt: "2026-12-06T00:00:00Z" } });
+    expect((await t.send(`/api/admin/node-published/subject/${C}`, "POST", { published: true })).status).toBe(200);
+    expect(t.params("cms_set_node_published")).toEqual([U, S, N, "subject", C, true]);
+    expect((await t.send(`/api/admin/node-published/chapter/${C}`, "POST", { published: false })).status).toBe(200);
+  });
+  it("only subjects and chapters, and only a real boolean, reach the database", async () => {
+    const t = setup();
+    expect((await t.send(`/api/admin/node-published/course/${C}`, "POST", { published: true })).status).toBe(404);
+    expect((await t.send(`/api/admin/node-published/subject/${C}`, "POST", { published: "yes" })).status).toBe(422);
+    expect(t.fns()).not.toContain("cms_set_node_published");
+  });
+  it("the admin offers Publish / Unpublish on subjects, folders and chapters", () => {
+    const src = read("public/admin/ui/resources.js");
+    expect(src).toContain("ctx.api.setNodePublished(kind, n.id, !on)");
+    expect(src.match(/publishControls\(ctx, '(subject|chapter)'/g)).toHaveLength(3);
+  });
+});

@@ -267,6 +267,10 @@ export function createCmsService({ identity, db, r2, randomUUID = () => crypto.r
       await owner(request);
       return db.setItemFree(kind, uuid(id, 'id'), flag(raw, 'free'));
     },
+    async setNodePublished(request, kind, id, raw) {
+      await owner(request);
+      return db.setNodePublished(kind, uuid(id, 'id'), flag(raw, 'published'));
+    },
     async publicPrices() {
       const out = await db.publicItemPrices();
       const list = (v) => (Array.isArray(v) ? v : []);
