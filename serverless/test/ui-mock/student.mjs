@@ -61,9 +61,15 @@ export function publicRead(p, db) {
     // D85 (0034): a paper carries its Subject folder, defaulting to General like the migration's backfill.
     const def = (db.paperSubjects || []).find((x) => x.isDefault);
     const subjectOf = (a) => (db.paperSubjects || []).find((x) => x.id === a.paper?.subjectId) || def;
-    return db.assets.filter((a) => a.state === 'published').map((a) => {
+    // D88 (0036): an unpublished subject or chapter hides its documents; a priced document is never reported Free.
+    const chapterOf = (a) => (db.chapters || []).find((c) => c.id === a.chapterId);
+    const subjectIdOf = (a) => a.subjectId || chapterOf(a)?.subjectId;
+    const shown = (a) => chapterOf(a)?.publishedAt !== null && (db.subjects || []).find((x) => x.id === subjectIdOf(a))?.publishedAt !== null;
+    const priced = (a) => (db.itemPrices || []).some((x) => [a.id, a.chapterId, subjectIdOf(a)].includes(x.targetId));
+    return db.assets.filter((a) => a.state === 'published' && shown(a)).map((a) => {
       const s = a.kind === 'PAPER_PDF' && subjectOf(a);
-      return { ...a, storageKey: undefined, paper: s ? { ...(a.paper || {}), subjectId: s.id, subjectTitle: s.title, subjectOrder: s.sortOrder } : a.paper };
+      return { ...a, storageKey: undefined, accessPolicy: priced(a) ? 'entitled' : a.accessPolicy,
+        paper: s ? { ...(a.paper || {}), subjectId: s.id, subjectTitle: s.title, subjectOrder: s.sortOrder } : a.paper };
     });
   }
   return undefined;
@@ -264,6 +270,8 @@ export function readable(db) {
   const open = new Set([...(db.itemGrants || []), ...(db.itemFree || []).map((f) => f.id)]);
   const courses = new Set((me.access || []).filter(active).map((e) => e.courseId));
   const inCourse = (a) => db.courses.some((c) => courses.has(c.id) && ((c.subjectIds || []).includes(a.subjectId) || (a.courseIds || []).includes(c.id)));
-  return db.assets.filter((a) => a.state === 'published' && (a.accessPolicy !== 'entitled' || open.has(a.id) || open.has(a.chapterId)
+  // D88: a price on the document, its chapter or its subject beats a 'public' / 'authenticated-free' access policy.
+  const priced = (a) => (db.itemPrices || []).some((x) => [a.id, a.chapterId, a.subjectId].includes(x.targetId));
+  return db.assets.filter((a) => a.state === 'published' && ((a.accessPolicy !== 'entitled' && !priced(a)) || open.has(a.id) || open.has(a.chapterId)
     || open.has(a.subjectId) || inCourse(a))).map((a) => a.id);
 }

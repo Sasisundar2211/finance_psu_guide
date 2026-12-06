@@ -43,7 +43,7 @@ class CmsTestCase(MigrationTestCase):
         return self.worker("cms_create_draft", *who, json.dumps(body))
 
     def tree(self, who):
-        subject = self.worker("cms_create_subject", *who, "Financial Accounting", "")
+        subject = self.published_subject(self.worker("cms_create_subject", *who, "Financial Accounting", ""))
         chapter = self.worker("cms_create_chapter", *who, subject["id"], "Partnership", "")
         return subject, chapter
 

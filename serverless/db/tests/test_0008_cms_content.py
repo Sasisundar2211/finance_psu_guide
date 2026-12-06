@@ -47,7 +47,7 @@ class C0Case(CmsTestCase):
         return c
 
     def subject(self, title="Financial Accounting"):
-        return self.w("cms_create_subject", title, "")
+        return self.published_subject(self.w("cms_create_subject", title, ""))
 
     def chapter(self, subject, title="Partnership"):
         return self.w("cms_create_chapter", subject["id"], title, "")

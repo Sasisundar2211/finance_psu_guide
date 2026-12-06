@@ -12,6 +12,20 @@ import { addChapterForm, addTopicForm, remove } from './course-outline.js';
 import { renderPlans } from './course-plans.js';
 import { resourceRow } from './resource-row.js';
 
+// D88: a subject's or chapter's Published / Unpublished status and the button that flips it. Students see a subject only
+// while it is published (new subjects start unpublished); a missing field (before migration 0036) reads as published.
+export function publishControls(ctx, kind, n, name, redraw) {
+  const on = n.publishedAt !== null;
+  const status = badge(on ? 'Published' : 'Unpublished', on ? 'success' : 'secondary');
+  const flip = button(on ? 'Unpublish' : 'Publish', () => ctx.submit(flip, `${kind}-published-${n.id}`, async () => {
+    await ctx.api.setNodePublished(kind, n.id, !on);
+    await redraw();
+    return on ? `"${name}" is unpublished: students no longer see it.` : `"${name}" is published: students can see it now.`;
+  }), on ? 'outline-secondary' : 'success');
+  flip.setAttribute('aria-label', `${on ? 'Unpublish' : 'Publish'} ${kind} ${name}`);
+  return [status, flip];
+}
+
 const COURSE_LEVEL = 'course-level';
 // D77 groups, in the students' order; any other kind is "Other documents", last.
 export const GROUPS = Object.freeze([
@@ -169,12 +183,13 @@ export async function drillDown(ctx, view, mode) {
       const open = linkButton(nameOf(s), () => go(s.id), 'resource-card-title');
       const meta = node('div', 'resource-card-meta');
       const n = chaptersOf(s).length;
-      meta.append(node('span', 'small text-body-secondary', `${n} ${sets ? 'topic' : 'chapter'}${n === 1 ? '' : 's'}`));
+      const [status, flip] = publishControls(ctx, 'subject', s, nameOf(s), redraw);
+      meta.append(status, node('span', 'small text-body-secondary', `${n} ${sets ? 'topic' : 'chapter'}${n === 1 ? '' : 's'}`));
       const courses = coursesOf(s);
       if (!courses.length) meta.append(badge('Not in a course', 'secondary'));
       for (const c of courses) { const b = priceBadge(c); meta.append(badge(b.text, b.color)); }
       const actions = node('div', 'resource-card-actions');
-      actions.append(button('Open', () => go(s.id), 'outline-primary'), remove(ctx, 'subject', s, redraw));
+      actions.append(button('Open', () => go(s.id), 'outline-primary'), flip, remove(ctx, 'subject', s, redraw));
       actions.lastChild.setAttribute('aria-label', `Delete ${sets ? 'exam folder' : 'subject'} ${nameOf(s)}`);
       li.append(open, meta, actions);
       list.append(li);
@@ -217,7 +232,11 @@ export async function drillDown(ctx, view, mode) {
     // D86: the subject's own Free / ₹ price, beside the course(s) that include it.
     const own = itemPricing(ctx, { kind: 'subject', id: s.id, title: nameOf(s), redraw: async () => draw() });
     if (own.dataset.itemPricing) own.prepend(node('h3', 'h6 w-100 mb-1', 'This subject on its own'));
-    panel.append(...heading(nameOf(s), [[root, () => go('')], [nameOf(s), null]]), pricingLine(s), own);
+    const pub = node('div', 'd-flex flex-wrap align-items-center gap-2 mb-2 subject-published');
+    pub.append(...publishControls(ctx, 'subject', s, nameOf(s), redraw),
+      node('span', 'small text-body-secondary', s.publishedAt === null
+        ? `Students cannot see this ${sets ? 'exam folder' : 'subject'} until you publish it.` : `Students can see this ${sets ? 'exam folder' : 'subject'}.`));
+    panel.append(...heading(nameOf(s), [[root, () => go('')], [nameOf(s), null]]), pub, pricingLine(s), own);
     const chapters = chaptersOf(s);
     panel.append(node('h3', 'h6 mt-3', `${sets ? 'Topics' : 'Chapters'} (${chapters.length})`));
     const list = node('ul', 'list-unstyled resource-cards');
@@ -225,10 +244,12 @@ export async function drillDown(ctx, view, mode) {
       const files = filesIn(c.id).length;
       const li = node('li', 'resource-card');
       const actions = node('div', 'resource-card-actions');
-      actions.append(button('Open', () => go(s.id, c.id), 'outline-primary'), remove(ctx, 'chapter', c, redraw));
+      const [cStatus, cFlip] = publishControls(ctx, 'chapter', c, c.title, redraw);
+      actions.append(button('Open', () => go(s.id, c.id), 'outline-primary'), cFlip, remove(ctx, 'chapter', c, redraw));
       actions.lastChild.setAttribute('aria-label', `Delete chapter ${c.title}`);
-      li.append(linkButton(c.title, () => go(s.id, c.id), 'resource-card-title'),
-        node('div', 'resource-card-meta small text-body-secondary', `${files} file${files === 1 ? '' : 's'}`),
+      const cMeta = node('div', 'resource-card-meta');
+      cMeta.append(cStatus, node('span', 'small text-body-secondary', `${files} file${files === 1 ? '' : 's'}`));
+      li.append(linkButton(c.title, () => go(s.id, c.id), 'resource-card-title'), cMeta,
         itemPricing(ctx, { kind: 'chapter', id: c.id, title: c.title, redraw: async () => draw() }), actions);
       list.append(li);
     }

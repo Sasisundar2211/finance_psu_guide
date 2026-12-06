@@ -118,6 +118,14 @@ class MigrationTestCase(unittest.TestCase):
     def connect(self):
         return psycopg.connect(self.dsn, autocommit=True)
 
+    def published_subject(self, subject):
+        """0036 (D88): a new subject starts unpublished; fixtures that expect its documents visible publish it."""
+        with self.connect() as c:
+            c.execute("""DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'cms'
+                AND table_name = 'subjects' AND column_name = 'published_at') THEN
+                EXECUTE 'UPDATE cms.subjects SET published_at = now() WHERE published_at IS NULL'; END IF; END $$""")
+        return subject
+
     def make_user(self, verified=True, name="student"):
         with self.connect() as c:
             return c.execute(

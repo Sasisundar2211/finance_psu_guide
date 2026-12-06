@@ -56,6 +56,8 @@ export function createCmsHttp(cms, deps = {}) {
     ['PUT', re(`/api/admin/item-prices/(subject|chapter|asset)/${ID}`), async (r, m) => cms.setItemPrice(r, m[1].toLowerCase(), m[2], await body(r))],
     ['DELETE', re(`/api/admin/item-prices/${ID}`), (r, m) => cms.clearItemPrice(r, m[1])],
     ['POST', re(`/api/admin/item-free/(subject|chapter|mock)/${ID}`), async (r, m) => cms.setItemFree(r, m[1].toLowerCase(), m[2], await body(r))],
+    // D88 (0036): Publish / Unpublish a subject or chapter
+    ['POST', re(`/api/admin/node-published/(subject|chapter)/${ID}`), async (r, m) => cms.setNodePublished(r, m[1].toLowerCase(), m[2], await body(r))],
     ['DELETE', re(`/api/admin/courses/${ID}`), (r, m, url) => cms.deleteCourse(r, m[1], url.searchParams.get('version'))],
     ['POST', re(`/api/admin/courses/${ID}/thumbnail`), async (r, m) => {
       const u = await upload(r);

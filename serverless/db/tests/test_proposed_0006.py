@@ -33,7 +33,7 @@ class Proposed0006Tests(CmsTestCase):
             c.execute(f"INSERT INTO cms.owners (user_id, granted_by, expires_at) VALUES (%s, 'test', {expires_sql})", (user,))
 
     def owner_can_write(self, who):
-        return self.worker("cms_create_subject", *who, "Subject", "")
+        return self.published_subject(self.worker("cms_create_subject", *who, "Subject", ""))
 
     def test_unexpired_temporary_grant_works(self):
         who = self.login()

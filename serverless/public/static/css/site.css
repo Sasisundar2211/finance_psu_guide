@@ -103,6 +103,8 @@ a { text-underline-offset: .18em; }
 .item-price { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .badge.item-free { color: var(--psu-navy-2); background: var(--psu-blue-soft); }
 .badge.item-paid { color: var(--psu-gold-ink); background: var(--psu-gold-soft); }
+/* D88: the owner opens everything; this says what a student sees instead. */
+.badge.owner-preview-badge { color: var(--psu-gold-ink); background: transparent; border: 1px dashed var(--psu-gold-ink); white-space: normal; text-align: left; }
 
 /* ---------- Navigation ---------- */
 /* The gold rule fades to the right, like the banner's gold curve, in place of a flat stripe. */
