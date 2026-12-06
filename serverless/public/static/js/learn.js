@@ -563,7 +563,11 @@
         box.textContent = "Payment confirmed. ";
         box.append(product.targetType === "course"
           ? link(`/library/?course=${encodeURIComponent(product.id)}`, "Start learning")
-          : link(`/mock-tests/detail/?id=${encodeURIComponent(product.id)}`, "Take the test"));
+          : product.targetType === "mock_test"
+            ? link(`/mock-tests/detail/?id=${encodeURIComponent(product.id)}`, "Take the test")
+            : product.kind === "asset"   // D86: one document or paper
+              ? link(`/library/read/?id=${encodeURIComponent(product.id)}`, "Read it now")
+              : link("/library/", "Open Study Materials"));
         box.dataset.confirmed = "true";
         return;
       }
@@ -629,6 +633,37 @@
       recentlyViewed(root);
       // D71: the homepage links to #coverage, below the list drawn after load, so the browser could not scroll there itself.
       if (window.location.hash === "#coverage") document.getElementById("coverage")?.scrollIntoView();
+    },
+
+    // ---- D86: buy one subject, chapter, document or previous paper (/buy/ carries the checkout CSP).
+    // The page shows the public price; the database re-reads it when the order is created.
+    async buy() {
+      const id = params.get("price");
+      const root = $("#buy");
+      if (!UUID_RE.test(id || "")) return show("warning", "This item is not on sale.");
+      let list;
+      try {
+        const res = await fetch("/api/prices", { headers: { accept: "application/json" } });
+        list = res.ok ? (await res.json()).prices : null;
+      } catch (err) {
+        return show("danger", loadError(err));
+      }
+      const p = Array.isArray(list) && list.find((x) => x.id === id);
+      if (!p) return show("warning", "This item is not on sale right now.");
+      setTitle(`Buy: ${p.title}`);
+      const box = el("section", "panel");
+      box.append(el("h2", "", p.title), el("p", "", `${money(p.pricePaise)} for ${validity(p.validityDays)} of access.`));
+      if (!signedIn()) {
+        box.append(link("/accounts/login/", "Log in to buy", "btn btn-primary"));
+        return root.append(box);
+      }
+      const pay = el("button", "btn btn-gold", `Pay ${money(p.pricePaise)}`);
+      pay.type = "button";
+      const status = el("p", "small mt-2");
+      status.setAttribute("role", "status");
+      pay.addEventListener("click", () => startCheckout({ targetType: "item", id: p.targetId, kind: p.kind })({ id: p.id }, pay, status));
+      box.append(pay, status);
+      root.append(box);
     },
 
     // ---- REQ-WEB-04: course details

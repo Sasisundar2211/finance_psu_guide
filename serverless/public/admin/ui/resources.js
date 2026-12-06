@@ -6,6 +6,7 @@
 // No thumbnail is asked for here: only courses carry one (Courses tab, optional).
 import { ACCESS, RESOURCE_TYPES, examFolderName, examFolderTitle, fileProblem, formatPaise, formatValidity, moved, resourceMeta, validateResource } from '../model.js';
 import { badge, button, clear, field, node, notify, showErrors, values } from './common.js';
+import { itemPricing, priceFields, readPrice } from './item-price.js';
 import { pricingPanel } from './courses.js';
 import { addChapterForm, addTopicForm, remove } from './course-outline.js';
 import { renderPlans } from './course-plans.js';
@@ -188,7 +189,10 @@ export async function drillDown(ctx, view, mode) {
   // Level 2 -------------------------------------------------------------------------------------------------------
   function drawChapters(s) {
     const panel = node('section', 'panel');
-    panel.append(...heading(nameOf(s), [[root, () => go('')], [nameOf(s), null]]), pricingLine(s));
+    // D86: the subject's own Free / ₹ price, beside the course(s) that include it.
+    const own = itemPricing(ctx, { kind: 'subject', id: s.id, title: nameOf(s), redraw: async () => draw() });
+    if (own.dataset.itemPricing) own.prepend(node('h3', 'h6 w-100 mb-1', 'This subject on its own'));
+    panel.append(...heading(nameOf(s), [[root, () => go('')], [nameOf(s), null]]), pricingLine(s), own);
     const chapters = chaptersOf(s);
     panel.append(node('h3', 'h6 mt-3', `${sets ? 'Topics' : 'Chapters'} (${chapters.length})`));
     const list = node('ul', 'list-unstyled resource-cards');
@@ -199,7 +203,8 @@ export async function drillDown(ctx, view, mode) {
       actions.append(button('Open', () => go(s.id, c.id), 'outline-primary'), remove(ctx, 'chapter', c, redraw));
       actions.lastChild.setAttribute('aria-label', `Delete chapter ${c.title}`);
       li.append(linkButton(c.title, () => go(s.id, c.id), 'resource-card-title'),
-        node('div', 'resource-card-meta small text-body-secondary', `${files} file${files === 1 ? '' : 's'}`), actions);
+        node('div', 'resource-card-meta small text-body-secondary', `${files} file${files === 1 ? '' : 's'}`),
+        itemPricing(ctx, { kind: 'chapter', id: c.id, title: c.title, redraw: async () => draw() }), actions);
       list.append(li);
     }
     if (!chapters.length) panel.append(node('p', 'text-body-secondary', `No ${sets ? 'topics' : 'chapters'} yet. Create the first one below.`));
@@ -354,7 +359,8 @@ export async function drillDown(ctx, view, mode) {
     form.noValidate = true;
     const typeOptions = types.map((t) => ({ value: t.kind, label: `${GROUPS[groupIndex(t.kind)].label}: ${t.label}` }));
     const picker = field({ label: `PDF files for ${GROUPS[gi].label} (choose one or many, up to 15 MB each)`, name: 'files', type: 'file', attrs: { accept: 'application/pdf,.pdf', multiple: '' } });
-    form.append(picker, field({ label: 'Who can open them once published', name: 'accessPolicy', value: 'entitled', options: ACCESS }));
+    form.append(picker, field({ label: 'Who can open them once published', name: 'accessPolicy', value: 'entitled', options: ACCESS }),
+      ...priceFields());   // D86: a Paid document can also be sold on its own
     const queue = node('ol', 'list-unstyled upload-queue');
     const progress = node('div', 'small fw-semibold my-2');
     progress.setAttribute('role', 'status');
@@ -401,7 +407,11 @@ export async function drillDown(ctx, view, mode) {
     });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const { accessPolicy } = values(form);
+      const v = values(form);
+      const { accessPolicy } = v;
+      let price = null;
+      try { price = accessPolicy === 'entitled' ? readPrice(v) : null; } catch (err) { progress.textContent = err.message; return; }
+      const unpriced = [];
       const chapterId = where === COURSE_LEVEL ? '' : where;
       const bad = new Set();   // a blank title is caught here, per file, before anything is sent; that file waits
       for (const x of entries) {
@@ -411,10 +421,16 @@ export async function drillDown(ctx, view, mode) {
       }
       b.disabled = true;
       const out = await runQueue(entries.filter((x) => !bad.has(x)),
-        (x) => ctx.api.uploadResource(resourceMeta({ title: x.title, kind: x.kind, description: '', accessPolicy, chapterId }), x.file),
+        async (x) => {
+          const made = await ctx.api.uploadResource(resourceMeta({ title: x.title, kind: x.kind, description: '', accessPolicy, chapterId }), x.file);
+          // Saved already: a failed price is reported, never retried as a second upload.
+          if (price) { try { await ctx.api.setItemPrice('asset', made.id, price); } catch { unpriced.push(x.file.name); } }
+          return made;
+        },
         (text, x) => { if (text) { progress.textContent = text; x.status = 'uploading'; } drawQueue(); });
       const failed = out.failed + bad.size;
-      const summary = `${out.saved} saved${failed ? ` · ${failed} not saved: see the message on each` : ''}.`;
+      const summary = `${out.saved} saved${failed ? ` · ${failed} not saved: see the message on each` : ''}.`
+        + `${unpriced.length ? ` Price not saved (set it on the document): ${unpriced.join('; ')}.` : ''}`;
       await ctx.refresh();
       if (!failed) { openFolder = -1; draw(); notify(summary); return; }
       progress.textContent = summary;

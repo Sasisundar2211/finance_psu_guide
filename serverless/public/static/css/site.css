@@ -99,6 +99,10 @@ a { text-underline-offset: .18em; }
     display: inline-block; font-size: .75rem; font-weight: 600; color: var(--psu-navy-2);
     background: var(--psu-blue-soft); border-radius: 999px; padding: .25rem .6rem; margin: 0 .25rem .35rem 0;
 }
+/* D86: Free / ₹ price badges beside a subject, chapter or document; existing tokens, so dark mode follows. */
+.item-price { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.badge.item-free { color: var(--psu-navy-2); background: var(--psu-blue-soft); }
+.badge.item-paid { color: var(--psu-gold-ink); background: var(--psu-gold-soft); }
 
 /* ---------- Navigation ---------- */
 /* The gold rule fades to the right, like the banner's gold curve, in place of a flat stripe. */

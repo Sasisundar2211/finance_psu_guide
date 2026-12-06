@@ -561,18 +561,57 @@
   // memory by PDF.js, no download control (D11.4). `readable` is the set of ids the
   // server says this student may open, or null when unknown (signed out, or not loaded):
   // then every item links to the reader, which asks the server anyway.
+  // D86: Free / ₹ badges and Buy links. Display only: the reader and checkout ask the server, which alone decides
+  // access and the amount. /api/prices lists on-sale prices of visible items and the Free subjects, chapters and tests.
+  let PRICE = new Map();   // item id → { id (price id), pricePaise, validityDays, title }
+  let FREE = new Set();    // Free subject / chapter / mock-test ids
+  async function loadPrices() {
+    try {
+      const res = await fetch("/api/prices", { headers: { accept: "application/json" } });
+      const out = res.ok ? await res.json() : null;
+      PRICE = new Map((Array.isArray(out?.prices) ? out.prices : []).map((p) => [p.targetId, p]));
+      FREE = new Set((Array.isArray(out?.free) ? out.free : []).map((f) => f.id));
+    } catch { /* no badges; access is unchanged */ }
+  }
+  const rupees = (paise) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+  function buyLink(price, label) {
+    const a = el("a", "btn btn-gold btn-sm", `Buy ${rupees(price.pricePaise)}`);
+    a.href = `/buy/?price=${encodeURIComponent(price.id)}`;
+    a.setAttribute("aria-label", `Buy ${rupees(price.pricePaise)}: ${label}`);   // visible text first (WCAG 2.5.3)
+    return a;
+  }
+  /** A subject's or chapter's tag: Free, or its price with Buy; null when the owner set neither. */
+  function itemTag(id, label) {
+    if (FREE.has(id)) return el("span", "badge item-free", "Free");
+    const p = PRICE.get(id);
+    if (!p) return null;
+    const box = el("span", "item-price");
+    box.append(el("span", "badge item-paid", rupees(p.pricePaise)), buyLink(p, label));
+    return box;
+  }
+  const isFree = (asset) => asset.accessPolicy === "public" || asset.accessPolicy === "authenticated-free"
+    || FREE.has(asset.chapterId) || FREE.has(asset.subjectId);
+
   function readAction(asset, label, readable) {
-    if (readable && !readable.has(asset.id)) {
-      const locked = el("span", "badge text-bg-light", "Course access required");
+    const price = PRICE.get(asset.id);
+    // Locked: the server says this student cannot open it; or, signed out, it is a paid item with its own price.
+    if (readable ? !readable.has(asset.id) : (price && !isFree(asset))) {
+      const locked = el("span", "badge text-bg-light", price ? `Locked · ${rupees(price.pricePaise)}` : "Course access required");
       locked.dataset.assetId = asset.id;
       locked.title = label;
-      return locked;
+      if (!price) return locked;
+      const box = el("span", "item-price");
+      box.append(locked, buyLink(price, label));
+      return box;
     }
     const link = el("a", "btn btn-outline-primary", "Read on Website");
     link.href = `/library/read/?id=${encodeURIComponent(asset.id)}`;
     link.dataset.assetId = asset.id;
     link.setAttribute("aria-label", `Read on Website: ${label}`);
-    return link;
+    if (!isFree(asset)) return link;
+    const box = el("span", "item-price");
+    box.append(el("span", "badge item-free", "Free"), link);
+    return box;
   }
 
   function practiceLink(chapterId, label) {
@@ -626,8 +665,10 @@
       return chapters.get(id);
     };
     const known = new Map();
+    const subjectIdOf = new Map();   // D86: subject title → id, for its Free / ₹ tag
     if (outline) {
       for (const sub of outline.subjects || []) {
+        subjectIdOf.set(sub.title, sub.id);
         for (const ch of sub.chapters || []) known.set(ch.id, chapterOf(sub.title, ch.id, ch.title));
       }
     }
@@ -637,6 +678,7 @@
         if (outline) continue;  // not part of this course's outline
         entry = chapterOf(a.subjectTitle, a.chapterId, a.chapterTitle);
         known.set(a.chapterId, entry);
+        if (a.subjectId) subjectIdOf.set(a.subjectTitle, a.subjectId);
       }
       entry.items.push(a);
     }
@@ -648,6 +690,8 @@
     for (const [subject, chapters] of subjects) {
       const s = el("section", "lib-subject");
       s.append(el("h2", "", subject));
+      const tag = itemTag(subjectIdOf.get(subject), subject);
+      if (tag) s.append(tag);
       const ready = [...chapters].filter(([, c]) => c.items.length);
       const waiting = [...chapters].filter(([, c]) => !c.items.length);
       if (ready.length) s.append(el("p", "lib-count", ready.length === 1 ? "1 topic you can read now." : `${ready.length} topics you can read now.`));
@@ -658,8 +702,9 @@
         const li = el("li", "lib-item");
         li.dataset.chapterId = chapterId;
         const practice = chapterId && chapterId !== "null";
+        const chTag = practice ? itemTag(chapterId, label) : null;
         if (!isModelSetSubject(subject)) {
-          li.append(el("span", "lib-item-title", label), studyGroups(items, practice ? practiceLink(chapterId, label) : null, label, readable));
+          li.append(el("span", "lib-item-title", label), ...(chTag ? [chTag] : []), studyGroups(items, practice ? practiceLink(chapterId, label) : null, label, readable));
           list.append(li);
           continue;
         }
@@ -811,6 +856,7 @@
       bar.append(el("strong", "", `Course: ${filter.title}`), all);
       target.append(bar);
     }
+    await loadPrices();
     renderLibrary(target, assets, await readableIds(), outline);
     swapIn(root, target, again);
     window.PSUUX?.listFilter(root, { items: ".lib-item", groups: ["section.lib-subject"],
@@ -924,6 +970,7 @@
     const root = $("#model-sets");
     const target = drawTarget(root, again);
     const sets = assets.filter((a) => isSet(a) && a.subjectTitle === MQS_SUBJECT);
+    await loadPrices();
     renderModelSets(target, sets, await readableIds(), await subjectChapterTitles(sets[0] && sets[0].subjectId));
     swapIn(root, target, again);
     filterSets(root);
@@ -941,6 +988,7 @@
         const back = el("a", "d-inline-block mb-3", "All examinations");
         back.href = "/model-question-sets/";
         target.append(back);
+        await loadPrices();
         renderModelSets(target, sets, await readableIds(), await subjectChapterTitles(subject));
         swapIn(root, target, again);
         filterSets(root);
@@ -1009,7 +1057,7 @@
       ul.append(li);
     };
     const paperRows = async (list) => {
-      const readable = await readableIds();
+      const [readable] = await Promise.all([readableIds(), loadPrices()]);
       const ul = grid("Previous papers");
       for (const a of list) {
         const p = a.paper || {};

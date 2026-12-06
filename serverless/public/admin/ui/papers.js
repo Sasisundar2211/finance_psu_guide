@@ -7,6 +7,7 @@ import { ACCESS, paperFolders, paperMeta, validatePaper } from '../model.js';
 import { badge, button, clear, confirmDialog, field, node, notify, showErrors, values } from './common.js';
 import { resourceRow } from './resource-row.js';
 import { queueEntry, runQueue } from './resources.js';
+import { priceFields, readPrice } from './item-price.js';
 
 let openId = '';   // '' = Level 1 (all subjects); a subject id = Level 2; kept across re-renders
 
@@ -212,7 +213,8 @@ export async function render(ctx, view) {
     const picker = field({ label: `PDF files for ${s.title} (choose one or many, up to 15 MB each)`, name: 'files', type: 'file',
       attrs: { accept: 'application/pdf,.pdf', multiple: '' } });
     form.append(node('h3', 'h6', `Upload papers to ${s.title}`), picker,
-      field({ label: 'Who can open them once published', name: 'accessPolicy', value: 'entitled', options: ACCESS }));
+      field({ label: 'Who can open them once published', name: 'accessPolicy', value: 'entitled', options: ACCESS }),
+      ...priceFields('each paper'));   // D86: a Paid paper can also be sold on its own
     const queue = node('ol', 'list-unstyled upload-queue');
     const progress = node('div', 'small fw-semibold my-2');
     progress.setAttribute('role', 'status');
@@ -248,7 +250,10 @@ export async function render(ctx, view) {
     });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const { accessPolicy } = values(form);
+      const v = values(form);
+      const { accessPolicy } = v;
+      let price = null;
+      try { price = accessPolicy === 'entitled' ? readPrice(v) : null; } catch (err) { progress.textContent = err.message; return; }
       const waiting = entries.filter((x) => x.status === 'ready' || x.status === 'failed');
       for (const x of waiting) {   // a blank name is caught here, per file, before anything is sent; that file waits
         const errs = validatePaper({ title: x.title });
@@ -258,8 +263,11 @@ export async function render(ctx, view) {
       if (!go.length) return drawQueue();
       b.disabled = true;
       const misfiled = [];
+      const unpriced = [];
       const result = await runQueue(go, async (x) => {
         const made = await ctx.api.uploadResource(paperMeta({ title: x.title, accessPolicy }), x.file);
+        // Saved already: a failed price is reported, never retried as a second upload.
+        if (price) { try { await ctx.api.setItemPrice('asset', made.id, price); } catch { unpriced.push(x.file.name); } }
         if (!editable() || s.isDefault) return;
         // Uploads land in the default first. The file is saved by now, so a failed move must not queue it again (a second copy).
         try { await ctx.api.setPaperSubject(made.id, made.version, s.id); } catch { misfiled.push(x.file.name); }
@@ -268,6 +276,7 @@ export async function render(ctx, view) {
       const home = (paperFolders(ctx.catalog).find((f) => f.isDefault) || { title: 'General' }).title;
       notify(`${plural(result.saved - misfiled.length, 'paper')} uploaded to ${s.title} as unpublished.`
         + `${misfiled.length ? ` Saved in ${home} instead (open it and use Move): ${misfiled.join('; ')}.` : ''}`
+        + `${unpriced.length ? ` Price not saved (set it on the paper): ${unpriced.join('; ')}.` : ''}`
         + `${failed.length ? ` Not uploaded: ${failed.join('; ')}` : ''}`,
         { kind: failed.length || misfiled.length ? 'danger' : 'success' });
       await redraw();

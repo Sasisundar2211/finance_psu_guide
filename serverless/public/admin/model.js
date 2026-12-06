@@ -11,9 +11,9 @@ export const RESOURCE_TYPES = Object.freeze([
 ]);
 export const LEGACY_TYPES = Object.freeze({ MODEL_PDF: 'Model questions (older upload)', PAPER_PDF: 'Previous Paper' });
 export const ACCESS = Object.freeze([
-  { value: 'entitled', label: 'Entitled — students with access to a course that contains it' },
-  { value: 'authenticated-free', label: 'Signed-in — any signed-in student' },
-  { value: 'public', label: 'Public — anyone, no sign-in needed' },
+  { value: 'entitled', label: 'Paid — students who bought it, or a course, bundle or subject that contains it' },
+  { value: 'authenticated-free', label: 'Free — any signed-in student' },
+  { value: 'public', label: 'Free for everyone — no sign-in needed' },
 ]);
 export const ACCESS_SHORT = Object.freeze({ entitled: 'Entitled', 'authenticated-free': 'Signed-in', public: 'Public', 'private-preview': 'Private' });
 export const LICENSES = Object.freeze([
@@ -521,6 +521,11 @@ export function createApi(fetchFn) {
     deletePlan: (p, version) => call('DELETE', `/api/admin/plans/${id(p)}?version=${id(version)}`),   // D80 (0032)
     deleteCourse: (c, version) => call('DELETE', `/api/admin/courses/${id(c)}?version=${id(version)}`),
     setCourseFree: (c, version, free) => call('POST', `/api/admin/courses/${id(c)}/free`, { version, free }),
+    // D86: per-item Free / Paid (kind: subject | chapter | asset for prices; subject | chapter | mock for Free)
+    itemPrices: () => call('GET', '/api/admin/item-prices'),
+    setItemPrice: (kind, x, body) => call('PUT', `/api/admin/item-prices/${id(kind)}/${id(x)}`, body),
+    clearItemPrice: (x) => call('DELETE', `/api/admin/item-prices/${id(x)}`),
+    setItemFree: (kind, x, free) => call('POST', `/api/admin/item-free/${id(kind)}/${id(x)}`, { free }),
     createSubject: (b) => call('POST', '/api/admin/subjects', b),
     createChapter: (b) => call('POST', '/api/admin/chapters', b),
     updateNode: (kind, n, b) => call('PATCH', `/api/admin/${kind === 'subject' ? 'subjects' : 'chapters'}/${id(n)}`, b),

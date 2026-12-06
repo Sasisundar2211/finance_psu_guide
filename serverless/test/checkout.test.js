@@ -121,6 +121,13 @@ describe("create-order: the server's price only", () => {
     expect(JSON.parse(t.fetch.mock.calls[0][1].body).amount).toBe(9900);
   });
 
+  it("D86: a single item is bought by its price id only; a forged amount or target id never reaches the database", async () => {
+    const t = setup({ results: { cms_create_order: { ...PENDING, targetType: "item", itemKind: "asset", amountPaise: 4900, validityDays: 365 } } });
+    const res = await t.send({ targetType: "item", planId: PLAN, amountPaise: 100, itemId: COURSE, itemKind: "subject" });
+    expect(res.status).toBe(200);
+    expect(t.params("cms_create_order").slice(3)).toEqual(["item", PLAN]);
+  });
+
   it.each([
     ["NOT_PURCHASABLE", 409], ["ALREADY_ENTITLED", 409], ["TOO_MANY_ORDERS", 409],
   ])("database refusal %s → %i, Razorpay never called", async (code, status) => {

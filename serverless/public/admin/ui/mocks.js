@@ -6,6 +6,7 @@
 // true); wording can still be fixed. Formal answer keys are held server-side only (D23).
 import { RESULT_VISIBILITY, SOLUTION_VISIBILITY, deleteWarning, mockPayload, mockQuestionPayload } from '../model.js';
 import { badge, button, clear, confirmAction, field, node, safeDelete, showErrors, values } from './common.js';
+import { itemPricing } from './item-price.js';
 import { renderPlans } from './course-plans.js';
 import { mcqForm } from './mcq-form.js';
 import { importPanel } from './question-import.js';
@@ -67,6 +68,10 @@ export async function render(ctx, view) {
     const closeWrap = field({ label: 'Test closes on (for "after the test closes")', name: 'closeOn', type: 'date', value: dateOnly(m?.closeAt) });
     form.append(
       node('h2', 'h5', m ? 'Rules' : 'New mock test'),
+      // D86: Free or Paid is chosen when the test is created; afterwards it is changed in "Free or Paid" below.
+      ...(m || !ctx.itemPrices ? [] : [field({ label: 'Free or Paid', name: 'pricing', value: 'paid',
+        options: [{ value: 'paid', label: 'Paid — sold on its own (set prices after creating) or through a course' },
+                  { value: 'free', label: 'Free — any signed-in student' }] })]),
       row([field({ label: 'Title', name: 'title', value: m?.title || '', attrs: { maxlength: '140' } }), 'col-md-8'],
         [field({ label: 'Type', name: 'classification', value: m?.classification || 'exam-wise', options: CLASSES }), 'col-md-4']),
       field({ label: 'Description (optional)', name: 'description', rows: 2, value: m?.description || '', attrs: { maxlength: '5000' } }),
@@ -102,6 +107,7 @@ export async function render(ctx, view) {
       const v = values(form);
       const { errors, payload } = mockPayload(v);
       if (!showErrors(form, errors)) return;
+      if (!m) payload.free = v.pricing === 'free';
       payload.description = (v.description || '').trim();
       payload.courseIds = courses.filter((c) => v[`course_${c.id}`]).map((c) => c.id);
       ctx.submit(form, m ? `mock-${m.id}` : 'mock-new', () => onSave(payload));
@@ -114,8 +120,10 @@ export async function render(ctx, view) {
     if (!selected) {
       const panel = node('div', 'panel');
       panel.append(rulesForm(null, async (payload) => {
-        const m = await ctx.api.createMock(payload);
+        const { free, ...body } = payload;
+        const m = await ctx.api.createMock(body);
         selected = m.id;
+        if (free) { await ctx.api.setItemFree('mock', m.id, true); await ctx.refresh(); }
         await drawList();
         await drawEditor();
         return `Created "${m.title}" (unpublished). Add questions, then publish.`;
@@ -140,11 +148,20 @@ export async function render(ctx, view) {
       })); return p; })(),
       placementPanel(m, redraw),
       questionsPanel(m, redraw),
+      freePanel(m, redraw),
       renderPlans(ctx, { id: m.id, plans: m.plans }, redraw, {
         create: (id, b) => ctx.api.createMockPlan(id, b),
         update: (id, b) => ctx.api.updateMockPlan(id, b),
         archive: (id, version, archived) => ctx.api.archiveMockPlan(id, version, archived),
       }));
+  }
+
+  // D86: Free (any signed-in student starts it) or Paid (the standalone plans below, or a course that includes it).
+  function freePanel(m, redraw) {
+    const panel = node('div', 'panel');
+    if (!ctx.itemPrices) return panel;
+    panel.append(node('h2', 'h5', 'Free or Paid'), itemPricing(ctx, { kind: 'mock', id: m.id, title: m.title, redraw }));
+    return panel;
   }
 
   // D76-5: Subject -> Chapter placement on /mock-tests/ (migration 0031); saved on its own, no version needed.

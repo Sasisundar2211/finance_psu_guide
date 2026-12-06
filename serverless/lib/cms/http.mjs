@@ -51,6 +51,11 @@ export function createCmsHttp(cms, deps = {}) {
     ['PATCH', re(`/api/admin/courses/${ID}`), async (r, m) => cms.updateCourse(r, m[1], await body(r))],
     ['POST', re(`/api/admin/courses/${ID}/status`), async (r, m) => cms.setCourseStatus(r, m[1], await body(r))],
     ['POST', re(`/api/admin/courses/${ID}/free`), async (r, m) => cms.setCourseFree(r, m[1], await body(r))],   // D80
+    // D86: per-item Free / Paid (subjects, chapters, documents, papers; mock tests' Free flag)
+    ['GET', re('/api/admin/item-prices'), (r) => cms.adminItemPrices(r)],
+    ['PUT', re(`/api/admin/item-prices/(subject|chapter|asset)/${ID}`), async (r, m) => cms.setItemPrice(r, m[1].toLowerCase(), m[2], await body(r))],
+    ['DELETE', re(`/api/admin/item-prices/${ID}`), (r, m) => cms.clearItemPrice(r, m[1])],
+    ['POST', re(`/api/admin/item-free/(subject|chapter|mock)/${ID}`), async (r, m) => cms.setItemFree(r, m[1].toLowerCase(), m[2], await body(r))],
     ['DELETE', re(`/api/admin/courses/${ID}`), (r, m, url) => cms.deleteCourse(r, m[1], url.searchParams.get('version'))],
     ['POST', re(`/api/admin/courses/${ID}/thumbnail`), async (r, m) => {
       const u = await upload(r);
@@ -171,6 +176,7 @@ export function createCmsHttp(cms, deps = {}) {
       if (method === 'GET' && path === '/api/catalog') return await cachedPublic(request, deps, () => cms.publishedCatalog());
       if (method === 'GET' && path === '/api/courses') return await cachedPublic(request, deps, () => cms.publicCourses());
       if (method === 'GET' && path === '/api/mock-tests') return await cachedPublic(request, deps, () => cms.publicMocks());
+      if (method === 'GET' && path === '/api/prices') return await cachedPublic(request, deps, () => cms.publicPrices());   // D86
       if (method === 'GET' && path === '/api/blog') return await cachedPublic(request, deps, () => cms.publicBlogList());
       // D76-3: never cached (no edge copy, no browser copy), so a published notification shows on the next page load.
       if (method === 'GET' && path === '/api/announcements') return json(await cms.publicAnnouncements());
