@@ -25,7 +25,8 @@
 
 export const MIN_TEXT_PER_PAGE = 40;   // fewer readable characters per page than this → treated as a scanned / image PDF
 
-const Q_RE = /^(?:(?:Q(?:uestion)?\s*\.?\s*)(\d{1,3})(?:\s*[.):\-–]\s*|\s+|$)(.*)|(\d{1,3})[.)](?:\s+|(?=[^\d\s.])|$)(.*))$/i;   // "48.श्…" or "150." alone; never a decimal like "2.5"
+// "Q1281." (question banks number on across parts) or "48.श्…" / "150." alone; a bare 4-digit "2024." is never a question; never a decimal like "2.5"
+const Q_RE = /^(?:(?:Q(?:uestion)?\s*\.?\s*)(\d{1,4})(?:\s*[.):\-–]\s*|\s+|$)(.*)|(\d{1,3})[.)](?:\s+|(?=[^\d\s.])|$)(.*))$/i;
 const NUM_OPT_RE = /^(Ans(?:wer)?\s*[:\-–]?\s+)?\(?([1-6])\s*[.)](?:\s+(.*))?$/i;   // "Ans 1. …" opens numeric options, "2. …" continues; empty text = image option
 const META_RE = /^(?:question\s+id|option\s+\d\s+id|status|chosen\s+option)\s*:/i;    // response-sheet bookkeeping, never question text
 const LABEL_RE = /(^|\s)(?:\(([A-Fa-f])\)|([A-Fa-f])[.)])(?=\s|$)/g;   // "A) B)": figure options with no text
@@ -43,8 +44,12 @@ const GRACE_E_RE = /\bE\b.*\bgrace\b|\bgrace\b.*\bE\b/i;   // "*E stands for gra
 const styleOf = (label) => label.replace(/\s+/g, '').replace(/[A-F]/, 'A').replace(/[a-f]/, 'a');
 const labelOf = (line) => (line.match(/^\(?[A-Fa-f]\s*[.)]/) || [''])[0];
 
-/** PDF.js getTextContent() items of one page → its text lines, in order (a new line on hasEOL or a jump in y). */
-export function pageLines(items) {
+/**
+ * PDF.js getTextContent() items of one page → its text lines, in order (a new line on hasEOL or a jump in y).
+ * `styles` (getTextContent().styles) is optional: with it, a ZapfDingbats box is read as the ■ the PDF shows, and as ₹
+ * before an amount. PDFs made without a ₹ glyph print one there ("■1,500 lakh"); PDF.js would read it as "n1,500".
+ */
+export function pageLines(items, styles = null) {
   const lines = [];
   let cur = '';
   let y = null;
@@ -52,12 +57,13 @@ export function pageLines(items) {
     if (!it || typeof it.str !== 'string') continue;
     const iy = Array.isArray(it.transform) ? it.transform[5] : y;
     if (y !== null && iy !== null && Math.abs(iy - y) > 2 && cur.trim()) { lines.push(cur); cur = ''; }
-    cur += it.str;
+    // A lone "n" in a font without metrics is a built-in symbol font's glyph (Symbol's come out as real Unicode: −, ≈, β).
+    cur += it.str === 'n' && styles?.[it.fontName] && !Number.isFinite(styles[it.fontName].ascent) ? '■' : it.str;
     y = iy;
     if (it.hasEOL) { lines.push(cur); cur = ''; }
   }
   if (cur.trim()) lines.push(cur);
-  return lines.map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  return lines.map((l) => l.replace(/\s+/g, ' ').replace(/■(?=\s?\(?\d)/g, '₹').trim()).filter(Boolean);
 }
 
 const isStructural = (l) => Q_RE.test(l) || OPT_RE.test(l) || NUM_OPT_RE.test(l) || META_RE.test(l) || ANS_RE.test(l) || EXP_RE.test(l);
