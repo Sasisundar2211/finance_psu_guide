@@ -185,13 +185,11 @@ export async function drillDown(ctx, view, mode) {
       const n = chaptersOf(s).length;
       const [status, flip] = publishControls(ctx, 'subject', s, nameOf(s), redraw);
       meta.append(status, node('span', 'small text-body-secondary', `${n} ${sets ? 'topic' : 'chapter'}${n === 1 ? '' : 's'}`));
-      meta.append(node('span', 'small text-body-secondary', `${n} ${sets ? 'topic' : 'chapter'}${n === 1 ? '' : 's'}`));
       const courses = coursesOf(s);
       if (!courses.length) meta.append(badge('Not in a course', 'secondary'));
       for (const c of courses) { const b = priceBadge(c); meta.append(badge(b.text, b.color)); }
       const actions = node('div', 'resource-card-actions');
       actions.append(button('Open', () => go(s.id), 'outline-primary'), flip, remove(ctx, 'subject', s, redraw));
-      actions.append(button('Open', () => go(s.id), 'outline-primary'), remove(ctx, 'subject', s, redraw));
       actions.lastChild.setAttribute('aria-label', `Delete ${sets ? 'exam folder' : 'subject'} ${nameOf(s)}`);
       li.append(open, meta, actions);
       list.append(li);
@@ -239,7 +237,6 @@ export async function drillDown(ctx, view, mode) {
       node('span', 'small text-body-secondary', s.publishedAt === null
         ? `Students cannot see this ${sets ? 'exam folder' : 'subject'} until you publish it.` : `Students can see this ${sets ? 'exam folder' : 'subject'}.`));
     panel.append(...heading(nameOf(s), [[root, () => go('')], [nameOf(s), null]]), pub, pricingLine(s), own);
-    panel.append(...heading(nameOf(s), [[root, () => go('')], [nameOf(s), null]]), pricingLine(s));
     const chapters = chaptersOf(s);
     panel.append(node('h3', 'h6 mt-3', `${sets ? 'Topics' : 'Chapters'} (${chapters.length})`));
     const list = node('ul', 'list-unstyled resource-cards');
