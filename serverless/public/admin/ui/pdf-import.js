@@ -9,6 +9,7 @@ import { pageLines, parseMcqPages, questionsToCsv } from '../pdf-mcq.js';
 import { checkImport } from '../question-import.js';
 import { badge, button, clear, confirmDialog, field, node, notify, showErrors, values } from './common.js';
 import { placementFields } from './mock-placement.js';
+import { rupeesToPaise } from './item-price.js';
 
 const VENDOR = '/static/vendor/pdfjs-6.3.289/';
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -108,11 +109,11 @@ export function pdfImportPanel(ctx, { courses, done }) {
     const form = node('form');
     form.noValidate = true;
     form.id = 'pdfimp-form';
-    // Step 1 (continued): title, Subject -> Chapter, and who can take it (Free course ticked by default).
+    // Step 1 (continued): title, Subject -> Chapter, Free or Paid (required, D91) and optional course links (none ticked).
     const place = placementFields(ctx.catalog, {}, 'pdfimp');
     const who = node('fieldset', 'mt-3');
     who.append(node('legend', 'h6', 'Course / Pricing'),
-      node('p', 'small text-body-secondary mb-1', 'Free courses give the test to every registered student; tick a Paid course to include it there too.'));
+      node('p', 'small text-body-secondary mb-1', 'Optional. A paid course includes the test for its buyers. A Free course never opens a test that has a price.'));
     const sorted = [...courses].sort((a, b) => free.has(b.id) - free.has(a.id));
     for (const c of sorted) {
       const id = `pdfimp-course-${c.id}`;
@@ -123,14 +124,51 @@ export function pdfImportPanel(ctx, { courses, done }) {
       cb.value = c.id;
       cb.name = 'courseIds';
       cb.setAttribute('form', form.id);
-      cb.checked = free.has(c.id);
+      cb.checked = false;   // D91: never pre-ticked; the owner links a course deliberately
       const lb = node('label', 'form-check-label', `${c.title} (${free.has(c.id) ? 'Free' : 'Paid'})`);
       lb.htmlFor = id;
       w.append(cb, lb);
       who.append(w);
     }
+    // D91: who can take it — the owner must choose; Paid needs a price.
+    const pricing = node('fieldset', 'mt-3');
+    pricing.append(node('legend', 'h6', 'Free or Paid (required)'));
+    const pick = field({ label: 'Who can take it', name: 'pricing', value: '', attrs: { form: form.id, required: '' }, options: [
+      { value: '', label: 'Choose Free or Paid…' }, { value: 'paid', label: 'Paid — students buy it (₹)' },
+      { value: 'free', label: 'Free — any signed-in student' }] });
+    const rupees = field({ label: 'Price (₹)', name: 'priceRupees', attrs: { form: form.id, inputmode: 'decimal', maxlength: '9' } });
+    const days = field({ label: 'Access (days)', name: 'validityDays', type: 'number', value: '365', attrs: { form: form.id, min: '1', max: '3650' } });
+    const paidBox = node('div', 'row g-2');
+    paidBox.append(node('div', 'col-sm-6'), node('div', 'col-sm-6'));
+    paidBox.children[0].append(rupees);
+    paidBox.children[1].append(days);
+    pricing.append(pick, paidBox);
+    const pickEl = pick.querySelector('select');
+    const showPaid = () => { paidBox.hidden = pickEl.value !== 'paid'; };
+    pickEl.addEventListener('change', showPaid);
+    showPaid();
+    function readPricing() {
+      const errs = {};
+      const choice = pickEl.value;
+      const paise = rupeesToPaise(rupees.querySelector('input').value);
+      const d = Number(days.querySelector('input').value);
+      if (!choice) errs.pricing = 'Choose Free or Paid.';
+      if (choice === 'paid' && paise === null) errs.priceRupees = 'Enter a price from ₹1 to ₹1,00,000.';
+      if (choice === 'paid' && !(Number.isInteger(d) && d >= 1 && d <= 3650)) errs.validityDays = 'Enter 1 to 3650 days.';
+      let first = null;
+      for (const [f, name] of [[pick, 'pricing'], [rupees, 'priceRupees'], [days, 'validityDays']]) {   // as showErrors()
+        const input = f.querySelector('input, select');
+        const slot = f.querySelector('[data-error]');
+        input.classList.toggle('is-invalid', Boolean(errs[name]));
+        slot.textContent = errs[name] || '';
+        slot.style.display = errs[name] ? 'block' : '';
+        if (errs[name] && !first) first = input;
+      }
+      if (first) first.focus();
+      return { ok: !Object.keys(errs).length, free: choice === 'free', pricePaise: paise, validityDays: d };
+    }
     const title = field({ label: 'Test title', name: 'title', value: name.slice(0, 140), attrs: { maxlength: '140', form: form.id } });
-    placeBox.append(title, node('h4', 'h6 mt-3', 'Subject & Chapter'), place.el, who);
+    placeBox.append(title, node('h4', 'h6 mt-3', 'Subject & Chapter'), place.el, pricing, who);
 
     // Step 2: time limit from the question count, presets or own minutes; practice rules in plain English.
     const two = step(2, 'Auto Time Limit & Quiz Rules');
@@ -186,9 +224,9 @@ export function pdfImportPanel(ctx, { courses, done }) {
     const cards = parsed.questions.map((q, i) => questionCard({ ...q }, i, form));
     list.append(...cards.map((c) => c.el));
     const actions = node('div', 'd-flex flex-wrap gap-2 mt-2');
-    const publish = button('Publish Mock Test (All Questions & Answers)', () => save(true), 'primary');
-    const draft = button('Save as Draft', () => save(false), 'outline-primary');
-    actions.append(publish, draft);
+    const draft = button('Save as Draft', () => save(false), 'primary');   // D91: unpublished is the default
+    const publish = button('Save and Publish', () => save(true), 'outline-primary');
+    actions.append(draft, publish);
     const result = node('div', 'small mt-2');
     result.setAttribute('role', 'status');
     if (parsed.notes.length) {
@@ -235,18 +273,30 @@ export function pdfImportPanel(ctx, { courses, done }) {
       const { errors, payload } = mockPayload({ ...v, ...IMPORT_RULES });
       showErrors(form, errors);
       title.querySelector('[data-error]').textContent = errors.title || '';   // the title sits in step 1, outside the form
-      if (Object.keys(errors).length) return;
+      const price = readPricing();
+      if (Object.keys(errors).length || !price.ok) return;
       const courseIds = [...who.querySelectorAll('input[name="courseIds"]:checked')].map((x) => x.value);
       if (andPublish && !(await confirmDialog({ title: 'Publish this mock test?',
         body: `"${payload.title}" with ${accepted.length} questions and answers, ${payload.durationMinutes} minutes. `
-          + (courseIds.length ? 'Students see it at once.' : 'No course is ticked, so no student can take it yet.'),
+          + (price.free ? 'It is Free: every signed-in student can take it at once.'
+            : `Students see "Buy Mock Test · ₹${(price.pricePaise / 100).toLocaleString('en-IN')}" and take it only after paying.`),
         confirmLabel: 'Publish', variant: 'primary' }))) return;
       draft.disabled = publish.disabled = true;
       result.textContent = 'Saving…';
       try {
         const where = place.read();
-        // One request, one transaction (0030): rules, course links, placement, every question and publishing, or nothing.
-        const m = await ctx.api.importMock({ ...payload, courseIds, subjectId: where.subjectId || null, chapterId: where.chapterId || null, questions: accepted, publish: andPublish });
+        // One transaction (0030) writes rules, links, placement and every question as a DRAFT; then Free or the price;
+        // publishing comes last, so a failure part-way leaves an unpublished test, never an open one (D91).
+        const m = await ctx.api.importMock({ ...payload, courseIds, subjectId: where.subjectId || null, chapterId: where.chapterId || null, questions: accepted, publish: false });
+        try {
+          if (price.free) await ctx.api.setItemFree('mock', m.id, true);
+          else await ctx.api.createMockPlan(m.id, { validityDays: price.validityDays, pricePaise: price.pricePaise, onSale: true });
+          if (andPublish) await ctx.api.setMockStatus(m.id, m.version, 'published');
+        } catch (err) {
+          result.textContent = `Saved "${m.title}" as an unpublished draft, but ${err.message || 'the next step failed'}. Open it below to finish.`;
+          done(m);
+          return;
+        }
         const msg = andPublish ? `Published "${m.title}" with ${accepted.length} questions.` : `Saved "${m.title}" as a draft with ${accepted.length} questions.`;
         result.textContent = msg;
         notify(msg);

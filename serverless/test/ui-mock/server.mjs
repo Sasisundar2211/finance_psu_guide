@@ -113,6 +113,7 @@ async function api(req, res, url) {
     if (typeof b.free !== 'boolean') return fail(res, 422, 'INVALID_INPUT', 'Invalid free');
     db.itemFree = db.itemFree.filter((y) => y.id !== r[2]);
     if (b.free) db.itemFree.push({ kind: r[1], id: r[2] });
+    if (b.free && r[1] === 'mock') for (const pl of (db.mocks || []).find((x) => x.id === r[2])?.plans || []) pl.archivedAt ||= now();   // D91
     return send(res, 200, { kind: r[1], id: r[2], free: b.free });
   }
   if ((r = m(/^\/courses\/([^/]+)\/free$/))) {

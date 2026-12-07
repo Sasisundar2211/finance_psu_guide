@@ -72,6 +72,7 @@ export function itemPricing(ctx, { kind, id, title, redraw, paidByPolicy = true 
     }
     box.append(group);
     if (kind !== 'mock') box.append(node('span', 'small text-body-secondary', `Free opens every ${kind === 'subject' ? 'chapter and document' : 'document'} inside it to signed-in students.`));
+    else box.append(node('span', 'small text-body-secondary', 'Free removes this test’s prices. Adding a price makes it Paid and locks it at once (D91).'));
   }
   if (st.free || !paidByPolicy) { box.append(badge('Free', 'success')); return box; }
   box.append(badge(priceLabel(st), st.price ? 'light border' : 'warning'));
