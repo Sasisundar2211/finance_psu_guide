@@ -85,6 +85,17 @@ export function ownerHandle({ res, M, p, b, db, send, fail, find, bump, url, mod
         categories: count(db.feedback.filter((f) => inRange(f.createdAt)), 'category'), recent: [...db.feedback].reverse() },
       demographics: { age: buckets(students.map((s) => s.ageBracket)), employment: buckets(students.map((s) => s.employmentStatus)),
         examInterest: buckets(students.map((s) => (s.examInterest || '').toLowerCase())) },
+      // D92 (0038): live totals, recomputed on every request like the database function.
+      summary: { students: students.length, verified: students.filter((s) => s.emailVerified).length,
+        newInRange: students.filter((s) => inRange(s.createdAt)).length,
+        payingStudents: students.filter((s) => (s.access || []).some((e) => e.source === 'payment')).length + (db.itemGrants || []).length,
+        activePaid: { courses: students.reduce((n, s) => n + (s.access || []).filter((e) => e.source === 'payment').length, 0),
+          items: (db.itemGrants || []).length, mocks: 0 },
+        ordersAllTime: (db.orders || []).filter((o) => o.status === 'verified').length,
+        revenueAllTimePaise: (db.orders || []).filter((o) => o.status === 'verified').reduce((n, o) => n + (o.amountPaise || 0), 0),
+        pillars: { studyResources: db.assets.filter((a) => a.state === 'published' && /^(STUDY|SUMMARY|MIND_MAP)_PDF$/.test(a.kind || a.resourceType || '')).length,
+          previousPapers: db.assets.filter((a) => a.state === 'published' && (a.kind || a.resourceType) === 'PAPER_PDF').length,
+          modelQuestionSets: 0, mockTests: (db.mocks || []).filter((m) => m.status === 'published').length } },
       collectionEnabled: mode.analytics === 'on',
     });
   }

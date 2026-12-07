@@ -3,6 +3,7 @@
 //   node test/ui-mock/server.mjs [port]      (default 8799, binds 127.0.0.1 only)
 //   GET /__mock/mode?role=owner|student|none&fail=0|1   switch behaviour (403 / 401 / 500)
 //   GET /__mock/state                        inspect the fake data
+//   GET /__mock/free-signup?course=<id>      give the student a Free course's signup grant (source free-registered)
 //   GET /__mock/attempted                    mark every mock test as already taken (question lock)
 //   GET /__mock/impact?students=N&paid=N&attempts=N   give every course and mock D82 deleteImpact counts
 //   GET /__mock/short-attempts?seconds=N     new attempts last N seconds (deadline tests)
@@ -92,11 +93,27 @@ async function api(req, res, url) {
   // D86 (0035 shapes): per-item prices and Free flags.
   db.itemPrices ||= []; db.itemFree ||= [];
   if (M === 'GET' && p === '/item-prices') return send(res, 200, { prices: db.itemPrices, free: db.itemFree });
+  // D48/D51 (0021-0022): five fixed slots; PATCH is version-checked, '' / null restores the shipped wording.
+  db.homepage ||= ['hero', 'previous-papers', 'study-material', 'model-question-sets', 'mock-tests']
+    .map((slot) => ({ slot, title: null, subtitle: null, availability: null, imageId: null, imageAlt: null, heroText: null, version: 1 }));
+  if (M === 'GET' && p === '/homepage') return send(res, 200, db.homepage);
+  if ((r = m(/^\/homepage\/([a-z-]+)$/)) && M === 'PATCH') {
+    const h = db.homepage.find((x) => x.slot === r[1]); if (!h) return fail(res, 404, 'NOT_FOUND', 'Not found');
+    if (b.version !== h.version) return fail(res, 409, 'VERSION_CONFLICT', 'Changed elsewhere');
+    const t = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+    if ('title' in b) h.title = t(b.title);
+    if ('subtitle' in b) h.subtitle = t(b.subtitle);
+    if ('availability' in b) h.availability = b.availability || null;
+    if ('heroText' in b) h.heroText = b.heroText || null;
+    if ('image' in b) { h.imageId = null; h.imageAlt = null; }
+    h.version += 1; return send(res, 200, h);
+  }
   if ((r = m(/^\/item-prices\/(subject|chapter|asset)\/([^/]+)$/)) && M === 'PUT') {
     if (!Number.isInteger(b.pricePaise) || b.pricePaise < 100 || b.pricePaise > 10000000 || !Number.isInteger(b.validityDays)) return fail(res, 422, 'INVALID_INPUT', 'Invalid price');
     let x = db.itemPrices.find((y) => y.targetId === r[2]);
     if (!x) { x = { id: randomUUID(), kind: r[1], targetId: r[2] }; db.itemPrices.push(x); }
     Object.assign(x, { pricePaise: b.pricePaise, validityDays: b.validityDays, onSale: b.onSale !== false });
+    db.itemFree = db.itemFree.filter((y) => y.id !== r[2]);   // D92: a price makes the node Paid at once
     return send(res, 200, x);
   }
   if ((r = m(/^\/item-prices\/([^/]+)$/)) && M === 'DELETE') {
@@ -113,6 +130,7 @@ async function api(req, res, url) {
     if (typeof b.free !== 'boolean') return fail(res, 422, 'INVALID_INPUT', 'Invalid free');
     db.itemFree = db.itemFree.filter((y) => y.id !== r[2]);
     if (b.free) db.itemFree.push({ kind: r[1], id: r[2] });
+    if (b.free && r[1] !== 'mock') db.itemPrices = db.itemPrices.filter((y) => y.targetId !== r[2]);   // D92: Free removes the node's price
     if (b.free && r[1] === 'mock') for (const pl of (db.mocks || []).find((x) => x.id === r[2])?.plans || []) pl.archivedAt ||= now();   // D91
     return send(res, 200, { kind: r[1], id: r[2], free: b.free });
   }
@@ -213,6 +231,12 @@ createServer(async (req, res) => {
       return send(res, 200, mode);
     }
     if (url.pathname === '/__mock/state') return send(res, 200, db);
+    if (url.pathname === '/__mock/free-signup') {   // the signup grant a Free course gives (source free-registered, as 0023)
+      const me = db.students[0]; const courseId = url.searchParams.get('course');
+      me.access = (me.access || []).filter((e) => e.courseId !== courseId);
+      me.access.push({ courseId, source: 'free-registered', grantedAt: now(), expiresAt: null, revokedAt: null });
+      return send(res, 200, { courseId, source: 'free-registered' });
+    }
     // D86: a published course -> subject -> chapter with a Paid and a Free document, and a Paid and a Free previous paper.
     if (url.pathname === '/__mock/seed-d86') {
       const s = { id: randomUUID(), title: 'Financial Accounting', description: '', archivedAt: null, version: 1 };
@@ -290,7 +314,9 @@ createServer(async (req, res) => {
       if (pub !== undefined) return send(res, 200, pub);
     }
     if (req.method === 'GET' && url.pathname === '/api/assets/readable') {   // D86: the 0035 rule, simplified for the mock
-      return mode.role === 'none' ? send(res, 401, { error: 'UNAUTHORIZED' }) : send(res, 200, student.readable(db));
+      if (mode.role === 'none') return send(res, 401, { error: 'UNAUTHORIZED' });
+      // D92: the owner opens every published file (cms_can_read), so owner pages show the preview line, not a lock.
+      return send(res, 200, mode.role === 'owner' ? db.assets.filter((a) => a.state === 'published').map((a) => a.id) : student.readable(db));
     }
     if (url.pathname === '/api/checkout/create-order' && req.method === 'POST') {
       const out = student.createOrder(await body(req), db, mode);

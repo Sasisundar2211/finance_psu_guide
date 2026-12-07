@@ -13,7 +13,8 @@ export async function render(ctx, view) {
     node('p', 'small text-body-secondary mb-1',
       'Change the banner and the four learning-module cards. Changes show on the homepage within about 10 seconds; '
       + 'nothing else on the site is affected. Leave a text box empty to keep the original wording.'));
-  const open = node('a', 'small', 'Open the homepage in a new tab');
+  const open = node('a', 'small', 'View live homepage ↗');   // D92
+  open.setAttribute('aria-label', 'View live homepage (opens in a new tab)');
   open.href = '/';
   open.target = '_blank';
   open.rel = 'noopener';
@@ -83,7 +84,7 @@ export async function render(ctx, view) {
           throw err;
         }
         await draw();
-        return 'Banner text saved. It shows on the homepage within about 10 seconds.';
+        return 'Banner text: Saved — live on homepage within ~10 seconds.';
       });
     });
     return form;
@@ -112,7 +113,7 @@ export async function render(ctx, view) {
       ctx.submit(form, `homepage-${d.slot}`, async () => {
         await ctx.api.updateHomepage(d.slot, { version: row.version, ...payload });
         await draw();
-        return `${d.label} saved. It shows on the homepage within about 10 seconds.`;
+        return `${d.label}: Saved — live on homepage within ~10 seconds.`;
       });
     });
     return form;
@@ -135,7 +136,7 @@ export async function render(ctx, view) {
         ctx.submit(restore, `homepage-${d.slot}`, async () => {
           await ctx.api.updateHomepage(d.slot, { version: row.version, image: null });
           await draw();
-          return 'Original artwork restored.';
+          return 'Original artwork restored. Saved — live on homepage within ~10 seconds.';
         });
       }, 'outline-secondary');
       restore.classList.add('ms-2');
@@ -150,7 +151,7 @@ export async function render(ctx, view) {
       ctx.submit(form, `homepage-${d.slot}`, async () => {
         await ctx.api.setHomepageImage(d.slot, row.version, imageAlt, v.file);
         await draw();
-        return 'Image uploaded and live.';
+        return 'Image: Saved — live on homepage within ~10 seconds.';
       });
     });
     return form;

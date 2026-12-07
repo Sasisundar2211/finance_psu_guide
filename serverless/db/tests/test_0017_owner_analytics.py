@@ -279,7 +279,7 @@ class OwnerAnalyticsTests(Case):
         self.assertEqual(self.worker_err("cms_owner_analytics", *self.owner, t - timedelta(days=366), t), "22023")
         out = self.stats(t - timedelta(days=365), t)
         self.assertEqual(set(out), {"range", "collection", "kpis", "series", "traffic", "users", "content", "learning",
-                                    "payments", "reviews", "feedback", "demographics"})
+                                    "payments", "reviews", "feedback", "demographics", "summary"})   # summary: 0038 (D92)
         self.assertEqual(len(out["series"]), 366)
         self.assertFalse(out["collection"]["hasEvents"])
 

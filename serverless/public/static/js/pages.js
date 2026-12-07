@@ -581,7 +581,7 @@
     try { const s = localStorage.getItem("psu.session"); return Boolean(s) && localStorage.getItem("psu.owner") === s; } catch { return false; }
   };
   // D90: every Buy names what it buys: the whole subject, the whole chapter, or this one file.
-  const BUY_TEXT = { subject: "Buy full subject", chapter: "Buy full chapter", file: "Buy this file" };
+  const BUY_TEXT = { subject: "Buy full subject", chapter: "Buy full chapter", file: "Buy this file", paper: "Buy this paper" };   // D92: a Previous Paper says paper
   const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
   const ownerNote = (text) => el("span", "owner-preview-badge", text);
   function buyLink(price, scope, label) {
@@ -594,7 +594,7 @@
   /** A subject's or chapter's purchase block: Free, or what the price includes with an explicit Buy; null when the
    *  owner set neither or the student can already open everything in it (bought, or through a bundle). */
   function itemTag(id, label, items = [], readable = null, scope = "chapter") {
-    if (FREE.has(id)) return el("span", "badge item-free", "Free");
+    if (FREE.has(id)) return items.every(isFree) ? el("span", "badge item-free", "Free") : null;   // D92: never Free over a price
     const p = PRICE.get(id);
     const owner = isOwnerView();
     if (!p || (!owner && readable && items.length && items.every((a) => readable.has(a.id)))) return null;
@@ -607,13 +607,17 @@
     box.append(text, owner ? ownerNote(`Owner preview · Students see: ${BUY_TEXT[scope]} ${rupees(p.pricePaise)}`) : buyLink(p, scope, label));
     return box;
   }
-  const isFree = (asset) => asset.accessPolicy === "public" || asset.accessPolicy === "authenticated-free"
-    || FREE.has(asset.chapterId) || FREE.has(asset.subjectId);
+  // D92 (as 0038 cms_item_covered): a price beats a Free tier; a Free chapter frees only when neither the file nor the chapter is
+  // priced; a Free subject only when nothing in the file's chain is priced.
+  const isFree = (asset) => ((asset.accessPolicy === "public" || asset.accessPolicy === "authenticated-free") && !priceOf(asset))
+    || (FREE.has(asset.chapterId) && !PRICE.has(asset.id) && !PRICE.has(asset.chapterId))
+    || (FREE.has(asset.subjectId) && !priceOf(asset));
 
   const isLocked = (asset, readable) => (readable ? !readable.has(asset.id) : Boolean(priceOf(asset) && !isFree(asset)));
   function readAction(asset, label, readable) {
     const price = priceOf(asset);
     const own = PRICE.get(asset.id);
+    const scope = asset.kind === "PAPER_PDF" ? "paper" : "file";
     // D90: a file locked by its chapter's or subject's price names that scope and has no Buy of its own: the explicit
     // "Buy full chapter / subject" sits on that header, so a file row never sells more than the file.
     const lockText = own ? `Locked · ${rupees(own.pricePaise)}` : `Locked · in this ${PRICE.get(asset.chapterId) ? "chapter" : "subject"}`;
@@ -624,7 +628,7 @@
       locked.title = label;
       if (!own) return locked;
       const box = el("span", "item-price");
-      box.append(locked, buyLink(own, "file", label));
+      box.append(locked, buyLink(own, scope, label));
       return box;
     }
     const link = el("a", "btn btn-outline-primary", "Read on Website");
@@ -633,7 +637,7 @@
     link.setAttribute("aria-label", `Read on Website: ${label}`);
     if (price && !isFree(asset) && isOwnerView()) {
       const box = el("span", "item-price");
-      box.append(ownerNote(own ? `Students see: ${BUY_TEXT.file} ${rupees(own.pricePaise)}` : `Students see: ${lockText}`), link);
+      box.append(ownerNote(`Owner preview · Students see: ${own ? `${BUY_TEXT[scope]} · ${rupees(own.pricePaise)}` : lockText}`), link);
       return box;
     }
     if (!isFree(asset)) return link;
@@ -741,7 +745,7 @@
       const sid = subjectIdOf.get(subject);
       const priced = docs.filter((a) => priceOf(a) && !isFree(a)).length;
       const locked = isOwnerView() ? priced : docs.filter((a) => isLocked(a, readable)).length;
-      const status = FREE.has(sid) ? "Free" : !priced && !locked ? "" : !locked ? "Unlocked" : locked === docs.length ? "Paid" : "Partly paid";
+      const status = FREE.has(sid) && !priced ? "Free" : !priced && !locked ? "" : !locked ? "Unlocked" : locked === docs.length ? "Paid" : "Partly paid";
       if (ready.length) s.append(el("p", "lib-count", [plural(ready.length, "chapter"), plural(docs.length, "document"), status].filter(Boolean).join(" · ")));
       const tag = itemTag(sid, subject, docs, readable, "subject");
       if (tag) s.append(tag);

@@ -1,13 +1,15 @@
-// Owner page — Analytics tab (REQ-ANALYTICS-01, DECISIONS.md D38). One server-side aggregate call per range
-// (GET /api/admin/analytics, owner-only, bounded to 366 days): the browser never receives raw events. Metrics from
-// records the platform already keeps (registrations, mocks, orders, access, catalogue, reviews, feedback) always
-// show; event-based metrics show "—" with the activation notice until collection is switched on (D38-3). Nothing
-// is estimated or invented: an empty set is "No data yet"; demographic buckets under 5 people are suppressed by the
+// Owner page — Analytics tab (REQ-ANALYTICS-01, DECISIONS.md D38, D92). One server-side aggregate call per range
+// (GET /api/admin/analytics, owner-only, never cached, bounded to 366 days): the browser never receives raw events.
+// D92: three summary groups (Users · Revenue & orders · Content & learning) read live from the database, a "Last synced"
+// time with Refresh now, and a quiet refresh every minute while the tab is open and visible. Website traffic needs the
+// D38 consent switch: until it is on, one short note replaces every event-based figure (no "Not collected" rows).
+// Nothing is estimated or invented: an empty set is "No data yet"; demographic buckets under 5 people are suppressed by the
 // database (D38-10). Every chart has a table next to it.
 import { ANALYTICS_LABELS as L, AWAITING_COLLECTION, analyticsCustom, analyticsPreset, formatPaise } from '../model.js';
 import { badge, button, clear, formatDate, node } from './common.js';
 import { barChart, lineChart } from './charts.js';
 
+const REFRESH_MS = 60000;   // D92: quiet refresh while the tab is open and visible
 const PRESETS = [['today', 'Today'], ['yesterday', 'Yesterday'], ['7', '7 days'], ['30', '30 days']];
 const label = (map, k) => (map && map[k]) || k;
 
@@ -71,49 +73,86 @@ function buckets(title, data, map) {
   return box;
 }
 
+// Figures that exist only once opted-in visitor events are collected (D38-4).
+const EVENT_ROWS = new Set(['Visitors today', 'Visitors last 7 days', 'Visitors last 30 days', 'Active registered users today',
+  'Returning visitors (%)', 'Course views', 'Study-resource opens', 'Practice starts', 'Page views', 'Active registered users',
+  'Daily active users', 'Weekly active users', 'Monthly active users', 'Blog views']);
+
 // D68: one owner-only aggregate snapshot powers both downloads. No raw visitor events, student identities,
 // review text or feedback messages are included. Suppressed demographic buckets stay suppressed.
+const istTime = (t) => t.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false });
+export const TRAFFIC_NOTE = 'Website traffic (visitors, page views) is not collected yet: it starts only after the updated '
+  + 'Privacy Policy wording is approved and analytics consent is switched on (D38). Every figure here is read live from the database.';
+const n0 = (v) => (Number.isInteger(v) ? v : null);
+const minus = (a, b) => (Number.isInteger(a) && Number.isInteger(b) ? a - b : null);
+
+/** D92: the summary groups shared by the cards and both downloads. `null` values show as "—" (an older server). */
+export function summaryGroups(d) {
+  const s = d.summary || {}, p = d.payments || {}, l = d.learning || {}, pil = s.pillars || {}, ap = s.activePaid || {};
+  const paid = [ap.courses, ap.items, ap.mocks].every(Number.isInteger) ? ap.courses + ap.items + ap.mocks : null;
+  return [
+    ['Users', [
+      ['Registered students', n0(s.students)], ['Verified', n0(s.verified)], ['Unverified', minus(s.students, s.verified)],
+      ['New sign-ups (selected range)', n0(s.newInRange)], ['Paying students (active paid access)', n0(s.payingStudents)]]],
+    ['Revenue & orders', [
+      ['Verified paid orders (selected range)', n0(p.verifiedOrders)],
+      ['Revenue (selected range)', Number.isInteger(p.verifiedOrders) ? formatPaise(p.revenuePaise || 0) : null],
+      ['Total revenue (all time)', Number.isInteger(s.revenueAllTimePaise) ? formatPaise(s.revenueAllTimePaise) : null,
+        Number.isInteger(s.ordersAllTime) ? `${s.ordersAllTime} verified orders` : null],
+      ['Active paid bundles / items', paid, paid === null ? null : `${ap.courses} bundles · ${ap.items} items · ${ap.mocks} mock tests`],
+      ['Checkouts started (selected range)', n0(p.checkoutStarts)]]],
+    ['Content & learning', [
+      ['Study Resources published', n0(pil.studyResources)], ['Previous Papers published', n0(pil.previousPapers)],
+      ['Model Question Sets published', n0(pil.modelQuestionSets)], ['Mock Tests published', n0(pil.mockTests)],
+      ['Mock test starts (selected range)', n0(l.mockStarts)], ['Mock test completions (selected range)', n0(l.mockCompletions)],
+      ['Reviews waiting for moderation', n0(d.reviews?.pending)], ['Feedback not yet resolved', n0(d.feedback?.unresolved)]]],
+  ];
+}
+
 export function exportRows(d, range) {
   const rows = [['Finance PSU Guide — Analytics report', '', ''], ['From', range.from, ''], ['To', range.to, ''],
     ['Generated (IST)', new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }), ''],
-    ['Collection status', d.collectionEnabled ? 'Enabled' : 'Not enabled — event-based metrics unavailable', ''],
+    ['Website traffic', d.collectionEnabled || d.collection?.hasEvents ? 'Collected (opted-in visitors)' : 'Not collected yet (D38 consent switch off)', ''],
     ['Section', 'Metric', 'Value']];
   const add = (section, label_, value) => rows.push([section, label_, value == null ? '—' : String(value)]);
-  const ev = (v) => d.collectionEnabled || d.collection?.hasEvents ? v : 'Not collected';
+  // D92: while traffic is not collected its rows are left out (one status line above), never a wall of "Not collected".
+  const events = Boolean(d.collectionEnabled || d.collection?.hasEvents);
+  const keep = ([name]) => events || !EVENT_ROWS.has(name);
+  for (const [group, items] of summaryGroups(d)) for (const [name, value] of items) add(group, name, value);
   // A missing section exports as "—", never as an invented figure.
   const k = d.kpis || {}, t = d.traffic || {}, u = d.users || {}, l = d.learning || {}, p = d.payments || {};
   const c = { topCourses: [], topResources: [], ...d.content, catalogue: d.content?.catalogue || {} };
   const reviews = d.reviews || {}, feedback = d.feedback || {}, demo = d.demographics || {};
   [
-    ['Visitors today', ev(k.visitorsToday)], ['Visitors last 7 days', ev(k.visitors7)],
-    ['Visitors last 30 days', ev(k.visitors30)], ['Active registered users today', ev(k.activeToday)],
+    ['Visitors today', k.visitorsToday], ['Visitors last 7 days', k.visitors7],
+    ['Visitors last 30 days', k.visitors30], ['Active registered users today', k.activeToday],
     ['New registrations today', k.registrationsToday], ['Total verified students', k.verifiedStudents],
-    ['Returning visitors (%)', ev(t.returningPct)], ['Course views', ev(c.courseViews)],
-    ['Study-resource opens', ev(c.resourceOpens)], ['Practice starts', ev(l.practiceStarts)],
+    ['Returning visitors (%)', t.returningPct], ['Course views', c.courseViews],
+    ['Study-resource opens', c.resourceOpens], ['Practice starts', l.practiceStarts],
     ['Mock starts', l.mockStarts], ['Mock completions', l.mockCompletions],
     ['Reviews received', reviews.received], ['Feedback received', feedback.received],
-  ].forEach(([name, value]) => add('Overview', name, value));
-  [['Page views', ev(t.pageViews)], ['Unique sessions', ev(t.uniqueSessions)],
-    ['Returning visitors (%)', ev(t.returningPct)]].forEach(([name, value]) => add('Traffic', name, value));
+  ].filter(keep).forEach(([name, value]) => add('Overview', name, value));
+  if (events) [['Page views', t.pageViews], ['Unique sessions', t.uniqueSessions],
+    ['Returning visitors (%)', t.returningPct]].forEach(([name, value]) => add('Traffic', name, value));
   for (const day of d.series || []) {
     for (const [name, value] of [['Registrations', day.registrations], ['Mock starts', day.mockStarts],
-      ['Mock completions', day.mockCompletions], ['Page views', ev(day.pageViews)],
-      ['Active registered users', ev(day.activeUsers)]]) add('Daily: ' + day.day, name, value);
+      ['Mock completions', day.mockCompletions], ['Page views', day.pageViews],
+      ['Active registered users', day.activeUsers]].filter(keep)) add('Daily: ' + day.day, name, value);
   }
   [['Registrations in range', u.registrations], ['Verified accounts', u.verified],
-    ['Unverified accounts', u.unverified], ['Daily active users', ev(u.dau)],
-    ['Weekly active users', ev(u.wau)], ['Monthly active users', ev(u.mau)],
+    ['Unverified accounts', u.unverified], ['Daily active users', u.dau],
+    ['Weekly active users', u.wau], ['Monthly active users', u.mau],
     ['Students with course access', u.withCourseAccess], ['Students with mock activity', u.withMockActivity]]
-    .forEach(([name, value]) => add('Users', name, value));
-  [['Course views', ev(c.courseViews)], ['Study-resource opens', ev(c.resourceOpens)],
-    ['Blog views', ev(c.blogViews)], ['Published courses', c.catalogue.publishedCourses],
+    .filter(keep).forEach(([name, value]) => add('Users', name, value));
+  [['Course views', c.courseViews], ['Study-resource opens', c.resourceOpens],
+    ['Blog views', c.blogViews], ['Published courses', c.catalogue.publishedCourses],
     ['Chapters', c.catalogue.chapters], ['Published resources', c.catalogue.publishedResources],
     ['Published mock tests', c.catalogue.publishedMocks], ['Published practice questions', c.catalogue.publishedPractice],
-    ['Published blog posts', c.catalogue.publishedPosts]].forEach(([name, value]) => add('Content', name, value));
-  for (const x of c.topCourses) add('Top courses', x.title, x.views);
-  for (const x of c.topResources) add('Top study resources', x.title, x.opens);
+    ['Published blog posts', c.catalogue.publishedPosts]].filter(keep).forEach(([name, value]) => add('Content', name, value));
+  if (events) for (const x of c.topCourses) add('Top courses', x.title, x.views);          // views/opens are traffic events
+  if (events) for (const x of c.topResources) add('Top study resources', x.title, x.opens);
   [['Mock starts', l.mockStarts], ['Mock completions', l.mockCompletions],
-    ['Practice starts', ev(l.practiceStarts)]].forEach(([name, value]) => add('Learning', name, value));
+    ['Practice starts', l.practiceStarts]].filter(keep).forEach(([name, value]) => add('Learning', name, value));
   [['Checkout starts', p.checkoutStarts], ['Verified orders', p.verifiedOrders],
     ['Verified revenue (INR)', p.revenuePaise == null ? null : formatPaise(p.revenuePaise)]].forEach(([name, value]) => add('Payments', name, value));
   [['Reviews received', reviews.received], ['Reviews total', reviews.total],
@@ -192,7 +231,7 @@ export async function render(ctx, view) {
   let current = analyticsPreset('today');
   let active = 'today';
   let latest = null;
-  let requestId = 0;
+  let requestId = 0, inFlight = false;
 
   const presetBar = node('div', 'd-flex flex-wrap gap-2 align-items-end');
   const from = node('input', 'form-control form-control-sm');
@@ -239,25 +278,47 @@ export async function render(ctx, view) {
   const exportsBar = node('div', 'd-flex flex-wrap gap-2 align-items-center mt-3');
   exportsBar.append(downloadCsv, savePdf,
     node('span', 'small text-body-secondary', 'PDF: choose Save as PDF in the print dialog. Exports contain aggregated figures only.'));
-  filters.append(node('h2', 'h5', 'Analytics'), presetBar, exportsBar, note);
+  const synced = node('span', 'small text-body-secondary', 'Last synced: —');
+  synced.setAttribute('aria-live', 'polite');
+  synced.dataset.synced = '';
+  const refresh = button('Refresh now', () => load(true), 'outline-secondary');
+  const syncBar = node('div', 'd-flex flex-wrap gap-2 align-items-center mt-2');
+  syncBar.append(refresh, synced);
+  filters.append(node('h2', 'h5', 'Analytics'), presetBar, exportsBar, syncBar, note);
 
-  async function load() {
+  // D92: a quiet refresh every minute while this tab is open and visible; it stops once the owner leaves the tab.
+  const tick = () => { if (!view.isConnected) return stop(); if (!document.hidden) load(true); };
+  const onVisible = () => { if (!view.isConnected) return stop(); if (!document.hidden) load(true); };
+  const timer = setInterval(tick, REFRESH_MS);
+  document.addEventListener('visibilitychange', onVisible);
+  function stop() { clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); }
+
+  async function load(quiet = false) {
+    if (quiet && inFlight) return;   // a slow request is still running: never stack another on top of it
     const id = ++requestId;
-    latest = null;
-    downloadCsv.disabled = savePdf.disabled = true;
-    clear(out).append(node('p', 'text-body-secondary', 'Loading analytics…'));
+    if (!quiet) {   // a refresh keeps the current figures (and scroll) until the new ones arrive
+      latest = null;
+      downloadCsv.disabled = savePdf.disabled = true;
+      clear(out).append(node('p', 'text-body-secondary', 'Loading analytics…'));
+    }
     note.textContent = `${current.from} – ${current.to}`;
     let d;
+    inFlight = true;
     try {
       d = await ctx.api.analytics(current.from, current.to);
     } catch (err) {
       if (id !== requestId) return;   // a newer range is already loading
-      clear(out).append(node('div', 'alert alert-danger', err.message || 'Could not load analytics.'));
+      // A failed refresh keeps the last good figures on screen and says so; only a first load shows the error alone.
+      if (quiet && latest) synced.textContent = `Refresh failed at ${istTime(new Date())} IST — showing the last synced figures`;
+      else clear(out).append(node('div', 'alert alert-danger', err.message || 'Could not load analytics.'));
       return;
+    } finally {
+      if (id === requestId) inFlight = false;
     }
     if (id !== requestId) return;
     latest = d;
     downloadCsv.disabled = savePdf.disabled = false;
+    synced.textContent = `Last synced: ${istTime(new Date())} IST`;
     draw(d);
   }
 
@@ -281,12 +342,10 @@ export async function render(ctx, view) {
     clear(out);
     const live = d.collectionEnabled === true;
     const has = d.collection && d.collection.hasEvents;
-    const ev = (v) => (live || has ? v : '—');
-    if (!live) {
-      const a = node('div', 'alert alert-warning');
+    const events = live || has;
+      if (!events) {
+      const a = node('p', 'small text-body-secondary analytics-note', TRAFFIC_NOTE);
       a.dataset.collection = 'off';
-      a.append(node('strong', '', AWAITING_COLLECTION), node('div', 'small mt-1',
-        'Visitor, page-view, content-view, practice and active-user figures appear once the approved privacy wording and the opt-in banner are live and collection is switched on. Figures from existing records are shown below.'));
       out.append(a);
     } else if (!has) {
       out.append(node('div', 'alert alert-info', 'Collection is on. No opted-in visits have been recorded yet.'));
@@ -296,27 +355,35 @@ export async function render(ctx, view) {
     const u = d.users;
     const c = d.content;
     const lg = d.learning;
+    for (const [group, items] of summaryGroups(d)) {
+      const g = node('div', 'row g-2');
+      for (const [name, value, sub] of items) {
+        g.append(kpi(name, value ?? '—', sub, name === 'Verified' ? () => openStudents('verified')
+          : name === 'New sign-ups (selected range)' && current.from === current.to && active === 'today' ? () => openStudents('today') : null));
+      }
+      out.append(section(group, g));
+    }
     const grid = node('div', 'row g-2');
-    grid.append(
-      kpi('Visitors today', ev(k.visitorsToday)), kpi('Visitors last 7 days', ev(k.visitors7)),
-      kpi('Visitors last 30 days', ev(k.visitors30)), kpi('Active registered users today', ev(k.activeToday)),
+    if (events) grid.append(
+      kpi('Visitors today', k.visitorsToday), kpi('Visitors last 7 days', k.visitors7),
+      kpi('Visitors last 30 days', k.visitors30), kpi('Active registered users today', k.activeToday),
       kpi('New registrations today', k.registrationsToday, null, () => openStudents('today')),
       kpi('Total verified students', k.verifiedStudents, null, () => openStudents('verified')),
-      kpi('Returning visitors', ev(tr.returningPct === null ? '—' : `${tr.returningPct}%`), 'in the selected range'),
-      kpi('Course views', ev(c.courseViews)), kpi('Study-resource opens', ev(c.resourceOpens)),
-      kpi('Practice starts', ev(lg.practiceStarts)), kpi('Mock starts', lg.mockStarts), kpi('Mock completions', lg.mockCompletions),
+      kpi('Returning visitors', tr.returningPct === null ? '—' : `${tr.returningPct}%`, 'in the selected range'),
+      kpi('Course views', c.courseViews), kpi('Study-resource opens', c.resourceOpens),
+      kpi('Practice starts', lg.practiceStarts), kpi('Mock starts', lg.mockStarts), kpi('Mock completions', lg.mockCompletions),
       kpi('Reviews received', d.reviews.received), kpi('Feedback received', d.feedback.received));
-    out.append(section('Overview', grid));
+    if (events) out.append(section('Website traffic overview', grid));
 
     const days = d.series.map((s) => s.day);
-    out.append(section('Traffic',
+    if (events) out.append(section('Traffic',
       live || has ? lineChart('Visitors and active users per day', days, [
         { name: 'Unique sessions', values: d.series.map((s) => s.sessions), cls: 'series-a' },
         { name: 'Page views', values: d.series.map((s) => s.pageViews), cls: 'series-b' },
         { name: 'Active registered users', values: d.series.map((s) => s.activeUsers), cls: 'series-c' }])
         : node('p', 'text-body-secondary small', AWAITING_COLLECTION),
-      table(['Measure', 'Value'], [['Page views', ev(tr.pageViews)], ['Unique sessions', ev(tr.uniqueSessions)],
-        ['Returning visitors', ev(tr.returningPct === null ? '—' : `${tr.returningPct}%`)]]),
+      table(['Measure', 'Value'], [['Page views', tr.pageViews], ['Unique sessions', tr.uniqueSessions],
+        ['Returning visitors', tr.returningPct === null ? '—' : `${tr.returningPct}%`]]),
       node('h3', 'h6 mt-3', 'Top pages'), table(['Page', 'Views'], tr.topPages.map((p) => [p.path, p.views])),
       node('h3', 'h6 mt-3', 'Device class'), tr.devices.length ? barChart('Page views by device', tr.devices.map((x) => ({ label: label(L.device, x.k), value: x.n }))) : null,
       table(['Device', 'Page views'], tr.devices.map((x) => [label(L.device, x.k), x.n])),
@@ -327,16 +394,16 @@ export async function render(ctx, view) {
       lineChart('New registrations per day', days, [{ name: 'Registrations', values: d.series.map((s) => s.registrations), cls: 'series-a' }]),
       table(['Measure', 'Value'], [
         ['Registrations in range', u.registrations], ['Verified accounts', u.verified], ['Unverified accounts', u.unverified],
-        ['Daily active users (today)', ev(u.dau)], ['Weekly active users', ev(u.wau)], ['Monthly active users', ev(u.mau)],
+        ...(events ? [['Daily active users (today)', u.dau], ['Weekly active users', u.wau], ['Monthly active users', u.mau]] : []),
         ['Students with course access', u.withCourseAccess], ['Students with mock activity (range)', u.withMockActivity]])));
 
-    out.append(section('Content',
-      table(['Measure', 'Value'], [['Course views', ev(c.courseViews)], ['Study-resource opens', ev(c.resourceOpens)], ['Blog views', ev(c.blogViews)]]),
+    out.append(section('Content', ...(events ? [
+      table(['Measure', 'Value'], [['Course views', c.courseViews], ['Study-resource opens', c.resourceOpens], ['Blog views', c.blogViews]]),
       node('h3', 'h6 mt-3', 'Top courses'),
       c.topCourses.length ? barChart('Course views', c.topCourses.map((x) => ({ label: x.title, value: x.views }))) : null,
       table(['Course', 'Views'], c.topCourses.map((x) => [x.title, x.views])),
       node('h3', 'h6 mt-3', 'Top study resources'), table(['Resource', 'Opens'], c.topResources.map((x) => [x.title, x.opens])),
-      node('h3', 'h6 mt-3', 'Top practice topics'), table(['Chapter', 'Practice starts'], c.topChapters.map((x) => [x.title, x.starts])),
+      node('h3', 'h6 mt-3', 'Top practice topics'), table(['Chapter', 'Practice starts'], c.topChapters.map((x) => [x.title, x.starts]))] : []),
       node('h3', 'h6 mt-3', 'Catalogue'),
       table(['Item', 'Count'], [['Published courses', c.catalogue.publishedCourses], ['Chapters', c.catalogue.chapters],
         ['Published resources', c.catalogue.publishedResources], ['Draft resources', c.catalogue.draftResources],
@@ -347,7 +414,8 @@ export async function render(ctx, view) {
       lineChart('Mock tests per day', days, [
         { name: 'Started', values: d.series.map((s) => s.mockStarts), cls: 'series-a' },
         { name: 'Completed', values: d.series.map((s) => s.mockCompletions), cls: 'series-b' }]),
-      table(['Measure', 'Value'], [['Mock starts', lg.mockStarts], ['Mock completions', lg.mockCompletions], ['Practice starts', ev(lg.practiceStarts)]])));
+      table(['Measure', 'Value'], [['Mock starts', lg.mockStarts], ['Mock completions', lg.mockCompletions],
+        ...(events ? [['Practice starts', lg.practiceStarts]] : [])])));
 
     const p = d.payments;
     out.append(section('Payments', table(['Measure', 'Value'], [['Checkout starts', p.checkoutStarts], ['Verified orders', p.verifiedOrders],

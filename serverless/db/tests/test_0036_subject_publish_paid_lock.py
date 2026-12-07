@@ -139,12 +139,12 @@ class PaidLockTests(D88Case):
             c.execute("UPDATE cms.courses SET free_for_registered = true WHERE id = %s", (free_course["id"],))
         self.assertTrue(self.can_open(self.login(), d2))
 
-    def test_a_free_parent_still_opens_a_priced_child_for_signed_in_students(self):
+    def test_a_free_parent_never_opens_a_priced_child(self):                  # D92 (0038) replaced the D86 precedence
         s, ch, _ = self.tree()
         d = self.doc(ch, access="public")
         self.price("chapter", ch)
         self.free("subject", s)
-        self.assertTrue(self.can_open(self.login(), d))                          # D86 precedence kept
+        self.assertFalse(self.can_open(self.login(), d))
         self.assertFalse(self.anon_open(d))
 
 

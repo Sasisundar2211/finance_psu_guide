@@ -130,6 +130,16 @@ describe("owner analytics + moderation (D38-11)", () => {
     expect(t.params("cms_owner_analytics").slice(3)).toEqual(["2026-10-01", "2026-10-07"]);
   });
 
+  it("D92: the live summary passes through untouched and is never cached (private, no-store; a fresh read each time)", async () => {
+    const summary = { students: 3, payingStudents: 1, revenueAllTimePaise: 9900 };
+    const t = setup({ results: { cms_owner_analytics: { summary } }, analytics: false });
+    const res = await t.send("/api/admin/analytics?from=2026-10-01&to=2026-10-07");
+    expect(res.headers.get("cache-control")).toMatch(/private.*no-store|no-store.*private/);
+    expect((await res.json()).summary).toEqual(summary);
+    await t.send("/api/admin/analytics?from=2026-10-01&to=2026-10-07");
+    expect(t.fns().filter((f) => f === "cms_owner_analytics")).toHaveLength(2);
+  });
+
   it("an invalid range is refused after the owner check, before the analytics query", async () => {
     const t = setup();
     const res = await t.send("/api/admin/analytics?from=2026-10-07&to=2026-10-01");
