@@ -490,6 +490,15 @@ describe("D88 a parent's price locks its documents on the page", () => {
     expect([a.textContent, a.href, a.attrs["aria-label"]]).toEqual(["Buy this file · ₹9", "/buy/?price=pr9", "Buy this file · ₹9: Leases notes: leases"]);
   });
 
+  it("D92: a Free chapter never shows Free over a file's own price (Locked · ₹9, Buy this file)", async () => {
+    const t = runLibrary({ catalog: [doc], readable: undefined, nonce: null,
+      prices: { prices: [{ id: "pr9", kind: "asset", targetId: "d1", pricePaise: 900, validityDays: 365, title: "x" }], free: [{ kind: "chapter", id: "ch1" }] } });
+    await t.done;
+    expect(all(t).some((n) => n.textContent === "Locked · ₹9")).toBe(true);
+    expect(all(t).some((n) => n.textContent === "Free")).toBe(false);
+    expect(buyLinks(t)[0].textContent).toBe("Buy this file · ₹9");
+  });
+
   it("a signed-in student the server refuses gets Buy, not a dead 'Course access required'", async () => {
     const t = runLibrary({ catalog: [doc], readable: [], prices: price("ch1") });
     await t.done;
@@ -512,6 +521,6 @@ describe("D88 a parent's price locks its documents on the page", () => {
     expect(readLinks(t)).toHaveLength(1);
     expect(buyLinks(t)).toHaveLength(0);
     const notes = all(t).filter((n) => n.className === "owner-preview-badge").map((n) => n.textContent);
-    expect(notes).toEqual(["Owner preview · Students see: Buy full chapter ₹1", "Students see: Locked · in this chapter"]);
+    expect(notes).toEqual(["Owner preview · Students see: Buy full chapter ₹1", "Owner preview · Students see: Locked · in this chapter"]);
   });
 });

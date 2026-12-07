@@ -19,6 +19,14 @@ export function publicRead(p, db) {
   const NOTES = ['STUDY_PDF', 'SUMMARY_PDF', 'MIND_MAP_PDF'];
   const chaptersOf = (c) => db.chapters.filter((ch) => c.subjectIds.includes(ch.subjectId) && !ch.archivedAt);
   const sum = (c, kinds) => chaptersOf(c).reduce((n, ch) => n + pub(ch.id, kinds), 0);
+  if (p === '/api/home') {   // D48/D51 (0021-0022): announcements + only the slots the owner changed (cms_public_homepage)
+    const homepage = {};
+    for (const h of db.homepage || []) {
+      const o = Object.fromEntries(['title', 'subtitle', 'availability', 'imageId', 'imageAlt', 'heroText'].filter((k) => h[k] != null).map((k) => [k, h[k]]));
+      if (Object.keys(o).length) homepage[h.slot] = o;
+    }
+    return { announcements: publicRead('/api/announcements', db).announcements, homepage };
+  }
   if (p === '/api/announcements') {
     const t = Date.now();
     return { announcements: (db.announcements || [])
@@ -274,15 +282,20 @@ export function rpc(name, args, db, now = () => new Date().toISOString()) {
   }
 }
 
-// D86: what the signed-in student may open (the 0035 rule, simplified): Free documents, Free or bought chapters/subjects,
+// D86: what the signed-in student may open (the 0035/0038 rules, simplified): Free documents, Free or bought chapters/subjects,
 // bought documents, and everything for a course the student holds.
 export function readable(db) {
   const me = db.students[0];
-  const open = new Set([...(db.itemGrants || []), ...(db.itemFree || []).map((f) => f.id)]);
+  const bought = new Set(db.itemGrants || []);
+  const free = new Set((db.itemFree || []).map((f) => f.id));
   const courses = new Set((me.access || []).filter(active).map((e) => e.courseId));
-  const inCourse = (a) => db.courses.some((c) => courses.has(c.id) && ((c.subjectIds || []).includes(a.subjectId) || (a.courseIds || []).includes(c.id)));
   // D88: a price on the document, its chapter or its subject beats a 'public' / 'authenticated-free' access policy.
-  const priced = (a) => (db.itemPrices || []).some((x) => [a.id, a.chapterId, a.subjectId].includes(x.targetId));
-  return db.assets.filter((a) => a.state === 'published' && ((a.accessPolicy !== 'entitled' && !priced(a)) || open.has(a.id) || open.has(a.chapterId)
-    || open.has(a.subjectId) || inCourse(a))).map((a) => a.id);
+  const has = (...ids) => (db.itemPrices || []).some((x) => ids.includes(x.targetId));
+  const priced = (a) => has(a.id, a.chapterId, a.subjectId);
+  // D92 (0038): a Free course opens only items with no price anywhere in their chain; a paid course opens everything it links.
+  const inCourse = (a) => db.courses.some((c) => courses.has(c.id) && (!c.freeForRegistered || !priced(a))
+    && ((c.subjectIds || []).includes(a.subjectId) || (a.courseIds || []).includes(c.id)));
+  return db.assets.filter((a) => a.state === 'published' && ((a.accessPolicy !== 'entitled' && !priced(a)) || bought.has(a.id)
+    || bought.has(a.chapterId) || bought.has(a.subjectId) || (free.has(a.chapterId) && !has(a.id))
+    || (free.has(a.subjectId) && !has(a.id, a.chapterId)) || inCourse(a))).map((a) => a.id);
 }

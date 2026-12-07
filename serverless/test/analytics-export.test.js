@@ -98,13 +98,31 @@ describe("report figures", () => {
     expect(find(rows, "Content", "Published courses")).toBe("3");
   });
 
-  it("event metrics say 'Not collected' while collection is off; record-based figures still show", () => {
+  it("D92: while collection is off, event rows are left out (one status line), record-based figures still show", () => {
     const d = { ...full(), collectionEnabled: false, collection: { hasEvents: false } };
     const rows = exportRows(d, RANGE);
-    expect(find(rows, "Overview", "Visitors today")).toBe("Not collected");
-    expect(find(rows, "Traffic", "Page views")).toBe("Not collected");
+    expect(rows.flat()).not.toContain("Not collected");
+    expect(find(rows, "Overview", "Visitors today")).toBeUndefined();
+    expect(rows.some((r) => r[0] === "Traffic")).toBe(false);
+    expect(find(rows, "Daily: 2026-11-13", "Page views")).toBeUndefined();
+    expect(find(rows, "Daily: 2026-11-13", "Registrations")).toBe("2");
     expect(find(rows, "Overview", "New registrations today")).toBe("2");
-    expect(rows[4]).toEqual(["Collection status", "Not enabled — event-based metrics unavailable", ""]);
+    expect(rows[4]).toEqual(["Website traffic", "Not collected yet (D38 consent switch off)", ""]);
+  });
+
+  it("D92: summary groups export live totals with ₹ in Indian grouping; unknown values are '—'", () => {
+    const d = { ...full(), summary: { students: 120, verified: 100, newInRange: 3, payingStudents: 7,
+      activePaid: { courses: 2, items: 5, mocks: 1 }, ordersAllTime: 9, revenueAllTimePaise: 12345600,
+      pillars: { studyResources: 40, previousPapers: 12, modelQuestionSets: 6, mockTests: 2 } } };
+    const rows = exportRows(d, RANGE);
+    expect(find(rows, "Users", "Registered students")).toBe("120");
+    expect(find(rows, "Users", "Unverified")).toBe("20");
+    expect(find(rows, "Users", "Paying students (active paid access)")).toBe("7");
+    expect(find(rows, "Revenue & orders", "Total revenue (all time)")).toBe("₹1,23,456");
+    expect(find(rows, "Revenue & orders", "Active paid bundles / items")).toBe("8");
+    expect(find(rows, "Content & learning", "Previous Papers published")).toBe("12");
+    expect(find(rows, "Content & learning", "Feedback not yet resolved")).toBe("3");
+    expect(find(exportRows(full(), RANGE), "Users", "Registered students")).toBe("—");   // older server: no summary
   });
 });
 
