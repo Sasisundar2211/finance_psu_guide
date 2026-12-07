@@ -4,6 +4,10 @@
 // visibility, keys) are proven in SQL (db/tests/test_0009_practice_mocks_blog.py); this keeps the
 // shapes and the obvious refusals so the student pages can be driven in a real browser.
 const active = (g) => g && !g.revokedAt && (!g.expiresAt || Date.parse(g.expiresAt) > Date.now());
+// D91 (0037): any non-archived plan prices a test; Free only without one; a Free course never opens a priced test.
+const paidMock = (m) => (m.plans || []).some((x) => !x.archivedAt);
+const freeMock = (m, db) => (db.itemFree || []).some((y) => y.kind === 'mock' && y.id === m.id) && !paidMock(m);
+const freeCourse = (id, db) => Boolean((db.courses || []).find((c) => c.id === id)?.freeForRegistered);
 
 export function publicRead(p, db) {
   const courses = db.courses.filter((c) => c.status === 'published');
@@ -40,7 +44,9 @@ export function publicRead(p, db) {
       marksCorrect: m.marksCorrect, negativeMarks: m.negativeMarks, unansweredMarks: m.unansweredMarks, maxAttempts: m.maxAttempts,
       questionCount: m.questions.length, examPattern: m.examPattern || null, highlights: m.highlights || null,
       plans: m.plans.filter((x) => x.onSale && !x.archivedAt).map(({ id, validityDays, pricePaise, originalPricePaise }) => ({ id, validityDays, pricePaise, originalPricePaise: originalPricePaise ?? null })),
-      courses: (m.courseIds || []).map((id) => courses.find((c) => c.id === id)).filter(Boolean).map(({ id, title }) => ({ id, title })),
+      free: freeMock(m, db),
+      courses: (m.courseIds || []).filter((id) => !(paidMock(m) && freeCourse(id, db)))
+        .map((id) => courses.find((c) => c.id === id)).filter(Boolean).map(({ id, title }) => ({ id, title })),
       // D76-5 (0031): never an archived subject or chapter
       subject: ((x) => (x && !x.archivedAt ? { id: x.id, title: x.title, sortOrder: x.sortOrder ?? 0 } : null))((db.subjects || []).find((x) => x.id === m.subjectId)),
       chapter: ((x) => (x && !x.archivedAt ? { id: x.id, title: x.title, sortOrder: x.sortOrder ?? 0 } : null))((db.chapters || []).find((x) => x.id === m.chapterId)),
@@ -55,7 +61,7 @@ export function publicRead(p, db) {
   if (p === '/api/prices') {   // D86: on-sale prices of published items, with titles; Free subjects, chapters and tests
     const title = (x) => db.assets.find((a) => a.id === x.targetId)?.title
       || db.subjects?.find((s) => s.id === x.targetId)?.title || db.chapters?.find((c) => c.id === x.targetId)?.title || 'Item';
-    return { prices: (db.itemPrices || []).filter((x) => x.onSale).map(({ onSale: _o, ...x }) => ({ ...x, title: title(x) })), free: db.itemFree || [] };
+    return { prices: (db.itemPrices || []).filter((x) => x.onSale).map(({ onSale: _o, ...x }) => ({ ...x, title: title(x) })), free: (db.itemFree || []).filter((y) => y.kind !== 'mock' || freeMock((db.mocks || []).find((m) => m.id === y.id) || {}, db)) };
   }
   if (p === '/api/catalog') {
     // D85 (0034): a paper carries its Subject folder, defaulting to General like the migration's backfill.
@@ -107,7 +113,7 @@ export function createOrder(b, db, mode) {
   const permanent = (g) => active(g) && !g.expiresAt;
   const has = course ? me.access.some((e) => e.courseId === course.id && permanent(e))
     : (db.mockGrants || []).some((g) => g.studentId === me.id && g.mockId === mock.id && permanent(g))
-      || (mock.courseIds || []).some((id) => me.access.some((e) => e.courseId === id && active(e)));
+      || (mock.courseIds || []).some((id) => me.access.some((e) => e.courseId === id && active(e)) && !(paidMock(mock) && freeCourse(id, db)));
   if (has) return { status: 409, body: { error: 'ALREADY_ENTITLED' } };
   const o = { orderId: crypto.randomUUID(), razorpayOrderId: `order_MOCK${db.orders.length + 1}`, status: 'created',
     amountPaise: plan.pricePaise, currency: 'INR', keyId: 'rzp_test_UIMOCK', title: product.title, validityDays: plan.validityDays,
@@ -140,8 +146,9 @@ export function rpc(name, args, db, now = () => new Date().toISOString()) {
   db.attempts ||= [];
   const courseGrants = me.access.filter(active).map((e) => e.courseId);
   const canMock = (m) => m && m.status === 'published' && (
-    active((db.mockGrants || []).find((g) => g.studentId === me.id && g.mockId === m.id))
-    || (m.courseIds || []).some((id) => courseGrants.includes(id)));
+    freeMock(m, db)
+    || active((db.mockGrants || []).find((g) => g.studentId === me.id && g.mockId === m.id))
+    || (m.courseIds || []).some((id) => courseGrants.includes(id) && !(paidMock(m) && freeCourse(id, db))));
   const running = (a, m) => ({
     attemptId: a.id, attemptNo: a.attemptNo, status: 'running', mock: { id: m.id, title: m.title }, startedAt: a.startedAt,
     deadlineAt: a.deadlineAt, remainingSeconds: Math.max(0, Math.ceil((Date.parse(a.deadlineAt) - Date.now()) / 1000)),

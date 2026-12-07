@@ -307,7 +307,7 @@ describe("library", () => {
       { id: "m3", kind: "MCQ_PDF", title: "Auditor", chapterId: "t5", chapterTitle: "Topic 5 — Companies Act — Auditor", subjectTitle: "Model Question Sets" },
     ];
     // D88: the folder shows only inside a course's own library view; plain /library/ is Study Material (test below).
-    const subjects = [{ title: "Model Question Sets", chapters: mqs.map((a) => ({ id: a.chapterId, title: a.chapterTitle })) }];
+    const subjects = [{ title: "Model Question Sets", chapters: mqs.map((a) => ({ id: a.chapterId, title: a.chapterTitle, practiceQuestions: 5 })) }];
     const t = runLibrary({ catalog: mqs, readable: ["m1", "m2", "m3"], search: `?course=${C1}`,
       myCourses: [{ id: C1, title: "AAI", assetIds: ["m1", "m2", "m3"] }], courses: [{ id: C1, subjects }] });
     await t.done;
@@ -315,15 +315,16 @@ describe("library", () => {
     for (const label of ["Topic 4 (Auditing)", "Topic 4 (Overheads)", "Topic 5 (Companies Act: Auditor)"]) expect(texts).toContain(label);
     expect(t.made.filter((n) => n.className === "lib-item")).toHaveLength(3);
     expect(texts.filter((x) => x === "Coming soon")).toHaveLength(0);
-    expect(texts.filter((x) => /^Coming soon for /.test(x))).toEqual(["Coming soon for Model Question Sets"]);
-    expect(texts).toContain("Not published yet: study material, summaries, mind maps.");   // D71 naming
+    // D90 (amends D71): no "Coming soon for …" fold and no guessed "Not published yet" line when nothing is waiting.
+    expect(texts.filter((x) => /^Coming soon for |^Not published yet/.test(x))).toEqual([]);
     expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Read on Website")).toHaveLength(3);
     expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Practice MCQs")).toHaveLength(3);
   });
 
   // REQ-COURSE-05: practice is linked per chapter of the course, whether or not the chapter has a document yet.
+  // D90: only while it has at least one published practice question (the next test).
   it.each([["beside a topic with a document", true], ["as the subject's only topic", false]])("a course topic without a document keeps its practice link (%s)", async (_, withDocument) => {
-    const subjects = [{ title: "Financial Accounting", chapters: [...(withDocument ? [{ id: "c1", title: "Partnership" }] : []), { id: "c9", title: "Topic 9 — BRS" }] }];
+    const subjects = [{ title: "Financial Accounting", chapters: [...(withDocument ? [{ id: "c1", title: "Partnership" }] : []), { id: "c9", title: "Topic 9 — BRS", practiceQuestions: 4 }] }];
     const t = runLibrary({ catalog, readable: ["a1", "a2"], search: `?course=${C1}`,
       myCourses: [{ id: C1, title: "Course A", assetIds: withDocument ? ["a1", "a2"] : [] }], courses: [{ id: C1, subjects }] });
     await t.done;
@@ -338,6 +339,16 @@ describe("library", () => {
     expect(Boolean(t.made.find((n) => n.className === "lib-soon").open)).toBe(!withDocument);
   });
 
+  it("D90: a topic with no document and no practice question is not listed, and no empty 'Coming soon for …' heading is drawn", async () => {
+    const subjects = [{ title: "Financial Accounting", chapters: [{ id: "c1", title: "Partnership" }, { id: "c9", title: "Topic 9 — BRS", practiceQuestions: 0 }] }];
+    const t = runLibrary({ catalog, readable: ["a1", "a2"], search: `?course=${C1}`,
+      myCourses: [{ id: C1, title: "Course A", assetIds: ["a1", "a2"] }], courses: [{ id: C1, subjects }] });
+    await t.done;
+    expect(t.made.some((n) => n.dataset.chapterId === "c9")).toBe(false);
+    expect(t.made.some((n) => n.className === "lib-soon" || /^Coming soon for /.test(n.textContent))).toBe(false);
+    expect(t.made.some((n) => n.textContent === "Practice MCQs")).toBe(false);
+  });
+
   it("signed-out visitors: no access lookup (no login redirect from a public page), reader links", async () => {
     const t = runLibrary({ catalog, readable: [], nonce: null });
     await t.done;
@@ -350,26 +361,44 @@ describe("library", () => {
 describe("D77 Study Material chapter: (a) Summary Notes, (b) MCQs, (c) Mind Maps", () => {
   const all = (n) => [n, ...n.children.flatMap((c) => (typeof c === "string" ? [] : all(c)))];
   const doc = (id, kind, title) => ({ id, kind, title, chapterId: "c1", chapterTitle: "Chapter 1", subjectTitle: "Accounts" });
+  const withPractice = (n) => [{ id: "k", subjects: [{ title: "Accounts", chapters: [{ id: "c1", title: "Chapter 1", practiceQuestions: n }] }] }];
   const groupsOf = (t, chapterId = "c1") => all(t.made.find((n) => n.tag === "li" && n.dataset.chapterId === chapterId)).filter((n) => n.className === "lib-group")
     .map((g) => [g.children[0].textContent, all(g).filter((n) => n.tag === "a").map((n) => n.dataset.assetId || n.textContent)]);
   it("orders and labels the chapter's resources whatever order they were published in", async () => {
     const t = runLibrary({ catalog: [doc("m1", "MIND_MAP_PDF", "Map"), doc("q1", "MCQ_PDF", "MCQs one"), doc("n1", "STUDY_PDF", "Notes"),
-      doc("s1", "SUMMARY_PDF", "Summary"), doc("q2", "MCQ_PDF", "MCQs two"), doc("o1", "OTHER_PDF", "Extra")], readable: null });
+      doc("s1", "SUMMARY_PDF", "Summary"), doc("q2", "MCQ_PDF", "MCQs two"), doc("o1", "OTHER_PDF", "Extra")], readable: null, courses: withPractice(3) });
     await t.done;
     expect(groupsOf(t)).toEqual([["(a) Summary Notes", ["s1", "n1"]], ["(b) MCQs", ["q1", "q2", "Practice MCQs"]], ["(c) Mind Maps", ["m1"]], ["Other", ["o1"]]]);
     const a = t.made.find((n) => n.tag === "a" && n.dataset.assetId === "m1");
-    expect(a.attrs["aria-label"]).toBe("Read on Website: Mind Maps: Chapter 1");
+    expect(a.attrs["aria-label"]).toBe("Read on Website: Map: Chapter 1");
   });
-  it("shows only the groups that have something; (b) carries the Practice MCQs link even with no MCQ PDF", async () => {
-    const t = runLibrary({ catalog: [doc("s1", "SUMMARY_PDF", "Summary")], readable: null });
+  // D90: (b) and Practice MCQs only when the chapter has an MCQ PDF or at least one published practice question.
+  it("shows only the groups that have something; (b) appears for practice questions alone, never empty", async () => {
+    const none = runLibrary({ catalog: [doc("s1", "SUMMARY_PDF", "Summary")], readable: null, courses: withPractice(0) });
+    await none.done;
+    expect(groupsOf(none)).toEqual([["(a) Summary Notes", ["s1"]]]);
+    expect(none.made.some((n) => n.textContent === "Practice MCQs")).toBe(false);
+    const some = runLibrary({ catalog: [doc("s1", "SUMMARY_PDF", "Summary")], readable: null, courses: withPractice(2) });
+    await some.done;
+    expect(groupsOf(some)).toEqual([["(a) Summary Notes", ["s1"]], ["(b) MCQs", ["Practice MCQs"]]]);
+    expect(some.made.map((n) => n.textContent)).toContain("2 questions with instant feedback");
+    const pdfOnly = runLibrary({ catalog: [doc("q1", "MCQ_PDF", "MCQs one")], readable: null });   // /api/courses unavailable
+    await pdfOnly.done;
+    expect(groupsOf(pdfOnly)).toEqual([["(b) MCQs", ["q1"]]]);
+  });
+  it("D90: one document per row, its title and type on the left and one action on the right", async () => {
+    const t = runLibrary({ catalog: [doc("s1", "SUMMARY_PDF", "Summary"), doc("n1", "STUDY_PDF", "Notes")], readable: null });
     await t.done;
-    expect(groupsOf(t)).toEqual([["(a) Summary Notes", ["s1"]], ["(b) MCQs", ["Practice MCQs"]]]);
+    const rows = t.made.filter((n) => n.className === "lib-doc");
+    expect(rows.map((r) => r.children.map((c) => c.className))).toEqual([["lib-doc-text", "lib-doc-action"], ["lib-doc-text", "lib-doc-action"]]);
+    expect(rows.map((r) => r.children[0].children.map((c) => c.textContent))).toEqual([["Summary", "Summary · PDF"], ["Notes", "Study material · PDF"]]);
+    expect(rows.map((r) => r.children[1].children[0].dataset.assetId)).toEqual(["s1", "n1"]);
   });
   it("Model Question Sets folders keep their compact topic rows (no groups)", async () => {
     const set = { id: "x1", kind: "MCQ_PDF", title: "Set", chapterId: "t1", chapterTitle: "Topic 1 — Audit", subjectTitle: "Model Question Sets — NMDC" };
     const C = "11111111-2222-4333-8444-555555555555";
     const t = runLibrary({ catalog: [set], readable: ["x1"], search: `?course=${C}`, myCourses: [{ id: C, title: "NMDC", assetIds: ["x1"] }],
-      courses: [{ id: C, subjects: [{ title: "Model Question Sets — NMDC", chapters: [{ id: "t1", title: "Topic 1 — Audit" }] }] }] });
+      courses: [{ id: C, subjects: [{ title: "Model Question Sets — NMDC", chapters: [{ id: "t1", title: "Topic 1 — Audit", practiceQuestions: 2 }] }] }] });
     await t.done;
     expect(t.made.some((n) => n.className === "lib-group")).toBe(false);
     expect(t.made.filter((n) => n.tag === "a" && n.textContent === "Practice MCQs")).toHaveLength(1);
@@ -437,14 +466,28 @@ describe("D88 a parent's price locks its documents on the page", () => {
   const price = (targetId) => ({ prices: [{ id: "pr1", kind: "chapter", targetId, pricePaise: 100, validityDays: 365, title: "x" }], free: [] });
   const all = (t) => t.made;
   const readLinks = (t) => all(t).filter((n) => n.tag === "a" && n.textContent === "Read on Website");
-  const buyLinks = (t) => all(t).filter((n) => n.tag === "a" && /^Buy ₹1$/.test(n.textContent));
+  const buyLinks = (t) => all(t).filter((n) => n.tag === "a" && /^Buy (full subject|full chapter|this file) · ₹/.test(n.textContent));
 
-  it.each([["chapter", "ch1"], ["subject", S]])("signed out, a %s price shows Locked · ₹1 and Buy — never Read on Website", async (_, target) => {
+  // D90: the file row says which scope locks it; the one Buy sits on that chapter or subject and names it.
+  it.each([["chapter", "ch1", "Buy full chapter · ₹1"], ["subject", S, "Buy full subject · ₹1"]])("signed out, a %s price locks the file and the header sells the whole %s — never Read on Website", async (scope, target, text) => {
     const t = runLibrary({ catalog: [doc], readable: undefined, nonce: null, prices: price(target) });
     await t.done;
     expect(readLinks(t)).toHaveLength(0);
-    expect(all(t).some((n) => n.textContent === "Locked · ₹1")).toBe(true);
-    expect(buyLinks(t).map((a) => a.href)).toContain("/buy/?price=pr1");
+    expect(all(t).some((n) => n.textContent === `Locked · in this ${scope}`)).toBe(true);
+    expect(buyLinks(t).map((a) => [a.textContent, a.href])).toEqual([[text, "/buy/?price=pr1"]]);
+    const texts = all(t).map((n) => n.textContent);
+    expect(texts).toContain(scope === "subject" ? "Includes all 1 chapter (1 document)" : "Includes all 1 file in this chapter");
+    expect(texts).toContain(scope === "subject" ? "Complete subject: Accounting" : "Chapter: leases");
+    expect(texts).toContain("1 chapter · 1 document · Paid");
+  });
+
+  it("a file's own price: Locked · ₹9 and Buy this file · ₹9 on its row", async () => {
+    const own = { prices: [{ id: "pr9", kind: "asset", targetId: "d1", pricePaise: 900, validityDays: 365, title: "x" }], free: [] };
+    const t = runLibrary({ catalog: [doc], readable: undefined, nonce: null, prices: own });
+    await t.done;
+    expect(all(t).some((n) => n.textContent === "Locked · ₹9")).toBe(true);
+    const [a] = buyLinks(t);
+    expect([a.textContent, a.href, a.attrs["aria-label"]]).toEqual(["Buy this file · ₹9", "/buy/?price=pr9", "Buy this file · ₹9: Leases notes: leases"]);
   });
 
   it("a signed-in student the server refuses gets Buy, not a dead 'Course access required'", async () => {
@@ -459,12 +502,16 @@ describe("D88 a parent's price locks its documents on the page", () => {
     const t = runLibrary({ catalog: [doc], readable: ["d1"], prices: price("ch1") });
     await t.done;
     expect(readLinks(t)).toHaveLength(1);
+    expect(buyLinks(t)).toHaveLength(0);
+    expect(all(t).map((n) => n.textContent)).toContain("1 chapter · 1 document · Unlocked");
   });
 
-  it("the owner (who opens everything) sees 'Owner preview: students see Buy ₹1'", async () => {
+  it("the owner (who opens everything) sees one line of what students see instead of a Buy", async () => {
     const t = runLibrary({ catalog: [doc], readable: ["d1"], prices: price("ch1"), owner: true });
     await t.done;
     expect(readLinks(t)).toHaveLength(1);
-    expect(all(t).filter((n) => n.textContent === "Owner preview: students see Buy ₹1").length).toBeGreaterThan(0);
+    expect(buyLinks(t)).toHaveLength(0);
+    const notes = all(t).filter((n) => n.className === "owner-preview-badge").map((n) => n.textContent);
+    expect(notes).toEqual(["Owner preview · Students see: Buy full chapter ₹1", "Students see: Locked · in this chapter"]);
   });
 });

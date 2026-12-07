@@ -61,17 +61,24 @@ describe("D80 3-step mock-test flow", () => {
   const mocks = read("public/admin/ui/mocks.js");
   it("three labelled steps, the picker, the review strip, the issues filter and both save actions", () => {
     for (const t of ["'Upload PDF & Placement'", "'Auto Time Limit & Quiz Rules'", "'Review & Publish'", "'Upload MCQ PDF'",
-      "extracted · ${bad} need", "'Show only issues'", "'Show all'", "'Publish Mock Test (All Questions & Answers)'", "'Save as Draft'",
+      "extracted · ${bad} need", "'Show only issues'", "'Show all'", "'Save and Publish'", "'Save as Draft'",
       "'Course / Pricing'", "'Subject & Chapter'"]) expect(src).toContain(t);
   });
-  it("Free courses are ticked by default; Paid courses are offered unticked", () => {
-    expect(src).toContain("cb.checked = free.has(c.id);");
+  it("D91: no course is ticked by default; Free or Paid (₹) is required; Draft is the primary action", () => {
+    expect(src).toContain("cb.checked = false;");
+    expect(src).not.toContain("cb.checked = free.has(c.id);");
     expect(src).toContain("(${free.has(c.id) ? 'Free' : 'Paid'})");
+    expect(src).toContain("'Free or Paid (required)'");
+    expect(src).toContain("if (!choice) errs.pricing = 'Choose Free or Paid.';");
+    expect(src).toContain("button('Save as Draft', () => save(false), 'primary')");
   });
-  it("publish and draft each send ONE atomic import (0030), never a create-then-add sequence", () => {
+  it("ONE atomic draft import (0030), then Free or the price, then publishing last (D91 fail-closed order)", () => {
     expect(src.match(/ctx\.api\.importMock\(/g)).toHaveLength(1);
-    expect(src).toContain("publish: andPublish });");
-    expect(src).not.toMatch(/createMock|addMockQuestion/);
+    expect(src).toContain("publish: false });");
+    expect(src).not.toMatch(/createMock\(|addMockQuestion/);
+    const order = ["ctx.api.importMock(", "ctx.api.setItemFree('mock'", "ctx.api.createMockPlan(", "ctx.api.setMockStatus("].map((t) => src.indexOf(t));
+    expect(order.every((i) => i > 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
   it("the blank test stays as the secondary action, after the PDF flow", () => {
     expect(mocks).toContain("button('Create blank mock test', () => { selected = null; drawEditor(); }, 'outline-secondary')");

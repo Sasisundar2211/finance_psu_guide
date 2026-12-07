@@ -42,6 +42,45 @@
   }
   const date = (iso) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
   const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+  // D90: /buy/ summary from the public catalogue (display only: the server re-reads the price and grants access).
+  const DOC_KIND = { SUMMARY_PDF: "Summary notes", STUDY_PDF: "Study notes", MCQ_PDF: "MCQs", MIND_MAP_PDF: "Mind map", OTHER_PDF: "Document", PAPER_PDF: "Previous paper" };
+  function purchaseSummary(p, catalog) {
+    const docs = catalog.filter((a) => (p.kind === "subject" ? a.subjectId : p.kind === "chapter" ? a.chapterId : a.id) === p.targetId);
+    const first = docs[0];
+    const paper = p.kind === "asset" && first?.kind === "PAPER_PDF";
+    const type = { subject: "Full Subject", chapter: "Full Chapter" }[p.kind] || (paper ? "Previous Paper" : "Single Document");
+    const box = el("section", "panel buy-summary");
+    box.setAttribute("aria-labelledby", "buy-what");
+    const h = el("h2", "h5", "What you are buying");
+    h.id = "buy-what";
+    box.append(h, el("span", "badge buy-type", type), el("p", "buy-title h4", p.title));
+    const crumb = paper ? [first.paper?.company, first.paper?.roleOrExam, first.paper?.year].filter(Boolean).join(" · ")
+      : p.kind === "chapter" ? first?.subjectTitle || "" : p.kind === "asset" ? [first?.subjectTitle, first?.chapterTitle].filter(Boolean).join(" › ") : "";
+    if (crumb) box.append(el("p", "buy-crumb small", paper ? crumb : `In ${crumb}`));
+    box.append(el("h3", "h6", "Included"));
+    if (p.kind === "subject" && docs.length) {
+      const chapters = new Map();
+      for (const a of docs) chapters.set(a.chapterId, [...(chapters.get(a.chapterId) || []), a]);
+      box.append(el("p", "mb-1", `All ${plural(chapters.size, "published chapter")} (${plural(docs.length, "document")}):`));
+      const ul = el("ul");
+      for (const items of chapters.values()) ul.append(el("li", "", `${items[0].chapterTitle || "General"}: ${plural(items.length, "document")}`));
+      box.append(ul);
+    } else if (p.kind === "chapter" && docs.length) {
+      box.append(el("p", "mb-1", `All ${plural(docs.length, "document")} in this chapter:`));
+      const ul = el("ul");
+      for (const a of docs) ul.append(el("li", "", `${a.title} (${DOC_KIND[a.kind] || "Document"})`));
+      box.append(ul);
+    } else if (p.kind === "asset") {
+      box.append(el("p", "", "1 PDF document (in-site protected reader)"));
+    } else {
+      box.append(el("p", "", "No documents are published in it yet."));
+    }
+    const dl = el("dl");
+    dl.append(el("dt", "", "Access"), el("dd", "", `${validity(p.validityDays)} from payment, read on this website`),
+      el("dt", "", "Price"), el("dd", "", money(p.pricePaise)));
+    box.append(dl);
+    return box;
+  }
   // D50-3: public lists paint this tab's last copy first; without ux.js they simply load.
   const swr = (path, load, draw) => (window.PSUUX ? window.PSUUX.swr(path, load, draw) : load().then((d) => draw(d, false)));
   const cardTitle = (n) => n.querySelector(".card-title")?.textContent || n.textContent;
@@ -227,7 +266,14 @@
     return card;
   }
 
-  function mockCard(m, headingTag = "h2") {
+  // D91: a priced test is locked until the student holds access (the server refuses mock_start the same way: 0037).
+  const isOwnerView = () => {
+    try { const s = localStorage.getItem("psu.session"); return Boolean(s) && localStorage.getItem("psu.owner") === s; } catch { return false; }
+  };
+  const mockPrice = (m) => (m.free ? null : cheapestPlan(m.plans));
+  const BUY_MOCK = (best) => `Buy Mock Test · ${money(best.pricePaise)}`;
+
+  function mockCard(m, headingTag = "h2", open = null) {
     const card = el("article", "card h-100 product-card");
     card.dataset.mockId = m.id;
     const body = el("div", "card-body d-flex flex-column");
@@ -238,12 +284,22 @@
       el("p", "small text-body-secondary mb-2", `${m.classification === "subject-wise" ? "Subject-wise" : "Full exam"} · ${plural(m.questionCount, "question")} · ${m.durationMinutes} minutes`));
     if (m.highlights) body.append(el("p", "small mb-2", m.highlights.split("\n")[0]));
     const included = (m.courses || []).length;
-    if (m.plans && m.plans.length) body.append(offerBlock(m.plans));
+    const best = mockPrice(m);
+    const owner = isOwnerView();
+    const locked = Boolean(best) && !owner && !(open && open.has(m.id));
+    if (m.free) body.append(el("p", "small fw-semibold mb-2 mock-free", "Free for signed-in students"));
+    else if (m.plans && m.plans.length) body.append(offerBlock(m.plans));
     else if (!included) body.append(offerBlock([]));
+    if (locked) body.append(el("p", "small fw-semibold mb-2 mock-locked", `Locked · ${money(best.pricePaise)}`));
+    if (best && owner) {
+      const note = el("p", "mb-2");
+      note.append(el("span", "owner-preview-badge", `Owner preview · Students see: ${BUY_MOCK(best)}`));
+      body.append(note);
+    }
     if (included) body.append(el("p", "small mb-2", `Included in: ${m.courses.map((x) => x.title).join(", ")}`));
     const bar = el("div", "d-flex flex-wrap gap-2 mt-auto");
     bar.append(link(`/mock-tests/detail/?id=${encodeURIComponent(m.id)}`, "View details", "btn btn-outline-primary btn-sm"));
-    if (m.plans && m.plans.length) bar.append(link(`/mock-tests/detail/?id=${encodeURIComponent(m.id)}`, "Enroll", "btn btn-primary btn-sm"));
+    if (locked) bar.append(link(`/mock-tests/detail/?id=${encodeURIComponent(m.id)}#take`, BUY_MOCK(best), "btn btn-primary btn-sm"));
     body.append(bar);
     card.append(body);
     return card;
@@ -449,7 +505,7 @@
       if (buy) {
         const td = el("td");
         if (signedIn()) {
-          const b = el("button", "btn btn-primary btn-sm", label);
+          const b = el("button", "btn btn-primary btn-sm", typeof label === "function" ? label(p) : label);
           b.type = "button";
           b.addEventListener("click", () => buy(p, b, status));
           td.append(b);
@@ -636,23 +692,29 @@
     },
 
     // ---- D86: buy one subject, chapter, document or previous paper (/buy/ carries the checkout CSP).
+    // D90: a "What you are buying" card first: type, exact title, where it sits, what it includes, access and price.
     // The page shows the public price; the database re-reads it when the order is created.
     async buy() {
       const id = params.get("price");
       const root = $("#buy");
       if (!UUID_RE.test(id || "")) return show("warning", "This item is not on sale.");
       let list;
+      let catalog = [];
       try {
-        const res = await fetch("/api/prices", { headers: { accept: "application/json" } });
+        const [res, cat] = await Promise.all([fetch("/api/prices", { headers: { accept: "application/json" } }),
+          fetch("/api/catalog", { headers: { accept: "application/json" } }).catch(() => null)]);
         list = res.ok ? (await res.json()).prices : null;
+        const out = cat && cat.ok ? await cat.json() : [];   // contents only; the price above is what decides
+        if (Array.isArray(out)) catalog = out;
       } catch (err) {
         return show("danger", loadError(err));
       }
       const p = Array.isArray(list) && list.find((x) => x.id === id);
       if (!p) return show("warning", "This item is not on sale right now.");
       setTitle(`Buy: ${p.title}`);
+      root.append(purchaseSummary(p, catalog));
       const box = el("section", "panel");
-      box.append(el("h2", "", p.title), el("p", "", `${money(p.pricePaise)} for ${validity(p.validityDays)} of access.`));
+      box.append(el("h2", "h5", "Payment"), el("p", "", `${money(p.pricePaise)} for ${validity(p.validityDays)} of access.`));
       if (!signedIn()) {
         box.append(link("/accounts/login/", "Log in to buy", "btn btn-primary"));
         return root.append(box);
@@ -783,13 +845,16 @@
     // ---- REQ-MOCK-02: mock-test listing
     async "mock-tests"() {
       const root = $("#mocks");
+      // D91: tests this student may take (the server's own rule); a priced test outside it shows Locked / Buy.
+      const open = signedIn() && !isOwnerView()
+        ? await api.rpc("my_mock_tests").then((r) => new Set((r || []).map((x) => x.id))).catch(() => new Set()) : null;
       const draw = (mocks, again) => {
         if (again) root.replaceChildren();
         if (!mocks.length) return root.append(mockEmpty());
         // D76-5 (0031): Subject -> Chapter, in the owner's order; unplaced tests under "Other mock tests" at the end. With no
         // placed test the page stays the plain grid it was.
         if (!mocks.some((m) => m.subject)) {
-          root.append(cardGrid(mocks, (m) => mockCard(m), "col-md-6"));
+          root.append(cardGrid(mocks, (m) => mockCard(m, "h2", open), "col-md-6"));
           return window.PSUUX?.listFilter(root, { items: ".row > div", label: "Search mock tests", titleOf: cardTitle });
         }
         for (const g of mockGroups(mocks)) {
@@ -800,7 +865,7 @@
             const list = el("div", "mock-chapter mb-3");
             if (c.chapter || g.chapters.length > 1) sec.append(el("h3", "h6 text-body-secondary mt-3", c.chapter ? c.chapter.title : "Whole subject"));
             const heading = c.chapter || g.chapters.length > 1 ? "h4" : "h3";
-            list.append(cardGrid(c.mocks, (m) => mockCard(m, heading), "col-md-6"));
+            list.append(cardGrid(c.mocks, (m) => mockCard(m, heading, open), "col-md-6"));
             sec.append(list);
           }
           root.append(sec);
@@ -854,12 +919,15 @@
 
       const access = el("section", "panel");
       access.dataset.access = "";
+      access.id = "take";
       access.append(el("h2", "", "Take the test"));
+      const best = mockPrice(pub);
       root.append(access);
       if (!signedIn()) {
         // D86: a Free test is never sold, so a signed-out visitor sees "Free" and no plans.
         const free = await fetch("/api/prices", { headers: { accept: "application/json" } })
           .then((r) => (r.ok ? r.json() : null)).then((o) => (o?.free || []).some((f) => f.kind === "mock" && f.id === pub.id)).catch(() => false);
+        if (!free && best) access.append(el("p", "fw-semibold mock-locked", `Locked · ${money(best.pricePaise)}`));
         access.append(el("p", "", free ? "Free for signed-in students. Log in to take this test." : "Log in to take this test."),
           link("/accounts/login/", "Log in", "btn btn-primary"));
         return free ? undefined : pubOffer(root, pub);
@@ -877,7 +945,9 @@
       const ownEnd = d.accessSource === "standalone" ? d.accessExpiresAt : null;
       if (ownEnd) access.append(el("p", "", `You have access to this test until ${date(ownEnd)}.`));
       if (!d.access) {
-        access.append(el("p", "", d.accessExpiresAt ? `Your access to this test ended on ${date(d.accessExpiresAt)}.` : "This test is not in your courses yet."));
+        if (best) access.append(el("p", "fw-semibold mock-locked", `Locked · ${money(best.pricePaise)}`));
+        access.append(el("p", "", d.accessExpiresAt ? `Your access to this test ended on ${date(d.accessExpiresAt)}.`
+          : best ? "Buy this test to start it." : "This test is not in your courses yet."));
         pubOffer(root, pub);
       } else if (running) {
         access.append(el("p", "", running.status === "expired" ? "Your time is up for this attempt. Open it to review your submission." : "You have an attempt in progress."),
@@ -900,6 +970,11 @@
           }
         });
         access.append(start);
+        if (best && d.accessSource === "owner") {
+          const note = el("p", "mt-2 mb-0");
+          note.append(el("span", "owner-preview-badge", `Owner preview · Students see: ${BUY_MOCK(best)}`));
+          access.append(note);
+        }
       }
       // D33: a FINITE standalone entitlement may be renewed early; the new period starts at the current end (server-decided).
       if (ownEnd && (pub.plans || []).length) {
@@ -1152,8 +1227,8 @@
       box.append(p);
     }
     if ((pub.plans || []).length) {
-      box.append(el("p", "mb-1", "Or buy this test on its own:"),
-        plansTable(pub.plans, startCheckout({ targetType: "mock_test", id: pub.id })));
+      box.append(el("p", "mb-1", (pub.courses || []).length ? "Or buy this test on its own:" : "Buy this test:"),
+        plansTable(pub.plans, startCheckout({ targetType: "mock_test", id: pub.id }), (p) => `Buy Mock Test · ${money(p.pricePaise)}`));
     } else if (!(pub.courses || []).length) {
       box.append(el("p", "empty-state mb-0", "This test is not on sale on its own yet."));
     }

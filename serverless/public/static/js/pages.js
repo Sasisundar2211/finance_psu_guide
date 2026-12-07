@@ -580,37 +580,51 @@
   const isOwnerView = () => {
     try { const s = localStorage.getItem("psu.session"); return Boolean(s) && localStorage.getItem("psu.owner") === s; } catch { return false; }
   };
-  const ownerNote = (price) => el("span", "badge owner-preview-badge", `Owner preview: students see Buy ${rupees(price.pricePaise)}`);
-  function buyLink(price, label) {
-    const a = el("a", "btn btn-gold btn-sm", `Buy ${rupees(price.pricePaise)}`);
+  // D90: every Buy names what it buys: the whole subject, the whole chapter, or this one file.
+  const BUY_TEXT = { subject: "Buy full subject", chapter: "Buy full chapter", file: "Buy this file" };
+  const plural = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`;
+  const ownerNote = (text) => el("span", "owner-preview-badge", text);
+  function buyLink(price, scope, label) {
+    const text = `${BUY_TEXT[scope]} · ${rupees(price.pricePaise)}`;
+    const a = el("a", "btn btn-gold btn-sm lib-buy", text);
     a.href = `/buy/?price=${encodeURIComponent(price.id)}`;
-    a.setAttribute("aria-label", `Buy ${rupees(price.pricePaise)}: ${label}`);   // visible text first (WCAG 2.5.3)
+    a.setAttribute("aria-label", `${text}: ${label}`);   // visible text first (WCAG 2.5.3)
     return a;
   }
-  /** A subject's or chapter's tag: Free, or its price with Buy; null when the owner set neither or the student can
-   *  already open everything in it (bought, or through a bundle). */
-  function itemTag(id, label, items = [], readable = null) {
+  /** A subject's or chapter's purchase block: Free, or what the price includes with an explicit Buy; null when the
+   *  owner set neither or the student can already open everything in it (bought, or through a bundle). */
+  function itemTag(id, label, items = [], readable = null, scope = "chapter") {
     if (FREE.has(id)) return el("span", "badge item-free", "Free");
     const p = PRICE.get(id);
-    if (p && isOwnerView()) return ownerNote(p);
-    if (!p || (readable && items.length && items.every((a) => readable.has(a.id)))) return null;
-    const box = el("span", "item-price");
-    box.append(el("span", "badge item-paid", rupees(p.pricePaise)), buyLink(p, label));
+    const owner = isOwnerView();
+    if (!p || (!owner && readable && items.length && items.every((a) => readable.has(a.id)))) return null;
+    const chapters = new Set(items.map((a) => a.chapterId)).size;
+    const text = el("span", "lib-offer-text");
+    text.append(el("strong", "", scope === "subject" ? `Complete subject: ${label}` : `Chapter: ${label}`),
+      el("span", "lib-offer-inc", scope === "subject" ? `Includes all ${plural(chapters, "chapter")} (${plural(items.length, "document")})`
+        : `Includes all ${plural(items.length, "file")} in this chapter`));
+    const box = el("div", `lib-offer lib-offer-${scope}`);
+    box.append(text, owner ? ownerNote(`Owner preview · Students see: ${BUY_TEXT[scope]} ${rupees(p.pricePaise)}`) : buyLink(p, scope, label));
     return box;
   }
   const isFree = (asset) => asset.accessPolicy === "public" || asset.accessPolicy === "authenticated-free"
     || FREE.has(asset.chapterId) || FREE.has(asset.subjectId);
 
+  const isLocked = (asset, readable) => (readable ? !readable.has(asset.id) : Boolean(priceOf(asset) && !isFree(asset)));
   function readAction(asset, label, readable) {
     const price = priceOf(asset);
+    const own = PRICE.get(asset.id);
+    // D90: a file locked by its chapter's or subject's price names that scope and has no Buy of its own: the explicit
+    // "Buy full chapter / subject" sits on that header, so a file row never sells more than the file.
+    const lockText = own ? `Locked · ${rupees(own.pricePaise)}` : `Locked · in this ${PRICE.get(asset.chapterId) ? "chapter" : "subject"}`;
     // Locked: the server says this student cannot open it; or, signed out, it (or its chapter or subject) has a price.
-    if (readable ? !readable.has(asset.id) : (price && !isFree(asset))) {
-      const locked = el("span", "badge text-bg-light", price ? `Locked · ${rupees(price.pricePaise)}` : "Course access required");
+    if (isLocked(asset, readable)) {
+      const locked = el("span", "badge text-bg-light lib-lock", price ? lockText : "Course access required");
       locked.dataset.assetId = asset.id;
       locked.title = label;
-      if (!price) return locked;
+      if (!own) return locked;
       const box = el("span", "item-price");
-      box.append(locked, buyLink(price, label));
+      box.append(locked, buyLink(own, "file", label));
       return box;
     }
     const link = el("a", "btn btn-outline-primary", "Read on Website");
@@ -619,7 +633,7 @@
     link.setAttribute("aria-label", `Read on Website: ${label}`);
     if (price && !isFree(asset) && isOwnerView()) {
       const box = el("span", "item-price");
-      box.append(ownerNote(price), link);
+      box.append(ownerNote(own ? `Students see: ${BUY_TEXT.file} ${rupees(own.pricePaise)}` : `Students see: ${lockText}`), link);
       return box;
     }
     if (!isFree(asset)) return link;
@@ -628,6 +642,10 @@
     return box;
   }
 
+  // D90: published practice questions per chapter from the public course outlines (/api/courses). A chapter in no
+  // published course has no public count, so it shows no Practice MCQs (fail closed; Admin says the same).
+  let PRACTICE = new Map();
+  const practiceCount = (chapterId) => PRACTICE.get(chapterId) || 0;
   function practiceLink(chapterId, label) {
     const a = el("a", "btn btn-outline-secondary", "Practice MCQs");
     a.href = `/library/practice/?chapter=${encodeURIComponent(chapterId)}`;
@@ -641,24 +659,33 @@
   const STUDY_GROUPS = [["(a) Summary Notes", ["SUMMARY_PDF", "STUDY_PDF"]], ["(b) MCQs", ["MCQ_PDF"]], ["(c) Mind Maps", ["MIND_MAP_PDF"]], ["Other", ["OTHER_PDF"]]];
   // A Model Question Sets folder subject (see MQS_SUBJECT / MQS_EXAM_RE below) keeps its compact topic rows.
   function isModelSetSubject(title) { return title === "Model Question Sets" || /^Model Question Sets\s+[—–-]\s+.+$/.test(title || ""); }
-  function studyGroups(items, practice, label, readable) {
+  // D90: one document per full-width row (title and type on the left, one action on the right); (b) is shown only when
+  // the chapter has an MCQ PDF or at least one published practice question.
+  const KIND_LABEL = Object.fromEntries([...STUDY_KINDS, ...EXTRA_KINDS].map(([k, one]) => [k, one]));
+  function docRow(title, meta, action) {
+    const li = el("li", "lib-doc");
+    const text = el("span", "lib-doc-text");
+    text.append(el("span", "lib-doc-title", title), el("span", "lib-doc-meta", meta));
+    const act = el("span", "lib-doc-action");
+    act.append(action);
+    li.append(text, act);
+    return li;
+  }
+  function studyGroups(items, chapterId, label, readable) {
     const box = el("div", "lib-groups");
+    const practice = chapterId ? practiceCount(chapterId) : 0;
     for (const [name, kinds] of STUDY_GROUPS) {
       const docs = kinds.flatMap((k) => items.filter((a) => a.kind === k));
-      const extra = name === "(b) MCQs" && practice ? [practice] : [];
-      if (!docs.length && !extra.length) continue;
+      const short = name.replace(/^\(.\)\s*/, "");
+      const withPractice = name === "(b) MCQs" && practice > 0;
+      if (!docs.length && !withPractice) continue;
       const group = el("div", "lib-group");
-      group.dataset.group = name.replace(/^\(.\)\s*/, "").toLowerCase().replace(/\s+/g, "-");
-      const actions = el("div", "lib-item-actions");
-      for (const a of docs) {
-        const action = readAction(a, `${name.replace(/^\(.\)\s*/, "")}: ${label}`, readable);
-        if (docs.length === 1) { actions.append(action); continue; }
-        const pair = el("span", "lib-read");
-        pair.append(el("span", "lib-read-kind", a.title || name), action);
-        actions.append(pair);
-      }
-      actions.append(...extra);
-      group.append(el("span", "lib-group-label", name), actions);
+      group.dataset.group = short.toLowerCase().replace(/\s+/g, "-");
+      const rows = el("ul", "lib-docs");
+      rows.setAttribute("aria-label", `${short}: ${label}`);
+      for (const a of docs) rows.append(docRow(a.title || short, `${KIND_LABEL[a.kind] || "Document"} · PDF`, readAction(a, `${a.title || short}: ${label}`, readable)));
+      if (withPractice) rows.append(docRow("Interactive practice", `${plural(practice, "question")} with instant feedback`, practiceLink(chapterId, label)));
+      group.append(el("span", "lib-group-label", name), rows);
       box.append(group);
     }
     return box;
@@ -706,11 +733,18 @@
     for (const [subject, chapters] of subjects) {
       const s = el("section", "lib-subject");
       s.append(el("h2", "", subject));
-      const tag = itemTag(subjectIdOf.get(subject), subject, [...chapters.values()].flatMap((c) => c.items), readable);
-      if (tag) s.append(tag);
+      const docs = [...chapters.values()].flatMap((c) => c.items);
       const ready = [...chapters].filter(([, c]) => c.items.length);
-      const waiting = [...chapters].filter(([, c]) => !c.items.length);
-      if (ready.length) s.append(el("p", "lib-count", ready.length === 1 ? "1 chapter you can read now." : `${ready.length} chapters you can read now.`));
+      // REQ-COURSE-05 / D90: a chapter with no document is listed only to carry its practice, so only with questions.
+      const waiting = [...chapters].filter(([id, c]) => !c.items.length && practiceCount(id) > 0);
+      // D90: what is here, and whether this visitor can open it (Free / Unlocked / Paid / Partly paid).
+      const sid = subjectIdOf.get(subject);
+      const priced = docs.filter((a) => priceOf(a) && !isFree(a)).length;
+      const locked = isOwnerView() ? priced : docs.filter((a) => isLocked(a, readable)).length;
+      const status = FREE.has(sid) ? "Free" : !priced && !locked ? "" : !locked ? "Unlocked" : locked === docs.length ? "Paid" : "Partly paid";
+      if (ready.length) s.append(el("p", "lib-count", [plural(ready.length, "chapter"), plural(docs.length, "document"), status].filter(Boolean).join(" · ")));
+      const tag = itemTag(sid, subject, docs, readable, "subject");
+      if (tag) s.append(tag);
       const list = el("ul", "lib-items");
       list.setAttribute("aria-label", subject);
       for (const [chapterId, { chapter, items }] of ready) {
@@ -718,9 +752,9 @@
         const li = el("li", "lib-item");
         li.dataset.chapterId = chapterId;
         const practice = chapterId && chapterId !== "null";
-        const chTag = practice ? itemTag(chapterId, label, items, readable) : null;
+        const chTag = practice ? itemTag(chapterId, label, items, readable, "chapter") : null;
         if (!isModelSetSubject(subject)) {
-          li.append(el("span", "lib-item-title", label), ...(chTag ? [chTag] : []), studyGroups(items, practice ? practiceLink(chapterId, label) : null, label, readable));
+          li.append(el("span", "lib-item-title", label), ...(chTag ? [chTag] : []), studyGroups(items, practice ? chapterId : null, label, readable));
           list.append(li);
           continue;
         }
@@ -733,28 +767,25 @@
           pair.append(el("span", "lib-read-kind", a.title || labelOf[a.kind]), action);
           actions.append(pair);
         }
-        if (practice) actions.append(practiceLink(chapterId, label));
+        if (practice && practiceCount(chapterId) > 0) actions.append(practiceLink(chapterId, label));
         li.append(el("span", "lib-item-title", label), actions);
         list.append(li);
       }
       if (ready.length) s.append(list);
-      const missing = STUDY_KINDS.filter(([k]) => !ready.some(([, c]) => c.items.some((a) => a.kind === k))).map(([, , plural]) => plural);
-      if (missing.length || waiting.length) {
+      // D90 (amends D71): the fold lists only real upcoming chapters (practice now, documents later); with none, no heading.
+      if (waiting.length) {
         const soon = el("details", "lib-soon");
         soon.append(el("summary", "", `Coming soon for ${subject}`));
-        if (missing.length) soon.append(el("p", "", `Not published yet: ${missing.join(", ")}.`));
         // REQ-COURSE-05: a topic with no document yet keeps its practice link; the fold starts open when it is all there is.
-        if (waiting.length) {
-          const rows = el("ul", "lib-waiting");
-          for (const [chapterId, c] of waiting) {
-            const label = topicLabel(c.chapter);
-            const li = el("li");
-            li.dataset.chapterId = chapterId;
-            li.append(el("span", "", label), practiceLink(chapterId, label));
-            rows.append(li);
-          }
-          soon.append(el("p", "", "Topics still being prepared:"), rows);
+        const rows = el("ul", "lib-waiting");
+        for (const [chapterId, c] of waiting) {
+          const label = topicLabel(c.chapter);
+          const li = el("li");
+          li.dataset.chapterId = chapterId;
+          li.append(el("span", "", label), practiceLink(chapterId, label));
+          rows.append(li);
         }
+        soon.append(el("p", "", "Topics still being prepared:"), rows);
         soon.open = !ready.length;
         s.append(soon);
       }
@@ -857,15 +888,18 @@
     let assets = catalog;
     const filter = await courseFilter();
     let outline = null;
+    let courses = [];
+    try {
+      const res = await fetch("/api/courses", { credentials: "same-origin" });
+      const list = res.ok ? (await res.json()).courses : [];
+      if (Array.isArray(list)) courses = list;
+    } catch { /* no practice links; the outline (ordering only) falls back to grouping by material */ }
+    PRACTICE = new Map(courses.flatMap((c) => (c.subjects || []).flatMap((s) => (s.chapters || []).map((ch) => [ch.id, ch.practiceQuestions || 0]))));
     if (filter && filter.missing) {
       show("info", "That course is not in your courses, so all materials are shown.");
     } else if (filter) {
       assets = assets.filter((a) => filter.ids.has(a.id));
-      try {
-        const res = await fetch("/api/courses", { credentials: "same-origin" });
-        const list = res.ok ? (await res.json()).courses : [];
-        outline = (Array.isArray(list) && list.find((c) => c.id === params.get("course"))) || null;
-      } catch { /* outline is only ordering: fall back to grouping by material */ }
+      outline = courses.find((c) => c.id === params.get("course")) || null;
       const bar = el("p", "mb-3");
       const all = el("a", "ms-2", "Show all materials");
       all.href = "/library/";
@@ -876,7 +910,7 @@
     renderLibrary(target, assets, await readableIds(), outline);
     swapIn(root, target, again);
     window.PSUUX?.listFilter(root, { items: ".lib-item", groups: ["section.lib-subject"],
-      label: "Search study materials", titleOf: (n) => n.querySelector(".lib-item-title")?.textContent || n.textContent });
+      label: "Search study materials", titleOf: (n) => [...n.querySelectorAll(".lib-item-title, .lib-doc-title")].map((x) => x.textContent).join(" ") || n.textContent });
   }
 
   // Model Question Sets (D41, D42): an exam-based module, separate from Mock Tests and Previous Papers.
