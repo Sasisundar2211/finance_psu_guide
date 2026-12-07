@@ -42,6 +42,45 @@
   }
   const date = (iso) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
   const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+  // D90: /buy/ summary from the public catalogue (display only: the server re-reads the price and grants access).
+  const DOC_KIND = { SUMMARY_PDF: "Summary notes", STUDY_PDF: "Study notes", MCQ_PDF: "MCQs", MIND_MAP_PDF: "Mind map", OTHER_PDF: "Document", PAPER_PDF: "Previous paper" };
+  function purchaseSummary(p, catalog) {
+    const docs = catalog.filter((a) => (p.kind === "subject" ? a.subjectId : p.kind === "chapter" ? a.chapterId : a.id) === p.targetId);
+    const first = docs[0];
+    const paper = p.kind === "asset" && first?.kind === "PAPER_PDF";
+    const type = { subject: "Full Subject", chapter: "Full Chapter" }[p.kind] || (paper ? "Previous Paper" : "Single Document");
+    const box = el("section", "panel buy-summary");
+    box.setAttribute("aria-labelledby", "buy-what");
+    const h = el("h2", "h5", "What you are buying");
+    h.id = "buy-what";
+    box.append(h, el("span", "badge buy-type", type), el("p", "buy-title h4", p.title));
+    const crumb = paper ? [first.paper?.company, first.paper?.roleOrExam, first.paper?.year].filter(Boolean).join(" · ")
+      : p.kind === "chapter" ? first?.subjectTitle || "" : p.kind === "asset" ? [first?.subjectTitle, first?.chapterTitle].filter(Boolean).join(" › ") : "";
+    if (crumb) box.append(el("p", "buy-crumb small", paper ? crumb : `In ${crumb}`));
+    box.append(el("h3", "h6", "Included"));
+    if (p.kind === "subject" && docs.length) {
+      const chapters = new Map();
+      for (const a of docs) chapters.set(a.chapterId, [...(chapters.get(a.chapterId) || []), a]);
+      box.append(el("p", "mb-1", `All ${plural(chapters.size, "published chapter")} (${plural(docs.length, "document")}):`));
+      const ul = el("ul");
+      for (const items of chapters.values()) ul.append(el("li", "", `${items[0].chapterTitle || "General"}: ${plural(items.length, "document")}`));
+      box.append(ul);
+    } else if (p.kind === "chapter" && docs.length) {
+      box.append(el("p", "mb-1", `All ${plural(docs.length, "document")} in this chapter:`));
+      const ul = el("ul");
+      for (const a of docs) ul.append(el("li", "", `${a.title} (${DOC_KIND[a.kind] || "Document"})`));
+      box.append(ul);
+    } else if (p.kind === "asset") {
+      box.append(el("p", "", "1 PDF document (in-site protected reader)"));
+    } else {
+      box.append(el("p", "", "No documents are published in it yet."));
+    }
+    const dl = el("dl");
+    dl.append(el("dt", "", "Access"), el("dd", "", `${validity(p.validityDays)} from payment, read on this website`),
+      el("dt", "", "Price"), el("dd", "", money(p.pricePaise)));
+    box.append(dl);
+    return box;
+  }
   // D50-3: public lists paint this tab's last copy first; without ux.js they simply load.
   const swr = (path, load, draw) => (window.PSUUX ? window.PSUUX.swr(path, load, draw) : load().then((d) => draw(d, false)));
   const cardTitle = (n) => n.querySelector(".card-title")?.textContent || n.textContent;
@@ -636,23 +675,29 @@
     },
 
     // ---- D86: buy one subject, chapter, document or previous paper (/buy/ carries the checkout CSP).
+    // D90: a "What you are buying" card first: type, exact title, where it sits, what it includes, access and price.
     // The page shows the public price; the database re-reads it when the order is created.
     async buy() {
       const id = params.get("price");
       const root = $("#buy");
       if (!UUID_RE.test(id || "")) return show("warning", "This item is not on sale.");
       let list;
+      let catalog = [];
       try {
-        const res = await fetch("/api/prices", { headers: { accept: "application/json" } });
+        const [res, cat] = await Promise.all([fetch("/api/prices", { headers: { accept: "application/json" } }),
+          fetch("/api/catalog", { headers: { accept: "application/json" } }).catch(() => null)]);
         list = res.ok ? (await res.json()).prices : null;
+        const out = cat && cat.ok ? await cat.json() : [];   // contents only; the price above is what decides
+        if (Array.isArray(out)) catalog = out;
       } catch (err) {
         return show("danger", loadError(err));
       }
       const p = Array.isArray(list) && list.find((x) => x.id === id);
       if (!p) return show("warning", "This item is not on sale right now.");
       setTitle(`Buy: ${p.title}`);
+      root.append(purchaseSummary(p, catalog));
       const box = el("section", "panel");
-      box.append(el("h2", "", p.title), el("p", "", `${money(p.pricePaise)} for ${validity(p.validityDays)} of access.`));
+      box.append(el("h2", "h5", "Payment"), el("p", "", `${money(p.pricePaise)} for ${validity(p.validityDays)} of access.`));
       if (!signedIn()) {
         box.append(link("/accounts/login/", "Log in to buy", "btn btn-primary"));
         return root.append(box);

@@ -104,7 +104,7 @@ a { text-underline-offset: .18em; }
 .badge.item-free { color: var(--psu-navy-2); background: var(--psu-blue-soft); }
 .badge.item-paid { color: var(--psu-gold-ink); background: var(--psu-gold-soft); }
 /* D88: the owner opens everything; this says what a student sees instead. */
-.badge.owner-preview-badge { color: var(--psu-gold-ink); background: transparent; border: 1px dashed var(--psu-gold-ink); white-space: normal; text-align: left; }
+.owner-preview-badge { display: inline-block; color: var(--psu-gold-ink); font-size: .8125rem; font-weight: 600; line-height: 1.35; padding: .25rem .5rem; border-left: 2px solid var(--psu-gold-ink); white-space: nowrap; }   /* D90: a quiet line, not a pill */
 
 /* ---------- Navigation ---------- */
 /* The gold rule fades to the right, like the banner's gold curve, in place of a flat stripe. */
@@ -981,3 +981,52 @@ p, li, dd, figcaption, summary, blockquote { text-wrap: pretty; }
 li, figcaption, .promo-sub, .course-free, .course-topics-note, .home-hero-note { text-wrap: balance; }
 /* The address is one unbreakable word: where its column is too narrow for "Email: address", the address takes its own line. */
 @media (min-width: 768px) and (max-width: 991.98px) { .site-footer a[href^="mailto:"] { display: block; } }
+
+/* D90: Study Materials (/library/) as an editorial ledger: one document per full-width row, hairline dividers, title and
+   type on the left, one single-line action on the right. Scoped to #library; the D84 question-set lists keep their own. */
+#library .lib-items { grid-template-columns: minmax(0, 1fr); gap: 0; border-top: 1px solid var(--psu-border); }
+#library .lib-item { display: block; background: transparent; border-radius: 0; padding: 1.25rem 0; border-bottom: 1px solid var(--psu-border); }
+#library .lib-item > .lib-item-title { display: block; font-size: 1.125rem; margin-bottom: .5rem; overflow-wrap: anywhere; }
+#library .lib-item:has(> .lib-item-actions) { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; min-height: 3.5rem; }
+#library .lib-item:has(> .lib-item-actions) > .lib-item-title { margin-bottom: 0; font-size: 1rem; }
+#library .lib-item > .lib-item-actions { flex: none; flex-wrap: nowrap; justify-content: flex-end; align-items: center; }
+#library .lib-item > .lib-item-actions :is(.btn, .badge) { white-space: nowrap; }
+#library .lib-docs .lib-doc:last-child { border-bottom: 0; }
+.lib-groups { display: grid; gap: 1rem; width: 100%; }
+.lib-group { display: block; padding-top: 0; border-top: 0; }
+.lib-group-label { display: block; min-width: 0; margin-bottom: .25rem; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--psu-muted); }
+.lib-docs { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--psu-border); }
+.lib-doc { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; min-height: 3.5rem; padding: .625rem 0; border-bottom: 1px solid var(--psu-border); }
+.lib-doc-text { display: flex; flex-direction: column; min-width: 0; }
+.lib-doc-title { font-weight: 600; color: var(--psu-navy); overflow-wrap: anywhere; }
+.lib-doc-meta { font-size: .8125rem; color: var(--psu-muted); }
+.lib-doc-action { flex: none; display: inline-flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: .5rem .75rem; }
+.lib-doc-action .item-price { flex-wrap: nowrap; }
+.lib-doc-action :is(.btn, .badge, .owner-preview-badge) { white-space: nowrap; }
+.lib-doc-action .btn { min-height: 44px; display: inline-flex; align-items: center; }
+:is(.lib-doc-action, #library .lib-item-actions) .btn-outline-primary { --bs-btn-border-color: transparent; --bs-btn-hover-bg: transparent; --bs-btn-hover-color: var(--bs-btn-color);
+    --bs-btn-hover-border-color: transparent; --bs-btn-active-bg: transparent; --bs-btn-active-border-color: transparent; gap: .5rem; padding-inline: .25rem;
+    font-weight: 600; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: .25em; }
+:is(.lib-doc-action, #library .lib-item-actions) .btn-outline-primary:hover { text-decoration-color: currentColor; }
+:is(.lib-doc-action, #library .lib-item-actions) .btn-outline-primary::after { content: ""; flex: none; width: 1rem; height: 1rem; background: currentColor;
+    -webkit-mask: url("/static/img/arrow-right.svg") center / contain no-repeat; mask: url("/static/img/arrow-right.svg") center / contain no-repeat; }
+.lib-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; margin: .5rem 0 1rem; padding: .75rem 1rem;
+    background: var(--bs-body-bg); border: 1px solid var(--psu-border); border-radius: .6rem; }
+.lib-offer-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.lib-offer-inc { font-size: .875rem; color: var(--psu-muted); }
+.lib-offer .btn { min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; }
+@media (max-width: 575.98px) {
+    /* the action moves under its title (each control still one line); narrow screens cannot fit both side by side */
+    .lib-doc, #library .lib-item:has(> .lib-item-actions) { flex-direction: column; align-items: flex-start; }
+    #library .lib-item > .lib-item-actions { flex-wrap: wrap; justify-content: flex-start; }
+    .lib-doc-action, .lib-doc-action .item-price { flex-wrap: wrap; justify-content: flex-start; }
+    .owner-preview-badge { white-space: normal; }
+}
+/* D90: /buy/ says exactly what the payment unlocks before the Pay button. */
+.buy-summary .buy-type { color: var(--psu-navy); background: var(--psu-gold-soft); font-size: .8125rem; }
+.buy-summary .buy-title { margin: .5rem 0 .25rem; overflow-wrap: anywhere; }
+.buy-summary .buy-crumb { color: var(--psu-muted); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.buy-summary ul { margin: 0 0 1rem; padding-left: 1.2rem; }
+.buy-summary dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .25rem 1rem; margin: 0; }
+.buy-summary dt { font-weight: 600; }
+.buy-summary dd { margin: 0; }
