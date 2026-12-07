@@ -50,3 +50,16 @@ node_modules/
 .wrangler/
 serverless/public/static/js/config.js
 serverless/public/_headers
+
+# Stray local artifacts (final handover hygiene, 2026-12-07)
+*.bak
+*.bak-*
+*.tmp
+*.swp
+npm-debug.log*
+*.dump
+*.dump.enc
+# Local git worktrees and agent-memory state (a hook writes these into the shell's cwd, incl. serverless/public)
+.worktrees/
+.swarm/
+ruvector.db
