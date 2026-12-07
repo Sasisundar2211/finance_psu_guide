@@ -98,6 +98,29 @@ class PaidLockMatrixTests(D92Case):
                 self.price(kind, node, paise=9900)                               # a price clears Free at once
                 self.assertFalse(self.row(f"SELECT free_for_registered FROM cms.{table} WHERE id = %s", node["id"])[0])
 
+    def test_free_never_opens_even_if_a_price_and_free_coexist(self):        # read rule holds without the write rule
+        s, ch, d = self.tree()
+        st = self.login()
+        for table, node in (("subjects", s), ("chapters", ch)):
+            with self.subTest(free=table):
+                plan = self.item_plan(table[:-1], node)
+                with self.connect() as c:                                        # force the state a race could leave
+                    c.execute(f"UPDATE cms.{table} SET free_for_registered = true WHERE id = %s", (node["id"],))
+                self.assertTrue(self.locked(d, st))
+                with self.connect() as c:
+                    c.execute(f"UPDATE cms.{table} SET free_for_registered = false WHERE id = %s", (node["id"],))
+                    c.execute("UPDATE cms.item_prices SET archived_at = now() WHERE id = %s", (plan["id"],))
+
+    def test_free_and_price_writes_wait_for_the_node_lock(self):              # no race can leave Free + a live price
+        s, ch, _ = self.tree()
+        for kind, node, table in (("subject", s, "subjects"), ("chapter", ch, "chapters")):
+            for fn, args in (("cms_set_item_price", (kind, node["id"], 9900, 365, True)), ("cms_set_item_free", (kind, node["id"], True))):
+                with self.subTest(kind=kind, fn=fn), self.connect() as holder, holder.transaction():
+                    holder.execute(f"SELECT 1 FROM cms.{table} WHERE id = %s FOR UPDATE", (node["id"],))
+                    with self.connect() as c, self.assertRaises(psycopg.errors.LockNotAvailable), c.transaction():
+                        c.execute("SET LOCAL lock_timeout = '200ms'; SET LOCAL ROLE psu_worker")
+                        c.execute(f"SELECT app_private.{fn}(%s, %s, %s, {', '.join(['%s'] * len(args))})", (*self.owner, *args))
+
     def test_priced_subject_or_its_document_in_a_free_course_stays_locked(self):
         s, ch, d = self.tree()
         self.free_course_with(s)

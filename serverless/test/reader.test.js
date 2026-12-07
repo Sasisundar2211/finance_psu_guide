@@ -499,6 +499,17 @@ describe("D88 a parent's price locks its documents on the page", () => {
     expect(buyLinks(t)[0].textContent).toBe("Buy this file · ₹9");
   });
 
+  it("D92: a price beats a Public / Signed-in tier for a signed-out visitor (Locked · ₹9, no Read link)", async () => {
+    for (const accessPolicy of ["public", "authenticated-free"]) {
+      const t = runLibrary({ catalog: [{ ...doc, accessPolicy }], readable: undefined, nonce: null,
+        prices: { prices: [{ id: "pr9", kind: "asset", targetId: "d1", pricePaise: 900, validityDays: 365, title: "x" }], free: [] } });
+      await t.done;
+      expect(all(t).some((n) => n.textContent === "Locked · ₹9")).toBe(true);
+      expect(readLinks(t)).toHaveLength(0);
+      expect(buyLinks(t)[0].textContent).toBe("Buy this file · ₹9");
+    }
+  });
+
   it("a signed-in student the server refuses gets Buy, not a dead 'Course access required'", async () => {
     const t = runLibrary({ catalog: [doc], readable: [], prices: price("ch1") });
     await t.done;

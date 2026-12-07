@@ -607,10 +607,11 @@
     box.append(text, owner ? ownerNote(`Owner preview · Students see: ${BUY_TEXT[scope]} ${rupees(p.pricePaise)}`) : buyLink(p, scope, label));
     return box;
   }
-  // D92: a Free chapter frees only files with no price of their own; a Free subject only files whose file and chapter are unpriced.
-  const isFree = (asset) => asset.accessPolicy === "public" || asset.accessPolicy === "authenticated-free"
-    || (FREE.has(asset.chapterId) && !PRICE.has(asset.id))
-    || (FREE.has(asset.subjectId) && !PRICE.has(asset.id) && !PRICE.has(asset.chapterId));
+  // D92 (as 0038 cms_item_covered): a price beats a Free tier; a Free chapter frees only when neither the file nor the chapter is
+  // priced; a Free subject only when nothing in the file's chain is priced.
+  const isFree = (asset) => ((asset.accessPolicy === "public" || asset.accessPolicy === "authenticated-free") && !priceOf(asset))
+    || (FREE.has(asset.chapterId) && !PRICE.has(asset.id) && !PRICE.has(asset.chapterId))
+    || (FREE.has(asset.subjectId) && !priceOf(asset));
 
   const isLocked = (asset, readable) => (readable ? !readable.has(asset.id) : Boolean(priceOf(asset) && !isFree(asset)));
   function readAction(asset, label, readable) {

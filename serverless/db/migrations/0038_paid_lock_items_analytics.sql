@@ -40,9 +40,9 @@ AS $$
         OR EXISTS (SELECT 1 FROM t CROSS JOIN pr WHERE
                (p_kind <> 'subject' AND (
                     (EXISTS (SELECT 1 FROM cms.subjects s WHERE s.id = t.subject_id AND s.free_for_registered)
-                     AND NOT pr.below_subject)                                          -- D92: Free never opens a priced item
+                     AND NOT pr.any_level)                                              -- D92: Free never opens a priced item
                     OR app_private.cms_item_grant_active(p_actor, t.subject_id)))
-            OR (EXISTS (SELECT 1 FROM cms.chapters c WHERE c.id = t.chapter_id AND c.free_for_registered) AND NOT pr.on_asset)
+            OR (EXISTS (SELECT 1 FROM cms.chapters c WHERE c.id = t.chapter_id AND c.free_for_registered) AND NOT pr.below_subject)
             OR app_private.cms_item_grant_active(p_actor, t.chapter_id)
             OR EXISTS (SELECT 1 FROM cms.entitlements e
                         WHERE e.user_id = p_actor AND e.revoked_at IS NULL AND (e.expires_at IS NULL OR e.expires_at > now())
@@ -155,11 +155,13 @@ BEGIN
     IF p_free IS NULL THEN
         RAISE EXCEPTION 'INVALID_INPUT' USING ERRCODE = 'PSU09';
     ELSIF p_kind = 'subject' THEN
+        PERFORM 1 FROM cms.subjects WHERE id = p_id FOR UPDATE;   -- D92: serialize with cms_set_item_price on the node row
         IF p_free THEN   -- D92: Free and a price never coexist; marking Free archives the node's own prices first
             UPDATE cms.item_prices SET archived_at = now(), on_sale = false, updated_at = now() WHERE target_id = p_id AND archived_at IS NULL;
         END IF;
         UPDATE cms.subjects SET free_for_registered = p_free, updated_at = now() WHERE id = p_id AND archived_at IS NULL;
     ELSIF p_kind = 'chapter' THEN
+        PERFORM 1 FROM cms.chapters WHERE id = p_id FOR UPDATE;   -- D92: serialize with cms_set_item_price on the node row
         IF p_free THEN   -- D92: Free and a price never coexist; marking Free archives the node's own prices first
             UPDATE cms.item_prices SET archived_at = now(), on_sale = false, updated_at = now() WHERE target_id = p_id AND archived_at IS NULL;
         END IF;
@@ -199,6 +201,11 @@ BEGIN
                        WHEN 'chapter' THEN EXISTS (SELECT 1 FROM cms.chapters WHERE id = p_id AND archived_at IS NULL)
                        ELSE EXISTS (SELECT 1 FROM cms.assets WHERE id = p_id AND state <> 'archived') END) THEN
         RAISE EXCEPTION 'NOT_FOUND' USING ERRCODE = 'PSU04';
+    END IF;
+    IF p_kind = 'subject' THEN      -- D92: lock the node first so a concurrent Free cannot leave Free + a live price
+        PERFORM 1 FROM cms.subjects WHERE id = p_id FOR UPDATE;
+    ELSIF p_kind = 'chapter' THEN
+        PERFORM 1 FROM cms.chapters WHERE id = p_id FOR UPDATE;
     END IF;
     UPDATE cms.item_prices SET price_paise = p_paise, validity_days = p_days, on_sale = p_on_sale, updated_at = now()
      WHERE target_id = p_id AND archived_at IS NULL RETURNING * INTO p;

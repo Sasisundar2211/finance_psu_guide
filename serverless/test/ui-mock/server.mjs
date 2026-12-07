@@ -3,6 +3,7 @@
 //   node test/ui-mock/server.mjs [port]      (default 8799, binds 127.0.0.1 only)
 //   GET /__mock/mode?role=owner|student|none&fail=0|1   switch behaviour (403 / 401 / 500)
 //   GET /__mock/state                        inspect the fake data
+//   GET /__mock/free-signup?course=<id>      give the student a Free course's signup grant (source free-registered)
 //   GET /__mock/attempted                    mark every mock test as already taken (question lock)
 //   GET /__mock/impact?students=N&paid=N&attempts=N   give every course and mock D82 deleteImpact counts
 //   GET /__mock/short-attempts?seconds=N     new attempts last N seconds (deadline tests)
@@ -230,6 +231,12 @@ createServer(async (req, res) => {
       return send(res, 200, mode);
     }
     if (url.pathname === '/__mock/state') return send(res, 200, db);
+    if (url.pathname === '/__mock/free-signup') {   // the signup grant a Free course gives (source free-registered, as 0023)
+      const me = db.students[0]; const courseId = url.searchParams.get('course');
+      me.access = (me.access || []).filter((e) => e.courseId !== courseId);
+      me.access.push({ courseId, source: 'free-registered', grantedAt: now(), expiresAt: null, revokedAt: null });
+      return send(res, 200, { courseId, source: 'free-registered' });
+    }
     // D86: a published course -> subject -> chapter with a Paid and a Free document, and a Paid and a Free previous paper.
     if (url.pathname === '/__mock/seed-d86') {
       const s = { id: randomUUID(), title: 'Financial Accounting', description: '', archivedAt: null, version: 1 };

@@ -288,12 +288,13 @@ export function readable(db) {
   const me = db.students[0];
   const bought = new Set(db.itemGrants || []);
   const free = new Set((db.itemFree || []).map((f) => f.id));
-  const courses = new Set((me.access || []).filter(active).map((e) => e.courseId));
+  const grants = (me.access || []).filter(active);
   // D88: a price on the document, its chapter or its subject beats a 'public' / 'authenticated-free' access policy.
   const has = (...ids) => (db.itemPrices || []).some((x) => ids.includes(x.targetId));
   const priced = (a) => has(a.id, a.chapterId, a.subjectId);
-  // D92 (0038): a Free course opens only items with no price anywhere in their chain; a paid course opens everything it links.
-  const inCourse = (a) => db.courses.some((c) => courses.has(c.id) && (!c.freeForRegistered || !priced(a))
+  // D92 (0038): a free-registered (signup) grant opens only items with no price anywhere in their chain; a paid or owner grant
+  // opens everything the course links.
+  const inCourse = (a) => db.courses.some((c) => grants.some((e) => e.courseId === c.id && (e.source !== 'free-registered' || !priced(a)))
     && ((c.subjectIds || []).includes(a.subjectId) || (a.courseIds || []).includes(c.id)));
   return db.assets.filter((a) => a.state === 'published' && ((a.accessPolicy !== 'entitled' && !priced(a)) || bought.has(a.id)
     || bought.has(a.chapterId) || bought.has(a.subjectId) || (free.has(a.chapterId) && !has(a.id))

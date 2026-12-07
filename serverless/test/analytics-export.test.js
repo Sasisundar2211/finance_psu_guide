@@ -105,6 +105,7 @@ describe("report figures", () => {
     expect(find(rows, "Overview", "Visitors today")).toBeUndefined();
     expect(rows.some((r) => r[0] === "Traffic")).toBe(false);
     expect(find(rows, "Daily: 2026-11-13", "Page views")).toBeUndefined();
+    expect(rows.some((r) => r[0] === "Top courses" || r[0] === "Top study resources")).toBe(false);   // views/opens are events
     expect(find(rows, "Daily: 2026-11-13", "Registrations")).toBe("2");
     expect(find(rows, "Overview", "New registrations today")).toBe("2");
     expect(rows[4]).toEqual(["Website traffic", "Not collected yet (D38 consent switch off)", ""]);

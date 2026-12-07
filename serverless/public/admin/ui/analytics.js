@@ -149,8 +149,8 @@ export function exportRows(d, range) {
     ['Chapters', c.catalogue.chapters], ['Published resources', c.catalogue.publishedResources],
     ['Published mock tests', c.catalogue.publishedMocks], ['Published practice questions', c.catalogue.publishedPractice],
     ['Published blog posts', c.catalogue.publishedPosts]].filter(keep).forEach(([name, value]) => add('Content', name, value));
-  for (const x of c.topCourses) add('Top courses', x.title, x.views);
-  for (const x of c.topResources) add('Top study resources', x.title, x.opens);
+  if (events) for (const x of c.topCourses) add('Top courses', x.title, x.views);          // views/opens are traffic events
+  if (events) for (const x of c.topResources) add('Top study resources', x.title, x.opens);
   [['Mock starts', l.mockStarts], ['Mock completions', l.mockCompletions],
     ['Practice starts', l.practiceStarts]].filter(keep).forEach(([name, value]) => add('Learning', name, value));
   [['Checkout starts', p.checkoutStarts], ['Verified orders', p.verifiedOrders],
@@ -231,7 +231,7 @@ export async function render(ctx, view) {
   let current = analyticsPreset('today');
   let active = 'today';
   let latest = null;
-  let requestId = 0;
+  let requestId = 0, inFlight = false;
 
   const presetBar = node('div', 'd-flex flex-wrap gap-2 align-items-end');
   const from = node('input', 'form-control form-control-sm');
@@ -294,6 +294,7 @@ export async function render(ctx, view) {
   function stop() { clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); }
 
   async function load(quiet = false) {
+    if (quiet && inFlight) return;   // a slow request is still running: never stack another on top of it
     const id = ++requestId;
     if (!quiet) {   // a refresh keeps the current figures (and scroll) until the new ones arrive
       latest = null;
@@ -302,12 +303,17 @@ export async function render(ctx, view) {
     }
     note.textContent = `${current.from} – ${current.to}`;
     let d;
+    inFlight = true;
     try {
       d = await ctx.api.analytics(current.from, current.to);
     } catch (err) {
       if (id !== requestId) return;   // a newer range is already loading
-      clear(out).append(node('div', 'alert alert-danger', err.message || 'Could not load analytics.'));
+      // A failed refresh keeps the last good figures on screen and says so; only a first load shows the error alone.
+      if (quiet && latest) synced.textContent = `Refresh failed at ${istTime(new Date())} IST — showing the last synced figures`;
+      else clear(out).append(node('div', 'alert alert-danger', err.message || 'Could not load analytics.'));
       return;
+    } finally {
+      if (id === requestId) inFlight = false;
     }
     if (id !== requestId) return;
     latest = d;
